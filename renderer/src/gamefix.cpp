@@ -156,6 +156,27 @@ static void InstallFovPatch() {
     Log("FieldOfView set to %d degrees (horizontal)", g_cfg.fov);
 }
 
+// ---- movie player: no error box for the time-format call --------------------------------------
+// Opening a movie screen (Education, the intro) runs the player at 0x57bde0: it creates an
+// AMMultiMediaStream, adds a DirectDraw video stream and opens the .avi (all Indeo 5), then
+// calls IMediaSeeking::SetTimeFormat on the filter graph and reports the result through the
+// game's DirectX error handler at 0x559100. Modern Windows no longer ships the Indeo codec,
+// so DirectShow cannot build a decoding graph and SetTimeFormat always fails with E_FAIL -
+// the handler pops up "DirectX error DDERR_GENERIC" over the menu. The result is otherwise
+// unused by the game, so send that one report to a plain ret (the reporter's own last byte
+// at 0x5591df) instead: the stack is unchanged, only the popup goes away.
+static void PatchMovieTimeFormat() {
+    static const uint8_t orig[5] = {0xe8, 0x0b, 0xd0, 0xfd, 0xff};    // call 0x559100
+    static const uint8_t patched[5] = {0xe8, 0xea, 0xd0, 0xfd, 0xff}; // call 0x5591df (ret)
+    static const uint8_t retb[1] = {0xc3};
+    if (!Bytes(0x57c0ef, "\x50", 1) || !Bytes(0x57c0f0, orig, 5) || !Bytes(0x5591df, retb, 1)) {
+        Log("movie player: this swat.exe build is not recognised - error box left as is");
+        return;
+    }
+    Patch(0x57c0f0, orig, patched, 5);
+    Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -165,5 +186,6 @@ void GameFixInstall() {
     PatchTextureLimit();
     PatchDrawDistance();
     PatchModeFilter();
+    PatchMovieTimeFormat();
     HookSetMode();
 }

@@ -24,6 +24,16 @@ Install
   2. Copy this ddraw.dll and swat3d11.ini into the SWAT 3 folder.
   3. To go back, restore your backed-up files.
 
+Optional: transcoded movies (swatavifix.res)
+  The game's movies are Indeo 5, which modern Windows can no longer decode: the movie
+  screens (Education topics, intro) stay blank. (The "DirectX error DDERR_GENERIC" box
+  that used to appear is already suppressed by the renderer.) swatavifix.res has the same
+  movies transcoded to MPEG-4: copy it into the SWAT 3 folder, next to swat.exe (do not
+  add it to swatdata.res - Steam verification would restore that file). The renderer
+  extracts the movie it needs to a swat3_qol_movies folder on first use and plays that
+  copy. MovieFix=0 in swat3d11.ini turns this off. Delete swatavifix.res and the
+  swat3_qol_movies folder to go back to the original files.
+
 What to test
   In a mission:
   - right-click: the menu opens at the selected team's orders. Move the mouse up/down or use the

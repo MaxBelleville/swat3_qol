@@ -22,3 +22,6 @@ swat*.exe
 
 # Offline ragdoll test output
 ragdoll/tests/out/
+
+# Transcoded movies (regenerate with tools/transcode_movies.py; shipped as a zip)
+renderer/dist/movies/

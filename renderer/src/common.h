@@ -26,6 +26,7 @@ struct Config {
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
     // [Game]
     int gameFixes = 1;
+    int movieFix = 1;
     int allResolutions = 1;
     char missionRes[32] = "game";
     int skipIntro = 0;

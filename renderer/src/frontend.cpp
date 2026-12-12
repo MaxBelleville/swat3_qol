@@ -176,6 +176,7 @@ struct SurfFace3 : IDirectDrawSurface3Stub {
     HRESULT STDMETHODCALLTYPE SetClipper(IDirectDrawClipper* c) override;
     HRESULT STDMETHODCALLTYPE GetClipper(IDirectDrawClipper** c) override;
     HRESULT STDMETHODCALLTYPE SetPalette(IDirectDrawPalette*) override { return DD_OK; }
+    HRESULT STDMETHODCALLTYPE GetPalette(LPDIRECTDRAWPALETTE* out) override { if (out) *out = nullptr; return DDERR_NOTFOUND; }
     HRESULT STDMETHODCALLTYPE GetDDInterface(void** dd) override;
     HRESULT STDMETHODCALLTYPE PageLock(DWORD) override { return DD_OK; }
     HRESULT STDMETHODCALLTYPE PageUnlock(DWORD) override { return DD_OK; }
@@ -206,6 +207,7 @@ struct SurfFace7 : IDirectDrawSurface7Stub {
     HRESULT STDMETHODCALLTYPE SetClipper(IDirectDrawClipper* c) override;
     HRESULT STDMETHODCALLTYPE GetClipper(IDirectDrawClipper** c) override;
     HRESULT STDMETHODCALLTYPE SetPalette(IDirectDrawPalette*) override { return DD_OK; }
+    HRESULT STDMETHODCALLTYPE GetPalette(LPDIRECTDRAWPALETTE* out) override { if (out) *out = nullptr; return DDERR_NOTFOUND; }
     HRESULT STDMETHODCALLTYPE GetDDInterface(void** dd) override;
     HRESULT STDMETHODCALLTYPE PageLock(DWORD) override { return DD_OK; }
     HRESULT STDMETHODCALLTYPE PageUnlock(DWORD) override { return DD_OK; }
@@ -390,6 +392,7 @@ struct Surface : IDirectDrawSurface4Stub {
     HRESULT STDMETHODCALLTYPE SetClipper(IDirectDrawClipper* c) override { clipper = c; return DD_OK; }
     HRESULT STDMETHODCALLTYPE GetClipper(IDirectDrawClipper** c) override { if (!c) return DDERR_INVALIDPARAMS; *c = clipper; if (clipper) clipper->AddRef(); return clipper ? DD_OK : DDERR_NOCLIPPERATTACHED; }
     HRESULT STDMETHODCALLTYPE SetPalette(IDirectDrawPalette*) override { return DD_OK; }
+    HRESULT STDMETHODCALLTYPE GetPalette(LPDIRECTDRAWPALETTE* out) override { if (out) *out = nullptr; return DDERR_NOTFOUND; }
     HRESULT STDMETHODCALLTYPE GetDDInterface(void** dd) override;
     HRESULT STDMETHODCALLTYPE PageLock(DWORD) override { return DD_OK; }
     HRESULT STDMETHODCALLTYPE PageUnlock(DWORD) override { return DD_OK; }

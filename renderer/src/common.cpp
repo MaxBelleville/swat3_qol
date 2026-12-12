@@ -113,6 +113,7 @@ void ConfigLoad() {
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniInt("Display", "AOViewOnly", 0);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
+    c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
     IniStr("Game", "MissionResolution", "game", c.missionRes, sizeof(c.missionRes));
     c.skipIntro = IniInt("Game", "SkipIntro", c.skipIntro);

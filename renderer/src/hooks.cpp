@@ -4,6 +4,7 @@
 // coordinates, and mouse messages are translated on the way in.
 #include "hooks.h"
 #include "backend.h"
+#include "movieproxy.h"
 #include "qol.h"
 #include <math.h>
 
@@ -193,14 +194,15 @@ void HooksInstall(HWND hwnd) {
     if (g_hwnd || !hwnd) return;
     g_hwnd = hwnd;
     HMODULE exe = GetModuleHandleA(nullptr);
-    struct { const char* name; void* hook; void** real; } list[] = {
-        {"GetCursorPos", (void*)h_GetCursorPos, (void**)&r_GetCursorPos}, {"SetCursorPos", (void*)h_SetCursorPos, (void**)&r_SetCursorPos},
-        {"ScreenToClient", (void*)h_ScreenToClient, (void**)&r_ScreenToClient}, {"ClientToScreen", (void*)h_ClientToScreen, (void**)&r_ClientToScreen},
-        {"GetClientRect", (void*)h_GetClientRect, (void**)&r_GetClientRect}, {"GetWindowRect", (void*)h_GetWindowRect, (void**)&r_GetWindowRect},
-        {"GetSystemMetrics", (void*)h_GetSystemMetrics, (void**)&r_GetSystemMetrics}, {"SetWindowPos", (void*)h_SetWindowPos, (void**)&r_SetWindowPos},
-        {"GetKeyState", (void*)h_GetKeyState, (void**)&r_GetKeyState}};
+    struct { const char* dll; const char* name; void* hook; void** real; } list[] = {
+        {"user32.dll", "GetCursorPos", (void*)h_GetCursorPos, (void**)&r_GetCursorPos}, {"user32.dll", "SetCursorPos", (void*)h_SetCursorPos, (void**)&r_SetCursorPos},
+        {"user32.dll", "ScreenToClient", (void*)h_ScreenToClient, (void**)&r_ScreenToClient}, {"user32.dll", "ClientToScreen", (void*)h_ClientToScreen, (void**)&r_ClientToScreen},
+        {"user32.dll", "GetClientRect", (void*)h_GetClientRect, (void**)&r_GetClientRect}, {"user32.dll", "GetWindowRect", (void*)h_GetWindowRect, (void**)&r_GetWindowRect},
+        {"user32.dll", "GetSystemMetrics", (void*)h_GetSystemMetrics, (void**)&r_GetSystemMetrics}, {"user32.dll", "SetWindowPos", (void*)h_SetWindowPos, (void**)&r_SetWindowPos},
+        {"user32.dll", "GetKeyState", (void*)h_GetKeyState, (void**)&r_GetKeyState},
+        {"ole32.dll", "CoCreateInstance", (void*)MovieHookCoCreateInstance, (void**)&g_realCoCreateInstance}};
     for (auto& e : list) {
-        void* old = PatchIAT(exe, "user32.dll", e.name, e.hook);
+        void* old = PatchIAT(exe, e.dll, e.name, e.hook);
         if (old) *e.real = old;
     }
     g_oldProc = (WNDPROC)SetWindowLongA(hwnd, GWL_WNDPROC, (LONG)(uintptr_t)HookProc);

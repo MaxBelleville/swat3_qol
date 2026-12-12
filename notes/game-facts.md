@@ -24,6 +24,35 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   [4] render type). Enum callback `FUN_0055cfa0` keeps only 640x480, 800x600, 1024x768, 1280x1024,
   1600x1200 (16-bit, <= 2048). Patch at 0x55cff1: `81 f9 80 02 00 00 75 07` -> `eb 51` lets every mode in.
 - swat.cfg `display_mode=W H type flag`.
+- Movie player (intro, Education, mission-end clips): object vtable `0x665bc4`, open method
+  `0x57bde0`. It CoCreates `CLSID_AMMultiMediaStream`, calls `Initialize(0,0,NULL)`,
+  `AddMediaStream(engine's IDirectDraw4, MSPID_PrimaryVideo)` and (unless flag bit2 is set)
+  `AddMediaStream(NULL, MSPID_PrimaryAudio, 1)`, then `OpenFile`, `GetMediaStream`, QI
+  `IDirectDrawMediaStream` and `CreateSample(NULL,NULL,1)`. The DDStream object behind that
+  creates its default sample surface through the *v1* IDirectDraw face (100x100, caps
+  `DDSCAPS_OFFSCREENPLAIN|SYSTEMMEMORY` = 0x840), so movies are the one place the old
+  interfaces are used. All the .avi files are Indeo 5 (IV50, 240x180; intro/sierra 640x480).
+  The last step, `IMediaSeeking::SetTimeFormat` on the graph at `0x57c0ec`
+  (MEDIA_TIME if flag bit4 at +0x50, else FRAME), fails with E_FAIL on modern Windows
+  because the IV50 codec is gone and DirectShow cannot build a decoding graph; the game's
+  error handler turned that into the "DirectX error DDERR_GENERIC" box over the Education
+  screen. `gamefix.cpp` redirects that one error-report call (0x57c0f0) to a plain `ret`.
+  Transcoded MPEG-4 copies of the movies (tools/transcode_movies.py, FFmpeg: FMP4 video +
+  MP3 audio, frame-exact passthrough - the same combination Last Resort ships) play through
+  the stock pipeline - Video 1/Cinepak (the VfW path) never connect on modern Windows, and
+  the earlier VLC MPEG-1 pass dropped frames - and
+  `movieproxy.cpp` redirects the player's OpenFile to a transcoded copy extracted from
+  swatavifix.res (a plain zip in a .res file next to swat.exe; putting the movies inside
+  swatdata.res would not survive Steam verification) into the swat3_qol_movies\ cache
+  folder, gated only by the MovieFix ini switch (the one CoCreateInstance in the game is
+  at 0x57bef7). Lifecycle (from proxy
+  logging): the splash/intro movies get SetState(RUN) then SetState(STOP)+Release promptly;
+  the Education dialog creates all 12 topic players up front, stops the unselected ones in
+  bulk on selection and plays the selected one with repeated SetState(RUN); everything is
+  released when the dialog is destroyed. One run right after installing the transcoded
+  movies crawled at ~407 ms/frame in Education with the intro enabled; not reproduced since
+  (likely first-run decoder/file-cache warm-up) - with SkipIntro=1 (the shipped default)
+  playback is smooth throughout.
 - `-nointro` clears the flag at 0x69525c (string "-nointro" at 0x695d70); writing 0 there skips the intro.
 - Mirrors are drawn only at detail level 2 (engine+0x394).
 - swat.ini: section name is at globals+0x74 (a runtime string); key `Mods` (string at 0x69975c) lists
