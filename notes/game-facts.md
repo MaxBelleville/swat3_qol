@@ -328,6 +328,16 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (cy=440 here, not vh/2 - feeding vh/2 saturated pitch down; feeding the
   recorded SetCursorPos anchor also failed, the warp target evidently is
   not the delta centre in all paths). Compute it from those fields directly.
+  Console line editing is QoL-side (hooks.cpp): the game handler
+  (FUN_00421750) is append-only - buffer at console+0x48 ('>' prompt),
+  length at +0x82c (cap 1000), Backspace truncates, no cursor exists. QoL
+  shadows the editable text with cursor/selection (synced from the buffer
+  on each edit key, rewritten on edit): Left/Right/Home/End/Delete,
+  Shift+arrows selection, Ctrl+V/Shift+Insert paste, Ctrl+C copy (selection
+  or whole line), Ctrl+X cut. While an edit session is active, printable
+  chars/Backspace apply to the shadow. The game caret still draws at
+  end-of-line (no cursor concept in the game), so mid-line insertions are
+  functional but the visible caret stays at the end.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
