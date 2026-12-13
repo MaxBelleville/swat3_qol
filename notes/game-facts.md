@@ -277,13 +277,23 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   the game drew its menu this frame (the `g_fresh` flag), or the debrief crashes (fixed in 0.12.4).
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
-  MessageBoxA at 0x557063, caption global at 0x6c0d28). Starting a nonexistent
-  map from the console (`single`/`start`) popped that box over the borderless
-  window and left the game frozen/unresponsive after OK. The hook logs the
+  MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
   text to swat3d11.log, prints it into the game console when one was used
   recently (ConsoleNotice), returns the safe button for the style
   (OK/Cancel/No/Ignore as appropriate), and is rate-limited (30 per 5s, then
   real dialogs again) so a message loop can't spin silently.
+- Starting a nonexistent map from the console (`single`/`start`) froze the
+  game with or without that dialog: start function FUN_00406a00 formats
+  "<name>.scn" (suffix global 0x6b02a4), resolves it via the engine
+  filesystem object (*(*(0x6b0448)+4), vtable slot 3, 260-byte out buffer),
+  falls back to the name hash FUN_0042abc0 on *(*(0x6c0ddc)+0x7f8), and on
+  failure shows "Map '%s' not found" (0x696238) via FUN_00556ec0 and returns
+  BEFORE session setup - but the caller has already switched to in-mission
+  state, so the loop presents cursor/HUD with 0 scene draws (frozen frame,
+  cursor trails). Fix: the console execute hook replicates both checks
+  (MapProbe in gameconsole.cpp) and refuses bad map names with a console
+  line before dispatch; no-arg starts (current map at engine+0x4e0) pass
+  through untouched.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

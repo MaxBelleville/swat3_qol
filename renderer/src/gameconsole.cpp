@@ -54,24 +54,118 @@ static const char* kMissionOnly[] = {
     "ptfile", "pan", "testtrace", "screenshot", "texstats", "whichsound",
 };
 
+// ---- bad-map start guard ----------------------------------------------------------------------
+// Starting a nonexistent map from the console (`single <name>`, `start ... <name>`) makes the
+// game's start function (FUN_00406a00) show its error box, return without setting up the
+// session, and leaves the caller in an in-mission state with nothing drawn - the screen
+// freezes (cursor still updates, leaving trails). Replicate the game's own two existence
+// checks here and refuse the command instead: (1) engine filesystem resolve of "<name>.scn"
+// (suffix global at 0x6b02a4, fs object at *(*(0x6b0448)+4), vtable slot 3), (2) the name
+// hash lookup FUN_0042abc0 on *(*(0x6c0ddc)+0x7f8). Returns 1 found, 0 checked-not-found,
+// -1 could not check (caller then lets the game handle it as before).
+static int MapProbe(const char* name) {
+    bool checked = false;
+    uint8_t* owner = Readable((void*)0x6b0448, 4) ? *(uint8_t**)0x6b0448 : nullptr;
+    const char* suffix = Readable((void*)0x6b02a4, 4) ? *(const char**)0x6b02a4 : nullptr;
+    if (owner && suffix && Readable(owner + 4, 4)) {
+        uint8_t* fs = *(uint8_t**)(owner + 4);
+        if (fs && Readable(fs, 4)) {
+            void** vt = *(void***)fs;
+            if (vt && Readable(&vt[3], 4)) {
+                uintptr_t fa = (uintptr_t)vt[3];
+                if (fa >= 0x400000 && fa < 0x750000 && Readable((void*)fa, 1)) {
+                    char buf[272], out[260];
+                    _snprintf(buf, sizeof(buf), "%s%s", name, suffix);
+                    checked = true;
+                    int r = ((int(__thiscall*)(void*, const char*, char*, int))vt[3])(fs, buf, out, 0x104);
+                    if (r) return 1;
+                }
+            }
+        }
+    }
+    uint8_t* eng2 = QolEngine();
+    if (eng2 && Readable(eng2 + 0x7f8, 4)) {
+        uint8_t* hash = *(uint8_t**)(eng2 + 0x7f8);
+        if (hash && Readable(hash, 0x20)) {
+            checked = true;
+            if (((int(__thiscall*)(void*, const char*))0x42abc0)(hash, name)) return 1;
+        }
+    }
+    return checked ? 0 : -1;
+}
+
+static const char* SkipSpaces(const char* p) {
+    while (p && (*p == ' ' || *p == '\t')) p++;
+    return p ? p : "";
+}
+static size_t TokLen(const char* p) {
+    size_t n = 0;
+    while (p[n] && p[n] != ' ' && p[n] != '\t' && p[n] != ';') n++;
+    return n;
+}
+static void StripQuotes(char* s) {
+    size_t n = strlen(s);
+    while (n && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == ';')) s[--n] = 0;
+    if (n >= 2 && ((s[0] == '"' && s[n - 1] == '"') || (s[0] == '\'' && s[n - 1] == '\''))) {
+        memmove(s, s + 1, n - 2);
+        s[n - 2] = 0;
+    }
+}
+
 static int __fastcall ConExecuteHook(void* self, void*, const char* line) {
     NoteConsole(self);
     const char* p = line;
     while (p && (*p == ' ' || *p == '\t' || *p == '>')) p++;
-    if (p && *p && !InMission()) {
+    if (p && *p) {
         char tok[48];
-        size_t n = 0;
-        while (p[n] && p[n] != ' ' && p[n] != '\t' && p[n] != ';' && n + 1 < sizeof(tok)) {
-            tok[n] = p[n];
-            n++;
-        }
+        size_t tn = TokLen(p), n = tn < sizeof(tok) - 1 ? tn : sizeof(tok) - 1;
+        memcpy(tok, p, n);
         tok[n] = 0;
-        for (auto m : kMissionOnly)
-            if (!_stricmp(tok, m)) {
-                conPrint(self, "qol: '%s' is only available in a mission", tok);
-                Log("console: blocked mission-only command '%s' in menu", tok);
-                return 1;
+        if (!InMission())
+            for (auto m : kMissionOnly)
+                if (!_stricmp(tok, m)) {
+                    conPrint(self, "qol: '%s' is only available in a mission", tok);
+                    Log("console: blocked mission-only command '%s' in menu", tok);
+                    return 1;
+                }
+        // bad-map guard for the start commands (single / + / start [single|host|join] <map>)
+        bool isSingle = !_stricmp(tok, "single") || !strcmp(tok, "+");
+        bool isStart = !_stricmp(tok, "start");
+        if (isSingle || isStart) {
+            const char* rest = SkipSpaces(p + tn);
+            if (isStart && *rest) {
+                size_t m = TokLen(rest);
+                char mode[16];
+                size_t mn = m < sizeof(mode) - 1 ? m : sizeof(mode) - 1;
+                memcpy(mode, rest, mn);
+                mode[mn] = 0;
+                if (!_stricmp(mode, "single") || !_stricmp(mode, "host") || !_stricmp(mode, "join"))
+                    rest = SkipSpaces(rest + m);
             }
+            if (*rest) {
+                char cand1[160], cand2[256];
+                size_t c1 = TokLen(rest);
+                if (c1 >= sizeof(cand1)) c1 = sizeof(cand1) - 1;
+                memcpy(cand1, rest, c1);
+                cand1[c1] = 0;
+                StripQuotes(cand1);
+                int probe = MapProbe(cand1);
+                if (probe == 0) {
+                    // map names with spaces: also try the whole remainder before blocking
+                    size_t c2 = strlen(rest);
+                    if (c2 >= sizeof(cand2)) c2 = sizeof(cand2) - 1;
+                    memcpy(cand2, rest, c2);
+                    cand2[c2] = 0;
+                    StripQuotes(cand2);
+                    if (strcmp(cand2, cand1) && MapProbe(cand2) > 0) probe = 1;
+                }
+                if (probe == 0) {
+                    conPrint(self, "qol: map '%s' not found - not starting", cand1);
+                    Log("console: blocked start of missing map '%s'", cand1);
+                    return 1;
+                }
+            }
+        }
     }
     return ((ConExecuteFn)g_trampoline)(self, line);
 }
