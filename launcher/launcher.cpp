@@ -13,7 +13,7 @@
 #include <vector>
 #include <algorithm>
 
-#define LAUNCHER_VERSION "1.1.0"
+#define LAUNCHER_VERSION "1.2.0"
 
 static char g_dir[MAX_PATH];           // game folder, with trailing backslash
 static std::string Path(const char* file) { return std::string(g_dir) + file; }
@@ -23,7 +23,7 @@ static bool IsDir(const std::string& p) { DWORD a = GetFileAttributesA(p.c_str()
 // ---- settings table -------------------------------------------------------------------------
 enum { T_CHECK, T_COMBO, T_EDIT, T_MISSIONRES, T_WINSIZE, T_NOTE };
 enum { F_RENDER, F_RAGDOLL };
-enum { TAB_DISPLAY, TAB_QOL, TAB_MODS, TAB_RAGDOLL, TAB_COUNT };
+enum { TAB_DISPLAY, TAB_QOL, TAB_MODS, TAB_RAGDOLL, TAB_KEYS, TAB_COUNT };
 struct Opt {
     int tab, type, file;
     const char* label; const char* section; const char* key; const char* def;
@@ -314,6 +314,123 @@ static void RestoreKeybinds() {
     else SetWindowTextA(g_status, "Restore failed - is swat.cfg in use by the running game?");
 }
 
+// ---- keybind list (Keys tab): plain binds in swat.cfg, modifier chords in [Chords] -----------
+static HWND g_keyList, g_setKeyBtn;
+static bool g_capActive = false;
+static std::string g_capAction;
+struct BindRow { std::string action; int plainCode; int chordMod; int chordKey; };
+static std::vector<BindRow> g_bindRows;
+static std::string VkName(int vk) {
+    if (vk <= 0) return "-";
+    if (vk == VK_LBUTTON) return "Mouse 1";
+    if (vk == VK_RBUTTON) return "Mouse 2";
+    if (vk == VK_MBUTTON) return "Mouse 3";
+    if (vk == VK_XBUTTON1) return "Mouse 4";
+    if (vk == VK_XBUTTON2) return "Mouse 5";
+    if (vk >= VK_F1 && vk <= VK_F12) return "F" + std::to_string(vk - VK_F1 + 1);
+    if (vk == VK_SPACE) return "Space";
+    if (vk == VK_TAB) return "Tab";
+    if (vk == VK_ESCAPE) return "Esc";
+    if (vk == VK_DELETE) return "Del";
+    if (vk == VK_HOME) return "Home";
+    if (vk == VK_END) return "End";
+    if (vk == VK_PRIOR) return "PgUp";
+    if (vk == VK_NEXT) return "PgDn";
+    if (vk == VK_LEFT) return "Left";
+    if (vk == VK_RIGHT) return "Right";
+    if (vk == VK_UP) return "Up";
+    if (vk == VK_DOWN) return "Down";
+    if (vk == VK_SHIFT) return "Shift";
+    if (vk == VK_CONTROL) return "Ctrl";
+    if (vk == VK_MENU) return "Alt";
+    if (vk >= '0' && vk <= '9') return std::string(1, (char)vk);
+    if (vk >= 'A' && vk <= 'Z') return std::string(1, (char)vk);
+    return "Key " + std::to_string(vk);
+}
+static int VkOfName(const char* s) {   // inverse of VkName for the names QoL chords use
+    if (!s || !*s) return 0;
+    if (s[1] == 0) { char u = (char)toupper((unsigned char)s[0]); return (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') ? u : 0; }
+    if ((s[0] == 'F' || s[0] == 'f') && s[1] >= '1' && s[1] <= '9' && !s[2]) return VK_F1 + (s[1] - '1');
+    if ((s[0] == 'F' || s[0] == 'f') && s[1] == '1' && s[2] >= '0' && s[2] <= '2' && !s[3]) return VK_F10 + (s[2] - '0');
+    if (!_stricmp(s, "SPACE")) return VK_SPACE;
+    if (!_stricmp(s, "TAB")) return VK_TAB;
+    if (!_stricmp(s, "ESCAPE")) return VK_ESCAPE;
+    if (!_stricmp(s, "DELETE")) return VK_DELETE;
+    if (!_stricmp(s, "HOME")) return VK_HOME;
+    if (!_stricmp(s, "END")) return VK_END;
+    if (!_stricmp(s, "PGUP")) return VK_PRIOR;
+    if (!_stricmp(s, "PGDN")) return VK_NEXT;
+    if (!_stricmp(s, "LEFT")) return VK_LEFT;
+    if (!_stricmp(s, "RIGHT")) return VK_RIGHT;
+    if (!_stricmp(s, "UP")) return VK_UP;
+    if (!_stricmp(s, "DOWN")) return VK_DOWN;
+    return 0;
+}
+static void RefreshKeybinds() {
+    if (!g_keyList) return;
+    g_bindRows.clear();
+    std::string text = ReadFile(Path("swat.cfg"));
+    size_t pos = 0;
+    while (pos < text.size()) {
+        size_t e = text.find('\n', pos); if (e == std::string::npos) e = text.size();
+        std::string line = Trim(text.substr(pos, e - pos)); pos = e + 1;
+        size_t eq = line.find('=');
+        if (eq == std::string::npos || eq == 0) continue;
+        bool digits = true;
+        for (size_t k = 0; k < eq; k++) if (line[k] < '0' || line[k] > '9') digits = false;
+        if (!digits) continue;
+        BindRow r; r.action = Trim(line.substr(eq + 1)); r.plainCode = atoi(line.c_str()); r.chordMod = 0; r.chordKey = 0;
+        if (!r.action.empty()) g_bindRows.push_back(r);
+    }
+    {   // overlay chords from swat3d11.ini [Chords] (Shift+E=usegeneric)
+        char sec[8192];
+        DWORD sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), Path("swat3d11.ini").c_str());
+        for (DWORD i = 0; i + 1 < sn; ) {
+            const char* ln = sec + i;
+            i += (DWORD)strlen(ln) + 1;
+            if (!*ln || *ln == ';') continue;
+            const char* eq = strchr(ln, '=');
+            if (!eq) continue;
+            char spec[48], act[32];
+            _snprintf(spec, sizeof(spec), "%.*s", (int)(eq - ln), ln);
+            _snprintf(act, sizeof(act), "%s", eq + 1);
+            int mod = 0; const char* key = spec;
+            if (!_strnicmp(spec, "Shift+", 6)) { mod = VK_SHIFT; key = spec + 6; }
+            else if (!_strnicmp(spec, "Ctrl+", 5)) { mod = VK_CONTROL; key = spec + 5; }
+            else if (!_strnicmp(spec, "Alt+", 4)) { mod = VK_MENU; key = spec + 4; }
+            if (!mod) continue;
+            int kv = VkOfName(key);
+            for (auto& r : g_bindRows) if (!_stricmp(r.action.c_str(), act)) { r.chordMod = mod; r.chordKey = kv; }
+        }
+    }
+    ListView_DeleteAllItems(g_keyList);
+    for (size_t i = 0; i < g_bindRows.size(); i++) {
+        BindRow& r = g_bindRows[i];
+        std::string shown = r.chordMod ? (VkName(r.chordMod) + "+" + VkName(r.chordKey)) : VkName(r.plainCode);
+        LVITEMA it = {}; it.mask = LVIF_TEXT; it.iItem = (int)i; it.pszText = (char*)r.action.c_str();
+        ListView_InsertItem(g_keyList, &it);
+        ListView_SetItemText(g_keyList, (int)i, 1, (char*)shown.c_str());
+    }
+}
+static void ApplyCapturedBind(int vk) {   // g_capAction + modifier state -> swat.cfg (plain) or [Chords] (modified)
+    int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
+    const BindRow* row = nullptr;
+    for (auto& r : g_bindRows) if (!_stricmp(r.action.c_str(), g_capAction.c_str())) row = &r;
+    std::string oldSpec;
+    if (row && row->chordMod) oldSpec = VkName(row->chordMod) + "+" + VkName(row->chordKey);
+    if (mod) {
+        std::string spec = VkName(mod) + "+" + VkName(vk);
+        if (!oldSpec.empty() && oldSpec != spec) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
+        IniSet(Path("swat3d11.ini"), "Chords", spec.c_str(), g_capAction.c_str());
+        SetWindowTextA(g_status, ("Bind set: " + spec + " = " + g_capAction + " (QoL chord; restart not needed for chords, but the plain bind still works too).").c_str());
+    } else {
+        if (!oldSpec.empty()) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
+        BindPreset one[] = {{g_capAction.c_str(), vk}};
+        RewriteBinds(one, 1, ("Bind set: " + g_capAction + " = " + VkName(vk) + ". Restart the game to use it.").c_str());
+    }
+    RefreshKeybinds();
+}
+
 // ---- load / save ----------------------------------------------------------------------------
 static void LoadAll() {
     for (int i = 0; i < kNumOpts; i++) {
@@ -324,6 +441,7 @@ static void LoadAll() {
         else ComboSelect(o, v);
     }
     LoadMods();
+    RefreshKeybinds();
 }
 static std::string Value(Opt& o) {
     if (o.type == T_CHECK) return SendMessageA(o.ctl, BM_GETCHECK, 0, 0) == BST_CHECKED ? "1" : "0";
@@ -374,12 +492,12 @@ static void ShowTab(int t) {
     for (int i = 0; i < TAB_COUNT; i++) for (HWND c : g_tabCtl[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
 }
 
-enum { ID_PLAY = 100, ID_SAVE, ID_CLOSE, ID_MODUP, ID_MODDOWN, ID_MODFOLDER, ID_MODREFRESH, ID_MODERNKEYS, ID_RESTOREKEYS };
+enum { ID_PLAY = 100, ID_SAVE, ID_CLOSE, ID_MODUP, ID_MODDOWN, ID_MODFOLDER, ID_MODREFRESH, ID_MODERNKEYS, ID_RESTOREKEYS, ID_SETKEY };
 
 static void Build() {
     const int W = 620, top = 44, rowH = 29, lblW = 290, ctlX = 322, ctlW = 262;
     g_tab = Make(WC_TABCONTROLA, "", WS_VISIBLE | WS_CLIPSIBLINGS, 8, 8, W - 16, 440, -1);
-    static const char* tabs[TAB_COUNT] = {"Display", "Gameplay (QoL)", "Mods", "Ragdoll"};
+    static const char* tabs[TAB_COUNT] = {"Display", "Gameplay (QoL)", "Mods", "Ragdoll", "Keys"};
     for (int i = 0; i < TAB_COUNT; i++) { TCITEMA ti = {}; ti.mask = TCIF_TEXT; ti.pszText = (char*)tabs[i]; SendMessageA(g_tab, TCM_INSERTITEMA, i, (LPARAM)&ti); }
     int row[TAB_COUNT] = {0};
     bool haveRender = Exists(Path("ddraw.dll")), haveRag = Exists(Path("dsound.dll")) && Exists(Path("swat3ragdoll.ini"));
@@ -437,6 +555,15 @@ static void Build() {
     Make("BUTTON", "Refresh", BS_PUSHBUTTON | WS_TABSTOP, W - 120, top + 130, 98, 26, TAB_MODS, ID_MODREFRESH);
     Make("STATIC", "Mods higher in the list are loaded first. Mods that replace the game's own files (like Last Resort) are not listed here.", 0, 22, top + 360, W - 44, 34, TAB_MODS);
 
+    // Keys tab
+    Make("STATIC", "Game keybinds as read from swat.cfg, plus QoL chords (shown as e.g. Shift+E). Select an action, press \"Set key...\", then press a key or a modifier combo.", 0, 22, top, W - 44, 18, TAB_KEYS);
+    g_keyList = Make(WC_LISTVIEWA, "", LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_NOSORTHEADER | WS_TABSTOP, 22, top + 24, W - 44, 300, TAB_KEYS, 0, WS_EX_CLIENTEDGE);
+    ListView_SetExtendedListViewStyle(g_keyList, LVS_EX_FULLROWSELECT);
+    { LVCOLUMNA col = {}; col.mask = LVCF_TEXT | LVCF_WIDTH; col.pszText = (char*)"Action"; col.cx = S(230); ListView_InsertColumn(g_keyList, 0, &col);
+      col.pszText = (char*)"Key"; col.cx = S(200); ListView_InsertColumn(g_keyList, 1, &col); }
+    g_setKeyBtn = Make("BUTTON", "Set key...", BS_PUSHBUTTON | WS_TABSTOP, 22, top + 332, 130, 26, TAB_KEYS, ID_SETKEY);
+    Make("STATIC", "Plain keys write to swat.cfg (backup: swat.cfg.bak). Modifier combos (Shift/Ctrl/Alt+key) are QoL chords in swat3d11.ini [Chords] and work in missions immediately on next game start. The game's own Keyboard Mapping screen cannot show modifiers.", 0, 162, top + 332, W - 184, 36, TAB_KEYS);
+
     // bottom bar
     Make("STATIC", "Game:", WS_VISIBLE, 12, 462, 40, 20, -1);
     g_exeCombo = Make("COMBOBOX", "", CBS_DROPDOWNLIST | WS_VISIBLE | WS_TABSTOP, 54, 458, 170, 200, -1);
@@ -469,6 +596,19 @@ static void Build() {
 }
 
 static LRESULT CALLBACK WndProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
+    if (m == WM_KEYDOWN && g_capActive) {
+        if (wp == VK_SHIFT || wp == VK_CONTROL || wp == VK_MENU) return 0;   // modifier alone: wait for the key
+        if (wp == VK_ESCAPE && !(GetKeyState(VK_SHIFT) & 0x8000) && !(GetKeyState(VK_CONTROL) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000)) {
+            g_capActive = false;
+            SetWindowTextA(g_setKeyBtn, "Set key...");
+            SetWindowTextA(g_status, "Key capture cancelled.");
+            return 0;
+        }
+        g_capActive = false;
+        ApplyCapturedBind((int)wp);
+        SetWindowTextA(g_setKeyBtn, "Set key...");
+        return 0;
+    }
     switch (m) {
     case WM_NOTIFY:
         if (((NMHDR*)lp)->hwndFrom == g_tab && ((NMHDR*)lp)->code == TCN_SELCHANGE) ShowTab((int)SendMessageA(g_tab, TCM_GETCURSEL, 0, 0));
@@ -483,6 +623,15 @@ static LRESULT CALLBACK WndProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         case ID_MODREFRESH: LoadMods(); return 0;
         case ID_MODERNKEYS: ApplyModernKeybinds(); return 0;
         case ID_RESTOREKEYS: RestoreKeybinds(); return 0;
+        case ID_SETKEY: {
+            int sel = ListView_GetNextItem(g_keyList, -1, LVNI_SELECTED);
+            if (sel < 0 || sel >= (int)g_bindRows.size()) { SetWindowTextA(g_status, "Select an action in the list first, then press Set key."); return 0; }
+            g_capAction = g_bindRows[sel].action;
+            g_capActive = true;
+            SetWindowTextA(g_setKeyBtn, "Press a key... (Esc cancels)");
+            SetFocus(w);
+            return 0;
+        }
         case ID_MODFOLDER:
             if (!IsDir(Path("Mods"))) CreateDirectoryA(Path("Mods").c_str(), nullptr);
             ShellExecuteA(w, "open", Path("Mods").c_str(), nullptr, nullptr, SW_SHOWNORMAL);

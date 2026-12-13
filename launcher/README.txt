@@ -13,6 +13,8 @@ Tabs
                   modern keybind preset (WASD/R/Ctrl...) with restore-original button
   Mods            tick the mods the game should load (see below)
   Ragdoll         on/off and feel of the ragdoll add-on (only if it is installed)
+  Keys            every game keybind as the game sees it; "Set key..." captures a key or a
+                  Shift/Ctrl/Alt combo (QoL chords, shown in full e.g. Shift+E)
 
   "Play" saves and starts the game. "Save" only saves. Pick which game program to start at the
   bottom left if there is more than one (for example swat.exe and swat_original.exe).
