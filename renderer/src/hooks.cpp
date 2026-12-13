@@ -644,22 +644,55 @@ static void ChordReconcile() {
 }
 
 // In-game keymap display: gamefix cave at FUN_00460fa0 (generic set-text) calls this for every
-// text assignment; for keymap_btn_key_<action> elements with a QoL chord, substitute the full combo.
+// text assignment; for keymap_btn_key_<action> elements with a QoL chord, substitute the full
+// combo. Fallback (element naming varies by screen): if the text being set is exactly the
+// game's own key name for a chord's proxy code, it can only be that chord's button - the
+// proxy is unique per chord action and allocation avoids every real bind.
+static const char* ChordGameKeyName(int code) {   // display name table at engine+0x734 (+0x20 array, name at desc+12)
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x738) || code < 0 || code > 255) return nullptr;
+    uint8_t* obj = *(uint8_t**)(eng + 0x734);
+    if (!obj || !Readable(obj, 0x24)) return nullptr;
+    uint8_t* tab = *(uint8_t**)(obj + 0x20);
+    if (!tab || !Readable(tab, (size_t)(code + 1) * 4)) return nullptr;
+    uint8_t* desc = *(uint8_t**)(tab + code * 4);
+    if (!desc || !Readable(desc, 16)) return nullptr;
+    const char* name = *(const char**)(desc + 12);
+    return name && Readable(name, 2) ? name : nullptr;
+}
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
-    if (!elem || !orig || !g_cfg.chordCount || !Readable(elem, 0xc)) return orig;
-    const char* name = *(const char**)((uint8_t*)elem + 8);
-    if (!name || !Readable(name, 16)) return orig;
-    const char* pfx = "keymap_btn_key_";
-    if (strncmp(name, pfx, 15)) return orig;
-    const char* action = name + 15;
-    for (int i = 0; i < g_cfg.chordCount; i++) {
-        const Config::Chord& ch = g_cfg.chords[i];
-        if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
-        static char buf[32];
+    if (!elem || !orig || !g_cfg.chordCount) return orig;
+    static char buf[32];
+    auto combo = [&](const Config::Chord& ch) -> const char* {
         char kn[16];
         CapKeyName(ch.keyVk, kn, sizeof(kn));
         _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
         return buf;
+    };
+    if (Readable(elem, 0xc)) {
+        const char* name = *(const char**)((uint8_t*)elem + 8);
+        if (name && Readable(name, 16)) {
+            const char* pfx = "keymap_btn_key_";
+            if (!strncmp(name, pfx, 15)) {
+                const char* action = name + 15;
+                for (int i = 0; i < g_cfg.chordCount; i++) {
+                    const Config::Chord& ch = g_cfg.chords[i];
+                    if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
+                    return combo(ch);
+                }
+            }
+        }
+    }
+    for (int i = 0; i < g_cfg.chordCount; i++) {
+        const Config::Chord& ch = g_cfg.chords[i];
+        if (!ch.proxyVk) continue;
+        const char* kn = ChordGameKeyName(ch.proxyVk);
+        if (kn && !_stricmp(kn, orig)) {
+            static bool logged;
+            const char* r = combo(ch);
+            if (!logged) { logged = true; Log("chords: keymap label via proxy-name fallback -> %s (orig '%s')", r, orig); }
+            return r;
+        }
     }
     return orig;
 }
