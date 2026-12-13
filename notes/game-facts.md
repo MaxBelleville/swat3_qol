@@ -16,6 +16,11 @@ none at any hook site below. Image base 0x400000, MSVC 6, no packer. See also `r
 The texture-size error message's "256" is a separate push at 0x565f96 and 0x56628b (LR left it at 256).
 
 ## Engine / display
+- PE Characteristics = 0x010f: LARGE_ADDRESS_AWARE (0x20) NOT set, so the 32-bit process is
+  capped at 2GB user VA on 64-bit Windows. `swat_4gb.exe` in Marvin's game folder is a copy of
+  his patched swat.exe with only that bit set (0x012f, ntcore 4gb-patch style) - raising the
+  cap toward 4GB for big texture packs / custom mega-maps (our renderer allocations share
+  the same VA). Original exe untouched; launcher normally swaps exe variants into swat.exe.
 - engine = `*(0x6c0ddc)`; globals = `0x6cad10` (`*(0x6b0448)`); renderer = `*(globals+0xc)`.
 - SetMode = `FUN_00407c30`, thiscall(engine, w, h, is3D, flag); its vtable slot is at `0x65d4c8`.
 - Fallback / menu resolution globals `0x6c0d68` / `0x6c0d6c`. Mission resolution = engine[0x14d], [0x14e]
