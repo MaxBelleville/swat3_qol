@@ -686,11 +686,11 @@ HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
     // (FUN_0056b160, return address inside it) is flipped to 8888 at its first lock,
     // before the game writes into it - the patched converter loop then writes dwords.
     // (Flipping at bind time was too late: pages are written long before first bind.)
-    if (g_cfg.lightmap32 && kind == K_TEX && w == 128 && h == 128 && fmt.bpp == 16) {
+    if (g_cfg.lightmap32 && kind == K_TEX && w == 128 && this->h == 128 && fmt.bpp == 16) {
         uintptr_t ra = (uintptr_t)__builtin_return_address(0);
         if (ra >= 0x56b160 && ra < 0x56b1c0) {
             int newPitch = ((w * 4) + 3) & ~3;
-            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * h, 1);
+            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * this->h, 1);
             if (nb) {
                 free(bits);
                 bits = nb; pitch = newPitch; fmt = kFmt8888;
