@@ -299,6 +299,10 @@ struct Surface : IDirectDrawSurface4Stub {
             }
         }
         if (keyed) BleedKey(tmp.p, w, h);
+        if (g_cfg.lightmap32 && fmt.bpp == 32 && w == 128 && h == 128)
+            LogOnce("lm32px", "lm32 texels row0 %06x %06x %06x %06x row64 %06x %06x %06x %06x",
+                ReadPx(bits, 32), ReadPx(bits + 4, 32), ReadPx(bits + 8, 32), ReadPx(bits + 12, 32),
+                ReadPx(bits + (size_t)pitch * 64, 32), ReadPx(bits + (size_t)pitch * 64 + 4, 32), ReadPx(bits + (size_t)pitch * 64 + 8, 32), ReadPx(bits + (size_t)pitch * 64 + 12, 32));
         be::TexUpload(gpu[i], tmp.p, w * 4);
         dirty[i] = false;
         g_stats.uploads++;
@@ -699,6 +703,17 @@ HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
             Changed();
             g_lm32Active = 1;
             LogOnce("lm32flip", "128x128 texture surface flipped to 8888 at first lock (lightmap32)");
+            {   // diagnostic (v5 garble): dump the converter's engine globals once, so the
+                // channel->mask mapping in FUN_0057f910's loop is read from the game itself
+                uint8_t* holder = *(uint8_t**)0x6b0448;
+                if (holder) {
+                    uint8_t* inner = *(uint8_t**)holder;
+                    LogOnce("lm32globals", "lm32 globals: masks +14/+18/+1c/+2c %04x %04x %04x %04x shifts +20/+24/+28/+30 %d %d %d %d inner+388 %d",
+                        *(uint16_t*)(holder + 0x14), *(uint16_t*)(holder + 0x18), *(uint16_t*)(holder + 0x1c), *(uint16_t*)(holder + 0x2c),
+                        *(int32_t*)(holder + 0x20), *(int32_t*)(holder + 0x24), *(int32_t*)(holder + 0x28), *(int32_t*)(holder + 0x30),
+                        inner ? *(int32_t*)(inner + 0x388) : -1);
+                }
+            }
         }
     }
     double t0 = NowMs();
