@@ -374,6 +374,19 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   Entry bytes `83 ec 34 56 8b 74 24 3c`. Hooked at entry to override a dead body's pose.
 - Knees and elbows bend towards -y of the upper bone (seen in the game's poses).
 
+## RTX Remix (assessed 2026-12-13, not pursued)
+- Remix remasters DX8/DX9 fixed-function games: its runtime (dxvk-remix, a D3D9->Vulkan
+  wrapper) intercepts D3D9 draw calls with world transforms and reassembles scenes.
+  SWAT 3 is DX6: pre-transformed XYZRHW vertices, no world matrix API, no normals in FVF.
+  LR forum experiment (dxwrapper Dd7to9 + Remix dlls): menus worked, froze on map load
+  (the 3D switch) - there is no world geometry for Remix to capture through a generic
+  translation layer. Our frontend *can* reconstruct world positions (view-matrix inverse,
+  used by the flashlight fix), so a custom capture feed from our draw stream is
+  theoretically conceivable, but: Remix runtime requires an NVIDIA RTX GPU to run at
+  all (Marvin's GTX 1650 has no RT cores), it would replace our ddraw.dll (all QoL
+  features live there), and per-mission capture + relight + texture remastering in the
+  Omniverse toolkit is months of artist work. Not viable for this project.
+
 ## Notes from testing in the real game
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
   already lying still (unless shot). Bodies froze in propped poses with sticky friction; joint limits
