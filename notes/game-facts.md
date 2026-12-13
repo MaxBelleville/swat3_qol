@@ -403,7 +403,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   flip-by-size at lock garbled ordinary 128x128 diffuse textures (loader writes
   565 rows into 8888 buffers = static noise) and a global flag dword-wrote
   still-565 pages; v4's row-end lea SIB made edi=ebp*5 (crash after row 1,
-  caught by objdump disassembly of the cave bytes).
+  caught by objdump disassembly of the cave bytes). Verified working
+  2026-12-13 (office test: bad-alpha census stays 0 across dynamic updates,
+  flview 7 clean, no purple patches); diagnostics removed. Still default-off
+  in the shipped ini pending broader playtesting.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it

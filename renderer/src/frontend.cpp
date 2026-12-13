@@ -307,18 +307,6 @@ struct Surface : IDirectDrawSurface4Stub {
             }
         }
         if (keyed) BleedKey(tmp.p, w, h);
-        if (g_cfg.lightmap32 && fmt.bpp == 32 && w == 128 && h == 128) {
-            static int lmGpuLogs = 0;
-            if (lmGpuLogs++ < 24) {
-                int bad = 0, firstBad = -1; uint32_t firstVal = 0;
-                for (int i = 0; i < w * h; i++) {
-                    uint32_t raw = ReadPx(bits + (size_t)i * 4, 32);
-                    uint32_t a = raw >> 24;
-                    if (a != 0 && a != 0xff) { if (firstBad < 0) { firstBad = i; firstVal = raw; } bad++; }
-                }
-                Log("lm32gpu %p badalpha %d firstbad %d val %06x texel0 %06x", this, bad, firstBad, firstVal, ReadPx(bits, 32));
-            }
-        }
         be::TexUpload(gpu[i], tmp.p, w * 4);
         dirty[i] = false;
         g_stats.uploads++;
@@ -783,18 +771,6 @@ HRESULT Surface::Unlock(RECT*) {
         // the buffers are kept for the next lock (the game locks every frame)
         if (kind == K_PRIMARY && !lockReadOnly) PresentFrame();
         return DD_OK;
-    }
-    if (g_cfg.lightmap32 && lmFlipped && bits && fmt.bpp == 32) {
-        static int lmUnlockLogs = 0;
-        if (lmUnlockLogs++ < 24) {
-            int bad = 0, firstBad = -1; uint32_t firstVal = 0;
-            for (int i = 0; i < w * h; i++) {
-                uint32_t raw = ReadPx(bits + (size_t)i * 4, 32);
-                uint32_t a = raw >> 24;
-                if (a != 0 && a != 0xff) { if (firstBad < 0) { firstBad = i; firstVal = raw; } bad++; }
-            }
-            Log("lm32unlock %p badalpha %d firstbad %d val %06x texel0 %06x", this, bad, firstBad, firstVal, ReadPx(bits, 32));
-        }
     }
     Changed();
     return DD_OK;
