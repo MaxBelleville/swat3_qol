@@ -314,6 +314,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   the same string at 0x55d6ee (FUN_0055d690) is a null-DD-object check, not
   a bitcount check - left alone. The game still calls SetDisplayMode with
   bpp=16 (from its video config); our frontend ignores the bpp argument.
+  TEST RESULT (2026-12-13): with the check bypassed the game boots but menus
+  render purple, squeezed to half width, cursor colour-key box visible and
+  buttons duplicated - i.e. its blit/lock/texture paths write 565-packed
+  pixels (2-byte stride, 565 colour-key values) into the 8888 surfaces. The
+  mask-programmable lightmap conversion was the exception, not the rule.
+  Internal 32-bit surfaces are not viable without patching many hardcoded
+  16-bit sites in the exe; option left in code default-off as a documented
+  dead end. Remaining banding lever is output dithering in the backend
+  present step (not yet implemented).
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.
