@@ -200,7 +200,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
     float2 uv = float2((id << 1) & 2, id & 2);
     FullOut o;
     o.pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
-    o.uv = float2(uv.x, 1.0 - uv.y);
+    o.uv = uv;
     return o;
 }
 float4 BloomBrightPS(FullOut i) : SV_Target {
