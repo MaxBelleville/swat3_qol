@@ -350,6 +350,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   a name) - QoL bridges capture: a modifier+key pressed in menus followed
   within 3s by the game rewriting swat.cfg with that plain key records the
   combo as a [Chords] entry (game screen still shows only the plain key).
+  Capture actually completes on the first keydown in range
+  (0x5208..0x5240), so with a modifier held the game records the modifier
+  itself and ignores the real key - QoL detects that case too (changed
+  code == modifier VK) and repairs the cfg bind back to the plain key.
   The game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
   each draw (FUN_004213d0); QoL blanks its first byte while its marker is
   shown (restored on Enter/close) so only one caret renders.

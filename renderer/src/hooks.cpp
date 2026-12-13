@@ -434,13 +434,49 @@ static void CapPollCfg() {
         for (int i = 0; i < nn; i++) {
             int old = 0;
             for (int j = 0; j < g_cfgBindN; j++) if (!_stricmp(g_cfgBindNames[j], names[i])) { old = g_cfgBindCodes[j]; break; }
-            if (old == codes[i] || codes[i] != g_capKey) continue;
+            // game capture completes on the FIRST keydown in range (0x5208..0x5240): with a modifier
+            // held it records the modifier itself (VK_SHIFT etc.), never reaching the real key.
+            // Accept either the plain key (normal capture) or the modifier code (eaten capture).
+            if (old == codes[i] || (codes[i] != g_capKey && codes[i] != g_capMod)) continue;
             char kn[16]; CapKeyName(g_capKey, kn, sizeof(kn));
             char spec[48]; _snprintf(spec, sizeof(spec), "%s+%s", CapModName(g_capMod), kn);
             if (WritePrivateProfileStringA("Chords", spec, names[i], g_iniPath)) {
                 Log("chords: in-game capture with modifier -> %s=%s recorded", spec, names[i]);
                 g_cfg.chordCount = 0;
                 ConfigParseChords();
+            }
+            if (codes[i] == g_capMod && codes[i] != g_capKey) {
+                // repair: game bound the action to the modifier alone; put the plain key back
+                static char buf[16384], out[16384];
+                FILE* rf = fopen(path, "rb");
+                if (rf) {
+                    size_t len = fread(buf, 1, sizeof(buf) - 1, rf);
+                    fclose(rf);
+                    buf[len] = 0;
+                    size_t o = 0;
+                    char* p = buf;
+                    while (*p && o < sizeof(out) - 300) {
+                        char* eol = strchr(p, '\n');
+                        size_t ln = eol ? (size_t)(eol - p + 1) : strlen(p);
+                        char tmp[256];
+                        size_t tl = ln < sizeof(tmp) - 1 ? ln : sizeof(tmp) - 1;
+                        memcpy(tmp, p, tl); tmp[tl] = 0;
+                        char* eq = strchr(tmp, '=');
+                        bool match = false;
+                        if (eq) {
+                            *eq = 0;
+                            char* v = eq + 1;
+                            v[strcspn(v, " \t\r\n")] = 0;
+                            match = atoi(tmp) == g_capMod && !_stricmp(v, names[i]);
+                        }
+                        if (match) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", g_capKey, names[i]);
+                        else { memcpy(out + o, p, ln); o += ln; }
+                        p += ln;
+                    }
+                    FILE* wf = fopen(path, "wb");
+                    if (wf) { fwrite(out, 1, o, wf); fclose(wf); Log("chords: repaired %s bind %d -> %d in swat.cfg", names[i], g_capMod, g_capKey); }
+                    codes[i] = g_capKey;
+                }
             }
             break;
         }
@@ -477,11 +513,11 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         g_conActive = false; g_conAnchor = -1;
     }
     if ((m == WM_KEYDOWN || m == WM_LBUTTONDOWN) && !ConsoleVisible() && !InMissionSession()) {
-        CapPollCfg();   // in-game keybind capture may have just rewritten swat.cfg
-        if (m == WM_KEYDOWN) {
+        if (m == WM_KEYDOWN) {   // record candidate BEFORE polling: the game completes capture on the modifier keydown itself
             int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
             if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
         }
+        CapPollCfg();   // in-game keybind capture may have just rewritten swat.cfg
     }
     // QoL key chords ([Chords] ini): modifier+key synthesizes the target action's bound key.
     // Engine binds are single-code only (no modifier support), so translation happens here.
