@@ -669,18 +669,25 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
         return buf;
     };
-    if (Readable(elem, 0xc)) {
-        const char* name = *(const char**)((uint8_t*)elem + 8);
-        if (name && Readable(name, 16)) {
-            const char* pfx = "keymap_btn_key_";
-            if (!strncmp(name, pfx, 15)) {
-                const char* action = name + 15;
-                for (int i = 0; i < g_cfg.chordCount; i++) {
-                    const Config::Chord& ch = g_cfg.chords[i];
-                    if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
-                    return combo(ch);
-                }
+    {   // primary: element name (at +4 as "#keymap_btn_key_<action>" on the txt child, or +8)
+        const char* pfx = "keymap_btn_key_";
+        for (int oi = 0; oi < 2; oi++) {
+            int off = oi == 0 ? 4 : 8;
+            if (!Readable(elem, off + 4)) continue;
+            const char* name = *(const char**)((uint8_t*)elem + off);
+            if (!name || !Readable(name, 16)) continue;
+            if (name[0] == '#') name++;
+            if (strncmp(name, pfx, 15)) continue;
+            const char* action = name + 15;
+            for (int i = 0; i < g_cfg.chordCount; i++) {
+                const Config::Chord& ch = g_cfg.chords[i];
+                if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
+                const char* r = combo(ch);
+                static bool loggedPrimary;
+                if (!loggedPrimary) { loggedPrimary = true; Log("chords: keymap label via element name (+%d) -> %s", off, r); }
+                return r;
             }
+            break;
         }
     }
     for (int i = 0; i < g_cfg.chordCount; i++) {
@@ -753,8 +760,10 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // patched codes[action] to the proxy, so engine dispatch fires the action). Skipped while
     // the dev console is open (its Ctrl+V/C/X editing takes precedence). The proxy press is
     // offered to the QoL message callbacks first so quick restrain can consume a chord-bound
-    // interact key instead of the game action firing.
-    if (m == WM_KEYDOWN && !ConsoleVisible()) {
+    // interact key instead of the game action firing. Mission-only: in menus the synthesized
+    // proxy keydown lands on the focused UI element (e.g. a keymap button mid-capture) and
+    // leaves it stuck in a pressed/awaiting visual, and menu keys should pass through as-is.
+    if (m == WM_KEYDOWN && !ConsoleVisible() && InMissionSession()) {
         if (!g_chordSwallowInit) { for (int i = 0; i < 256; i++) g_chordSwallow[i] = -1; g_chordSwallowInit = true; }
         { static bool chordsParsed = false; if (!chordsParsed) { chordsParsed = true; ConfigParseChords(); } }
         bool mods[3] = {(GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0};
