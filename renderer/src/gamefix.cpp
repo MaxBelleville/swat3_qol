@@ -439,8 +439,8 @@ static void Patch16BitCheck() {
 // The main sample->page loop (entry 0x57fccf) packs 565 ushorts at 2-byte stride using engine
 // format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at their first
 // stage-1 bind (frontend SetTexture, converting existing data); cave2 then decides per
-// conversion - by comparing the lock base against g_lm32Base, published by Surface::Lock
-// for flipped surfaces only - and sets g_lm32DstOn, which cave1 tests. Per-surface: a
+// conversion - by searching the lock base in the frontend's g_lm32Bases registry -
+// and sets g_lm32DstOn, which cave1 tests. Per-surface: a
 // global flag would dword-write into still-565 pages built before their first bind.
 // otherwise it replicates the overwritten `movzx dx,byte[esi+1]` and jumps to 0x57fcd6,
 // so unflipped surfaces still get correct 565 data. Only the loop-top instruction at
@@ -452,7 +452,8 @@ static void Patch16BitCheck() {
 // (v4 crashed after row 1: its lea SIB byte made edi=ebp*5. v5 doubles ebp instead.)
 // The alternate loop at 0x57fc7f (engine+0x388 mode) is
 // left alone - unused on the HW path.
-extern "C" volatile uint32_t g_lm32Base;    // defined in frontend.cpp (bits base of last locked flipped page, 0 = none)
+extern "C" volatile uint32_t g_lm32Bases[128];   // defined in frontend.cpp (registry of flipped page bases)
+extern "C" volatile uint32_t g_lm32Count;
 extern "C" volatile uint8_t g_lm32DstOn;    // defined in frontend.cpp (cave2 sets it per conversion)
 static void PatchLightmap32() {
     static const uint8_t origEntry[5] = {0x66, 0x0f, 0xb6, 0x56, 0x01}; // movzx dx,byte[esi+1] (loop top at 0x57fcd1)
@@ -492,29 +493,40 @@ static void PatchLightmap32() {
     *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fcd1 + 5));
     if (!Patch(0x57fcd1, origEntry, patch, 5)) { Log("lightmap32: entry patch failed"); return; }
     // dst pointer lea: edi = lockBase + pos*2 (565) must become pos*4 on flipped surfaces,
-    // and it is computed BEFORE the loop. Per-surface decision: frontend Surface::Lock has
-    // just published g_lm32Base (this surface's bits base if flipped, else 0); compare the
-    // lock base in eax, set g_lm32DstOn for cave1, take lea *4 or the original *2. The
-    // overwritten mov eax,[globals] is replicated on the join path.
+    // and it is computed BEFORE the loop. Per-surface decision: search the lock base (eax)
+    // in the frontend g_lm32Bases registry (nested wrapper locks bypass Surface::Lock, so a
+    // published-from-Lock value went stale and flipped pages got 565 fallback writes);
+    // set g_lm32DstOn for cave1, take lea *4 or the original *2. The overwritten
+    // mov eax,[globals] is replicated on the join path.
     static const uint8_t origLea[8] = {0x8d, 0x3c, 0x50, 0xa1, 0x48, 0x04, 0x6b, 0x00}; // lea edi,[eax+edx*2]; mov eax,[0x6b0448]
     if (!Bytes(0x57fc4e, origLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
     uint8_t* cave2 = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave2) { Log("lightmap32: code cave allocation failed"); return; }
-    uint8_t code2[42] = {
-        0x3d, 0, 0, 0, 0,                   // 0: cmp eax,[g_lm32Base] (addr at +1)
-        0x75, 0x0f,                         // 5: jne origpath (+15 -> 22)
-        0xc6, 0x05, 0, 0, 0, 0, 0x01,       // 7: dwordpath: mov byte [g_lm32DstOn],1 (addr at +9)
-        0x8d, 0x3c, 0x90,                   // 14: lea edi,[eax+edx*4]
-        0xe9, 0x0a, 0, 0, 0,                // 17: jmp join (+10 -> 32)
-        0xc6, 0x05, 0, 0, 0, 0, 0x00,       // 22: origpath: mov byte [g_lm32DstOn],0 (addr at +24)
-        0x8d, 0x3c, 0x50,                   // 29: lea edi,[eax+edx*2]
-        0xa1, 0x48, 0x04, 0x6b, 0x00,       // 32: join: mov eax,[0x6b0448]
-        0xe9, 0, 0, 0, 0};                  // 37: jmp 0x57fc56 (rel32 below)
+    uint8_t code2[65] = {
+        0x89, 0xc7,                         // 0: mov edi,eax (keep lock base; edi is dst, set below)
+        0x31, 0xdb,                         // 2: xor ebx,ebx (index; ebx dead past the bp load above)
+        0x3b, 0x1d, 0, 0, 0, 0,             // 4: L: cmp ebx,[g_lm32Count] (addr at +6)
+        0x73, 0x1f,                         // 10: jae origpath (+31 -> 43)
+        0x8b, 0x04, 0x9d, 0, 0, 0, 0,       // 12: mov eax,[g_lm32Bases+ebx*4] (addr at +15)
+        0x39, 0xf8,                         // 19: cmp eax,edi
+        0x74, 0x03,                         // 21: je dwordpath (+3 -> 26)
+        0x43,                               // 23: inc ebx
+        0xeb, 0xea,                         // 24: jmp L (-22 -> 4)
+        0xc6, 0x05, 0, 0, 0, 0, 0x01,       // 26: dwordpath: mov byte [g_lm32DstOn],1 (addr at +28)
+        0x89, 0xf8,                         // 33: mov eax,edi
+        0x8d, 0x3c, 0x90,                   // 35: lea edi,[eax+edx*4]
+        0xe9, 0x0c, 0, 0, 0,                // 38: jmp join (+12 -> 55)
+        0xc6, 0x05, 0, 0, 0, 0, 0x00,       // 43: origpath: mov byte [g_lm32DstOn],0 (addr at +45)
+        0x89, 0xf8,                         // 50: mov eax,edi
+        0x8d, 0x3c, 0x50,                   // 52: lea edi,[eax+edx*2]
+        0xa1, 0x48, 0x04, 0x6b, 0x00,       // 55: join: mov eax,[0x6b0448]
+        0xe9, 0, 0, 0, 0};                  // 60: jmp 0x57fc56 (rel32 below)
     memcpy(cave2, code2, sizeof(code2));
-    *(uint32_t*)(cave2 + 1) = (uint32_t)(uintptr_t)&g_lm32Base;
-    *(uint32_t*)(cave2 + 9) = (uint32_t)(uintptr_t)&g_lm32DstOn;
-    *(uint32_t*)(cave2 + 24) = (uint32_t)(uintptr_t)&g_lm32DstOn;
-    *(int32_t*)(cave2 + 38) = (int32_t)(0x57fc56 - (intptr_t)(cave2 + 42));
+    *(uint32_t*)(cave2 + 6) = (uint32_t)(uintptr_t)&g_lm32Count;
+    *(uint32_t*)(cave2 + 15) = (uint32_t)(uintptr_t)&g_lm32Bases;
+    *(uint32_t*)(cave2 + 28) = (uint32_t)(uintptr_t)&g_lm32DstOn;
+    *(uint32_t*)(cave2 + 45) = (uint32_t)(uintptr_t)&g_lm32DstOn;
+    *(int32_t*)(cave2 + 61) = (int32_t)(0x57fc56 - (intptr_t)(cave2 + 65));
     FlushInstructionCache(GetCurrentProcess(), cave2, sizeof(code2));
     uint8_t patch2[8];
     patch2[0] = 0xe9;

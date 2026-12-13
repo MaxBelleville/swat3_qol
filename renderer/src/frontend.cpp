@@ -23,7 +23,8 @@ struct Fmt {
 };
 static const Fmt kFmt565 = {16, 0xf800, 0x07e0, 0x001f, 0};
 static const Fmt kFmt8888 = {32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0};
-extern "C" volatile uint32_t g_lm32Base = 0;    // bits base of the last locked flipped page (0 = none); gamefix cave2 compares the lock base against it
+extern "C" volatile uint32_t g_lm32Bases[128] = {};   // bits bases of flipped pages (registry searched by gamefix cave2)
+extern "C" volatile uint32_t g_lm32Count = 0;
 extern "C" volatile uint8_t g_lm32DstOn = 0;    // set by cave2 per conversion: 1 = dword path for this surface (cave1 tests it)
 // The format for surfaces the game creates without specifying one (and what display-mode
 // queries report). 565 unless the experimental 32-bit-surface option is on.
@@ -266,6 +267,11 @@ struct Surface : IDirectDrawSurface4Stub {
     }
     ~Surface() {
         for (auto& t : gpu) if (t) be::TexDestroy(t);
+        if (lmFlipped && bits) {   // unregister flipped base (address may be reused later)
+            uint32_t b = (uint32_t)(uintptr_t)bits;
+            for (uint32_t i = 0; i < g_lm32Count; i++)
+                if (g_lm32Bases[i] == b) { g_lm32Bases[i] = g_lm32Bases[--g_lm32Count]; break; }
+        }
         free(bits); free(screenSnap);
         if (dc) { SelectObject(dc, dcOld); DeleteObject(dib); DeleteDC(dc); }
         if (attached && attached->owner == this) { attached->owner = nullptr; attached->Release(); }
@@ -696,13 +702,11 @@ HRESULT Surface::BltFast(DWORD x, DWORD y, IDirectDrawSurface4* srcI, RECT* sr, 
 
 // ---- CPU access -------------------------------------------------------------------------------
 HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
-    // Lightmap32Bit: tell the gamefix caves whether THIS locked surface is a flipped page.
-    // Flipping itself happens at first stage-1 bind in Device::SetTexture (only pages are
-    // ever bound to stage 1; flipping by size at lock also caught ordinary 128x128 diffuse
-    // textures, whose loader writes 565 rows into the 8888 buffer = static-noise garble).
-    // The converter locks its target immediately before writing, so publishing the base
-    // pointer here lets cave2/cave1 pick dword vs 565 writes per surface.
-    if (g_cfg.lightmap32) g_lm32Base = (lmFlipped && bits) ? (uint32_t)(uintptr_t)bits : 0;
+    // Lightmap32Bit: flipped-page bases live in the g_lm32Bases registry (added at bind-flip
+    // in Device::SetTexture, removed in ~Surface); cave2 searches it per conversion. Lock
+    // publishing was unreliable: nested wrapper locks (refcount>0) never reach here, leaving
+    // the published base stale and flipped pages written by the 565 fallback (bad-alpha
+    // census grew on exactly those surfaces).
     double t0 = NowMs();
     // The game's frame routine (swat.exe 0x566c40) locks the screen and unlocks it straight away
     // without touching the pixels - a 1999 trick to wait for the graphics card. Nothing to read.
@@ -1188,8 +1192,8 @@ struct Device : IDirect3DDevice3Stub {
         Surface* s = t ? ((SurfTex*)t)->s : nullptr;
         // Lightmap32Bit: a 128x128 texture first bound to stage 1 is a lightmap page (only
         // pages use stage 1). Flip it to 8888 now, converting the 565 data the converter
-        // already wrote; later converter updates take the cave's dword path (Surface::Lock
-        // publishes the base, cave2 compares it). Ordinary diffuse textures are stage-0
+        // already wrote; later converter updates take the cave's dword path (the new base
+        // is registered in g_lm32Bases for cave2). Ordinary diffuse textures are stage-0
         // only and stay 565 - flipping those garbled them (loader writes 565 rows).
         if (g_cfg.lightmap32 && stage == 1 && s && s->kind == K_TEX && s->w == 128 && s->h == 128 && s->fmt.bpp == 16 && s->bits) {
             int oldPitch = s->pitch, newPitch = ((s->w * 4) + 3) & ~3;
@@ -1202,6 +1206,7 @@ struct Device : IDirect3DDevice3Stub {
                         WritePx(nb + (size_t)y * newPitch + (size_t)x * 4, 32, c.ToARGB(ReadPx(s->bits + (size_t)y * oldPitch + (size_t)x * ob, s->fmt.bpp)));
                 free(s->bits);
                 s->bits = nb; s->pitch = newPitch; s->fmt = kFmt8888; s->lmFlipped = true;
+                if (g_lm32Count < 128) g_lm32Bases[g_lm32Count++] = (uint32_t)(uintptr_t)s->bits;
                 s->Changed();
                 LogOnce("lm32flip", "lightmap page flipped to 8888 at first stage-1 bind (lightmap32)");
             }

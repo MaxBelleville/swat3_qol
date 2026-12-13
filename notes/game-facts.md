@@ -385,10 +385,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   concentration, dead under our frontend).
   Lightmap32Bit (separate experiment, default off): 128x128 textures bound to
   stage 1 (lightmap pages only - ordinary diffuse textures are stage 0) are
-  flipped to 8888 at first bind in the frontend, converting existing 565 data;
-  Surface::Lock publishes the flipped surface's base pointer and FUN_0057f910's
-  main loop is cave-patched per-surface (cave2 compares lock base, sets
-  g_lm32DstOn; cave1 dword-writes only then, else replicates the overwritten
+  flipped to 8888 at first bind in the frontend, converting existing 565 data
+  and registering the new base in g_lm32Bases; FUN_0057f910's main loop is
+  cave-patched per-surface (cave2 searches the registry for the lock base -
+  nested wrapper locks bypass Surface::Lock, so publishing from Lock went
+  stale and flipped pages got 565 fallback writes, visible as growing
+  bad-alpha counts - and sets g_lm32DstOn; cave1 dword-writes only then, else
+  replicates the overwritten
   `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 (only the loop-top instruction
   at 0x57fcd1 is patched, so the loop back-edge re-enters the cave safely);
   row stride by doubling ebp so the
