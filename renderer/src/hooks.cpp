@@ -537,6 +537,28 @@ static bool ChordRewriteCfg() {
     return true;
 }
 
+// Patch the game's key-name entry (desc+12) for the proxy code to the combo string.
+// Bisect-proven: when the displayed text differs from the game's key name for the bound
+// code, the keymap button draws with a grey/green "modified" tint (display-passthrough
+// test: orig "PAUSE" = normal fill; substituted "Shift+E" = tinted). Making the game's
+// own name for the proxy BE the combo removes the mismatch at the source - the screen
+// then shows Shift+E with normal fill, and the display cave's substitution is a no-op.
+static void ChordPatchKeyName(Config::Chord& ch) {
+    if (!ch.proxyVk) return;
+    char kn[16];
+    CapKeyName(ch.keyVk, kn, sizeof(kn));
+    _snprintf(ch.combo, sizeof(ch.combo), "%s+%s", CapModName(ch.modVk), kn);
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x738)) return;
+    uint8_t* obj = *(uint8_t**)(eng + 0x734);
+    if (!obj || !Readable(obj, 0x24)) return;
+    uint8_t* tab = *(uint8_t**)(obj + 0x20);
+    if (!tab || !Readable(tab, (size_t)(ch.proxyVk + 1) * 4)) return;
+    uint8_t* desc = *(uint8_t**)(tab + ch.proxyVk * 4);
+    if (!desc || !Readable(desc, 16)) return;
+    *(const char**)(desc + 12) = ch.combo;
+}
+
 static void ChordSetAction(const char* action, int mod, int key) {
     int ci = ChordForAction(action);
     if (ci < 0) {
@@ -549,6 +571,7 @@ static void ChordSetAction(const char* action, int mod, int key) {
     Config::Chord& ch = g_cfg.chords[ci];
     ch.modVk = mod; ch.keyVk = key;
     if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
+    ChordPatchKeyName(ch);
     int idx = ChordActionIndex(action);
     uint8_t* km = ChordKeymapObj();
     if (idx >= 0 && km && ch.proxyVk) {
@@ -584,6 +607,7 @@ static void ChordSyncInitial() {
         if (idx < 0) { Log("chords: action %s not in the engine keymap table - chord inactive", ch.action); continue; }
         if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
         if (!ch.proxyVk) { Log("chords: no spare proxy key for %s - chord inactive", ch.action); continue; }
+        ChordPatchKeyName(ch);
         if (codes[idx] != ch.proxyVk) { LogV(2, "chords: codes[%d] (%s) %d -> proxy %d", idx, ch.action, codes[idx], ch.proxyVk); codes[idx] = ch.proxyVk; changed = true; }
         Log("chords: active %s+%d = %s (cfg-encoded %d, engine proxy key %d)", CapModName(ch.modVk), ch.keyVk, ch.action, ChordEncCode(ch), ch.proxyVk);
     }
