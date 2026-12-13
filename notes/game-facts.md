@@ -91,7 +91,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   clipping off.
 - Mirrors: reflected room drawn as far geometry clipped to the mirror outline, then an untextured glass
   quad (colour 0x08ff0000) with z-write, then the wall (rejected by depth), then the frame (4444 texture,
-  transparent centre).
+  transparent centre). Wall mirrors use the main far plane (DrawDistance patch applies).
+- Officer mirror tool / Optiwand view distance is short (LR forum thread 659, unanswered):
+  separate camera pass (Optiwand UI element ctor FUN_004966c0, vtable 0x660900); its far
+  constant not yet located - FUN_004fe160 is only the action-status text. `-nomirrors`
+  clears engine+0x3a4. Next step if pursued: F11 frame trace during Optiwand use (rhw
+  ranges show the pass's far plane) or trace the optiwand device vtable render slot.
 - Untextured stage rule: a missing texture reads as opaque white. Only when alphaop is SELECTARG1/2
   selecting TEXTURE is it replaced by DIFFUSE. (Replacing every TEXTURE arg squares the glass alpha
   8 -> below the alpha-test ref 4 -> no depth write -> wall drawn over the reflection: the framed-mirror bug.)
