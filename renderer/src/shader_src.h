@@ -220,7 +220,7 @@ PSOut PSMain(VSOut i) {
                     float cw[4] = {(1 - tf.x) * (1 - tf.y), tf.x * (1 - tf.y), (1 - tf.x) * tf.y, tf.x * tf.y};
                     [unroll] for (int k = 0; k < 4; k++) {
                         float2 duv = (tb + co[k] + 0.5) / tsize - c1;
-                        float3 off = (dWdx * (dvdy * duv.x - dvdx * duv.y) + dWdy * (-dudy * duv.x + dudx * duv.y)) / det;
+                        float3 off = (dWdx * (dvdy * duv.x - dudy * duv.y) + dWdy * (-dvdx * duv.x + dudx * duv.y)) / det;
                         FsGrid += FlashAtLM(i.world + off) * cw[k];
                     }
                 }
