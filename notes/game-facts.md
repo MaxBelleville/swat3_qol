@@ -300,8 +300,8 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   tried default-on 2026-12-13 and reverted to default-off after feedback:
   window behind taskbar and mouse escapes onto it while focused. Instead the
   cursor is re-clipped to the window rect on every GetCursorPos poll while
-  the game is active in fullscreen (hooks.cpp) - snipping tool still gets a
-  free mouse because activation clears g_active.
+  active in a mission in fullscreen (hooks.cpp) - menus and alt-tabbed apps
+  (Snipping Tool) keep a free mouse, which is the point of borderless.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

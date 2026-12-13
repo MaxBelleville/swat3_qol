@@ -54,11 +54,17 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
-    // keep the mouse inside the game window while it is focused (fullscreen): the game
-    // unclips/recentres as it polls, which let the cursor escape onto the taskbar or a
-    // second monitor between activations. Re-clip on every poll while active; when another
-    // app (Snipping Tool) is focused g_active is false and the mouse is free again.
-    if (g_active && g_cfg.fullscreen) { RECT wr; r_GetWindowRect(g_hwnd, &wr); ClipCursor(&wr); }
+    // Keep the mouse inside the game window while mouse-looking in a mission (fullscreen):
+    // the game unclips/recentres as it polls, which let the cursor escape onto the taskbar
+    // or a second monitor mid-look and break aiming. Re-clip on every poll while active in
+    // a mission. In menus (no session) or when another app is focused (Snipping Tool,
+    // alt-tabbed) the mouse stays free - that is the point of borderless.
+    if (g_active && g_cfg.fullscreen) {
+        uint8_t* eng = QolEngine();
+        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
+            RECT wr; r_GetWindowRect(g_hwnd, &wr); ClipCursor(&wr);
+        }
+    }
     POINT r;
     if (!r_GetCursorPos(&r)) return FALSE;
     r_ScreenToClient(g_hwnd, &r);
