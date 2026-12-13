@@ -154,6 +154,16 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
     must inline the same math; the runtime w is still unconfirmed - check
     with qol_flview 2 vs the vanilla pool. For the flashlight inner=0, so
     att = 1-(d/range)^2 exactly.
+  - Runtime dynamic term by surface type (renderer debug views, 2026-12-12):
+    BSP surfaces have diffuse=white (1,1,1) and specular=black; the flashlight
+    term is baked into the stage-1 lightmap texels at runtime (qol_flview 7
+    shows the pool in the lightmap texture; blmaps-style per-sample
+    evaluation, texel spacing ~30-40in on big walls, bilinear smear makes the
+    broad halo). Props/actors carry the dynamic term per-vertex in diffuse
+    instead (the i.ft path). Per-pixel fix: for lightmap draws, recompute the
+    term at texel centres (UV Jacobian) and replace its bilinear blend with
+    the per-pixel term inside the lightmap values; near-wall test showed a
+    tighter edge and brighter peak with no dark ring.
   - View matrix (renderer+0x7c)+0x2c is NOT orthonormal: rows are scaled
     camera axes (lengths 0.458/1.000/0.577 at 1920x1080 with proj
     kx=960, ky=440, cx=960, cy=440 - true focal 762 both axes). Screen->
