@@ -269,6 +269,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_smoothui       %s", g_cfg.smoothUI ? "on" : "off");
     Say(self, "  qol_ao             %s", g_cfg.ambientOcclusion ? "on" : "off");
     Say(self, "  qol_flashlight     %s", g_cfg.flashlightFix ? "on" : "off");
+    Say(self, "  qol_teamyield      %s", g_qol.teamYield ? "on" : "off");
     Say(self, "  qol_flview         %d (0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only, 6 game specular only, 7 lightmap texture only)", g_cfg.flashlightView);
     Say(self, "  qol_movie          %s", g_cfg.movieFix ? "on" : "off");
     Say(self, "  qol_drawdist <n>   %d", g_cfg.drawDistance);
@@ -300,6 +301,7 @@ TOGGLE_CMD(CmdOpenAtTeam, g_qol.openAtTeam, "qol_openatteam")
 TOGGLE_CMD(CmdSmoothUi, g_cfg.smoothUI, "qol_smoothui")
 TOGGLE_CMD(CmdAO, g_cfg.ambientOcclusion, "qol_ao")
 TOGGLE_CMD(CmdFlashlight, g_cfg.flashlightFix, "qol_flashlight")
+TOGGLE_CMD(CmdTeamYield, g_qol.teamYield, "qol_teamyield")
 TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 
 #undef TOGGLE_CMD
@@ -509,6 +511,7 @@ static CmdEntry kOurs[] = {
     {"qol_smoothui", (void*)CmdSmoothUi, "toggle smooth menu/HUD scaling (on|off)"},
     {"qol_ao", (void*)CmdAO, "toggle ambient occlusion (on|off)"},
     {"qol_flashlight", (void*)CmdFlashlight, "toggle per-pixel flashlight fix (on|off)"},
+    {"qol_teamyield", (void*)CmdTeamYield, "toggle officers stepping aside for the player (on|off)"},
     {"qol_flview", (void*)CmdFlashView, "flashlight debug view 0..7 (1 sharp only, 2 subtracted only, 3 difference, 4 scale, 5 diffuse, 6 specular, 7 lightmap)"},
     {"qol_movie", (void*)CmdMovie, "toggle transcoded movie redirection (on|off)"},
     {"qol_drawdist", (void*)CmdDrawDist, "set draw distance, e.g. qol_drawdist 2000 (700..6000)"},

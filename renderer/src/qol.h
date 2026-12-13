@@ -12,6 +12,7 @@ struct QolConfig {
     int openAtTeam = 1, contextReports = 1, dynamicStack = 1, menuSize = 70;
     int tagsOn = 1, tagsMaxDist = 1500, tagsTextSize = 0;
     int qcOn = 1, qcReach = 80;
+    int teamYield = 0;   // officers step aside when the player walks toward them
 };
 extern QolConfig g_qol;
 
@@ -24,6 +25,7 @@ int KeyOfMessage(UINT m, WPARAM wp, LPARAM lp, bool* repeat);
 void SpeechMute(int ms);                            // silence the game's speech for a moment (0 = stop)
 bool HudSeenRecently();                             // in a mission, HUD drawn in the last half second
 void QolFlashlightFrame();                          // per-frame: feed the live flashlight light to the backend
+void QolTeamYieldFrame();                           // per-frame: officers step aside from the player's path
 uint8_t* QolEngine();                               // the game's engine object (or nullptr)
 uint8_t* QolRenderer();                             // the game's 3D view (camera, projection)
 

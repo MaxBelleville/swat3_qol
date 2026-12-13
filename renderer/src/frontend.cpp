@@ -10,6 +10,7 @@
 #include "gamefix.h"
 #include <stdio.h>
 void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the backend
+void QolTeamYieldFrame();    // qol.cpp: officers step aside (TeamYield ini)
 uint8_t* QolEngine();        // qol.cpp: the game's engine object (or nullptr)
 #include <stddef.h>
 
@@ -1147,6 +1148,7 @@ struct Device : IDirect3DDevice3Stub {
             be::SetEffectsActive(inMis);
         }
         QolFlashlightFrame();
+        QolTeamYieldFrame();
         be::BeginScene(); return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE EndScene() override { if (Tracing()) TraceLog("end of 3D scene"); be::EndScene(); return D3D_OK; }

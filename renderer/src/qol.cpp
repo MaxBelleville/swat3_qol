@@ -173,6 +173,53 @@ void QolFlashlightFrame() {
     if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
 }
 
+// Team yield: officers in the player's path step sideways out of the way (hallways).
+// Direct position nudges (pos at Char+0x1c/0x20/0x24): the engine collision-resolves them
+// next frame, so small per-frame steps slide them along instead of teleporting. Only XZ.
+void QolTeamYieldFrame() {
+    if (!g_qol.teamYield) return;
+    const Vec<tags::CharView>* cs = tags::Chars(nullptr);
+    if (!cs || cs->empty()) return;
+    const tags::CharView* me = nullptr; float best = 1e9f;
+    for (auto& v : *cs) if (v.kind == 1 && v.dist < best) { best = v.dist; me = &v; }
+    if (!me || best > 150 || !Readable(me->c, 0x28)) return;
+    float px = *(float*)(me->c + 0x1c), pz = *(float*)(me->c + 0x24);
+    static float lx = 0, lz = 0; static DWORD ltick = 0; static bool have = false;
+    DWORD now = GetTickCount();
+    float dt = have ? (now - ltick) / 1000.f : 0.016f;
+    ltick = now;
+    if (dt <= 0 || dt > 0.05f) dt = 0.016f;
+    float mx = px - lx, mz = pz - lz;
+    lx = px; lz = pz;
+    float mlen = sqrtf(mx * mx + mz * mz);
+    if (!have || mlen < 1e-4f) { have = true; return; }
+    have = true;
+    if (mlen / dt < 8.f) return;   // player (nearly) stationary: nobody needs to move
+    mx /= mlen; mz /= mlen;
+    float step = 42.f * dt;
+    if (step > 2.5f) step = 2.5f;
+    for (auto& v : *cs) {
+        if (v.kind != 1 || v.c == me->c || !v.active || !Readable(v.c, 0x28)) continue;
+        float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
+        float dx = ox - px, dz = oz - pz;
+        float d2 = dx * dx + dz * dz;
+        if (d2 > 56.f * 56.f || d2 < 1.f) continue;
+        float along = dx * mx + dz * mz;
+        if (along < 0) continue;   // behind the player: leave them be
+        float sx = dx - mx * along, sz = dz - mz * along;
+        float sl = sqrtf(sx * sx + sz * sz);
+        float pushx, pushz;
+        if (sl > 2.f) { pushx = sx / sl; pushz = sz / sl; }
+        else {   // dead ahead: sidestep toward the officer's own side
+            float side = mz * dx - mx * dz;
+            float s = side >= 0 ? 1.f : -1.f;
+            pushx = -mz * s; pushz = mx * s;
+        }
+        *(float*)(v.c + 0x1c) += pushx * step;
+        *(float*)(v.c + 0x24) += pushz * step;
+    }
+}
+
 // Replaces "mov edx,[ecx]; call [edx+0x60]" in the game's HUD loop (ecx = HUD element)
 static void __fastcall HudDrawElement(void* elem) {
     // the 3D world of this frame is finished: ambient occlusion goes on before the HUD
@@ -388,6 +435,7 @@ void QolInstall() {
     q.tagsMaxDist = IniInt("Nametags", "MaxDistance", 1500);
     q.tagsTextSize = IniInt("Nametags", "TextSize", 0);
     q.qcOn = IniInt("QuickRestrain", "Enabled", 1);
+    q.teamYield = IniInt("TeamYield", "Enabled", 0);
     q.qcReach = IniInt("QuickRestrain", "Reach", 80);
     InstallHudPatch();
     InstallSpeechMute();

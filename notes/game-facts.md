@@ -456,7 +456,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   and bloom (smoothstep bright pass 0.72-0.92 + separable half-res gaussian
   blur, added at 0.55 strength via misc.z bit 64 sampling t1). Both need
   runtime-compiled shaders (BuiltInShaders=0); targets created in
-  CreateTargets only when enabled. Tier1/2 effects are mission-only
+  CreateTargets only when enabled. TeamYield (default off): per-BeginScene
+  sideways position nudges (Char+0x1c/+0x24, XZ only) for active officers in
+  front of a moving player within 56 units - engine collision still resolves
+  the nudged positions next frame. No radius field was found (not a float
+  constant in the Char region); radius scaling remains unimplemented.
+  Tier1/2 effects are mission-only
   (backend g_fxActive set per BeginScene from the session pointers);
   menus use the plain present path (dither/upscale unaffected).
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
