@@ -1234,8 +1234,8 @@ void Present() {
     float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;
     DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
     if (UiActive()) {   // native-res game HUD/menus over the upscaled scene, then clear for next frame
-        Pipe u; Pipe2D(u, nullptr, true, false, false);
-        u.srv[0] = g_uiSRV;
+        Tex uit = {g_uiTex, g_uiSRV, g_uiW, g_uiH, false};   // Pipe2D with a texture: MODULATE (null texture would select diffuse=white)
+        Pipe u; Pipe2D(u, &uit, true, false, false);
         u.cb.vp[2] = (float)g_outW; u.cb.vp[3] = (float)g_outH;
         Apply(u);
         DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
