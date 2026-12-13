@@ -573,19 +573,22 @@ static void PatchKeybindDisplay() {
     }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("keymap display: code cave allocation failed"); return; }
-    uint8_t code[26] = {
+    uint8_t code[36] = {
         0x53,                               // 0: push ebx (replicated)
         0x8b, 0xd9,                         // 1: mov ebx,ecx (replicated)
         0x56,                               // 3: push esi (replicated)
-        0xff, 0x74, 0x24, 0x0c,             // 4: push dword [esp+0xc]  (orig text arg)
-        0x51,                               // 8: push ecx               (element)
-        0xe8, 0, 0, 0, 0,                   // 9: call QoLKeybindDisplay (rel32 below)
-        0x83, 0xc4, 0x08,                   // 14: add esp,8
-        0x89, 0x44, 0x24, 0x0c,             // 17: mov [esp+0xc],eax     (replace text arg)
-        0xe9, 0, 0, 0, 0};                  // 21: jmp 0x460fa4 (rel32 below)
+        0x83, 0xec, 0x04,                   // 4: sub esp,4 (16-byte alignment for the C++ callee)
+        0xff, 0x74, 0x24, 0x10,             // 7: push dword [esp+0x10]  (orig text arg)
+        0x51,                               // 11: push ecx               (element)
+        0xe8, 0, 0, 0, 0,                   // 12: call QoLKeybindDisplay (rel32 below)
+        0x83, 0xc4, 0x08,                   // 17: add esp,8
+        0x83, 0xc4, 0x04,                   // 20: add esp,4 (padding)
+        0x89, 0x44, 0x24, 0x0c,             // 23: mov [esp+0xc],eax     (replace text arg)
+        0x8b, 0x74, 0x24, 0x0c,             // 27: mov esi,[esp+0xc]     (replicated: overwritten by patch tail)
+        0xe9, 0, 0, 0, 0};                  // 31: jmp 0x460fa8 (rel32 below; 0x460fa4 is inside the 5-byte patch!)
     memcpy(cave, code, sizeof(code));
-    *(int32_t*)(cave + 10) = (int32_t)((uintptr_t)&QoLKeybindDisplay - (uintptr_t)(cave + 14));
-    *(int32_t*)(cave + 22) = (int32_t)(0x460fa4 - (uintptr_t)(cave + 26));
+    *(int32_t*)(cave + 13) = (int32_t)((uintptr_t)&QoLKeybindDisplay - (uintptr_t)(cave + 17));
+    *(int32_t*)(cave + 32) = (int32_t)(0x460fa8 - (uintptr_t)(cave + 36));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[5];
     patch[0] = 0xe9;

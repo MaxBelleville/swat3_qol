@@ -490,8 +490,6 @@ static void CapPollCfg() {
 // In-game keymap display: gamefix cave at FUN_00460fa0 (generic set-text) calls this for every
 // text assignment; for keymap_btn_key_<action> elements with a QoL chord, substitute the full combo.
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
-    static bool parsed = false;
-    if (!parsed) { parsed = true; ConfigParseChords(); }
     if (!elem || !orig || !g_cfg.chordCount || !Readable(elem, 0xc)) return orig;
     const char* name = *(const char**)((uint8_t*)elem + 8);
     if (!name || !Readable(name, 16)) return orig;
