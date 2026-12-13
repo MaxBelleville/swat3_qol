@@ -99,7 +99,12 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         // (its GetCursorPos call sites are known: 0x4958c6/0x497014/0x49bc71, return
         // addresses below), feed it the centre (zero delta) instead of real coords.
         uintptr_t ra = (uintptr_t)__builtin_return_address(0);
-        if (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77) {
+        // Mission-only: .con menu screens (options/multiplayer/custom) run on the same
+        // console object, so its +0x24 flag is set there too - centre-feeding their polls
+        // froze their virtual cursor at screen centre (dead buttons), while missions/main
+        // menu hit-test via mouse messages and were unaffected. No camera looks in menus,
+        // so there is nothing to suppress out of mission.
+        if (InMissionSession() && (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77)) {
             // centre must match the game's own (FUN_0055ac00 reads the viewport rect
             // fields +0x220/+0x224/+0x228/+0x22c of *(*(0x6b0448)) and returns
             // (x + w/2, y + h/2) - cy=440 in this game, not vh/2=540; a mismatched
