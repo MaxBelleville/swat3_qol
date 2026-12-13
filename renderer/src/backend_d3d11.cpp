@@ -46,6 +46,7 @@ static uint32_t g_gen = 0;                       // counts changes to the pictur
 
 static int g_vw = 640, g_vh = 480;               // the game's resolution
 static double g_scale = 1, g_offX = 0, g_offY = 0;
+static double g_fitScale = 1, g_fitOffX = 0, g_fitOffY = 0;   // virtual->output fit (present rect + input mapping); g_scale = fit * RenderScale (render-target space)
 
 static ID3D11VertexShader* g_vs;
 static ID3D11PixelShader* g_ps;
@@ -573,11 +574,16 @@ static void ReleaseTargets() {
 
 static void ComputeMapping() {
     double sx = (double)g_outW / g_vw, sy = (double)g_outH / g_vh;
-    g_scale = sx < sy ? sx : sy;
+    g_fitScale = sx < sy ? sx : sy;
+    if (g_fitScale <= 0) g_fitScale = 1;
+    double rs = g_cfg.renderScale / 100.0;
+    if (rs < 0.25) rs = 0.25; if (rs > 1.0) rs = 1.0;
+    g_scale = g_fitScale * rs;
     if (g_scale <= 0) g_scale = 1;
     g_rtW = (int)floor(g_vw * g_scale + 0.5); g_rtH = (int)floor(g_vh * g_scale + 0.5);
     if (g_rtW < 1) g_rtW = 1; if (g_rtH < 1) g_rtH = 1;
     g_offX = floor((g_outW - g_rtW) / 2.0); g_offY = floor((g_outH - g_rtH) / 2.0);
+    g_fitOffX = floor((g_outW - g_vw * g_fitScale) / 2.0); g_fitOffY = floor((g_outH - g_vh * g_fitScale) / 2.0);
 }
 
 static void CreateAOTargets() {
@@ -629,7 +635,7 @@ static bool CreateTargets() {
     g_ctx->ClearDepthStencilView(g_dsv, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1, 0);
     BindGameTarget();
     g_rtDirty = true; g_gen++;
-    Log("virtual %dx%d -> render target %dx%d (scale %.3f) on output %dx%d", g_vw, g_vh, g_rtW, g_rtH, g_scale, g_outW, g_outH);
+    Log("virtual %dx%d -> render target %dx%d (fit %.3f, renderScale %d%%) on output %dx%d", g_vw, g_vh, g_rtW, g_rtH, g_fitScale, g_cfg.renderScale, g_outW, g_outH);
     return true;
 }
 
@@ -844,7 +850,7 @@ void GetVirtualMode(int* w, int* h) { *w = g_vw; *h = g_vh; }
 void GetOutputSize(int* w, int* h) { *w = g_outW; *h = g_outH; }
 Mapping GetMapping() {
     LOCKED;
-    Mapping m = {g_scale, g_offX, g_offY};
+    Mapping m = {g_fitScale, g_fitOffX, g_fitOffY};   // input mapping is virtual->output, independent of RenderScale
     if (g_ready && !g_cfg.fullscreen) {
         // windowed: the swap chain is stretched to the window's client area
         RECT c; GetClientRect(g_hwnd, &c);
@@ -1174,13 +1180,15 @@ void Present() {
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
     Pipe p; Pipe2D(p, nullptr, false, false, false);
-    if (g_cfg.dither) p.cb.misc[2] = 2;   // final-present ordered dither (see PSMain)
+    // misc.z: 2 = dither only, 3 = spatial upscale + dither, 4 = spatial upscale only (see PSMain)
+    if (g_cfg.renderScale < 100) p.cb.misc[2] = g_cfg.dither ? 3 : 4;
+    else if (g_cfg.dither) p.cb.misc[2] = 2;
     p.srv[0] = g_rtSRV;
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;
     Apply(p);
-    float x0 = (float)g_offX, y0 = (float)g_offY;
-    DrawQuad(x0, y0, x0 + g_rtW, y0 + g_rtH, 0, 0xffffffff, 0, 0, 1, 1);
+    float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;
+    DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
     // overlay quads (premultiplied alpha)
     if (g_ov.size()) {
         BlendKey bk = {1, 0, 0, 1};

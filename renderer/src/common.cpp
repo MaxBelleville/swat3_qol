@@ -103,6 +103,7 @@ void ConfigLoad() {
     c.vsync = IniInt("Display", "VSync", c.vsync);
     c.msaa = IniInt("Display", "MSAA", c.msaa);
     c.anisotropy = IniInt("Display", "Anisotropy", c.anisotropy);
+    c.renderScale = IniInt("Display", "RenderScale", c.renderScale);
     c.mipmaps = IniInt("Display", "Mipmaps", c.mipmaps);
     c.fov = IniInt("Display", "FieldOfView", c.fov);
     c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);
@@ -134,9 +135,10 @@ void ConfigLoad() {
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
     if (c.msaa != 0 && c.msaa != 2 && c.msaa != 4 && c.msaa != 8) c.msaa = 0;
     if (c.anisotropy < 1) c.anisotropy = 1; if (c.anisotropy > 16) c.anisotropy = 16;
+    if (c.renderScale < 25) c.renderScale = 25; if (c.renderScale > 100) c.renderScale = 100;
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
-    Log("settings: fullscreen %d, output %dx%d, window %dx%d, vsync %d, msaa %d, anisotropy %d, mipmaps %d, fov %d, smooth UI %d",
-        c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.mipmaps, c.fov, c.smoothUI);
+    Log("settings: fullscreen %d, output %dx%d, window %dx%d, vsync %d, msaa %d, anisotropy %d, renderscale %d%%, mipmaps %d, fov %d, smooth UI %d",
+        c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.renderScale, c.mipmaps, c.fov, c.smoothUI);
 }
 
 uint8_t* TestAddr(const char* name) {

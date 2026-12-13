@@ -419,6 +419,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it
   cannot restore shades the 565 conversions already discarded.
+- RenderScale ini (percent, default 100 = native): the 3D+HUD render target is
+  sized fit-scale x RenderScale% (fit mapping for input/present rect stays
+  output-based) and the final present upscales it with an edge-clamped
+  Catmull-Rom bicubic + RCAS-lite sharpen (PSMain misc.z 3 = upscale+dither,
+  4 = upscale only; QoL overlays/menus draw after at output res, no upscale).
+  FSR1-style spatial only - no temporal accumulation (TAA/FSR2 rejected:
+  depth-derived motion ghosts on thin geometry, HUD must bypass).
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

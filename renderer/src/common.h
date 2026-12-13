@@ -17,6 +17,7 @@ struct Config {
     int vsync = 1;
     int msaa = 0;
     int anisotropy = 8;
+    int renderScale = 100;                 // percent of output-fit size to render at (100 = native); present upscales with spatial filter when < 100
     int mipmaps = 1;
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;

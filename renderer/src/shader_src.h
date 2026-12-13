@@ -139,13 +139,45 @@ float2 SharpUV(Texture2D t, float2 uv, float k) {
     return (fl + f) / size;
 }
 
+// FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
+// bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
+// plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
+float CubicW(float t, int i) {
+    float t2 = t * t, t3 = t2 * t;
+    if (i == 0) return -0.5 * t3 + t2 - 0.5 * t;
+    if (i == 1) return 1.5 * t3 - 2.5 * t2 + 1.0;
+    if (i == 2) return -1.5 * t3 + 2.0 * t2 + 0.5 * t;
+    return 0.5 * t3 - 0.5 * t2;
+}
+float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
+    float tw, th;
+    t.GetDimensions(tw, th);
+    float2 size = float2(tw, th);
+    float2 p = uv * size - 0.5;
+    float2 ip = floor(p);
+    float2 f = p - ip;
+    float3 col = 0.0;
+    float3 mn = float3(1e9, 1e9, 1e9), mx = float3(-1e9, -1e9, -1e9);
+    [unroll] for (int y = -1; y <= 2; y++)
+        [unroll] for (int x = -1; x <= 2; x++) {
+            int2 cc = clamp(int2(ip) + int2(x, y), int2(0, 0), int2(size) - 1);
+            float3 tap = t.Load(int3(cc, 0)).rgb;
+            col += tap * (CubicW(f.x, x + 1) * CubicW(f.y, y + 1));
+            if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { mn = min(mn, tap); mx = max(mx, tap); }
+        }
+    col = clamp(col, mn, mx);
+    float4 bilin = t.Sample(s, uv);
+    col += 0.35 * (col - bilin.rgb);   // RCAS-lite sharpen
+    return float4(saturate(col), bilin.a);
+}
+
 PSOut PSMain(VSOut i) {
     float2 c0 = i.uv0;
     if (g_s0b.z == 1) c0 = i.uv1;
     float2 c1 = i.uv1;
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
-    float4 t0 = g_t0.Sample(g_smp0, c0);
+    float4 t0 = (g_misc.z == 3 || g_misc.z == 4) ? UpscaleSample(g_t0, g_smp0, c0) : g_t0.Sample(g_smp0, c0);
     float4 t1 = g_t1.Sample(g_smp1, c1);
     float4 dif = i.dif;
     float4 spec = i.spec;
@@ -248,7 +280,7 @@ PSOut PSMain(VSOut i) {
     // final-present ordered dither (backend sets g_misc.z==2 only for the present quad and
     // movie overlays): breaks up the 5/6-bit quantization bands visible in dark gradients
     // (565 sources; amplitude = one R/B quantization step, 8x8 Bayer for finer grain)
-    if (g_misc.z == 2) {
+    if (g_misc.z == 2 || g_misc.z == 3) {
         static const float bayer8[64] = {
             0, 32, 8, 40, 2, 34, 10, 42,
             48, 16, 56, 24, 50, 18, 58, 26,
