@@ -1305,25 +1305,6 @@ static void ResizeIfNeeded() {
     CreateTargets();
 }
 
-static uint32_t DbgCenterTexel(ID3D11Texture2D* t, int w, int h) {   // TEMP Tier2 diagnostic
-    if (!t || w < 2 || h < 2) return 0xdeadbeef;
-    D3D11_TEXTURE2D_DESC sd = {};
-    sd.Width = (UINT)w; sd.Height = (UINT)h; sd.MipLevels = 1; sd.ArraySize = 1; sd.SampleDesc.Count = 1;
-    sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM; sd.Usage = D3D11_USAGE_STAGING; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    ID3D11Texture2D* st = nullptr;
-    if (FAILED(g_dev->CreateTexture2D(&sd, nullptr, &st))) return 0xdeadbeef;
-    g_ctx->CopyResource(st, t);
-    D3D11_MAPPED_SUBRESOURCE m = {};
-    uint32_t v = 0xdeadbeef;
-    if (SUCCEEDED(g_ctx->Map(st, 0, D3D11_MAP_READ, 0, &m))) {
-        const uint32_t* row = (const uint32_t*)((const uint8_t*)m.pData + (size_t)(h / 2) * m.RowPitch);
-        v = row[w / 2];
-        g_ctx->Unmap(st, 0);
-    }
-    st->Release();
-    return v;
-}
-
 // One fullscreen scene pass into rtv (VSFullUV triangle + custom PS, AO-style direct Draw;
 // Draw()/BindGeometry would reset the pixel shader to PSMain)
 static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h) {
@@ -1355,13 +1336,7 @@ void Present() {
         RunPass(g_psBlurH, g_bBlurARTV, g_bBrightSRV, g_bloomW, g_bloomH);
         RunPass(g_psBlurV, g_bBlurBRTV, g_bBlurASRV, g_bloomW, g_bloomH);
     }
-    if (g_fxActive && (FxaaActive() || BloomActive())) {   // TEMP diagnostic (remove after Tier2 visual check)
-        static int t2dbg = 0;
-        if (t2dbg++ < 6)
-            Log("t2dbg: scene %08x fxaa %08x bloom %08x", DbgCenterTexel(g_rtResolve, g_rtW, g_rtH),
-                FxaaActive() ? DbgCenterTexel(g_fxTex, g_rtW, g_rtH) : 0xdeadbeefu,
-                BloomActive() ? DbgCenterTexel(g_bBlurBTex, g_bloomW, g_bloomH) : 0xdeadbeefu);
-    }
+
     // the game's picture onto the swap chain, centred, with black bars
     g_ctx->OMSetRenderTargets(1, &g_bbRTV, nullptr);
     float black[4] = {0, 0, 0, 1};

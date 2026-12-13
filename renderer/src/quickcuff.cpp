@@ -34,7 +34,7 @@ static const uint32_t* CuffIcon(int n) {
         float t = 0.5f - sqrtf(dx * dx + dy * dy) * 0.5f;
         return t < 0 ? 0.f : t > 1 ? 1.f : t;
     };
-    float c1x = 0.30f * n, c2x = 0.70f * n, cy = 0.46f * n, r = 0.185f * n, stroke = 0.075f * n;
+    float c1x = 0.28f * n, c2x = 0.72f * n, cy = 0.48f * n, r = 0.16f * n, stroke = 0.065f * n;
     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
         float fx = x + 0.5f, fy = y + 0.5f;
         float cov = 0;
@@ -46,7 +46,7 @@ static const uint32_t* CuffIcon(int n) {
             float t = 0.25f + 0.25f * k;
             float cx = c1x + (c2x - c1x) * t;
             float cyy = cy - r - sinf(3.14159265f * t) * 0.05f * n;
-            cov = fmaxf(cov, ring(fx - cx, fy - cyy, 0.042f * n, 0.032f * n));
+            cov = fmaxf(cov, ring(fx - cx, fy - cyy, 0.038f * n, 0.03f * n));
         }
         uint32_t g = (uint32_t)(175.f * cov + 0.5f), a = (uint32_t)(255.f * cov + 0.5f);
         px[y * n + x] = (a << 24) | (g << 16) | (g << 8) | g;
@@ -129,9 +129,12 @@ void Update() {
     int ow, oh; be::GetOutputSize(&ow, &oh);
     int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 9.0, &x, &y);
     int fh = oh / 36; if (fh < 14) fh = 14;
-    int S = fh * 8 / 5; if (S < 28) S = 28;   // grayed cuffs icon, then "[F]  Restrain" to its right
-    OverlayImage(CuffIcon(S), S, S, x - (int)(1.85f * fh) - S / 2, y - S / 2);
-    OverlayText(g_prompt, 0xffffff, fh, x + fh, y, 1);
+    int S = fh * 8 / 5; if (S < 28) S = 28;   // grayed cuffs icon, then "[key] Restrain" to its right (no overlap)
+    int textW = (int)(0.62f * fh * (int)strlen(g_prompt));
+    int totalW = S + fh / 2 + textW;
+    int iconX = x - totalW / 2;
+    OverlayImage(CuffIcon(S), S, S, iconX, y - S / 2);
+    OverlayText(g_prompt, 0xffffff, fh, iconX + S + fh / 2 + textW / 2, y, 1);
 }
 
 static void Restrain(uint8_t* t) {
