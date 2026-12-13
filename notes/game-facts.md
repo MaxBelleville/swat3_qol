@@ -410,7 +410,11 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   the console hook: lightmap32 suspends around the rebuild (cave patches
   removed, flipped pages unflipped back to 565) and resumes after (pages
   re-flip at next stage-1 bind) - the builder's own 1:1 packing writer must
-  never see 8888 pages.
+  never see 8888 pages. blmaps also refuses maps whose surfaces already carry
+  lightmaps; `qol_scrapelightmaps <file.scn>` strips a loose .scn's lightmap
+  section (truncate at header+0x40 lmaps_offset, header untouched, .bak made -
+  SCNEdit `scrape_lightmaps` semantics) so blmaps will rebuild. Stock missions
+  are packed in Scenes.res - scrape only applies to loose editor/custom .scn.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it

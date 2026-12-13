@@ -269,6 +269,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_movie          %s", g_cfg.movieFix ? "on" : "off");
     Say(self, "  qol_drawdist <n>   %d", g_cfg.drawDistance);
     Say(self, "  qol_texture <n>    %d", g_cfg.maxTexture);
+    Say(self, "  qol_scrapelightmaps <file.scn>  strip lightmaps (blmaps rebuild prep)");
     Say(self, "  qol_pos            player position");
     Say(self, "  qol_dump           list mission characters");
     uint8_t* eng = QolEngine();
@@ -375,6 +376,53 @@ static int __fastcall CmdTexture(void* self, void*, const char* args) {
     return 1;
 }
 
+// Strip the lightmap section from a loose .scn file, SCNEdit-scrape style: the file is
+// truncated at header.lmaps_offset (0x40) and the header left untouched - loaders detect
+// "no lightmap" by EOF there (CScnLoader::loadLightmap peek check). Needed because blmaps
+// will not rebuild a map whose surfaces already carry lightmaps. Backs up to <file>.bak
+// first (refuses if that already exists). Stock missions live packed in Scenes.res - this
+// only applies to loose .scn files (editor/custom maps).
+static int __fastcall CmdScrapeLightmaps(void* self, void*, const char* args) {
+    const char* p = SkipSpaces(args);
+    char tok[MAX_PATH];
+    if (*p == '"') {
+        const char* e = strchr(p + 1, '"');
+        size_t n = e ? (size_t)(e - (p + 1)) : strlen(p + 1);
+        if (n >= sizeof(tok)) n = sizeof(tok) - 1;
+        memcpy(tok, p + 1, n); tok[n] = 0;
+    } else {
+        size_t n = TokLen(p);
+        if (n >= sizeof(tok)) n = sizeof(tok) - 1;
+        memcpy(tok, p, n); tok[n] = 0;
+    }
+    if (!tok[0]) { Say(self, "usage: qol_scrapelightmaps <file.scn>  (strips lightmaps so blmaps can rebuild; makes .bak)"); return 1; }
+    char path[MAX_PATH];
+    if (strchr(tok, ':') || tok[0] == '\\') _snprintf(path, sizeof(path), "%s", tok);
+    else _snprintf(path, sizeof(path), "%s%s", g_dir, tok);
+    HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) { Say(self, "qol_scrapelightmaps: cannot open %s (error %lu)", path, GetLastError()); return 1; }
+    uint32_t size = GetFileSize(h, nullptr);
+    uint8_t hdr[0x48];
+    DWORD got = 0;
+    bool ok = size >= sizeof(hdr) && ReadFile(h, hdr, sizeof(hdr), &got, nullptr) && got == sizeof(hdr);
+    CloseHandle(h);
+    if (!ok) { Say(self, "qol_scrapelightmaps: %s is not a plausible .scn (too small/unreadable)", path); return 1; }
+    uint32_t lmo = *(uint32_t*)(hdr + 0x40);
+    if (!lmo || lmo >= size) { Say(self, "qol_scrapelightmaps: %s has no lightmap section (offset %u, size %u) - nothing to scrape", path, lmo, size); return 1; }
+    char bak[MAX_PATH];
+    _snprintf(bak, sizeof(bak), "%s.bak", path);
+    if (!CopyFileA(path, bak, TRUE)) { Say(self, "qol_scrapelightmaps: backup %s failed (error %lu) - aborting, file untouched", bak, GetLastError()); return 1; }
+    h = CreateFileA(path, GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) { Say(self, "qol_scrapelightmaps: cannot reopen %s for writing (error %lu)", path, GetLastError()); return 1; }
+    bool trunc = SetFilePointer(h, (LONG)lmo, nullptr, FILE_BEGIN) != INVALID_SET_FILE_POINTER && SetEndOfFile(h);
+    DWORD err = GetLastError();
+    CloseHandle(h);
+    if (!trunc) { Say(self, "qol_scrapelightmaps: truncate failed (error %lu); backup at %s", err, bak); return 1; }
+    Say(self, "qol_scrapelightmaps: %s scraped at offset %u (removed %u bytes; backup %s.bak) - now run blmaps to rebuild", path, lmo, size - lmo, path);
+    Log("qol_scrapelightmaps: %s truncated %u -> %u (backup .bak)", path, size, lmo);
+    return 1;
+}
+
 static uint8_t* Session(uint8_t* eng, int* wrapOffOut, int* cntOffOut) {
     uint8_t* s = *(uint8_t**)(eng + 0x4d8);
     if (s) { *wrapOffOut = 0x4040; *cntOffOut = 0x8040; }
@@ -461,6 +509,7 @@ static CmdEntry kOurs[] = {
     {"qol_movie", (void*)CmdMovie, "toggle transcoded movie redirection (on|off)"},
     {"qol_drawdist", (void*)CmdDrawDist, "set draw distance, e.g. qol_drawdist 2000 (700..6000)"},
     {"qol_texture", (void*)CmdTexture, "set texture size limit (256|512|1024|2048|4096)"},
+    {"qol_scrapelightmaps", (void*)CmdScrapeLightmaps, "strip lightmap section from a loose .scn (SCNEdit-style), so blmaps can rebuild"},
     {"qol_pos", (void*)CmdPos, "print player position"},
     {"qol_dump", (void*)CmdDump, "list mission characters (name, kind, role, state, distance)"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
