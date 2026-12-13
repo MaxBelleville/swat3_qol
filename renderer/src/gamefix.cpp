@@ -420,6 +420,21 @@ static void PatchMovieTimeFormat() {
     Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
 }
 
+// ---- 32-bit surfaces: bypass the game's 16-bit display-mode check ----------------------------
+// FUN_0055bc80 ends with cmp eax,0x10 / jz +0x10 (GetDisplayMode bit count vs 16) and an error
+// box ("Sorry, this program requires %d-bit color mode.") otherwise - but then returns 1
+// anyway, and the caller proceeds into a null deref. With Surface32Bit on we report 32-bit
+// modes, so always take the skip branch (JZ 0x74 -> JMP 0xeb, same rel8 offset).
+static void Patch16BitCheck() {
+    static const uint8_t orig[5] = {0x83, 0xf8, 0x10, 0x74, 0x10};    // cmp eax,0x10; jz +0x10
+    static const uint8_t patched[5] = {0x83, 0xf8, 0x10, 0xeb, 0x10}; // cmp eax,0x10; jmp +0x10
+    if (!Bytes(0x55bd55, orig, 5)) {
+        Log("16-bit check: this swat.exe build is not recognised - 32-bit surfaces may fail to start");
+        return;
+    }
+    if (Patch(0x55bd55, orig, patched, 5)) Log("16-bit check: bypassed for 32-bit surfaces (experimental)");
+}
+
 void GameFixApplyDrawDistance() { PatchDrawDistance(); }
 void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 
@@ -428,6 +443,7 @@ void GameFixInstall() {
     if (done) return;
     done = true;
     InstallFovPatch();
+    if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
     PatchTextureLimit();
     PatchDrawDistance();

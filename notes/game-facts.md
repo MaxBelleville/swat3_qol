@@ -302,6 +302,18 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (MapProbe in gameconsole.cpp) and refuses bad map names with a console
   line before dispatch; no-arg starts (current map at engine+0x4e0) pass
   through untouched.
+- 32-bit surfaces experiment (Surface32Bit ini, default off): frontend default
+  format 8888 instead of 565 (display-mode reporting, primary/back creation,
+  screen lock/readback generalized). The game explicitly rejects non-16-bit
+  modes: FUN_0055bc80 compares GetDisplayMode bitcount to 0x10 and shows
+  "Sorry, this program requires %d-bit color mode." (string/format at
+  0x6b1390) - then returns 1 anyway and the caller null-derefs (crash at
+  startup: log "message box suppressed: Sorry..." + c0000005 at 0x5560a8).
+  Patch16BitCheck (gamefix.cpp, only with Surface32Bit on) turns the JZ at
+  0x55bd58 into an unconditional JMP over the error call. A second use of
+  the same string at 0x55d6ee (FUN_0055d690) is a null-DD-object check, not
+  a bitcount check - left alone. The game still calls SetDisplayMode with
+  bpp=16 (from its video config); our frontend ignores the bpp argument.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.
