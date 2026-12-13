@@ -366,7 +366,18 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   encoded lines directly (plain capture removes them). Display: a cave on
   FUN_00460fa0 substitutes the combo for keymap_btn_key_<action> elements.
   Quick Restrain follows a chord-bound usegeneric via the proxy press
-  (offered to callbacks before synthesis). Superseded design (did nothing
+  (offered to callbacks before synthesis). Known cosmetic artifact: after
+  capture + GoodToGo + reopen, a chord-bound action's keymap button draws
+  with a grey/green fill (text still shows the combo via the display cave);
+  Reset-to-defaults clears it. REA/Ghidra established: screen-open setup
+  (FUN_005280a0 keymap_btn_key_ branch) only sets text; set-bind
+  FUN_0043fe30 treats proxy codes (19/145) via the normal valid path;
+  element structs/descriptors/codes[] are identical plain-vs-proxy at
+  setup. The fill is a draw-time prompt-state tint (not in the
+  keymap_default texture strip; no saturated green in shell art textures)
+  set from the bound code at element creation/reopen - exact selection
+  logic in the promptctrl draw state machine not yet isolated. Function
+  is unaffected (exclusivity verified in mission). Superseded design (did nothing
   in practice): ini chords synthesizing the action's plain key + encoded
   lines alongside the plain line - the eaten-modifier capture left
   codes[]=VK_SHIFT, the engine save overwrote QoL's file repair, and
