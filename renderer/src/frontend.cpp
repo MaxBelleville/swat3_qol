@@ -22,14 +22,21 @@ struct Fmt {
     bool operator==(const Fmt& o) const { return bpp == o.bpp && r == o.r && g == o.g && b == o.b && a == o.a; }
 };
 static const Fmt kFmt565 = {16, 0xf800, 0x07e0, 0x001f, 0};
+static const Fmt kFmt8888 = {32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0};
+// The format for surfaces the game creates without specifying one (and what display-mode
+// queries report). 565 unless the experimental 32-bit-surface option is on.
+static Fmt DefaultFmt() {
+    if (g_cfg.surface32) { LogOnce("surf32", "32-bit surfaces on (experimental Surface32Bit=1)"); return kFmt8888; }
+    return kFmt565;
+}
 
 static Fmt FmtFromPF(const DDPIXELFORMAT& pf) {
-    Fmt f = kFmt565;
+    Fmt f = DefaultFmt();
     if (!(pf.dwFlags & DDPF_RGB)) return f;
     f.bpp = (int)pf.dwRGBBitCount;
     f.r = pf.dwRBitMask; f.g = pf.dwGBitMask; f.b = pf.dwBBitMask;
     f.a = (pf.dwFlags & DDPF_ALPHAPIXELS) ? pf.dwRGBAlphaBitMask : 0;
-    if (f.bpp != 16 && f.bpp != 32 && f.bpp != 24) { LogOnce("8bitfmt", "note: %d-bit surface requested (unsupported, using 16-bit)", f.bpp); f = kFmt565; }
+    if (f.bpp != 16 && f.bpp != 32 && f.bpp != 24) { LogOnce("8bitfmt", "note: %d-bit surface requested (unsupported, using default format)", f.bpp); f = DefaultFmt(); }
     return f;
 }
 static void PFFromFmt(const Fmt& f, DDPIXELFORMAT& pf) {
@@ -234,7 +241,7 @@ struct Surface : IDirectDrawSurface4Stub {
     LONG ref = 1;
     Kind kind;
     int w = 0, h = 0;
-    Fmt fmt = kFmt565;
+    Fmt fmt = DefaultFmt();
     DDSCAPS2 caps = {};
     uint8_t* bits = nullptr; int pitch = 0;
     bool hasKey = false; uint32_t keyLo = 0, keyHi = 0;
@@ -304,7 +311,7 @@ struct Surface : IDirectDrawSurface4Stub {
         d->dwSize = size;
         d->dwFlags = DDSD_CAPS | DDSD_HEIGHT | DDSD_WIDTH | DDSD_PITCH | DDSD_PIXELFORMAT | (hasKey ? DDSD_CKSRCBLT : 0);
         d->dwWidth = w; d->dwHeight = h; d->lPitch = pitch;
-        if (Screen()) { int vw, vh; be::GetVirtualMode(&vw, &vh); if (be::Ready()) { d->dwWidth = w; d->dwHeight = h; } d->lPitch = ((w * 2) + 3) & ~3; }
+        if (Screen()) { int vw, vh; be::GetVirtualMode(&vw, &vh); if (be::Ready()) { d->dwWidth = w; d->dwHeight = h; } d->lPitch = ((w * fmt.bpp / 8) + 3) & ~3; }
         d->ddckCKSrcBlt.dwColorSpaceLowValue = keyLo; d->ddckCKSrcBlt.dwColorSpaceHighValue = keyHi;
         if (kind == K_ZBUF) {
             memset(&d->ddpfPixelFormat, 0, sizeof(DDPIXELFORMAT));
@@ -414,7 +421,7 @@ static Surface* AsSurface(void* p) {
     if (!p) return nullptr;
     // any of our surface interfaces -> the surface
     static void* vt[3]; static bool init = false;
-    if (!init) { Surface s(K_PLAIN, 0, 0, kFmt565); vt[0] = *(void**)&s; vt[1] = *(void**)&s.f3; vt[2] = *(void**)&s.f7; init = true; }
+    if (!init) { Surface s(K_PLAIN, 0, 0, DefaultFmt()); vt[0] = *(void**)&s; vt[1] = *(void**)&s.f3; vt[2] = *(void**)&s.f7; init = true; }
     void* v = *(void**)p;
     if (v == vt[0]) return (Surface*)p;
     if (v == vt[1]) return ((SurfFace3*)p)->s;
@@ -574,7 +581,7 @@ static void ScreenWrite(const RECT& r, const uint32_t* argb, int pitchPx) {
     be::Blit(cache[pick].t, w, h, s, r, false);
 }
 
-static uint32_t FillToARGB(Surface* s, uint32_t raw) { return ConvFor(s->Screen() ? kFmt565 : s->fmt).ToARGB(raw) | 0xff000000; }
+static uint32_t FillToARGB(Surface* s, uint32_t raw) { return ConvFor(s->fmt).ToARGB(raw) | 0xff000000; }
 
 static HRESULT DoBltImpl(Surface* dst, RECT* dr, Surface* src, RECT* sr, DWORD f, DDBLTFX* fx);
 static HRESULT DoBlt(Surface* dst, RECT* dr, Surface* src, RECT* sr, DWORD f, DDBLTFX* fx) {
@@ -690,7 +697,7 @@ HRESULT Surface::LockImpl(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE) {
     if (Screen()) {
         // the screen is on the graphics card: read it back (slow, rare)
         if (!syncLock) { LogOnce("screenlock", "note: screen surface locked - slow path"); g_stats.locks++; }
-        pitch = ((w * 2) + 3) & ~3;
+        pitch = ((w * fmt.bpp / 8) + 3) & ~3;
         if (!bits) bits = (uint8_t*)calloc((size_t)pitch * h, 1);
         static Vec<uint32_t> px; px.resize(w * h);
         RECT all = {0, 0, w, h};
@@ -698,7 +705,7 @@ HRESULT Surface::LockImpl(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE) {
             if (!bits) bits = (uint8_t*)calloc((size_t)pitch * h, 1);
             lockReadOnly = true;                 // nothing to write back either
             d->lPitch = pitch; d->lpSurface = bits; d->dwFlags |= DDSD_LPSURFACE;
-            PFFromFmt(kFmt565, d->ddpfPixelFormat);
+            PFFromFmt(fmt, d->ddpfPixelFormat);
             return DD_OK;
         }
         if (g_lockLogged < 3) {
@@ -706,19 +713,21 @@ HRESULT Surface::LockImpl(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE) {
             Log("screen lock %d: flags %08lx, rect %s, called from %p", g_lockLogged, f, r ? "part" : "whole", __builtin_return_address(0));
         }
         if (be::ReadBack(all, px.p, w, true)) {
+            const Conv& c = ConvFor(fmt);
+            int pb = fmt.bpp / 8;
             for (int y = 0; y < h; y++) {
-                uint16_t* o = (uint16_t*)(bits + (size_t)y * pitch); const uint32_t* q = px.p + (size_t)y * w;
-                for (int x = 0; x < w; x++) { uint32_t c = q[x]; o[x] = (uint16_t)(((c >> 8) & 0xf800) | ((c >> 5) & 0x07e0) | ((c >> 3) & 0x001f)); }
+                uint8_t* o = bits + (size_t)y * pitch; const uint32_t* q = px.p + (size_t)y * w;
+                for (int x = 0; x < w; x++) WritePx(o + (size_t)x * pb, fmt.bpp, c.FromARGB(q[x]));
             }
         }
         lockReadOnly = (f & DDLOCK_READONLY) != 0;
         if (!lockReadOnly) { if (!screenSnap) screenSnap = (uint8_t*)malloc((size_t)pitch * h); memcpy(screenSnap, bits, (size_t)pitch * h); }
         lockRect = r ? *r : RECT{0, 0, w, h};
-        PFFromFmt(kFmt565, d->ddpfPixelFormat);
+        PFFromFmt(fmt, d->ddpfPixelFormat);
     }
     if (!bits) return DDERR_GENERIC;
     d->lPitch = pitch;
-    int bpp = (Screen() ? 16 : fmt.bpp) / 8;
+    int bpp = fmt.bpp / 8;
     d->lpSurface = bits + (r ? (size_t)r->top * pitch + (size_t)r->left * bpp : 0);
     d->dwFlags |= DDSD_LPSURFACE;
     return DD_OK;
@@ -729,20 +738,18 @@ HRESULT Surface::Unlock(RECT*) {
         struct T { double t; ~T() { g_fr.lockMs += NowMs() - t; } } timer = {tu};
         if (bits && screenSnap && !lockReadOnly) {
             // pixels the game changed go back onto the screen
-            const Conv& c = ConvFor(kFmt565);
+            const Conv& c = ConvFor(fmt);
+            int pb = fmt.bpp / 8;
+            auto pxAt = [&](const uint8_t* base, int x, int y) { return ReadPx(base + (size_t)y * pitch + (size_t)x * pb, fmt.bpp); };
             int x0 = w, y0 = h, x1 = -1, y1 = -1;
-            for (int y = 0; y < h; y++) {
-                const uint16_t* a = (const uint16_t*)(bits + (size_t)y * pitch); const uint16_t* b = (const uint16_t*)(screenSnap + (size_t)y * pitch);
-                for (int x = 0; x < w; x++) if (a[x] != b[x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-            }
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) if (pxAt(bits, x, y) != pxAt(screenSnap, x, y)) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
             if (x1 >= x0) {
                 int ww = x1 - x0 + 1, hh = y1 - y0 + 1;
                 if (g_lockLogged < 6) { g_lockLogged++; Log("screen lock: the game changed %dx%d pixels at %d,%d", ww, hh, x0, y0); }
                 Vec<uint32_t> px; px.resize(ww * hh);
-                for (int y = 0; y < hh; y++) {
-                    const uint16_t* a = (const uint16_t*)(bits + (size_t)(y0 + y) * pitch) + x0; const uint16_t* b = (const uint16_t*)(screenSnap + (size_t)(y0 + y) * pitch) + x0;
-                    for (int x = 0; x < ww; x++) px[y * ww + x] = a[x] != b[x] ? (c.ToARGB(a[x]) | 0xff000000) : 0;
-                }
+                for (int y = 0; y < hh; y++)
+                    for (int x = 0; x < ww; x++) { uint32_t a = pxAt(bits, x0 + x, y0 + y); px[y * ww + x] = a != pxAt(screenSnap, x0 + x, y0 + y) ? (c.ToARGB(a) | 0xff000000) : 0; }
                 RECT rr = {x0, y0, x1 + 1, y1 + 1};
                 ScreenWrite(rr, px.p, ww);
             }
@@ -1309,8 +1316,8 @@ struct DDraw : IDirectDraw4Stub {
         int w = modeW, h = modeH;
         if (w <= 0) { w = GetSystemMetrics(SM_CXSCREEN); h = GetSystemMetrics(SM_CYSCREEN); }
         d->dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PITCH | DDSD_PIXELFORMAT | DDSD_REFRESHRATE;
-        d->dwWidth = w; d->dwHeight = h; d->lPitch = w * 2; d->dwRefreshRate = 60;
-        PFFromFmt(kFmt565, d->ddpfPixelFormat);
+        d->dwWidth = w; d->dwHeight = h; d->lPitch = w * DefaultFmt().bpp / 8; d->dwRefreshRate = 60;
+        PFFromFmt(DefaultFmt(), d->ddpfPixelFormat);
         return DD_OK;
     }
     HRESULT STDMETHODCALLTYPE GetFourCCCodes(DWORD* n, DWORD*) override { if (n) *n = 0; return DD_OK; }
@@ -1372,12 +1379,12 @@ HRESULT DDraw::EnumDisplayModes(DWORD, DDSURFACEDESC2* filter, void* ctx, LPDDEN
     for (auto& m : modes) {
         if (filter && (filter->dwFlags & DDSD_WIDTH) && filter->dwWidth != (DWORD)m.w) continue;
         if (filter && (filter->dwFlags & DDSD_HEIGHT) && filter->dwHeight != (DWORD)m.h) continue;
-        if (filter && (filter->dwFlags & DDSD_PIXELFORMAT) && filter->ddpfPixelFormat.dwRGBBitCount && filter->ddpfPixelFormat.dwRGBBitCount != 16) continue;
+        if (filter && (filter->dwFlags & DDSD_PIXELFORMAT) && filter->ddpfPixelFormat.dwRGBBitCount && filter->ddpfPixelFormat.dwRGBBitCount != (DWORD)DefaultFmt().bpp) continue;
         DDSURFACEDESC2 d = {};
         d.dwSize = sizeof(d);
         d.dwFlags = DDSD_WIDTH | DDSD_HEIGHT | DDSD_PITCH | DDSD_PIXELFORMAT | DDSD_REFRESHRATE;
-        d.dwWidth = m.w; d.dwHeight = m.h; d.lPitch = m.w * 2; d.dwRefreshRate = 60;
-        PFFromFmt(kFmt565, d.ddpfPixelFormat);
+        d.dwWidth = m.w; d.dwHeight = m.h; d.lPitch = m.w * DefaultFmt().bpp / 8; d.dwRefreshRate = 60;
+        PFFromFmt(DefaultFmt(), d.ddpfPixelFormat);
         if (cb(&d, ctx) == DDENUMRET_CANCEL) break;
     }
     return DD_OK;
@@ -1388,7 +1395,7 @@ Surface* DDraw::Create(DDSURFACEDESC2* d) {
     g_fr.creates++;
     DWORD caps = (d->dwFlags & DDSD_CAPS) ? d->ddsCaps.dwCaps : 0;
     int w = (d->dwFlags & DDSD_WIDTH) ? (int)d->dwWidth : 0, h = (d->dwFlags & DDSD_HEIGHT) ? (int)d->dwHeight : 0;
-    Fmt fmt = (d->dwFlags & DDSD_PIXELFORMAT) ? FmtFromPF(d->ddpfPixelFormat) : kFmt565;
+    Fmt fmt = (d->dwFlags & DDSD_PIXELFORMAT) ? FmtFromPF(d->ddpfPixelFormat) : DefaultFmt();
     Surface* s = nullptr;
     if (caps & DDSCAPS_PRIMARYSURFACE) {
         EnsureBackend();
@@ -1396,12 +1403,12 @@ Surface* DDraw::Create(DDSURFACEDESC2* d) {
         if (vw <= 0) be::GetVirtualMode(&vw, &vh);
         bool chain = (d->dwFlags & DDSD_BACKBUFFERCOUNT) && d->dwBackBufferCount > 0;
         Log("CreateSurface: primary %dx%d%s", vw, vh, chain ? " with back buffer" : "");
-        s = new Surface(K_PRIMARY, vw, vh, kFmt565);
+        s = new Surface(K_PRIMARY, vw, vh, DefaultFmt());
         s->caps.dwCaps = caps | DDSCAPS_FRONTBUFFER | DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM | DDSCAPS_VISIBLE;
         if (g_primary) LogOnce("2prim", "note: a second primary surface was created");
         g_primary = s;
         if (chain) {
-            Surface* b = new Surface(K_BACK, vw, vh, kFmt565);
+            Surface* b = new Surface(K_BACK, vw, vh, DefaultFmt());
             b->caps.dwCaps = DDSCAPS_BACKBUFFER | DDSCAPS_FLIP | DDSCAPS_COMPLEX | DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM | (caps & DDSCAPS_3DDEVICE);
             b->owner = s;
             s->attached = b;
@@ -1421,7 +1428,7 @@ Surface* DDraw::Create(DDSURFACEDESC2* d) {
         if (w != vw || h != vh) Log("note: 3D render surface %dx%d differs from mode %dx%d - using surface size", w, h, vw, vh);
         Log("CreateSurface: 3D back buffer %dx%d", w, h);
         EnsureBackend();
-        s = new Surface(K_BACK, w > 0 ? w : vw, h > 0 ? h : vh, kFmt565);
+        s = new Surface(K_BACK, w > 0 ? w : vw, h > 0 ? h : vh, DefaultFmt());
         s->caps.dwCaps = caps | DDSCAPS_VIDEOMEMORY | DDSCAPS_LOCALVIDMEM;
         g_back = s;
         if (be::Ready() && w > 0 && h > 0) be::SetVirtualMode(w, h);

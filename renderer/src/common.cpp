@@ -116,6 +116,7 @@ void ConfigLoad() {
     c.flashlightView = IniInt("Display", "FlashlightView", c.flashlightView);
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
     c.loadingScreens = IniInt("Display", "LoadingScreens", c.loadingScreens);
+    c.surface32 = IniInt("Display", "Surface32Bit", c.surface32);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
