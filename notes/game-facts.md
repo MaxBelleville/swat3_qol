@@ -338,7 +338,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   chars/Backspace apply to the shadow. The game's own caret is just its
   end-of-line draw (no cursor concept), so QoL rewrites insert a '|'
   marker character at the shadow cursor (stripped on sync/Enter/close) -
-  that marker is the visible caret and tracks Left/Right/Home/End.
+  that marker is the visible caret and tracks Left/Right/Home/End. The
+  game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
+  each draw (FUN_004213d0); QoL blanks its first byte while its marker is
+  shown (restored on Enter/close) so only one caret renders.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

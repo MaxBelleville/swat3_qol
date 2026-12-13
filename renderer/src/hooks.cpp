@@ -286,6 +286,18 @@ static void ConSync(uint8_t* con) {
     if (g_conCur > g_conLen) g_conCur = g_conLen;
     if (g_conCur < 0) g_conCur = 0;
 }
+static bool g_conCaretHidden = false;
+static void ConSetGameCaretHidden(bool hide) {   // game's draw appends "|" (literal at 0x698a28) at line end; blank it while our marker shows
+    if (hide == g_conCaretHidden) return;
+    uint8_t* lit = (uint8_t*)0x698a28;
+    if (!Readable(lit, 1)) return;
+    DWORD old;
+    if (!VirtualProtect(lit, 1, PAGE_READWRITE, &old)) return;
+    *lit = hide ? 0 : '|';
+    VirtualProtect(lit, 1, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), lit, 1);
+    g_conCaretHidden = hide;
+}
 static void ConRewrite(uint8_t* con) {
     bool marker = g_conActive && (g_conPrompt + g_conLen < 1000);
     int total = g_conPrompt + g_conLen + (marker ? 1 : 0);
@@ -302,6 +314,7 @@ static void ConRewrite(uint8_t* con) {
     dst[g_conLen + (marker ? 1 : 0)] = 0;
     *(int32_t*)(con + 0x82c) = total;
     g_conMarker = marker;
+    ConSetGameCaretHidden(marker);
 }
 static void ConEraseSel() {
     if (g_conAnchor < 0) return;
