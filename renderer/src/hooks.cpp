@@ -35,6 +35,8 @@ static HookCallbacks g_cb;
 
 static bool Mapped() { return g_hwnd && be::Ready(); }
 static bool ConsoleVisible();   // defined below (game console flag check)
+static uint8_t* g_hudRoot;      // HUD root object (*(element+0x3c)), captured at HUD draw
+void HooksNoteHudRoot(const void* root) { if (root) g_hudRoot = (uint8_t*)root; }
 
 // ---- cursor position ---------------------------------------------------------------------------
 // The game reads the cursor and puts it back in the middle every frame (mouse look). One real
@@ -65,11 +67,23 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     // Gate: console flag (ConsoleVisible) OR the look elements' own gate - element
     // 0x17's +0x150 byte (FUN_00499b80(0x17), checked by look code at 0x495870).
     bool consoleOpen = ConsoleVisible();
-    if (!consoleOpen) {
-        uint8_t* el = ((uint8_t*(__cdecl*)(int))0x499b80)(0x17);
-        if (el && Readable(el, 0x151) && *(char*)(el + 0x150)) {
-            consoleOpen = true;
-            LogOnce("conbypass", "console mouse bypass active via element 0x17 gate");
+    if (!consoleOpen && g_hudRoot && Readable(g_hudRoot, 0x3c)) {
+        // read-only replica of FUN_00499b80(root, 0x17): walk the element array at
+        // root+0x34 (count root+0x38) for id 0x17 - never call the game function
+        // with a guessed this (it is __thiscall; a wrong ECX crashes on startup)
+        int count = *(int*)(g_hudRoot + 0x38);
+        uint8_t** arr = *(uint8_t***)(g_hudRoot + 0x34);
+        if (arr && count > 0 && count < 512 && Readable(arr, (size_t)count * 4)) {
+            for (int i = 0; i < count; i++) {
+                uint8_t* el = arr[i];
+                if (el && Readable(el, 0x154) && *(int*)(el + 0x40) == 0x17) {
+                    if (*(char*)(el + 0x150)) {
+                        consoleOpen = true;
+                        LogOnce("conbypass", "console mouse bypass active via element 0x17 gate");
+                    }
+                    break;
+                }
+            }
         }
     }
     if (consoleOpen) {

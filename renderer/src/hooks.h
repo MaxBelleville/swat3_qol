@@ -10,6 +10,7 @@ struct HookCallbacks {
 };
 
 void HooksInstall(HWND hwnd);              // when the game gives us its window
+void HooksNoteHudRoot(const void* root);   // HUD root object (element+0x3c), captured at HUD draw
 void HooksSetCallbacks(const HookCallbacks& cb);
 HWND HooksWindow();
 LRESULT HooksCallOriginal(HWND h, UINT m, WPARAM wp, LPARAM lp);

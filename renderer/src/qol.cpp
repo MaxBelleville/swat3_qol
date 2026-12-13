@@ -184,6 +184,10 @@ static void __fastcall HudDrawElement(void* elem) {
         }
         be::ApplyAO();
     }
+    if (elem && Readable(elem, 0x40)) {
+        void* root = *(void**)((uint8_t*)elem + 0x3c);
+        if (root && Readable(root, 0x3c)) HooksNoteHudRoot(root);
+    }
     ctx::OnHudElement(elem);
     typedef void(__thiscall * DrawFn)(void*);
     ((DrawFn)(*(void***)elem)[0x60 / 4])(elem);
