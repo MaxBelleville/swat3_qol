@@ -695,10 +695,12 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
         return buf;
     };
-    {   // primary: element name (at +4 as "#keymap_btn_key_<action>" on the txt child, or +8)
+    {   // primary: txt element name at +4 ("#keymap_btn_key_<action>"). NOT +8: that's the
+        // background element, whose set-text carries its TEXTURE name ("keymap_default") -
+        // substituting there broke texture lookup (grey/green placeholder fill).
         const char* pfx = "keymap_btn_key_";
-        for (int oi = 0; oi < 2; oi++) {
-            int off = oi == 0 ? 4 : 8;
+        for (int oi = 0; oi < 1; oi++) {
+            int off = 4;
             if (!Readable(elem, off + 4)) continue;
             const char* name = *(const char**)((uint8_t*)elem + off);
             if (!name || !Readable(name, 16)) continue;
