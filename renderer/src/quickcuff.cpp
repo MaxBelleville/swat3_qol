@@ -3,6 +3,7 @@
 // on the spot through the game's own "secure" routine (the cuffs never come out).
 // Anywhere else the interact key works as normal.
 #include "qol.h"
+#include "handcuff_icon.h"   // extracted ui_Hcuff_redical_dim.bmp (Swatdata.res), premultiplied
 #include <stdio.h>
 #include <math.h>
 
@@ -14,8 +15,8 @@ static uint8_t* g_cand;            // who the prompt is for this frame
 static bool g_swallowUp;           // the interact key went to us; swallow its release too
 static char g_prompt[64];
 
-// Grayed-out handcuffs glyph (two shackle rings + hasps + chain links), rasterized at the
-// requested size into premultiplied ARGB. Cached; regenerated only on size change.
+// Grayed handcuffs reticle (the game's own ui_Hcuff_redical_dim.bmp, embedded premultiplied
+// in handcuff_icon.h), bilinearly resampled to the requested size. Cached per size.
 static const uint32_t* CuffIcon(int n) {
     static uint32_t* px = nullptr;
     static int pn = 0;
@@ -23,33 +24,24 @@ static const uint32_t* CuffIcon(int n) {
     free(px);
     px = (uint32_t*)malloc((size_t)n * n * 4);
     pn = n;
-    auto ring = [](float dx, float dy, float r, float stroke) {
-        float d = sqrtf(dx * dx + dy * dy);
-        float t = (stroke * 0.5f - fabsf(d - r)) / 1.5f + 0.5f;
-        return t < 0 ? 0.f : t > 1 ? 1.f : t;
-    };
-    auto rect = [](float px, float py, float x0, float y0, float x1, float y1) {
-        float dx = px < x0 ? x0 - px : (px > x1 ? px - x1 : 0.f);
-        float dy = py < y0 ? y0 - py : (py > y1 ? py - y1 : 0.f);
-        float t = 0.5f - sqrtf(dx * dx + dy * dy) * 0.5f;
-        return t < 0 ? 0.f : t > 1 ? 1.f : t;
-    };
-    float c1x = 0.28f * n, c2x = 0.72f * n, cy = 0.48f * n, r = 0.16f * n, stroke = 0.065f * n;
+    float sx = (float)kCuffIconW / n, sy = (float)kCuffIconH / n;
     for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-        float fx = x + 0.5f, fy = y + 0.5f;
-        float cov = 0;
-        cov = fmaxf(cov, ring(fx - c1x, fy - cy, r, stroke));
-        cov = fmaxf(cov, ring(fx - c2x, fy - cy, r, stroke));
-        cov = fmaxf(cov, rect(fx, fy, c1x - 0.07f * n, cy - r - 0.09f * n, c1x + 0.07f * n, cy - r + 0.04f * n));
-        cov = fmaxf(cov, rect(fx, fy, c2x - 0.07f * n, cy - r - 0.09f * n, c2x + 0.07f * n, cy - r + 0.04f * n));
-        for (int k = 0; k < 3; k++) {
-            float t = 0.25f + 0.25f * k;
-            float cx = c1x + (c2x - c1x) * t;
-            float cyy = cy - r - sinf(3.14159265f * t) * 0.05f * n;
-            cov = fmaxf(cov, ring(fx - cx, fy - cyy, 0.038f * n, 0.03f * n));
+        float fx = (x + 0.5f) * sx - 0.5f, fy = (y + 0.5f) * sy - 0.5f;
+        int x0 = (int)fx; if (fx < 0 && (float)x0 != fx) x0--;
+        int y0 = (int)fy; if (fy < 0 && (float)y0 != fy) y0--;
+        float tx = fx - x0, ty = fy - y0;
+        uint32_t out[4] = {0, 0, 0, 0};
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+            int cx = x0 + i < 0 ? 0 : (x0 + i >= kCuffIconW ? kCuffIconW - 1 : x0 + i);
+            int cy = y0 + j < 0 ? 0 : (y0 + j >= kCuffIconH ? kCuffIconH - 1 : y0 + j);
+            float w = (i ? tx : 1 - tx) * (j ? ty : 1 - ty);
+            uint32_t p = kCuffIconPx[cy * kCuffIconW + cx];
+            out[0] += (uint32_t)((p >> 24) * w + 0.5f);
+            out[1] += (uint32_t)(((p >> 16) & 255) * w + 0.5f);
+            out[2] += (uint32_t)(((p >> 8) & 255) * w + 0.5f);
+            out[3] += (uint32_t)((p & 255) * w + 0.5f);
         }
-        uint32_t g = (uint32_t)(175.f * cov + 0.5f), a = (uint32_t)(255.f * cov + 0.5f);
-        px[y * n + x] = (a << 24) | (g << 16) | (g << 8) | g;
+        px[y * n + x] = (out[0] << 24) | (out[1] << 16) | (out[2] << 8) | out[3];
     }
     return px;
 }
