@@ -71,6 +71,7 @@ static int CfgKey(const char* name) {
         line = next;
     }
     free(buf);
+    if (code >= 256) code %= 256;   // cfg-encoded chord bind: plain key is the low byte
     return code;
 }
 

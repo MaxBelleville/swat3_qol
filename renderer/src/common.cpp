@@ -210,12 +210,31 @@ void ConfigParseChords() {
         else continue;
         int kv = keyVkOf(key);
         int tv = 0;
-        for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j]; break; }
+        for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act) && bindCodes[j] < 256) { tv = bindCodes[j]; break; }
+        if (!tv) for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j] % 256; break; }
         if (!kv || !tv) { Log("chords: %s=%s not resolved (key or action not found) - skipped", spec, act); continue; }
         Config::Chord& ch = c.chords[c.chordCount++];
         ch.modVk = mod; ch.keyVk = kv; ch.targetVk = tv;
         strncpy(ch.action, act, 31); ch.action[31] = 0;
         Log("chords: %s -> action %s (key %d)", spec, act, tv);
+    }
+    // cfg-encoded chords: bind lines with code >= 256 decode as modIndex*256+keyVk
+    // (1=Shift, 2=Ctrl, 3=Alt), synthesizing the plain keyVk. They sit alongside the
+    // plain bind line for the same action (engine dispatch only ever sees the plain key).
+    for (int j = 0; j < bindN && c.chordCount < 16; j++) {
+        int code = bindCodes[j];
+        if (code < 256) continue;
+        int modIdx = code / 256, kv = code % 256;
+        int mod = modIdx == 1 ? VK_SHIFT : modIdx == 2 ? VK_CONTROL : modIdx == 3 ? VK_MENU : 0;
+        if (!mod || !kv) continue;
+        bool dup = false;
+        for (int k = 0; k < c.chordCount; k++)
+            if (c.chords[k].modVk == mod && c.chords[k].keyVk == kv && c.chords[k].targetVk == kv) { dup = true; break; }
+        if (dup) continue;
+        Config::Chord& ch = c.chords[c.chordCount++];
+        ch.modVk = mod; ch.keyVk = kv; ch.targetVk = kv;
+        strncpy(ch.action, bindNames[j], 31); ch.action[31] = 0;
+        Log("chords: cfg-encoded bind %d -> %s+%d = %s", code, modIdx == 1 ? "Shift" : modIdx == 2 ? "Ctrl" : "Alt", kv, bindNames[j]);
     }
 }
 

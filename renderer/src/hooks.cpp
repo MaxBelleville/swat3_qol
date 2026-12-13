@@ -440,13 +440,13 @@ static void CapPollCfg() {
             if (old == codes[i] || (codes[i] != g_capKey && codes[i] != g_capMod)) continue;
             char kn[16]; CapKeyName(g_capKey, kn, sizeof(kn));
             char spec[48]; _snprintf(spec, sizeof(spec), "%s+%s", CapModName(g_capMod), kn);
-            if (WritePrivateProfileStringA("Chords", spec, names[i], g_iniPath)) {
-                Log("chords: in-game capture with modifier -> %s=%s recorded", spec, names[i]);
-                g_cfg.chordCount = 0;
-                ConfigParseChords();
-            }
-            if (codes[i] == g_capMod && codes[i] != g_capKey) {
-                // repair: game bound the action to the modifier alone; put the plain key back
+            // cfg-encoded chord: modIndex*256+keyVk line alongside the plain bind line
+            // (plain line stays so engine dispatch fires on QoL's synthesized plain key).
+            int encCode = (g_capMod == VK_SHIFT ? 256 : g_capMod == VK_CONTROL ? 512 : 768) + g_capKey;
+            bool haveEnc = false;
+            for (int j = 0; j < nn; j++) if (codes[j] == encCode && !_stricmp(names[j], names[i])) haveEnc = true;
+            bool plainFix = (codes[i] == g_capMod && codes[i] != g_capKey);
+            if (!haveEnc || plainFix) {
                 static char buf[16384], out[16384];
                 FILE* rf = fopen(path, "rb");
                 if (rf) {
@@ -455,6 +455,7 @@ static void CapPollCfg() {
                     buf[len] = 0;
                     size_t o = 0;
                     char* p = buf;
+                    bool inserted = haveEnc;
                     while (*p && o < sizeof(out) - 300) {
                         char* eol = strchr(p, '\n');
                         size_t ln = eol ? (size_t)(eol - p + 1) : strlen(p);
@@ -462,22 +463,32 @@ static void CapPollCfg() {
                         size_t tl = ln < sizeof(tmp) - 1 ? ln : sizeof(tmp) - 1;
                         memcpy(tmp, p, tl); tmp[tl] = 0;
                         char* eq = strchr(tmp, '=');
-                        bool match = false;
+                        bool isPlain = false, isEnc = false;
                         if (eq) {
                             *eq = 0;
                             char* v = eq + 1;
                             v[strcspn(v, " \t\r\n")] = 0;
-                            match = atoi(tmp) == g_capMod && !_stricmp(v, names[i]);
+                            int lc = atoi(tmp);
+                            if (!_stricmp(v, names[i])) { isPlain = (lc == g_capMod || lc == g_capKey); isEnc = (lc == encCode); }
                         }
-                        if (match) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", g_capKey, names[i]);
+                        if (isEnc) { inserted = true; memcpy(out + o, p, ln); o += ln; }
+                        else if (isPlain) {
+                            o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", g_capKey, names[i]);
+                            if (!inserted) { o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", encCode, names[i]); inserted = true; }
+                        }
                         else { memcpy(out + o, p, ln); o += ln; }
                         p += ln;
                     }
+                    if (!inserted) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", encCode, names[i]);
                     FILE* wf = fopen(path, "wb");
-                    if (wf) { fwrite(out, 1, o, wf); fclose(wf); Log("chords: repaired %s bind %d -> %d in swat.cfg", names[i], g_capMod, g_capKey); }
+                    if (wf) { fwrite(out, 1, o, wf); fclose(wf); }
+                    if (plainFix) Log("chords: repaired %s bind %d -> %d in swat.cfg", names[i], g_capMod, g_capKey);
                     codes[i] = g_capKey;
                 }
             }
+            Log("chords: in-game capture with modifier -> %s=%s recorded (cfg-encoded %d)", spec, names[i], encCode);
+            g_cfg.chordCount = 0;
+            ConfigParseChords();
             break;
         }
         g_capMod = 0;   // consumed (matched or not): don't let a stale candidate fire on a later capture
@@ -506,13 +517,24 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
         return buf;
     }
+    for (int j = 0; j < g_cfgBindN; j++) {   // cfg-encoded bind (modIndex*256+key) for this action
+        if (_stricmp(g_cfgBindNames[j], action) && strncmp(action, g_cfgBindNames[j], strlen(g_cfgBindNames[j]))) continue;
+        int code = g_cfgBindCodes[j];
+        if (code < 256) continue;
+        int modIdx = code / 256, kv = code % 256;
+        if (!kv || modIdx < 1 || modIdx > 3) continue;
+        static char buf2[32];
+        char kn2[16];
+        CapKeyName(kv, kn2, sizeof(kn2));
+        _snprintf(buf2, sizeof(buf2), "%s+%s", modIdx == 1 ? "Shift" : modIdx == 2 ? "Ctrl" : "Alt", kn2);
+        return buf2;
+    }
     return orig;
 }
 
 // Per-frame poll (frontend BeginScene): deferred cfg writes from in-game capture get detected
 // promptly even without further key/mouse events; candidate clears once consumed or in mission.
 void HooksPollKeybinds() {
-    if (!g_capMod) return;
     if (InMissionSession()) { g_capMod = 0; return; }
     static DWORD lastPoll = 0;
     DWORD now = GetTickCount();

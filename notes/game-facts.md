@@ -354,6 +354,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (0x5208..0x5240), so with a modifier held the game records the modifier
   itself and ignores the real key - QoL detects that case too (changed
   code == modifier VK) and repairs the cfg bind back to the plain key.
+  Chords are also stored cfg-encoded (`modIndex*256+keyVk`, 1=Shift 2=Ctrl
+  3=Alt) as extra bind lines alongside the plain line - the engine ignores
+  codes >=256 (never match a real key), QoL decodes them at load (deduped
+  against [Chords] ini entries, which still work). The in-game screen
+  shows the combo via a cave on the generic set-text FUN_00460fa0
+  (QoLKeybindDisplay substitutes for keymap_btn_key_<action> elements).
   Display: a cave on the generic set-text FUN_00460fa0 substitutes the
   full combo (e.g. Shift+E) for keymap_btn_key_<action> elements that
   have a chord, so the in-game screen shows modifiers too.

@@ -302,6 +302,42 @@ static bool RewriteBinds(const BindPreset* table, int n, const char* doneMsg) {
     SetWindowTextA(g_status, ok ? doneMsg : "Could not write swat.cfg - is the game folder write-protected?");
     return ok;
 }
+// Insert/update (encCode>0) or remove (encCode==0) the cfg-encoded chord line for an action:
+// code = modIndex*256+keyVk (1=Shift, 2=Ctrl, 3=Alt), sitting alongside the plain bind line.
+static bool SetEncodedBind(const std::string& action, int encCode) {
+    std::string file = Path("swat.cfg");
+    std::string text = ReadFile(file);
+    if (text.empty()) return false;
+    std::string bak = file + ".bak";
+    if (!Exists(bak)) CopyFileA(file.c_str(), bak.c_str(), TRUE);
+    std::vector<std::string> lines; size_t pos = 0;
+    while (pos < text.size()) { size_t e = text.find('\n', pos); if (e == std::string::npos) { lines.push_back(text.substr(pos)); break; } lines.push_back(text.substr(pos, e - pos)); pos = e + 1; }
+    for (auto& l : lines) if (!l.empty() && l.back() == '\r') l.pop_back();
+    auto trim = [](std::string t) { while (!t.empty() && strchr(" \t\r\n\"", t.back())) t.pop_back(); size_t i = 0; while (i < t.size() && strchr(" \t\"", t[i])) i++; return t.substr(i); };
+    std::vector<std::string> out;
+    bool inserted = false;
+    for (auto& l : lines) {
+        std::string t = trim(l);
+        size_t eq = t.find('=');
+        bool isAction = false, isEnc = false;
+        int code = 0;
+        if (eq != std::string::npos && eq > 0) {
+            bool digits = true;
+            for (size_t k = 0; k < eq; k++) if (t[k] < '0' || t[k] > '9') digits = false;
+            if (digits) { code = atoi(t.c_str()); isAction = !_stricmp(Trim(t.substr(eq + 1)).c_str(), action.c_str()); isEnc = code >= 256; }
+        }
+        if (isAction && isEnc) continue;   // drop old encoded line (re-added below if wanted)
+        out.push_back(l);
+        if (isAction && encCode > 0 && !inserted) { out.push_back(std::to_string(encCode) + "=" + action); inserted = true; }
+    }
+    if (encCode > 0 && !inserted) out.push_back(std::to_string(encCode) + "=" + action);
+    FILE* f = fopen(file.c_str(), "wb");
+    if (!f) return false;
+    bool ok = true;
+    for (auto& l : out) ok &= fprintf(f, "%s\r\n", l.c_str()) >= 0;
+    ok &= fclose(f) == 0;
+    return ok;
+}
 static void ApplyModernKeybinds() {
     RewriteBinds(kModernBinds, (int)(sizeof(kModernBinds) / sizeof(kModernBinds[0])),
                  "Modern keybinds applied (WASD, Shift sprint, R reload, Ctrl crouch, E interact). Backup: swat.cfg.bak. Restart the game to use them.");
@@ -379,7 +415,20 @@ static void RefreshKeybinds() {
         bool digits = true;
         for (size_t k = 0; k < eq; k++) if (line[k] < '0' || line[k] > '9') digits = false;
         if (!digits) continue;
-        BindRow r; r.action = Trim(line.substr(eq + 1)); r.plainCode = atoi(line.c_str()); r.chordMod = 0; r.chordKey = 0;
+        BindRow r; r.action = Trim(line.substr(eq + 1)); r.chordMod = 0; r.chordKey = 0;
+        int code = atoi(line.c_str());
+        if (code >= 256) {   // cfg-encoded chord line: fold into the action's row
+            int modIdx = code / 256, kv = code % 256;
+            int mod = modIdx == 1 ? VK_SHIFT : modIdx == 2 ? VK_CONTROL : modIdx == 3 ? VK_MENU : 0;
+            if (!r.action.empty() && mod && kv) {
+                BindRow* ex = nullptr;
+                for (auto& e : g_bindRows) if (!_stricmp(e.action.c_str(), r.action.c_str())) ex = &e;
+                if (ex) { ex->chordMod = mod; ex->chordKey = kv; }
+                else { r.plainCode = kv; r.chordMod = mod; r.chordKey = kv; g_bindRows.push_back(r); }
+            }
+            continue;
+        }
+        r.plainCode = code;
         if (!r.action.empty()) g_bindRows.push_back(r);
     }
     {   // overlay chords from swat3d11.ini [Chords] (Shift+E=usegeneric)
@@ -420,13 +469,15 @@ static void ApplyCapturedBind(int vk) {   // g_capAction + modifier state -> swa
     if (row && row->chordMod) oldSpec = VkName(row->chordMod) + "+" + VkName(row->chordKey);
     if (mod) {
         std::string spec = VkName(mod) + "+" + VkName(vk);
-        if (!oldSpec.empty() && oldSpec != spec) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
-        IniSet(Path("swat3d11.ini"), "Chords", spec.c_str(), g_capAction.c_str());
-        SetWindowTextA(g_status, ("Bind set: " + spec + " = " + g_capAction + " (QoL chord; restart not needed for chords, but the plain bind still works too).").c_str());
+        int enc = (mod == VK_SHIFT ? 256 : mod == VK_CONTROL ? 512 : 768) + vk;
+        if (!oldSpec.empty()) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
+        SetEncodedBind(g_capAction, enc);
+        SetWindowTextA(g_status, ("Bind set: " + spec + " = " + g_capAction + " (cfg-encoded chord; plain bind underneath still works).").c_str());
     } else {
         if (!oldSpec.empty()) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
         BindPreset one[] = {{g_capAction.c_str(), vk}};
         RewriteBinds(one, 1, ("Bind set: " + g_capAction + " = " + VkName(vk) + ". Restart the game to use it.").c_str());
+        SetEncodedBind(g_capAction, 0);
     }
     RefreshKeybinds();
 }
