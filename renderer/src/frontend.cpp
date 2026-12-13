@@ -682,22 +682,23 @@ HRESULT Surface::BltFast(DWORD x, DWORD y, IDirectDrawSurface4* srcI, RECT* sr, 
 
 // ---- CPU access -------------------------------------------------------------------------------
 HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
-    // Lightmap32Bit: a 128x128 texture locked through the page/texture wrapper
-    // (FUN_0056b160, return address inside it) is flipped to 8888 at its first lock,
-    // before the game writes into it - the patched converter loop then writes dwords.
-    // (Flipping at bind time was too late: pages are written long before first bind.)
+    // Lightmap32Bit: flip 128x128 textures to 8888 at their first lock, before the game
+    // writes into them - the patched converter loop (gamefix cave) then writes dwords
+    // into pages. Identification is by size only: page surfaces and ordinary 128x128
+    // textures both lock through the same wrapper, and the DD3/DD7 face wrappers call
+    // LockImpl via s->Lock here, so a return-address check in Lock() misses those paths
+    // entirely (cave flag set but surface unflipped = dword writes into a 565 buffer =
+    // overflow crash). Flipping by size at first lock is crash-safe (buffer only grows);
+    // an ordinary 128x128 texture caught by it may garble - toggle off if so.
     if (g_cfg.lightmap32 && kind == K_TEX && w == 128 && this->h == 128 && fmt.bpp == 16) {
-        uintptr_t ra = (uintptr_t)__builtin_return_address(0);
-        if (ra >= 0x56b160 && ra < 0x56b1c0) {
-            int newPitch = ((w * 4) + 3) & ~3;
-            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * this->h, 1);
-            if (nb) {
-                free(bits);
-                bits = nb; pitch = newPitch; fmt = kFmt8888;
-                Changed();
-                g_lm32Active = 1;
-                LogOnce("lm32flip", "lightmap page surface flipped to 8888 at first wrapper lock");
-            }
+        int newPitch = ((w * 4) + 3) & ~3;
+        uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * this->h, 1);
+        if (nb) {
+            free(bits);
+            bits = nb; pitch = newPitch; fmt = kFmt8888;
+            Changed();
+            g_lm32Active = 1;
+            LogOnce("lm32flip", "128x128 texture surface flipped to 8888 at first lock (lightmap32)");
         }
     }
     double t0 = NowMs();

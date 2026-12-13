@@ -383,11 +383,16 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   `16bit-color-sites.md` (mask-immediate clustering + decompiles, SCNEdit
   cross-check; software-rasterizer span blocks at 0x5892c0+ are the largest
   concentration, dead under our frontend).
-  Lightmap32Bit (separate experiment, default off): page surfaces flipped to
-  8888 at their first wrapper lock in the frontend (return address inside
-  FUN_0056b160) + FUN_0057f910's main loop cave-patched to conditional dword
-  writes (g_lm32Active flag selects dword vs original 565 loop; row stride
-  handled inside the cave, original lea untouched). First attempt (flip at
+  Lightmap32Bit (separate experiment, default off): 128x128 texture surfaces
+  flipped to 8888 at their first frontend lock (size/kind only - a
+  return-address check in Lock() misses DD3/DD7 face-wrapper paths, leaving
+  the cave flag set while some pages stay 565: dword writes then overflow
+  and crash on mission load) + FUN_0057f910's main loop cave-patched to
+  conditional dword writes (g_lm32Active flag selects dword writes vs the
+  original 565 loop; the cave replicates the overwritten
+  `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 - jumping back to 0x57fcd1
+  executes the jmp rel32 and crashes; row stride and the dst-pointer lea
+  are handled inside caves, originals untouched). First attempt (flip at
   bind + unconditional dword loop + global stride patch) garbled pages:
   writes overflowed still-565 buffers before first bind.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final

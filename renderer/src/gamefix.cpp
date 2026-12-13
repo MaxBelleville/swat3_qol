@@ -440,26 +440,29 @@ static void Patch16BitCheck() {
 // format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at their first
 // wrapper lock (frontend Surface::Lock, before any writes), and this cave version writes
 // ARGB dwords instead - but only while g_lm32Active is set (a surface has been flipped);
-// otherwise it jumps back into the original loop untouched, so unflipped surfaces (written
-// before their first flip) still get correct 565 data. Row stride is handled inside the
+// otherwise it replicates the overwritten `movzx dx,byte[esi+1]` and jumps to 0x57fcd6,
+// the first instruction not overwritten by the entry jmp, so unflipped surfaces still get
+// correct 565 data. (Jumping back to 0x57fcd1 would execute the jmp's rel32 bytes - the
+// v2/v3 crash.) Row stride is handled inside the
 // cave (lea ebp*4 stub jumping to the original row-end code at 0x57fd18), so the original
 // lea at 0x57fd20 is NOT patched. The alternate loop at 0x57fc7f (engine+0x388 mode) is
 // left alone - unused on the HW path.
 extern "C" volatile uint8_t g_lm32Active;   // defined in frontend.cpp
 static void PatchLightmap32() {
-    static const uint8_t origEntry[6] = {0x8b, 0xea, 0x66, 0x0f, 0xb6, 0x56}; // mov ebp,edx; movzx dx,byte[esi+1]
-    if (!Bytes(0x57fccf, origEntry, 6)) {
+    static const uint8_t origEntry[7] = {0x8b, 0xea, 0x66, 0x0f, 0xb6, 0x56, 0x01}; // mov ebp,edx; movzx dx,byte[esi+1]
+    if (!Bytes(0x57fccf, origEntry, 7)) {
         Log("lightmap32: this swat.exe build is not recognised - left unchanged");
         return;
     }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("lightmap32: code cave allocation failed"); return; }
-    uint8_t code[61] = {
+    uint8_t code[66] = {
         0x89, 0xd5,                         // 0: mov ebp,edx
         0x80, 0x3d, 0, 0, 0, 0, 0x00,       // 2: cmp byte [g_lm32Active],0 (addr filled below)
-        0x75, 0x05,                         // 9: jne dwordloop (+5 -> 16)
-        0xe9, 0, 0, 0, 0,                   // 11: jmp 0x57fcd1 (original loop; rel32 below)
-        0x0f, 0xb6, 0x16,                   // 16: dwordloop: movzx edx,byte[esi]
+        0x75, 0x0a,                         // 9: jne dwordloop (+10 -> 21)
+        0x66, 0x0f, 0xb6, 0x56, 0x01,       // 11: movzx dx,byte[esi+1] (overwritten original)
+        0xe9, 0, 0, 0, 0,                   // 16: jmp 0x57fcd6 (rel32 below)
+        0x0f, 0xb6, 0x16,                   // 21: dwordloop: movzx edx,byte[esi]
         0xc1, 0xe2, 0x10,                   // shl edx,16
         0x0f, 0xb6, 0x5e, 0x01,             // movzx ebx,byte[esi+1]
         0xc1, 0xe3, 0x08,                   // shl ebx,8
@@ -471,19 +474,19 @@ static void PatchLightmap32() {
         0x83, 0xc6, 0x03,                   // add esi,3
         0x4d,                               // dec ebp
         0x75, 0xe0,                         // jne dwordloop (-32)
-        0x8b, 0x6c, 0x24, 0x14,             // 48: rowend: mov ebp,[esp+0x14] (stride texels)
+        0x8b, 0x6c, 0x24, 0x14,             // 53: rowend: mov ebp,[esp+0x14] (stride texels)
         0x8d, 0x7c, 0xad, 0x00,             // lea edi,[edi+ebp*4]
         0xe9, 0, 0, 0, 0};                  // jmp 0x57fd18 (rel32 below)
     memcpy(cave, code, sizeof(code));
     *(uint32_t*)(cave + 4) = (uint32_t)(uintptr_t)&g_lm32Active;
-    *(int32_t*)(cave + 12) = (int32_t)(0x57fcd1 - (intptr_t)(cave + 16));
-    *(int32_t*)(cave + 57) = (int32_t)(0x57fd18 - (intptr_t)(cave + 61));
+    *(int32_t*)(cave + 17) = (int32_t)(0x57fcd6 - (intptr_t)(cave + 21));
+    *(int32_t*)(cave + 62) = (int32_t)(0x57fd18 - (intptr_t)(cave + 66));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
-    uint8_t patch[6];
+    uint8_t patch[7];
     patch[0] = 0xe9;
     *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fccf + 5));
-    patch[5] = 0x90;
-    if (!Patch(0x57fccf, origEntry, patch, 6)) { Log("lightmap32: entry patch failed"); return; }
+    patch[5] = patch[6] = 0x90;
+    if (!Patch(0x57fccf, origEntry, patch, 7)) { Log("lightmap32: entry patch failed"); return; }
     // dst pointer lea: edi = lockBase + pos*2 (565) must become pos*4 on flipped surfaces,
     // and it is computed BEFORE the loop - make it flag-conditional via a second cave
     // (replicating the overwritten mov eax,[globals] on both paths).
