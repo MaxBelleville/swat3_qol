@@ -152,7 +152,7 @@ PSOut PSMain(VSOut i) {
     // is a blurry interpolation. Subtract the game's interpolated per-vertex term
     // (i.ft, computed on the CPU with the same formula) and add the sharp per-pixel
     // term, both scaled by the surface's texture*lightmap (cur / diffuse luminance).
-    int flView = (g_misc.w >= 0 && g_misc.w <= 5) ? g_misc.w : 0;   // debug view (GamePipe only; 2D pipes use 0 or >1000 there)
+    int flView = (g_misc.w >= 0 && g_misc.w <= 7) ? g_misc.w : 0;   // debug view (GamePipe only; 2D pipes use 0 or >1000 there)
     if (g_flCol.w > 0.5) {
         float3 N = cross(ddx(i.world), ddy(i.world));
         float nl2 = dot(N, N);
@@ -184,6 +184,8 @@ PSOut PSMain(VSOut i) {
             else if (flView == 3) { float3 d = Fs - i.ft; cur.rgb = float3(saturate(d.r), 0, saturate(-d.r)); }
             else if (flView == 4) cur.rgb = saturate(cur.rgb / difLum);    // only the texture*lightmap scale
             else if (flView == 5) cur.rgb = saturate(dif.rgb);             // only the game's own per-vertex diffuse (all lights)
+            else if (flView == 6) cur.rgb = saturate(spec.rgb);            // only the game's per-vertex specular colour
+            else if (flView == 7) cur.rgb = saturate(t1.rgb);              // only the stage-1 (lightmap) texture
             else cur.rgb = saturate(cur.rgb + (Fs - i.ft) * (cur.rgb / difLum));
         }
     }

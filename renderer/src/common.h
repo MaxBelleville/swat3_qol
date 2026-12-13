@@ -25,7 +25,7 @@ struct Config {
     int aoRadius = 32;                     // game units (about inches)
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
     int flashlightFix = 0;                 // per-pixel player flashlight (sharper pool)
-    int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only, 5 game diffuse only
+    int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only, 5 game diffuse only, 6 game specular only, 7 stage-1 lightmap texture only
     // [Game]
     int gameFixes = 1;
     int movieFix = 1;

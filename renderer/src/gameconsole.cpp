@@ -149,7 +149,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_smoothui       %s", g_cfg.smoothUI ? "on" : "off");
     Say(self, "  qol_ao             %s", g_cfg.ambientOcclusion ? "on" : "off");
     Say(self, "  qol_flashlight     %s", g_cfg.flashlightFix ? "on" : "off");
-    Say(self, "  qol_flview         %d (0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only)", g_cfg.flashlightView);
+    Say(self, "  qol_flview         %d (0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only, 6 game specular only, 7 lightmap texture only)", g_cfg.flashlightView);
     Say(self, "  qol_movie          %s", g_cfg.movieFix ? "on" : "off");
     Say(self, "  qol_drawdist <n>   %d", g_cfg.drawDistance);
     Say(self, "  qol_texture <n>    %d", g_cfg.maxTexture);
@@ -237,12 +237,13 @@ static int __fastcall CmdDrawDist(void* self, void*, const char* args) {
 
 // Debug views for the per-pixel flashlight: 0 normal fix, 1 sharp term only,
 // 2 subtracted term only, 3 difference (red = sharp brighter, blue = subtracted
-// brighter), 4 texture scale only, 5 game's own per-vertex diffuse only.
+// brighter), 4 texture scale only, 5 game's own per-vertex diffuse only,
+// 6 game's per-vertex specular only, 7 stage-1 lightmap texture only.
 // Setting a view also turns the fix on.
 static int __fastcall CmdFlashView(void* self, void*, const char* args) {
-    static const char* names[6] = {"normal", "sharp term only", "subtracted term only", "difference red/blue", "texture scale only", "game diffuse only"};
+    static const char* names[8] = {"normal", "sharp term only", "subtracted term only", "difference red/blue", "texture scale only", "game diffuse only", "game specular only", "lightmap texture only"};
     int n = args ? atoi(args) : -1;
-    if (n < 0 || n > 5) { Say(self, "usage: qol_flview <0..5> (currently %d: 0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only)", g_cfg.flashlightView); return 1; }
+    if (n < 0 || n > 7) { Say(self, "usage: qol_flview <0..7> (currently %d: 0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only, 6 game specular only, 7 lightmap texture only)", g_cfg.flashlightView); return 1; }
     g_cfg.flashlightView = n;
     if (n > 0) g_cfg.flashlightFix = 1;
     Say(self, "qol_flview: %d (%s)%s", n, names[n], n > 0 ? " - fix on too; qol_flview 0 returns to normal" : "");
@@ -904,7 +905,7 @@ static CmdEntry kOurs[] = {
     {"qol_smoothui", (void*)CmdSmoothUi, "toggle smooth menu/HUD scaling (on|off)"},
     {"qol_ao", (void*)CmdAO, "toggle ambient occlusion (on|off)"},
     {"qol_flashlight", (void*)CmdFlashlight, "toggle per-pixel flashlight fix (on|off)"},
-    {"qol_flview", (void*)CmdFlashView, "flashlight debug view 0..5 (1 sharp only, 2 subtracted only, 3 difference, 4 scale, 5 game diffuse)"},
+    {"qol_flview", (void*)CmdFlashView, "flashlight debug view 0..7 (1 sharp only, 2 subtracted only, 3 difference, 4 scale, 5 diffuse, 6 specular, 7 lightmap)"},
     {"qol_movie", (void*)CmdMovie, "toggle transcoded movie redirection (on|off)"},
     {"qol_drawdist", (void*)CmdDrawDist, "set draw distance, e.g. qol_drawdist 2000 (700..6000)"},
     {"qol_texture", (void*)CmdTexture, "set texture size limit (256|512|1024|2048|4096)"},
