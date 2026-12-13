@@ -191,6 +191,63 @@ float4 SharpenSample(Texture2D t, float2 uv) {
     return float4(saturate(col), ctr.a);
 }
 
+// ---- Tier 2 scene passes (fullscreen quads via VSMain; separate PS entries) -------------------
+// Bloom: conservative bright pass (smoothstep threshold - LDR 565-era images halo easily)
+// + separable 9-tap gaussian blur at half res. FXAA-style single-pass AA (directional edge
+// blend; no SMAA lookup tables): neighbours' luma range gates it, blend along the edge.
+float4 BloomBrightPS(VSOut i) : SV_Target {
+    float3 c = g_t0.Sample(g_smp0, i.uv0).rgb;
+    float lum = dot(c, float3(0.299, 0.587, 0.114));
+    return float4(c * smoothstep(0.72, 0.92, lum), 1.0);
+}
+float4 BloomBlurCommon(VSOut i, float2 dir) {
+    float tw, th;
+    g_t0.GetDimensions(tw, th);
+    int2 c = int2(i.uv0 * float2(tw, th));
+    float3 col = g_t0.Load(int3(c, 0)).rgb * 0.227027;
+    [unroll] for (int k = 1; k <= 4; k++) {
+        float w = (k == 1) ? 0.1945946 : (k == 2) ? 0.1216216 : (k == 3) ? 0.05405406 : 0.02402403;
+        int2 o = int2(dir * float(k));
+        col += (g_t0.Load(int3(clamp(c + o, int2(0, 0), int2(tw, th) - 1), 0)).rgb +
+                g_t0.Load(int3(clamp(c - o, int2(0, 0), int2(tw, th) - 1), 0)).rgb) * w;
+    }
+    return float4(col, 1.0);
+}
+float4 BloomBlurHPS(VSOut i) : SV_Target { return BloomBlurCommon(i, float2(1, 0)); }
+float4 BloomBlurVPS(VSOut i) : SV_Target { return BloomBlurCommon(i, float2(0, 1)); }
+
+float4 FxaaPS(VSOut i) : SV_Target {
+    float tw, th;
+    g_t0.GetDimensions(tw, th);
+    float2 size = float2(tw, th);
+    int2 c = int2(i.uv0 * size);
+    float3 ctr = g_t0.Sample(g_smp0, i.uv0).rgb;
+    float3 nNW = g_t0.Load(int3(clamp(c + int2(-1, -1), int2(0, 0), int2(size) - 1), 0)).rgb;
+    float3 nNE = g_t0.Load(int3(clamp(c + int2(1, -1), int2(0, 0), int2(size) - 1), 0)).rgb;
+    float3 nSW = g_t0.Load(int3(clamp(c + int2(-1, 1), int2(0, 0), int2(size) - 1), 0)).rgb;
+    float3 nSE = g_t0.Load(int3(clamp(c + int2(1, 1), int2(0, 0), int2(size) - 1), 0)).rgb;
+    float lM = dot(ctr, float3(0.299, 0.587, 0.114));
+    float lNW = dot(nNW, float3(0.299, 0.587, 0.114)), lNE = dot(nNE, float3(0.299, 0.587, 0.114));
+    float lSW = dot(nSW, float3(0.299, 0.587, 0.114)), lSE = dot(nSE, float3(0.299, 0.587, 0.114));
+    float mn = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+    float mx = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+    float range = mx - mn;
+    if (range < 0.0625) return float4(ctr, 1.0);
+    float gx = (lNE + lSE) - (lNW + lSW);
+    float gy = (lSW + lSE) - (lNW + lNE);
+    float2 dir = float2(-gy, gx);
+    float len = length(dir);
+    if (len < 1e-5) return float4(ctr, 1.0);
+    dir /= len;
+    float2 stepv = dir / size;
+    float3 eAvg = (g_t0.Sample(g_smp0, i.uv0 + stepv * 0.5).rgb + g_t0.Sample(g_smp0, i.uv0 - stepv * 0.5).rgb) * 0.5;
+    float sub = clamp(range * 4.0, 0.0, 1.0) * 0.5;
+    float3 res = lerp(ctr, eAvg, sub);
+    float3 mn3 = min(ctr, min(min(nNW, nNE), min(nSW, nSE)));
+    float3 mx3 = max(ctr, max(max(nNW, nNE), max(nSW, nSE)));
+    return float4(saturate(clamp(res, mn3, mx3)), 1.0);
+}
+
 PSOut PSMain(VSOut i) {
     float2 c0 = i.uv0;
     if (g_s0b.z == 1) c0 = i.uv1;
@@ -302,6 +359,7 @@ PSOut PSMain(VSOut i) {
 
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.55);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));

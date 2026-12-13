@@ -125,6 +125,8 @@ void ConfigLoad() {
     c.sharpen = IniInt("Display", "Sharpen", c.sharpen);
     c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
     c.vignette = IniInt("Display", "Vignette", c.vignette);
+    c.fxaa = IniInt("Display", "Fxaa", c.fxaa);
+    c.bloom = IniInt("Display", "Bloom", c.bloom);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
