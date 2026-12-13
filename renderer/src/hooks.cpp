@@ -3,6 +3,7 @@
 // game's user32 calls about the cursor and its window are redirected so it keeps seeing its own
 // coordinates, and mouse messages are translated on the way in.
 #include "hooks.h"
+#include <stdio.h>
 #include "backend.h"
 #include "gameconsole.h"
 #include "movieproxy.h"
@@ -383,6 +384,72 @@ static bool ConCopy(HWND h, uint8_t* con, bool cut) {
 static int g_chordSwallow[256];   // keyVk -> synthetic target Vk while a chord key is held (-1 = none)
 static bool g_chordSwallowInit = false;
 
+// In-game Keyboard Mapping capture is single-code only (RE: capture stores one int, set-bind
+// FUN_0043fe30 takes one int, display FUN_0043fe20 maps one int to a name). QoL bridges it:
+// remember the last modifier+key pressed in menus; when the game then rewrites swat.cfg with
+// that plain key for a new action, record the combo as a [Chords] entry automatically.
+static int g_capMod = 0, g_capKey = 0; static DWORD g_capTick = 0;
+static char g_cfgBindNames[128][32];
+static int g_cfgBindCodes[128];
+static int g_cfgBindN = -1;   // -1 = cache not yet initialised
+static FILETIME g_cfgMtime{};
+static const char* CapModName(int mod) { return mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : mod == VK_MENU ? "Alt" : ""; }
+static void CapKeyName(int vk, char* out, int n) {
+    if (vk >= 'A' && vk <= 'Z' || vk >= '0' && vk <= '9') _snprintf(out, n, "%c", vk);
+    else if (vk >= VK_F1 && vk <= VK_F12) _snprintf(out, n, "F%d", vk - VK_F1 + 1);
+    else if (vk == VK_SPACE) _snprintf(out, n, "SPACE");
+    else if (vk == VK_TAB) _snprintf(out, n, "TAB");
+    else if (vk == VK_DELETE) _snprintf(out, n, "DELETE");
+    else if (vk == VK_HOME) _snprintf(out, n, "HOME");
+    else if (vk == VK_END) _snprintf(out, n, "END");
+    else if (vk == VK_PRIOR) _snprintf(out, n, "PGUP");
+    else if (vk == VK_NEXT) _snprintf(out, n, "PGDN");
+    else if (vk == VK_LEFT) _snprintf(out, n, "LEFT");
+    else if (vk == VK_RIGHT) _snprintf(out, n, "RIGHT");
+    else if (vk == VK_UP) _snprintf(out, n, "UP");
+    else if (vk == VK_DOWN) _snprintf(out, n, "DOWN");
+    else _snprintf(out, n, "%d", vk);
+}
+static void CapPollCfg() {
+    WIN32_FILE_ATTRIBUTE_DATA fad;
+    char path[MAX_PATH]; _snprintf(path, sizeof(path), "%sswat.cfg", g_dir);
+    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) return;
+    if (g_cfgBindN >= 0 && !CompareFileTime(&fad.ftLastWriteTime, &g_cfgMtime)) return;
+    g_cfgMtime = fad.ftLastWriteTime;
+    static char names[128][32]; static int codes[128]; int nn = 0;
+    FILE* f = fopen(path, "rb");
+    if (!f) return;
+    char line[256];
+    while (fgets(line, sizeof(line), f) && nn < 128) {
+        char* eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = 0;
+        char* v = eq + 1;
+        v[strcspn(v, " \t\r\n")] = 0;
+        int code = atoi(line);
+        if (code > 0 && v[0]) { strncpy(names[nn], v, 31); names[nn][31] = 0; codes[nn] = code; nn++; }
+    }
+    fclose(f);
+    if (g_cfgBindN >= 0 && g_capMod && GetTickCount() - g_capTick < 3000) {
+        for (int i = 0; i < nn; i++) {
+            int old = 0;
+            for (int j = 0; j < g_cfgBindN; j++) if (!_stricmp(g_cfgBindNames[j], names[i])) { old = g_cfgBindCodes[j]; break; }
+            if (old == codes[i] || codes[i] != g_capKey) continue;
+            char kn[16]; CapKeyName(g_capKey, kn, sizeof(kn));
+            char spec[48]; _snprintf(spec, sizeof(spec), "%s+%s", CapModName(g_capMod), kn);
+            if (WritePrivateProfileStringA("Chords", spec, names[i], g_iniPath)) {
+                Log("chords: in-game capture with modifier -> %s=%s recorded", spec, names[i]);
+                g_cfg.chordCount = 0;
+                ConfigParseChords();
+            }
+            break;
+        }
+    }
+    memcpy(g_cfgBindNames, names, sizeof(names));
+    memcpy(g_cfgBindCodes, codes, sizeof(codes));
+    g_cfgBindN = nn;
+}
+
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // In menus the console toggle is inert: its command checks engine+0x78c,
     // which mission init sets but menu init does not (the -console command-line
@@ -408,6 +475,13 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             else g_conMarker = false;
         }
         g_conActive = false; g_conAnchor = -1;
+    }
+    if ((m == WM_KEYDOWN || m == WM_LBUTTONDOWN) && !ConsoleVisible() && !InMissionSession()) {
+        CapPollCfg();   // in-game keybind capture may have just rewritten swat.cfg
+        if (m == WM_KEYDOWN) {
+            int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
+            if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
+        }
     }
     // QoL key chords ([Chords] ini): modifier+key synthesizes the target action's bound key.
     // Engine binds are single-code only (no modifier support), so translation happens here.

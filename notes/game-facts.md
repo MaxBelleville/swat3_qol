@@ -344,8 +344,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   modifier concept anywhere in the input path). [Chords] ini entries
   (Shift|Ctrl|Alt+key=action) resolve the action's current swat.cfg code at
   load and HookProc synthesizes that key's down/up on chord match
-  (skipped while the dev console is open). The
-  game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
+  (skipped while the dev console is open). The in-game Keyboard Mapping
+  screen is single-code end-to-end (keymap1/2.con; capture stores one int,
+  set-bind FUN_0043fe30 takes one int, display FUN_0043fe20 maps one int to
+  a name) - QoL bridges capture: a modifier+key pressed in menus followed
+  within 3s by the game rewriting swat.cfg with that plain key records the
+  combo as a [Chords] entry (game screen still shows only the plain key).
+  The game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
   each draw (FUN_004213d0); QoL blanks its first byte while its marker is
   shown (restored on Enter/close) so only one caret renders.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
