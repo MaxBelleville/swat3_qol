@@ -303,7 +303,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   coordinates the game sees and warp the physical cursor back to the centre
   anchor (ClipCursor re-clipping rubber-bands visibly at the edge). Menus
   and alt-tabbed apps (Snipping Tool) keep a free mouse - the point of
-  borderless.
+  borderless. The game itself NEVER calls ClipCursor (no import): its view
+  element (e.g. FUN_00496ff0) reads GetCursorPos, deltas from centre, warps
+  back to centre every frame, gated by element-active flags - so when the
+  console element owns the mouse our hook must bypass the anchor transform
+  entirely (ConsoleVisible check in h_GetCursorPos), or console selection
+  fights the look warp and the camera rotates. No ClipCursor anywhere.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

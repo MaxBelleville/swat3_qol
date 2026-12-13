@@ -34,6 +34,7 @@ static MessageBoxWFn r_MessageBoxW = MessageBoxW;
 static HookCallbacks g_cb;
 
 static bool Mapped() { return g_hwnd && be::Ready(); }
+static bool ConsoleVisible();   // defined below (game console flag check)
 
 // ---- cursor position ---------------------------------------------------------------------------
 // The game reads the cursor and puts it back in the middle every frame (mouse look). One real
@@ -57,24 +58,16 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     POINT r;
     if (!r_GetCursorPos(&r)) return FALSE;
     r_ScreenToClient(g_hwnd, &r);
-    // Mouse confinement in a mission (fullscreen): if the real cursor has escaped the
-    // window (taskbar / second monitor during a fast flick), clamp the coordinates the
-    // game sees and warp the physical cursor back to the centre anchor - the spot the
-    // game warps it to every frame anyway, and invisible during mouse-look. (ClipCursor
-    // instead would visibly rubber-band at the edge.) Menus (no session) and other apps
-    // focused (Snipping Tool) keep a completely free mouse - the point of borderless.
-    if (g_active && g_cfg.fullscreen) {
-        uint8_t* eng = QolEngine();
-        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
-            RECT cr;
-            if (r_GetClientRect(g_hwnd, &cr) && (r.x < cr.left || r.y < cr.top || r.x >= cr.right || r.y >= cr.bottom)) {
-                if (r.x < cr.left) r.x = cr.left; if (r.x >= cr.right) r.x = cr.right - 1;
-                if (r.y < cr.top) r.y = cr.top; if (r.y >= cr.bottom) r.y = cr.bottom - 1;
-                POINT s = g_haveAnchor ? g_anchorReal : POINT{(cr.left + cr.right) / 2, (cr.top + cr.bottom) / 2};
-                r_ClientToScreen(g_hwnd, &s);
-                r_SetCursorPos(s.x, s.y);
-            }
-        }
+    // Console open: the game's own console element owns the mouse (it polls absolute
+    // client coords and warps as it likes - see its element code at 0x4958c6). Bypass
+    // the anchor transform and escape handling entirely, or selection fights the
+    // mouse-look warp and the camera rotates while trying to use the console.
+    if (ConsoleVisible()) {
+        double gx, gy;
+        RealToGame(r.x, r.y, &gx, &gy);
+        p->x = (LONG)floor(gx); p->y = (LONG)floor(gy);
+        g_fracX = g_fracY = 0;
+        return TRUE;
     }
     if (g_cb.freezeCursor && g_cb.freezeCursor() && g_haveAnchor) {   // a popup menu owns the mouse
         int dx = r.x - g_anchorReal.x, dy = r.y - g_anchorReal.y;
@@ -87,6 +80,25 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         p->x = (LONG)floor(g_anchorX); p->y = (LONG)floor(g_anchorY);
         g_fracX = g_fracY = 0;
         return TRUE;
+    }
+    // Mouse-look escape (fullscreen, in a mission): if the real cursor has left the
+    // window during a fast flick, clamp the coordinates the game sees and warp the
+    // physical cursor back to the centre anchor - the spot the game warps it to every
+    // frame anyway, and invisible during mouse-look. (The game itself never calls
+    // ClipCursor; its confinement is purely this warp - verified in its view element
+    // at 0x496ff0: read cursor, delta from centre, warp back to centre.)
+    if (g_active && g_cfg.fullscreen) {
+        uint8_t* eng = QolEngine();
+        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
+            RECT cr;
+            if (r_GetClientRect(g_hwnd, &cr) && (r.x < cr.left || r.y < cr.top || r.x >= cr.right || r.y >= cr.bottom)) {
+                if (r.x < cr.left) r.x = cr.left; if (r.x >= cr.right) r.x = cr.right - 1;
+                if (r.y < cr.top) r.y = cr.top; if (r.y >= cr.bottom) r.y = cr.bottom - 1;
+                POINT s = g_haveAnchor ? g_anchorReal : POINT{(cr.left + cr.right) / 2, (cr.top + cr.bottom) / 2};
+                r_ClientToScreen(g_hwnd, &s);
+                r_SetCursorPos(s.x, s.y);
+            }
+        }
     }
     double gx, gy;
     if (g_haveAnchor) {
@@ -145,10 +157,9 @@ static SHORT WINAPI h_GetKeyState(int vk) {
 }
 
 // ---- window messages ---------------------------------------------------------------------------
-static void ClipToWindow(bool on) {
-    if (on && g_cfg.fullscreen) { RECT r; r_GetWindowRect(g_hwnd, &r); ClipCursor(&r); }
-    else ClipCursor(nullptr);
-}
+// No ClipCursor anywhere: the game never clips (its confinement is the warp-to-centre in
+// its view element), and clipping on activation blocked the mouse from ever reaching a
+// second monitor or another app while the game was merely focused (menus included).
 
 static LPARAM MapMouse(LPARAM lp) {
     double gx, gy;
@@ -197,7 +208,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         break;
     case WM_ACTIVATEAPP:
         g_active = wp != 0;
-        ClipToWindow(g_active);
+        if (!g_active) ClipCursor(nullptr);   // never leave a stale clip behind for other apps
         break;
     case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
