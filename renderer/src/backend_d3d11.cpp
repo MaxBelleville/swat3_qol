@@ -1234,9 +1234,10 @@ void Present() {
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
     Pipe p; Pipe2D(p, nullptr, false, false, false);
-    // misc.z: 2 = dither only, 3 = spatial upscale + dither, 4 = spatial upscale only (see PSMain)
-    if (g_cfg.renderScale < 100) p.cb.misc[2] = g_cfg.dither ? 3 : 4;
-    else if (g_cfg.dither) p.cb.misc[2] = 2;
+    // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
+    // 8 native sharpen, 16 colour grade, 32 vignette (see PSMain)
+    p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_cfg.sharpen ? 8 : 0)) |
+                    (g_cfg.colorGrade ? 16 : 0) | (g_cfg.vignette ? 32 : 0);
     p.srv[0] = g_rtSRV;
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;

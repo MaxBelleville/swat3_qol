@@ -171,13 +171,36 @@ float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     return float4(saturate(col), bilin.a);
 }
 
+// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against the 4-neighbour
+// average, clamped to the cross neighbourhood min/max (no ringing halos).
+float4 SharpenSample(Texture2D t, float2 uv) {
+    float tw, th;
+    t.GetDimensions(tw, th);
+    int2 c = int2(uv * float2(tw, th));
+    float4 ctr = t.Load(int3(c, 0));
+    float3 avg = 0.0;
+    float3 mn = ctr.rgb, mx = ctr.rgb;
+    [unroll] for (int k = 0; k < 4; k++) {
+        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : int2(0, -1);
+        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), int2(tw, th) - 1), 0)).rgb;
+        avg += tap;
+        mn = min(mn, tap); mx = max(mx, tap);
+    }
+    avg /= 4.0;
+    float3 col = clamp(ctr.rgb + 0.35 * (ctr.rgb - avg), mn, mx);
+    return float4(saturate(col), ctr.a);
+}
+
 PSOut PSMain(VSOut i) {
     float2 c0 = i.uv0;
     if (g_s0b.z == 1) c0 = i.uv1;
     float2 c1 = i.uv1;
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
-    float4 t0 = (g_misc.z == 3 || g_misc.z == 4) ? UpscaleSample(g_t0, g_smp0, c0) : g_t0.Sample(g_smp0, c0);
+    float4 t0;
+    if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
+    else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
+    else t0 = g_t0.Sample(g_smp0, c0);
     float4 t1 = g_t1.Sample(g_smp1, c1);
     float4 dif = i.dif;
     float4 spec = i.spec;
@@ -277,10 +300,22 @@ PSOut PSMain(VSOut i) {
         }
     }
 
-    // final-present ordered dither (backend sets g_misc.z==2 only for the present quad and
-    // movie overlays): breaks up the 5/6-bit quantization bands visible in dark gradients
+    // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
+    // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
+    if (g_misc.z & 16) {
+        float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
+        cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));
+        cur.rgb = saturate((cur.rgb - 0.5) * 1.06 + 0.5);
+    }
+    if (g_misc.z & 32) {
+        float2 vc = c0 - 0.5;
+        cur.rgb *= saturate(1.0 - 0.35 * dot(vc, vc) * 2.0);
+    }
+
+    // final-present ordered dither (misc.z bit 2; present quad and movie overlays):
+    // breaks up the 5/6-bit quantization bands visible in dark gradients
     // (565 sources; amplitude = one R/B quantization step, 8x8 Bayer for finer grain)
-    if (g_misc.z == 2 || g_misc.z == 3) {
+    if (g_misc.z & 2) {
         static const float bayer8[64] = {
             0, 32, 8, 40, 2, 34, 10, 42,
             48, 16, 56, 24, 50, 18, 58, 26,

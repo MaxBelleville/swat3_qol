@@ -33,6 +33,9 @@ struct Config {
     int texture32 = 0;                     // experimental: textures (incl. lightmap pages) 32-bit 8888, display stays 16-bit
     int lightmap32 = 0;                    // experimental: lightmap page texels written as 8888 (patched converter loop)
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
+    int sharpen = 0;                       // CAS-lite sharpen on the final present at native scale (RenderScale=100)
+    int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
+    int vignette = 0;                      // present vignette (multiplicative, corners ~0.65)
     // [Game]
     int gameFixes = 1;
     int movieFix = 1;

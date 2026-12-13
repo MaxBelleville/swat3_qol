@@ -446,6 +446,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   upscale and before QoL overlays; 3D draws keep the scaled RT. UI alpha is
   last-draw-wins (shared blend alpha ONE/ZERO), so overlapping translucent
   HUD layers composite approximately - opaque HUD (the common case) is exact.
+  Present finishing (default off): misc.z bits 8/16/32 = native CAS-lite
+  sharpen (neighbourhood-clamped unsharp, RenderScale=100 only), colour
+  grade (sat 1.15/contrast 1.06), vignette - scene picture only (QoL
+  overlays use bit 2 dither alone; GamePipe specular keeps misc.z 0/1).
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

@@ -122,6 +122,9 @@ void ConfigLoad() {
     c.texture32 = IniInt("Display", "Texture32Bit", c.texture32);
     c.lightmap32 = IniInt("Display", "Lightmap32Bit", c.lightmap32);
     c.dither = IniInt("Display", "Dither", c.dither);
+    c.sharpen = IniInt("Display", "Sharpen", c.sharpen);
+    c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
+    c.vignette = IniInt("Display", "Vignette", c.vignette);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
