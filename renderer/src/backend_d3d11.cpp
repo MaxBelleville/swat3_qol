@@ -40,6 +40,10 @@ static ID3D11ShaderResourceView* g_rtSRV;
 static ID3D11Texture2D* g_ds;
 static ID3D11DepthStencilView* g_dsv;
 static ID3D11Texture2D* g_staging;               // CPU read-back
+static ID3D11Texture2D* g_uiTex;                 // native-fit UI target (RenderScale<100 only): depth-off HUD/menu draws land here, composited in Present after the upscale
+static ID3D11RenderTargetView* g_uiRTV;
+static ID3D11ShaderResourceView* g_uiSRV;
+static int g_uiW, g_uiH;
 static int g_rtW, g_rtH;
 static bool g_rtDirty = true;                    // MSAA target changed since the last resolve
 static uint32_t g_gen = 0;                       // counts changes to the picture (for read-back caching)
@@ -411,6 +415,24 @@ static void BindGameTarget() {
     else g_ctx->OMSetRenderTargets(1, &g_rtv, g_dsv);
 }
 
+// Native-fit UI pass (RenderScale<100): depth-off draws (HUD, text, menus via Blit) go to
+// the UI target at output-fit resolution and composite over the upscaled scene in Present,
+// so game UI stays readable while 3D renders small. cb.vp is in virtual units either way;
+// only the bound target + rasterizer viewport scale differ. The AO distance target stays
+// bound as slot 1 (UI draws write-mask it off via their blend state, as on the game RT).
+static bool UiActive() { return g_cfg.renderScale < 100 && g_uiRTV != nullptr; }
+static void BindUiTarget() {
+    if (g_aoOk) { ID3D11RenderTargetView* t[2] = {g_uiRTV, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, nullptr); }
+    else g_ctx->OMSetRenderTargets(1, &g_uiRTV, nullptr);
+}
+static void ApplyViewportFit(double x, double y, double w, double h) {
+    D3D11_VIEWPORT v;
+    v.TopLeftX = (float)(x * g_fitScale); v.TopLeftY = (float)(y * g_fitScale);
+    v.Width = (float)(w * g_fitScale); v.Height = (float)(h * g_fitScale);
+    v.MinDepth = 0; v.MaxDepth = 1;
+    g_ctx->RSSetViewports(1, &v);
+}
+
 // A see-through layer over the whole 3D picture (the flashbang's white-out): shading the room
 // after it would show through the white, so that frame goes without ambient occlusion.
 static void NoteCover(const Vtx* v, UINT n, bool seeThrough) {
@@ -563,6 +585,9 @@ static void ReleaseTargets() {
     if (g_rt) { g_rt->Release(); g_rt = nullptr; }
     if (g_dsv) { g_dsv->Release(); g_dsv = nullptr; }
     if (g_ds) { g_ds->Release(); g_ds = nullptr; }
+    if (g_uiSRV) { g_uiSRV->Release(); g_uiSRV = nullptr; }
+    if (g_uiRTV) { g_uiRTV->Release(); g_uiRTV = nullptr; }
+    if (g_uiTex) { g_uiTex->Release(); g_uiTex = nullptr; }
     if (g_staging) { g_staging->Release(); g_staging = nullptr; }
     ID3D11View** views[4] = {(ID3D11View**)&g_linRTV, (ID3D11View**)&g_linSRV, (ID3D11View**)&g_aoRTV, (ID3D11View**)&g_aoSRV};
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
@@ -630,6 +655,23 @@ static bool CreateTargets() {
     if (FAILED(hr)) { Log("depth buffer failed %08lx", hr); return false; }
     if (FAILED(g_dev->CreateDepthStencilView(g_ds, nullptr, &g_dsv))) { Log("depth view failed"); return false; }
     CreateAOTargets();
+    if (g_cfg.renderScale < 100) {   // UI target at output-fit size so HUD/menus stay readable under upscaling
+        g_uiW = (int)floor(g_vw * g_fitScale + 0.5); g_uiH = (int)floor(g_vh * g_fitScale + 0.5);
+        if (g_uiW < 1) g_uiW = 1; if (g_uiH < 1) g_uiH = 1;
+        D3D11_TEXTURE2D_DESC u = {};
+        u.Width = g_uiW; u.Height = g_uiH; u.MipLevels = 1; u.ArraySize = 1; u.SampleDesc.Count = 1;
+        u.Format = DXGI_FORMAT_B8G8R8A8_UNORM; u.Usage = D3D11_USAGE_DEFAULT; u.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+        bool uiOk = SUCCEEDED(g_dev->CreateTexture2D(&u, nullptr, &g_uiTex)) && SUCCEEDED(g_dev->CreateRenderTargetView(g_uiTex, nullptr, &g_uiRTV)) && SUCCEEDED(g_dev->CreateShaderResourceView(g_uiTex, nullptr, &g_uiSRV));
+        if (!uiOk) {
+            Log("ui render target failed - UI will upscale with the scene");
+            if (g_uiSRV) { g_uiSRV->Release(); g_uiSRV = nullptr; }
+            if (g_uiRTV) { g_uiRTV->Release(); g_uiRTV = nullptr; }
+            if (g_uiTex) { g_uiTex->Release(); g_uiTex = nullptr; }
+        } else {
+            float zero[4] = {0, 0, 0, 0};
+            g_ctx->ClearRenderTargetView(g_uiRTV, zero);
+        }
+    }
     float black[4] = {0, 0, 0, 1};
     g_ctx->ClearRenderTargetView(g_rtv, black);
     g_ctx->ClearDepthStencilView(g_dsv, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1, 0);
@@ -973,8 +1015,8 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
     const Vtx* v = ConvertVerts(fvf, verts, count);
     Pipe p; GamePipe(p); Apply(p);
     NoteCover(v, count, p.blend || !p.zwrite);
-    BindGameTarget();
-    ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH);
+    if (UiActive() && !p.zenable && !p.zwrite) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
+    else { BindGameTarget(); ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     Draw(prim, v, count, nullptr, 0);
 }
 void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t nverts, const uint16_t* idx, uint32_t nidx) {
@@ -983,8 +1025,8 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
     Pipe p; GamePipe(p); Apply(p);
     NoteCover(v, nverts, p.blend || !p.zwrite);
-    BindGameTarget();
-    ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH);
+    if (UiActive() && !p.zenable && !p.zwrite) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
+    else { BindGameTarget(); ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     Draw(prim, v, nverts, idx, nidx);
 }
 
@@ -1037,16 +1079,18 @@ void Blit(Tex* t, int texW, int texH, const RECT& src, const RECT& dst, bool ble
         (stretch || g_scale != (double)(int)g_scale);
     // Transparent (colour key) texels have alpha 0. Scaled smoothly, edges get in-between alpha:
     // blend them, so outlines and letters keep their shape; unscaled, a plain cut-off is exact.
+    bool ui = UiActive();   // frontend blits are menus/HUD/loading screens: native-fit target when upscaling
     Pipe p; Pipe2D(p, t, blend || smooth, true, smooth);
     p.cb.misc[0] = D3DCMP_GREATER; p.cb.fogParams[3] = smooth || blend ? 0.f : 0.5f;
-    if (smooth) {                                       // output pixels per texel
+    if (smooth) {                                       // output pixels per texel (in whichever target receives the blit)
+        double useScale = ui ? g_fitScale : g_scale;
         double sw = src.right - src.left, dw = dst.right - dst.left;
-        double k = sw > 0 ? g_scale * dw / sw : g_scale;
+        double k = sw > 0 ? useScale * dw / sw : useScale;
         if (k > 1.01) p.cb.misc[3] = (int)(k * 1000);
     }
     Apply(p);
-    BindGameTarget();
-    ApplyViewport(0, 0, g_vw, g_vh);
+    if (ui) { BindUiTarget(); ApplyViewportFit(0, 0, g_vw, g_vh); }
+    else { BindGameTarget(); ApplyViewport(0, 0, g_vw, g_vh); }
     if (blend && dst.right - dst.left >= g_vw * 0.9 && dst.bottom - dst.top >= g_vh * 0.9 && g_aoOk && g_aoDepth && !g_aoDone) g_aoCovered = true;
     float u0 = (float)src.left / texW, v0 = (float)src.top / texH, u1 = (float)src.right / texW, v1 = (float)src.bottom / texH;
     DrawQuad((float)dst.left, (float)dst.top, (float)dst.right, (float)dst.bottom, 0, 0xffffffff, u0, v0, u1, v1);
@@ -1063,8 +1107,8 @@ void Fill(const RECT* r, uint32_t argb) {
     }
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     Apply(p);
-    BindGameTarget();
-    ApplyViewport(0, 0, g_vw, g_vh);
+    if (UiActive()) { BindUiTarget(); ApplyViewportFit(0, 0, g_vw, g_vh); }
+    else { BindGameTarget(); ApplyViewport(0, 0, g_vw, g_vh); }
     DrawQuad((float)r->left, (float)r->top, (float)r->right, (float)r->bottom, 0, argb | 0xff000000, 0, 0, 0, 0);
 }
 
@@ -1189,6 +1233,15 @@ void Present() {
     Apply(p);
     float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;
     DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
+    if (UiActive()) {   // native-res game HUD/menus over the upscaled scene, then clear for next frame
+        Pipe u; Pipe2D(u, nullptr, true, false, false);
+        u.srv[0] = g_uiSRV;
+        u.cb.vp[2] = (float)g_outW; u.cb.vp[3] = (float)g_outH;
+        Apply(u);
+        DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
+        float zero[4] = {0, 0, 0, 0};
+        g_ctx->ClearRenderTargetView(g_uiRTV, zero);
+    }
     // overlay quads (premultiplied alpha)
     if (g_ov.size()) {
         BlendKey bk = {1, 0, 0, 1};
