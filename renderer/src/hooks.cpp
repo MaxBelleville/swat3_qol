@@ -100,9 +100,16 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         // addresses below), feed it the centre (zero delta) instead of real coords.
         uintptr_t ra = (uintptr_t)__builtin_return_address(0);
         if (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77) {
-            int vw, vh;
-            be::GetVirtualMode(&vw, &vh);
-            p->x = vw / 2; p->y = vh / 2;
+            // centre must match the game's own warp target (FUN_0055ac00: viewport
+            // rect centre, cy=440 in this game - NOT vh/2): use the last warp point
+            // the game itself set via SetCursorPos (our recorded anchor)
+            if (g_haveAnchor) {
+                p->x = (LONG)floor(g_anchorX); p->y = (LONG)floor(g_anchorY);
+            } else {
+                int vw, vh;
+                be::GetVirtualMode(&vw, &vh);
+                p->x = vw / 2; p->y = vh / 2;
+            }
             g_fracX = g_fracY = 0;
             LogOnce("conlook", "console open: look-element cursor poll neutralised (centre coords)");
             return TRUE;

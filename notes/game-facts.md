@@ -323,6 +323,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   known GetCursorPos call sites (return addrs 0x4958cc, 0x49701a, 0x49bc77)
   are fed centre coords (zero delta); SetCursorPos warps are skipped in
   menus/console so menu warps can't trap the borderless cursor at the edge.
+  The centre must be the game's own warp target (FUN_0055ac00: viewport
+  rect centre - cy=440 here, not vh/2; feeding vh/2 accumulated pitch-down
+  delta and saturated pitch while the console was open). Use the recorded
+  SetCursorPos anchor instead.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
