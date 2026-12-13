@@ -412,8 +412,9 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // QoL key chords ([Chords] ini): modifier+key synthesizes the target action's bound key.
     // Engine binds are single-code only (no modifier support), so translation happens here.
     // Skipped while the dev console is open (its Ctrl+V/C/X editing takes precedence).
-    if (m == WM_KEYDOWN && !ConsoleVisible() && g_cfg.chordCount) {
+    if (m == WM_KEYDOWN && !ConsoleVisible()) {
         if (!g_chordSwallowInit) { for (int i = 0; i < 256; i++) g_chordSwallow[i] = -1; g_chordSwallowInit = true; }
+        { static bool chordsParsed = false; if (!chordsParsed) { chordsParsed = true; ConfigParseChords(); } }
         bool mods[3] = {(GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0};
         for (int i = 0; i < g_cfg.chordCount; i++) {
             const Config::Chord& ch = g_cfg.chords[i];

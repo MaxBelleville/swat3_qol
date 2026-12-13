@@ -141,72 +141,80 @@ void ConfigLoad() {
     if (c.msaa != 0 && c.msaa != 2 && c.msaa != 4 && c.msaa != 8) c.msaa = 0;
     if (c.anisotropy < 1) c.anisotropy = 1; if (c.anisotropy > 16) c.anisotropy = 16;
     if (c.renderScale < 25) c.renderScale = 25; if (c.renderScale > 100) c.renderScale = 100;
-    {   // [Chords] Shift+E=usegeneric  ->  modifier+key synthesizes that action's bound key (see hooks.cpp)
-        auto keyVkOf = [](const char* s) -> int {
-            if (!s || !*s) return 0;
-            if (s[1] == 0) { char u = (char)toupper((unsigned char)s[0]); return (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') ? u : 0; }
-            if ((s[0] == 'F' || s[0] == 'f') && s[1] >= '1' && s[1] <= '9' && !s[2]) return VK_F1 + (s[1] - '1');
-            if ((s[0] == 'F' || s[0] == 'f') && s[1] == '1' && s[2] >= '0' && s[2] <= '2' && !s[3]) return VK_F10 + (s[2] - '0');
-            if (!_stricmp(s, "SPACE")) return VK_SPACE;
-            if (!_stricmp(s, "TAB")) return VK_TAB;
-            if (!_stricmp(s, "ESCAPE")) return VK_ESCAPE;
-            if (!_stricmp(s, "DELETE")) return VK_DELETE;
-            if (!_stricmp(s, "HOME")) return VK_HOME;
-            if (!_stricmp(s, "END")) return VK_END;
-            if (!_stricmp(s, "PGUP")) return VK_PRIOR;
-            if (!_stricmp(s, "PGDN")) return VK_NEXT;
-            if (!_stricmp(s, "LEFT")) return VK_LEFT;
-            if (!_stricmp(s, "RIGHT")) return VK_RIGHT;
-            if (!_stricmp(s, "UP")) return VK_UP;
-            if (!_stricmp(s, "DOWN")) return VK_DOWN;
-            return 0;
-        };
-        // swat.cfg binds (code=action), for resolving chord targets
-        char bindNames[128][32]; int bindCodes[128]; int bindN = 0;
-        {
-            char path[MAX_PATH]; _snprintf(path, sizeof(path), "%sswat.cfg", g_dir);
-            FILE* f = fopen(path, "rb");
-            if (f) {
-                char line[256];
-                while (fgets(line, sizeof(line), f) && bindN < 128) {
-                    char* eq = strchr(line, '=');
-                    if (!eq) continue;
-                    *eq = 0;
-                    char* v = eq + 1;
-                    v[strcspn(v, " \t\r\n")] = 0;
-                    int code = atoi(line);
-                    if (code > 0 && v[0]) { strncpy(bindNames[bindN], v, 31); bindNames[bindN][31] = 0; bindCodes[bindN] = code; bindN++; }
-                }
-                fclose(f);
-            }
-        }
-        static char sec[8192];
-        DWORD sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), g_iniPath);
-        for (DWORD i = 0; i + 1 < sn && c.chordCount < 16; ) {
-            const char* ln = sec + i;
-            i += (DWORD)strlen(ln) + 1;
-            if (!*ln || *ln == ';') continue;
-            const char* eq = strchr(ln, '=');
-            if (!eq) continue;
-            char spec[48], act[32];
-            _snprintf(spec, sizeof(spec), "%.*s", (int)(eq - ln), ln);
-            _snprintf(act, sizeof(act), "%s", eq + 1);
-            int mod = 0; const char* key = spec;
-            if (!_strnicmp(spec, "Shift+", 6)) { mod = VK_SHIFT; key = spec + 6; }
-            else if (!_strnicmp(spec, "Ctrl+", 5)) { mod = VK_CONTROL; key = spec + 5; }
-            else if (!_strnicmp(spec, "Alt+", 4)) { mod = VK_MENU; key = spec + 4; }
-            else continue;
-            int kv = keyVkOf(key);
-            int tv = 0;
-            for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j]; break; }
-            if (!kv || !tv) { Log("chords: %s=%s not resolved (key or action not found) - skipped", spec, act); continue; }
-            c.chords[c.chordCount++] = {mod, kv, tv};
-            Log("chords: %s -> action %s (key %d)", spec, act, tv);
-        }
-    }
+    // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
+    // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
     Log("settings: fullscreen %d, output %dx%d, window %dx%d, vsync %d, msaa %d, anisotropy %d, renderscale %d%%, mipmaps %d, fov %d, smooth UI %d",
         c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.renderScale, c.mipmaps, c.fov, c.smoothUI);
+}
+
+// [Chords] Shift+E=usegeneric -> modifier+key synthesizes that action's bound key (hooks.cpp).
+// Called lazily on first keydown (fopen during DllMain crashed); resolves targets against swat.cfg binds.
+void ConfigParseChords() {
+    Config& c = g_cfg;
+    if (c.chordCount > 0) return;
+    auto keyVkOf = [](const char* s) -> int {
+        if (!s || !*s) return 0;
+        if (s[1] == 0) { char u = (char)toupper((unsigned char)s[0]); return (u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9') ? u : 0; }
+        if ((s[0] == 'F' || s[0] == 'f') && s[1] >= '1' && s[1] <= '9' && !s[2]) return VK_F1 + (s[1] - '1');
+        if ((s[0] == 'F' || s[0] == 'f') && s[1] == '1' && s[2] >= '0' && s[2] <= '2' && !s[3]) return VK_F10 + (s[2] - '0');
+        if (!_stricmp(s, "SPACE")) return VK_SPACE;
+        if (!_stricmp(s, "TAB")) return VK_TAB;
+        if (!_stricmp(s, "ESCAPE")) return VK_ESCAPE;
+        if (!_stricmp(s, "DELETE")) return VK_DELETE;
+        if (!_stricmp(s, "HOME")) return VK_HOME;
+        if (!_stricmp(s, "END")) return VK_END;
+        if (!_stricmp(s, "PGUP")) return VK_PRIOR;
+        if (!_stricmp(s, "PGDN")) return VK_NEXT;
+        if (!_stricmp(s, "LEFT")) return VK_LEFT;
+        if (!_stricmp(s, "RIGHT")) return VK_RIGHT;
+        if (!_stricmp(s, "UP")) return VK_UP;
+        if (!_stricmp(s, "DOWN")) return VK_DOWN;
+        return 0;
+    };
+    static char bindNames[128][32];
+    static int bindCodes[128];
+    int bindN = 0;
+    {
+        char path[MAX_PATH]; _snprintf(path, sizeof(path), "%sswat.cfg", g_dir);
+        FILE* f = fopen(path, "rb");
+        if (f) {
+            char line[256];
+            while (fgets(line, sizeof(line), f) && bindN < 128) {
+                char* eq = strchr(line, '=');
+                if (!eq) continue;
+                *eq = 0;
+                char* v = eq + 1;
+                v[strcspn(v, " \t\r\n")] = 0;
+                int code = atoi(line);
+                if (code > 0 && v[0]) { strncpy(bindNames[bindN], v, 31); bindNames[bindN][31] = 0; bindCodes[bindN] = code; bindN++; }
+            }
+            fclose(f);
+        }
+    }
+    static char sec[8192];
+    DWORD sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), g_iniPath);
+    for (DWORD i = 0; i + 1 < sn && c.chordCount < 16; ) {
+        const char* ln = sec + i;
+        i += (DWORD)strlen(ln) + 1;
+        if (!*ln || *ln == ';') continue;
+        const char* eq = strchr(ln, '=');
+        if (!eq) continue;
+        char spec[48], act[32];
+        _snprintf(spec, sizeof(spec), "%.*s", (int)(eq - ln), ln);
+        _snprintf(act, sizeof(act), "%s", eq + 1);
+        int mod = 0; const char* key = spec;
+        if (!_strnicmp(spec, "Shift+", 6)) { mod = VK_SHIFT; key = spec + 6; }
+        else if (!_strnicmp(spec, "Ctrl+", 5)) { mod = VK_CONTROL; key = spec + 5; }
+        else if (!_strnicmp(spec, "Alt+", 4)) { mod = VK_MENU; key = spec + 4; }
+        else continue;
+        int kv = keyVkOf(key);
+        int tv = 0;
+        for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j]; break; }
+        if (!kv || !tv) { Log("chords: %s=%s not resolved (key or action not found) - skipped", spec, act); continue; }
+        c.chords[c.chordCount++] = {mod, kv, tv};
+        Log("chords: %s -> action %s (key %d)", spec, act, tv);
+    }
 }
 
 uint8_t* TestAddr(const char* name) {

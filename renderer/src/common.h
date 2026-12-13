@@ -62,6 +62,7 @@ extern char g_dir[MAX_PATH];               // game folder, with trailing backsla
 extern char g_iniPath[MAX_PATH];
 extern const char* g_baseName;             // "swat3d11"
 void ConfigLoad();
+void ConfigParseChords();   // lazy [Chords] resolution (first keydown; fopen in DllMain crashed)
 int IniInt(const char* sec, const char* key, int def);
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n);
 
