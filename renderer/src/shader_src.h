@@ -191,19 +191,27 @@ float4 SharpenSample(Texture2D t, float2 uv) {
     return float4(saturate(col), ctr.a);
 }
 
-// ---- Tier 2 scene passes (fullscreen quads via VSMain; separate PS entries) -------------------
+// ---- Tier 2 scene passes (fullscreen triangle via VSFullUV; separate PS entries) --------------
 // Bloom: conservative bright pass (smoothstep threshold - LDR 565-era images halo easily)
 // + separable 9-tap gaussian blur at half res. FXAA-style single-pass AA (directional edge
 // blend; no SMAA lookup tables): neighbours' luma range gates it, blend along the edge.
-float4 BloomBrightPS(VSOut i) : SV_Target {
-    float3 c = g_t0.Sample(g_smp0, i.uv0).rgb;
+struct FullOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+FullOut VSFullUV(uint id : SV_VertexID) {
+    float2 uv = float2((id << 1) & 2, id & 2);
+    FullOut o;
+    o.pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = float2(uv.x, 1.0 - uv.y);
+    return o;
+}
+float4 BloomBrightPS(FullOut i) : SV_Target {
+    float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
     return float4(c * smoothstep(0.72, 0.92, lum), 1.0);
 }
-float4 BloomBlurCommon(VSOut i, float2 dir) {
+float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
     g_t0.GetDimensions(tw, th);
-    int2 c = int2(i.uv0 * float2(tw, th));
+    int2 c = int2(i.uv * float2(tw, th));
     float3 col = g_t0.Load(int3(c, 0)).rgb * 0.227027;
     [unroll] for (int k = 1; k <= 4; k++) {
         float w = (k == 1) ? 0.1945946 : (k == 2) ? 0.1216216 : (k == 3) ? 0.05405406 : 0.02402403;
@@ -213,15 +221,15 @@ float4 BloomBlurCommon(VSOut i, float2 dir) {
     }
     return float4(col, 1.0);
 }
-float4 BloomBlurHPS(VSOut i) : SV_Target { return BloomBlurCommon(i, float2(1, 0)); }
-float4 BloomBlurVPS(VSOut i) : SV_Target { return BloomBlurCommon(i, float2(0, 1)); }
+float4 BloomBlurHPS(FullOut i) : SV_Target { return BloomBlurCommon(i, float2(1, 0)); }
+float4 BloomBlurVPS(FullOut i) : SV_Target { return BloomBlurCommon(i, float2(0, 1)); }
 
-float4 FxaaPS(VSOut i) : SV_Target {
+float4 FxaaPS(FullOut i) : SV_Target {
     float tw, th;
     g_t0.GetDimensions(tw, th);
     float2 size = float2(tw, th);
-    int2 c = int2(i.uv0 * size);
-    float3 ctr = g_t0.Sample(g_smp0, i.uv0).rgb;
+    int2 c = int2(i.uv * size);
+    float3 ctr = g_t0.Sample(g_smp0, i.uv).rgb;
     float3 nNW = g_t0.Load(int3(clamp(c + int2(-1, -1), int2(0, 0), int2(size) - 1), 0)).rgb;
     float3 nNE = g_t0.Load(int3(clamp(c + int2(1, -1), int2(0, 0), int2(size) - 1), 0)).rgb;
     float3 nSW = g_t0.Load(int3(clamp(c + int2(-1, 1), int2(0, 0), int2(size) - 1), 0)).rgb;
@@ -240,7 +248,7 @@ float4 FxaaPS(VSOut i) : SV_Target {
     if (len < 1e-5) return float4(ctr, 1.0);
     dir /= len;
     float2 stepv = dir / size;
-    float3 eAvg = (g_t0.Sample(g_smp0, i.uv0 + stepv * 0.5).rgb + g_t0.Sample(g_smp0, i.uv0 - stepv * 0.5).rgb) * 0.5;
+    float3 eAvg = (g_t0.Sample(g_smp0, i.uv + stepv * 0.5).rgb + g_t0.Sample(g_smp0, i.uv - stepv * 0.5).rgb) * 0.5;
     float sub = clamp(range * 4.0, 0.0, 1.0) * 0.5;
     float3 res = lerp(ctr, eAvg, sub);
     float3 mn3 = min(ctr, min(min(nNW, nNE), min(nSW, nSE)));

@@ -67,6 +67,7 @@ static ID3D11Texture2D* g_lin; static ID3D11RenderTargetView* g_linRTV; static I
 static ID3D11Texture2D* g_aoT; static ID3D11RenderTargetView* g_aoRTV; static ID3D11ShaderResourceView* g_aoSRV;
 static ID3D11VertexShader* g_vsFull; static ID3D11PixelShader* g_psAO; static ID3D11PixelShader* g_psAOApply;
 // Tier 2 scene post passes (compiled from shader_src.h when built-in shaders are off)
+static ID3D11VertexShader* g_vsTier2;
 static ID3D11PixelShader* g_psBright, *g_psBlurH, *g_psBlurV, *g_psFxaa;
 static ID3D11Texture2D* g_bBrightTex, *g_bBlurATex, *g_bBlurBTex;
 static ID3D11RenderTargetView* g_bBrightRTV, *g_bBlurARTV, *g_bBlurBRTV;
@@ -77,8 +78,8 @@ static ID3D11ShaderResourceView* g_fxSRV;
 static int g_bloomW, g_bloomH;
 static bool g_fxActive = false;   // in-mission only (set per BeginScene from frontend); Tier1/2 effects gate on this
 void SetEffectsActive(bool on) { g_fxActive = on; }
-static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
-static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
+static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_vsTier2 && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
+static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
 static ID3D11Buffer* g_aoCB;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
@@ -802,6 +803,16 @@ static bool LoadShaders() {
                     if (b) b->Release();
                     if (e2) e2->Release();
                 }
+                {   // fullscreen-triangle VS for the passes (Draw()->BindGeometry would reset PS to g_ps)
+                    ID3DBlob* b = nullptr; ID3DBlob* e2 = nullptr;
+                    if (FAILED(compile(kShaderSrc, sizeof(kShaderSrc) - 1, "swat3d11", nullptr, nullptr, "VSFullUV", "vs_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &b, &e2)) ||
+                        FAILED(g_dev->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &g_vsTier2))) {
+                        Log("tier2 VSFullUV failed: %s", e2 ? (const char*)e2->GetBufferPointer() : "");
+                        g_vsTier2 = nullptr;
+                    }
+                    if (b) b->Release();
+                    if (e2) e2->Release();
+                }
             }
         }
     }
@@ -1313,17 +1324,21 @@ static uint32_t DbgCenterTexel(ID3D11Texture2D* t, int w, int h) {   // TEMP Tie
     return v;
 }
 
-// One fullscreen scene pass into rtv (VSMain + custom PS; linear sampler for Sample-based passes)
+// One fullscreen scene pass into rtv (VSFullUV triangle + custom PS, AO-style direct Draw;
+// Draw()/BindGeometry would reset the pixel shader to PSMain)
 static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h) {
     Pipe p; Pipe2D(p, nullptr, false, false, true);
     p.srv[0] = src;
-    p.cb.vp[0] = 0; p.cb.vp[1] = 0; p.cb.vp[2] = (float)w; p.cb.vp[3] = (float)h;
     Apply(p);
+    g_ctx->IASetInputLayout(nullptr);
+    g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    g_ctx->VSSetShader(g_vsTier2, nullptr, 0);
     g_ctx->PSSetShader(ps, nullptr, 0);
     g_ctx->OMSetRenderTargets(1, &rtv, nullptr);
     D3D11_VIEWPORT v = {0, 0, (float)w, (float)h, 0, 1};
     g_ctx->RSSetViewports(1, &v);
-    DrawQuad(0, 0, (float)w, (float)h, 0, 0xffffffff, 0, 0, 1, 1);
+    g_ctx->Draw(3, 0);
+    g_cbValid = false;
 }
 
 void Present() {
