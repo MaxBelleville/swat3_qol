@@ -456,7 +456,9 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   and bloom (smoothstep bright pass 0.72-0.92 + separable half-res gaussian
   blur, added at 0.55 strength via misc.z bit 64 sampling t1). Both need
   runtime-compiled shaders (BuiltInShaders=0); targets created in
-  CreateTargets only when enabled.
+  CreateTargets only when enabled. Tier1/2 effects are mission-only
+  (backend g_fxActive set per BeginScene from the session pointers);
+  menus use the plain present path (dither/upscale unaffected).
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

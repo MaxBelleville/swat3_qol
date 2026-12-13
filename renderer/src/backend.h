@@ -16,6 +16,7 @@ HWND Window();
 void Shutdown();
 
 void SetVirtualMode(int w, int h);              // the game's resolution changed
+void SetEffectsActive(bool on);                 // Tier1/2 present+scene effects only in mission (set per BeginScene)
 void GetVirtualMode(int* w, int* h);
 void GetOutputSize(int* w, int* h);
 struct Mapping { double scale, offX, offY; };   // output pixel = off + virtual * scale

@@ -75,8 +75,10 @@ static ID3D11Texture2D* g_fxTex;
 static ID3D11RenderTargetView* g_fxRTV;
 static ID3D11ShaderResourceView* g_fxSRV;
 static int g_bloomW, g_bloomH;
-static bool FxaaActive() { return g_cfg.fxaa && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
-static bool BloomActive() { return g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
+static bool g_fxActive = false;   // in-mission only (set per BeginScene from frontend); Tier1/2 effects gate on this
+void SetEffectsActive(bool on) { g_fxActive = on; }
+static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
+static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
 static ID3D11Buffer* g_aoCB;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
@@ -1292,6 +1294,25 @@ static void ResizeIfNeeded() {
     CreateTargets();
 }
 
+static uint32_t DbgCenterTexel(ID3D11Texture2D* t, int w, int h) {   // TEMP Tier2 diagnostic
+    if (!t || w < 2 || h < 2) return 0xdeadbeef;
+    D3D11_TEXTURE2D_DESC sd = {};
+    sd.Width = (UINT)w; sd.Height = (UINT)h; sd.MipLevels = 1; sd.ArraySize = 1; sd.SampleDesc.Count = 1;
+    sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM; sd.Usage = D3D11_USAGE_STAGING; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    ID3D11Texture2D* st = nullptr;
+    if (FAILED(g_dev->CreateTexture2D(&sd, nullptr, &st))) return 0xdeadbeef;
+    g_ctx->CopyResource(st, t);
+    D3D11_MAPPED_SUBRESOURCE m = {};
+    uint32_t v = 0xdeadbeef;
+    if (SUCCEEDED(g_ctx->Map(st, 0, D3D11_MAP_READ, 0, &m))) {
+        const uint32_t* row = (const uint32_t*)((const uint8_t*)m.pData + (size_t)(h / 2) * m.RowPitch);
+        v = row[w / 2];
+        g_ctx->Unmap(st, 0);
+    }
+    st->Release();
+    return v;
+}
+
 // One fullscreen scene pass into rtv (VSMain + custom PS; linear sampler for Sample-based passes)
 static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h) {
     Pipe p; Pipe2D(p, nullptr, false, false, true);
@@ -1319,6 +1340,13 @@ void Present() {
         RunPass(g_psBlurH, g_bBlurARTV, g_bBrightSRV, g_bloomW, g_bloomH);
         RunPass(g_psBlurV, g_bBlurBRTV, g_bBlurASRV, g_bloomW, g_bloomH);
     }
+    if (g_fxActive && (FxaaActive() || BloomActive())) {   // TEMP diagnostic (remove after Tier2 visual check)
+        static int t2dbg = 0;
+        if (t2dbg++ < 6)
+            Log("t2dbg: scene %08x fxaa %08x bloom %08x", DbgCenterTexel(g_rtResolve, g_rtW, g_rtH),
+                FxaaActive() ? DbgCenterTexel(g_fxTex, g_rtW, g_rtH) : 0xdeadbeefu,
+                BloomActive() ? DbgCenterTexel(g_bBlurBTex, g_bloomW, g_bloomH) : 0xdeadbeefu);
+    }
     // the game's picture onto the swap chain, centred, with black bars
     g_ctx->OMSetRenderTargets(1, &g_bbRTV, nullptr);
     float black[4] = {0, 0, 0, 1};
@@ -1328,8 +1356,8 @@ void Present() {
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
-    p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_cfg.sharpen ? 8 : 0)) |
-                    (g_cfg.colorGrade ? 16 : 0) | (g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0);
+    p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
+                    (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0);
     p.srv[0] = sceneSRV;
     if (BloomActive()) { p.srv[1] = g_bBlurBSRV; p.smp[1].filter = 1; }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;

@@ -10,6 +10,7 @@
 #include "gamefix.h"
 #include <stdio.h>
 void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the backend
+uint8_t* QolEngine();        // qol.cpp: the game's engine object (or nullptr)
 #include <stddef.h>
 
 extern "C" const GUID IID_IUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
@@ -1140,6 +1141,11 @@ struct Device : IDirect3DDevice3Stub {
     }
     HRESULT STDMETHODCALLTYPE BeginScene() override {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
+        {   // Tier1/2 effects (sharpen/grade/vignette/FXAA/bloom) run in missions only, not menus
+            uint8_t* eng = QolEngine();
+            bool inMis = eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
+            be::SetEffectsActive(inMis);
+        }
         QolFlashlightFrame();
         be::BeginScene(); return D3D_OK;
     }
