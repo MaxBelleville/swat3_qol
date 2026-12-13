@@ -100,10 +100,24 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         // addresses below), feed it the centre (zero delta) instead of real coords.
         uintptr_t ra = (uintptr_t)__builtin_return_address(0);
         if (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77) {
-            // centre must match the game's own warp target (FUN_0055ac00: viewport
-            // rect centre, cy=440 in this game - NOT vh/2): use the last warp point
-            // the game itself set via SetCursorPos (our recorded anchor)
-            if (g_haveAnchor) {
+            // centre must match the game's own (FUN_0055ac00 reads the viewport rect
+            // fields +0x220/+0x224/+0x228/+0x22c of *(*(0x6b0448)) and returns
+            // (x + w/2, y + h/2) - cy=440 in this game, not vh/2=540; a mismatched
+            // centre is a constant delta that saturates pitch). Compute it the same
+            // way; fall back to the last warp anchor the game itself set.
+            int cx = -1, cy = -1;
+            uint8_t* G = Readable((void*)0x6b0448, 4) ? *(uint8_t**)0x6b0448 : nullptr;
+            uint8_t* obj = (G && Readable(G, 4)) ? *(uint8_t**)G : nullptr;
+            if (obj && Readable(obj, 0x230)) {
+                int vw2 = *(int*)(obj + 0x220), vh2 = *(int*)(obj + 0x224);
+                int vx = *(int*)(obj + 0x228), vy = *(int*)(obj + 0x22c);
+                if (vw2 >= 320 && vw2 <= 7680 && vh2 >= 240 && vh2 <= 4320 && vx >= -4096 && vx <= 8192 && vy >= -4096 && vy <= 8192) {
+                    cx = vx + (vw2 >> 1); cy = vy + (vh2 >> 1);
+                    LogOnce("concentre", "console look suppression centre %d,%d (viewport %d,%d %dx%d)", cx, cy, vx, vy, vw2, vh2);
+                }
+            }
+            if (cx >= 0) { p->x = cx; p->y = cy; }
+            else if (g_haveAnchor) {
                 p->x = (LONG)floor(g_anchorX); p->y = (LONG)floor(g_anchorY);
             } else {
                 int vw, vh;
