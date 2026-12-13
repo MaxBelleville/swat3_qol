@@ -389,8 +389,9 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   Surface::Lock publishes the flipped surface's base pointer and FUN_0057f910's
   main loop is cave-patched per-surface (cave2 compares lock base, sets
   g_lm32DstOn; cave1 dword-writes only then, else replicates the overwritten
-  `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 - jumping back to 0x57fcd1
-  executes the jmp rel32 and crashes; row stride by doubling ebp so the
+  `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 (only the loop-top instruction
+  at 0x57fcd1 is patched, so the loop back-edge re-enters the cave safely);
+  row stride by doubling ebp so the
   original lea advances x4; dst lea conditional in cave2, originals untouched).
   Live globals (logged once): masks +14/+18/+1c = f800/001f/07e0, shifts
   +20/+24/+28 = 8/3/3, inner+388 = 0 (loop B) - so sample order is
