@@ -455,9 +455,27 @@ static void Patch16BitCheck() {
 extern "C" volatile uint32_t g_lm32Bases[128];   // defined in frontend.cpp (registry of flipped page bases)
 extern "C" volatile uint32_t g_lm32Count;
 extern "C" volatile uint8_t g_lm32DstOn;    // defined in frontend.cpp (cave2 sets it per conversion)
+static const uint8_t lmOrigEntry[5] = {0x66, 0x0f, 0xb6, 0x56, 0x01}; // movzx dx,byte[esi+1]
+static const uint8_t lmOrigLea[8] = {0x8d, 0x3c, 0x50, 0xa1, 0x48, 0x04, 0x6b, 0x00};
+static uint8_t lmPatch1[5], lmPatch2[8];
+static bool lmPatched = false, lmBuilt = false;
+void GameFixLightmap32Set(bool on) {
+    if (on == lmPatched) return;
+    if (on) {
+        if (!lmBuilt) return;
+        if (Patch(0x57fcd1, lmOrigEntry, lmPatch1, 5) && Patch(0x57fc4e, lmOrigLea, lmPatch2, 8)) {
+            lmPatched = true;
+            Log("lightmap32: converter cave patches restored");
+        } else Log("lightmap32: re-enable patch failed");
+    } else {
+        if (Patch(0x57fcd1, lmPatch1, lmOrigEntry, 5) && Patch(0x57fc4e, lmPatch2, lmOrigLea, 8)) {
+            lmPatched = false;
+            Log("lightmap32: temporarily disabled (original converter restored)");
+        } else Log("lightmap32: disable patch failed");
+    }
+}
 static void PatchLightmap32() {
-    static const uint8_t origEntry[5] = {0x66, 0x0f, 0xb6, 0x56, 0x01}; // movzx dx,byte[esi+1] (loop top at 0x57fcd1)
-    if (!Bytes(0x57fcd1, origEntry, 5)) {
+    if (!Bytes(0x57fcd1, lmOrigEntry, 5)) {
         Log("lightmap32: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -491,15 +509,14 @@ static void PatchLightmap32() {
     uint8_t patch[5];
     patch[0] = 0xe9;
     *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fcd1 + 5));
-    if (!Patch(0x57fcd1, origEntry, patch, 5)) { Log("lightmap32: entry patch failed"); return; }
+    if (!Patch(0x57fcd1, lmOrigEntry, patch, 5)) { Log("lightmap32: entry patch failed"); return; }
     // dst pointer lea: edi = lockBase + pos*2 (565) must become pos*4 on flipped surfaces,
     // and it is computed BEFORE the loop. Per-surface decision: search the lock base (eax)
     // in the frontend g_lm32Bases registry (nested wrapper locks bypass Surface::Lock, so a
     // published-from-Lock value went stale and flipped pages got 565 fallback writes);
     // set g_lm32DstOn for cave1, take lea *4 or the original *2. The overwritten
     // mov eax,[globals] is replicated on the join path.
-    static const uint8_t origLea[8] = {0x8d, 0x3c, 0x50, 0xa1, 0x48, 0x04, 0x6b, 0x00}; // lea edi,[eax+edx*2]; mov eax,[0x6b0448]
-    if (!Bytes(0x57fc4e, origLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
+    if (!Bytes(0x57fc4e, lmOrigLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
     uint8_t* cave2 = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave2) { Log("lightmap32: code cave allocation failed"); return; }
     uint8_t code2[65] = {
@@ -532,7 +549,11 @@ static void PatchLightmap32() {
     patch2[0] = 0xe9;
     *(int32_t*)(patch2 + 1) = (int32_t)((intptr_t)cave2 - (0x57fc4e + 5));
     patch2[5] = patch2[6] = patch2[7] = 0x90;
-    if (!Patch(0x57fc4e, origLea, patch2, 8)) { Log("lightmap32: dst lea patch failed"); return; }
+    if (!Patch(0x57fc4e, lmOrigLea, patch2, 8)) { Log("lightmap32: dst lea patch failed"); return; }
+    memcpy(lmPatch1, patch, 5);
+    memcpy(lmPatch2, patch2, 8);
+    lmPatched = true;
+    lmBuilt = true;
     Log("lightmap32: page converter loop patched to conditional 8888 dword writes (experimental)");
 }
 

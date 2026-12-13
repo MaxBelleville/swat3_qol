@@ -26,6 +26,8 @@ static const Fmt kFmt8888 = {32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0};
 extern "C" volatile uint32_t g_lm32Bases[128] = {};   // bits bases of flipped pages (registry searched by gamefix cave2)
 extern "C" volatile uint32_t g_lm32Count = 0;
 extern "C" volatile uint8_t g_lm32DstOn = 0;    // set by cave2 per conversion: 1 = dword path for this surface (cave1 tests it)
+static void* g_lmPages[128];                  // parallel to g_lm32Bases: the Surface* behind each base
+static bool g_lmSuspended = false;            // blmaps auto-suspend: no flipping while set
 // The format for surfaces the game creates without specifying one (and what display-mode
 // queries report). 565 unless the experimental 32-bit-surface option is on.
 static Fmt DefaultFmt() {
@@ -270,7 +272,12 @@ struct Surface : IDirectDrawSurface4Stub {
         if (lmFlipped && bits) {   // unregister flipped base (address may be reused later)
             uint32_t b = (uint32_t)(uintptr_t)bits;
             for (uint32_t i = 0; i < g_lm32Count; i++)
-                if (g_lm32Bases[i] == b) { g_lm32Bases[i] = g_lm32Bases[--g_lm32Count]; break; }
+                if (g_lm32Bases[i] == b) {
+                    g_lm32Count--;
+                    g_lm32Bases[i] = g_lm32Bases[g_lm32Count];
+                    g_lmPages[i] = g_lmPages[g_lm32Count];
+                    break;
+                }
         }
         free(bits); free(screenSnap);
         if (dc) { SelectObject(dc, dcOld); DeleteObject(dib); DeleteDC(dc); }
@@ -1171,7 +1178,7 @@ struct Device : IDirect3DDevice3Stub {
         // already wrote; later converter updates take the cave's dword path (the new base
         // is registered in g_lm32Bases for cave2). Ordinary diffuse textures are stage-0
         // only and stay 565 - flipping those garbled them (loader writes 565 rows).
-        if (g_cfg.lightmap32 && stage == 1 && s && s->kind == K_TEX && s->w == 128 && s->h == 128 && s->fmt.bpp == 16 && s->bits) {
+        if (g_cfg.lightmap32 && !g_lmSuspended && stage == 1 && s && s->kind == K_TEX && s->w == 128 && s->h == 128 && s->fmt.bpp == 16 && s->bits) {
             int oldPitch = s->pitch, newPitch = ((s->w * 4) + 3) & ~3;
             uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * s->h, 1);
             if (nb) {
@@ -1182,7 +1189,11 @@ struct Device : IDirect3DDevice3Stub {
                         WritePx(nb + (size_t)y * newPitch + (size_t)x * 4, 32, c.ToARGB(ReadPx(s->bits + (size_t)y * oldPitch + (size_t)x * ob, s->fmt.bpp)));
                 free(s->bits);
                 s->bits = nb; s->pitch = newPitch; s->fmt = kFmt8888; s->lmFlipped = true;
-                if (g_lm32Count < 128) g_lm32Bases[g_lm32Count++] = (uint32_t)(uintptr_t)s->bits;
+                if (g_lm32Count < 128) {
+                    g_lm32Bases[g_lm32Count] = (uint32_t)(uintptr_t)s->bits;
+                    g_lmPages[g_lm32Count] = s;
+                    g_lm32Count++;
+                }
                 s->Changed();
                 LogOnce("lm32flip", "lightmap page flipped to 8888 at first stage-1 bind (lightmap32)");
             }
@@ -1609,6 +1620,38 @@ HRESULT DDraw::QueryInterface(REFIID r, void** o) {
     if (r == IID_IDirect3D3) { *o = &d3d; AddRef(); return S_OK; }
     Surface::LogGuidOnce("DirectDraw::QueryInterface unsupported", r);
     *o = nullptr; return E_NOINTERFACE;
+}
+
+// Lightmap32Bit suspend/resume (blmaps auto-suspend): unflip every registered page back
+// to 565 (converting texels down) so the editor builder's own writer sees normal pages;
+// on resume pages simply re-flip at their next stage-1 bind. Runs from console dispatch,
+// when no surface is locked.
+void FrontLightmap32SetEnabled(bool on) {
+    if (!on) {
+        g_lmSuspended = true;
+        const Conv& c565 = ConvFor(kFmt565);
+        int n = 0;
+        for (uint32_t i = 0; i < g_lm32Count; i++) {
+            Surface* s = (Surface*)g_lmPages[i];
+            if (!s || !s->bits || !s->lmFlipped) continue;
+            int newPitch = ((s->w * 2) + 3) & ~3;
+            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * s->h, 1);
+            if (!nb) continue;
+            for (int y = 0; y < s->h; y++)
+                for (int x = 0; x < s->w; x++)
+                    WritePx(nb + (size_t)y * newPitch + (size_t)x * 2, 16, c565.FromARGB(ReadPx(s->bits + (size_t)y * s->pitch + (size_t)x * 4, 32)));
+            free(s->bits);
+            s->bits = nb; s->pitch = newPitch; s->fmt = kFmt565; s->lmFlipped = false;
+            s->Changed();
+            n++;
+        }
+        g_lm32Count = 0;
+        for (int i = 0; i < 128; i++) { g_lm32Bases[i] = 0; g_lmPages[i] = nullptr; }
+        Log("lightmap32: %d flipped pages unflipped to 565 (suspended for blmaps)", n);
+    } else {
+        g_lmSuspended = false;
+        Log("lightmap32: resumed (pages re-flip at next stage-1 bind)");
+    }
 }
 
 // ====================================================================================================

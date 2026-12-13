@@ -406,7 +406,11 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   caught by objdump disassembly of the cave bytes). Verified working
   2026-12-13 (office test: bad-alpha census stays 0 across dynamic updates,
   flview 7 clean, no purple patches); diagnostics removed. Still default-off
-  in the shipped ini pending broader playtesting.
+  in the shipped ini pending broader playtesting. `blmaps` is auto-wrapped in
+  the console hook: lightmap32 suspends around the rebuild (cave patches
+  removed, flipped pages unflipped back to 565) and resumes after (pages
+  re-flip at next stage-1 bind) - the builder's own 1:1 packing writer must
+  never see 8888 pages.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it

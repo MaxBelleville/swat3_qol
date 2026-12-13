@@ -11,6 +11,7 @@
 // Output goes through the game's console print (0x421e50) and our log.
 #include "gameconsole.h"
 #include "gamefix.h"
+#include "frontend.h"
 #include "qol.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -425,6 +426,27 @@ static int __fastcall CmdHelp(void* self, void*, const char*) {
     return 1;
 }
 
+// blmaps runs the editor builder, whose own page writer assumes 565 packing - it must not
+// see flipped 8888 pages or the cave patches. Suspend lightmap32 around the game's own
+// handler (unpatch caves + unflip pages), then restore; pages re-flip at next stage-1 bind.
+typedef int(__fastcall* CmdFn)(void*, void*, const char*);
+static CmdFn g_blmapsOrig;
+static int __fastcall WrapBlmaps(void* self, void* edx, const char* args) {
+    bool was = g_cfg.lightmap32 != 0;
+    if (was) {
+        GameFixLightmap32Set(false);
+        FrontLightmap32SetEnabled(false);
+        Say(self, "lightmap32: temporarily disabled for blmaps rebuild");
+    }
+    int r = g_blmapsOrig ? g_blmapsOrig(self, edx, args) : 1;
+    if (was) {
+        GameFixLightmap32Set(true);
+        FrontLightmap32SetEnabled(true);
+        Say(self, "lightmap32: re-enabled");
+    }
+    return r;
+}
+
 static CmdEntry kOurs[] = {
     {"qol_config", (void*)CmdConfig, "show QoL toggle states"},
     {"qol_nametags", (void*)CmdNametags, "toggle nametags (on|off)"},
@@ -489,6 +511,13 @@ void ConsoleInstall() {
     for (int i = 0; i < count; i++)
         if (table[i].name && (!_stricmp(table[i].name, "help") || !strcmp(table[i].name, "?")))
             table[i].func = (void*)CmdHelp;
+    for (int i = 0; i < count; i++)
+        if (table[i].name && !_stricmp(table[i].name, "blmaps")) {
+            g_blmapsOrig = (CmdFn)table[i].func;
+            table[i].func = (void*)WrapBlmaps;
+            Log("console: blmaps wrapped (lightmap32 auto-suspends around rebuild)");
+            break;
+        }
     g_table = table;
     g_tableCount = count + ours;
     uint32_t base4 = (uint32_t)(uintptr_t)((char*)table + 4); // &table[0].func
