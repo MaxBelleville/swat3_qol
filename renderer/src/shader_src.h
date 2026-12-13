@@ -179,7 +179,7 @@ PSOut PSMain(VSOut i) {
         if (!keep) discard;
     }
 
-    if (g_misc.z != 0) cur.rgb = saturate(cur.rgb + spec.rgb);
+    if (g_misc.z == 1) cur.rgb = saturate(cur.rgb + spec.rgb);   // 2 = final-present dither (below), not specular
 
     // Player flashlight evaluated per pixel: the game places a point light at the aim
     // hit point but only evaluates it at polygon vertices (props/actors, i.ft path) or
@@ -243,6 +243,15 @@ PSOut PSMain(VSOut i) {
             }
             else cur.rgb = saturate(cur.rgb + (Fs - i.ft) * (cur.rgb / difLum));
         }
+    }
+
+    // final-present ordered dither (backend sets g_misc.z==2 only for the present quad):
+    // breaks up the 5/6-bit quantization bands visible in dark gradients (565 sources)
+    if (g_misc.z == 2) {
+        static const float bayer4[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+        int2 ip = int2(i.pos.xy) & 3;
+        float dith = bayer4[ip.y * 4 + ip.x] / 16.0 - 0.5;
+        cur.rgb = saturate(cur.rgb + dith * (8.0 / 255.0));
     }
 
     int fm = g_misc.y;

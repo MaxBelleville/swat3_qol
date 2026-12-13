@@ -1171,6 +1171,7 @@ void Present() {
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
     Pipe p; Pipe2D(p, nullptr, false, false, false);
+    if (g_cfg.dither) p.cb.misc[2] = 2;   // final-present ordered dither (see PSMain)
     p.srv[0] = g_rtSRV;
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;

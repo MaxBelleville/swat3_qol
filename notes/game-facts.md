@@ -321,8 +321,16 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   mask-programmable lightmap conversion was the exception, not the rule.
   Internal 32-bit surfaces are not viable without patching many hardcoded
   16-bit sites in the exe; option left in code default-off as a documented
-  dead end. Remaining banding lever is output dithering in the backend
-  present step (not yet implemented).
+  dead end.
+- Texture-only 32-bit (Texture32Bit ini, experimental, default off): display
+  surfaces stay 565 (mode check passes) but EnumTextureFormats reports 8888
+  first and texture surfaces are forced to 8888 - the game then writes lightmap
+  page texels at full 8-bit/channel from its byte computations, so dynamic
+  gradients (flashlight pool) get smoother even though stored texture data is
+  still 565. If the game instead hardcodes 565 packing in its texture loader,
+  textures garble - flip the ini off. Dither ini (default on): 4x4 Bayer
+  ordered dither (+/-4/255) in the final present quad only (misc.z==2 in
+  PSMain), breaking up 565 quantization bands in dark gradients.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

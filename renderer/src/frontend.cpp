@@ -1102,6 +1102,15 @@ struct Device : IDirect3DDevice3Stub {
     HRESULT STDMETHODCALLTYPE EnumTextureFormats(LPD3DENUMPIXELFORMATSCALLBACK cb, void* ctx) override {
         if (!cb) return DDERR_INVALIDPARAMS;
         DDPIXELFORMAT pf;
+        if (g_cfg.texture32) {
+            // offer 32-bit first so the game requests 8888 textures (incl. lightmap pages);
+            // the display surface stays 16-bit, so the game's mode check still passes
+            memset(&pf, 0, sizeof(pf));
+            pf.dwSize = sizeof(pf); pf.dwFlags = DDPF_RGB; pf.dwRGBBitCount = 32;
+            pf.dwRBitMask = 0xff0000; pf.dwGBitMask = 0xff00; pf.dwBBitMask = 0xff; pf.dwRGBAlphaBitMask = 0;
+            if (cb(&pf, ctx) == D3DENUMRET_CANCEL) return D3D_OK;
+            LogOnce("tex32", "32-bit textures on (experimental Texture32Bit=1)");
+        }
         Fill16(&pf, 0xf800, 0x07e0, 0x001f, 0); if (cb(&pf, ctx) == D3DENUMRET_CANCEL) return D3D_OK;
         Fill16(&pf, 0x7c00, 0x03e0, 0x001f, 0x8000); if (cb(&pf, ctx) == D3DENUMRET_CANCEL) return D3D_OK;
         Fill16(&pf, 0x0f00, 0x00f0, 0x000f, 0xf000); if (cb(&pf, ctx) == D3DENUMRET_CANCEL) return D3D_OK;
@@ -1435,6 +1444,12 @@ Surface* DDraw::Create(DDSURFACEDESC2* d) {
     } else {
         Kind k = (caps & DDSCAPS_TEXTURE) ? K_TEX : K_PLAIN;
         if (w <= 0 || h <= 0) { Log("CreateSurface: %s without size (caps %08lx) refused", KindName(k), caps); return nullptr; }
+        if (g_cfg.texture32 && k == K_TEX && fmt.bpp == 16) {
+            // game asked for a 16-bit texture anyway (ignored the 8888 enum): force 8888 so
+            // its loader writes through the reported 8888 desc/pitch (FillDesc uses fmt)
+            fmt = kFmt8888;
+            LogOnce("tex32f", "note: texture surface forced to 8888 (game asked for 16-bit)");
+        }
         if (g_cfg.logLevel >= 2) Log("CreateSurface: %s %dx%d %d-bit", KindName(k), w, h, fmt.bpp);
         s = new Surface(k, w, h, fmt);
         s->caps.dwCaps = caps | ((caps & DDSCAPS_SYSTEMMEMORY) ? 0 : DDSCAPS_VIDEOMEMORY);
