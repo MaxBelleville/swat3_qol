@@ -335,9 +335,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   on each edit key, rewritten on edit): Left/Right/Home/End/Delete,
   Shift+arrows selection, Ctrl+V/Shift+Insert paste, Ctrl+C copy (selection
   or whole line), Ctrl+X cut. While an edit session is active, printable
-  chars/Backspace apply to the shadow. The game caret still draws at
-  end-of-line (no cursor concept in the game), so mid-line insertions are
-  functional but the visible caret stays at the end.
+  chars/Backspace apply to the shadow. The game's own caret is just its
+  end-of-line draw (no cursor concept), so QoL rewrites insert a '|'
+  marker character at the shadow cursor (stripped on sync/Enter/close) -
+  that marker is the visible caret and tracks Left/Right/Home/End.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

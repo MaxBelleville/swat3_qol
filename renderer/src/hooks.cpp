@@ -252,8 +252,9 @@ static bool ConsoleVisible() {
 // '>' prompt), length at +0x82c (cap 1000), Backspace truncates, no cursor position exists.
 // QoL keeps a shadow of the editable text with cursor/selection, syncs it from the game
 // buffer on each edit key (normal typing is forwarded to the game and adopted on sync),
-// applies edits, and rewrites buffer+length. The game caret still draws at end-of-line
-// (it has no cursor concept), but insert/delete happen at the QoL cursor. While editing
+// applies edits, and rewrites buffer+length with a '|' marker inserted at the QoL cursor
+// (the game caret is just its end-of-line draw, so the marker is what the user sees moving;
+// it is stripped again on sync/Enter/close). While editing
 // is active (after any edit key), printable WM_CHARs and Backspace are applied to the
 // shadow instead of forwarded, so mid-line edits land in the right place.
 static uint8_t* ConObj() {
@@ -265,26 +266,42 @@ static uint8_t* ConObj() {
 static char g_conShadow[1000];
 static int g_conLen = 0, g_conCur = 0, g_conAnchor = -1, g_conPrompt = 1;
 static bool g_conActive = false;
+static bool g_conMarker = false;   // a '|' caret marker is currently inserted in the game buffer at g_conCur
 static void ConSync(uint8_t* con) {
     int len = *(int32_t*)(con + 0x82c);
     g_conPrompt = (con[0x48] == '>') ? 1 : 0;
     int avail = len - g_conPrompt;
     if (avail < 0) avail = 0;
     if (avail > 999) avail = 999;
-    if (avail != g_conLen || memcmp(con + 0x48 + g_conPrompt, g_conShadow, avail)) {
-        memcpy(g_conShadow, con + 0x48 + g_conPrompt, avail);
+    char tmp[1000];
+    memcpy(tmp, con + 0x48 + g_conPrompt, avail);
+    if (g_conMarker) {   // strip our caret marker before comparing/adopting
+        if (g_conCur < avail) { memmove(tmp + g_conCur, tmp + g_conCur + 1, avail - g_conCur - 1); avail--; }
+        g_conMarker = false;
+    }
+    if (avail != g_conLen || memcmp(tmp, g_conShadow, avail)) {
+        memcpy(g_conShadow, tmp, avail);
         g_conLen = avail; g_conCur = avail; g_conAnchor = -1;
     }
     if (g_conCur > g_conLen) g_conCur = g_conLen;
     if (g_conCur < 0) g_conCur = 0;
 }
 static void ConRewrite(uint8_t* con) {
-    int total = g_conPrompt + g_conLen;
+    bool marker = g_conActive && (g_conPrompt + g_conLen < 1000);
+    int total = g_conPrompt + g_conLen + (marker ? 1 : 0);
     if (total > 1000) total = 1000;
     if (g_conPrompt) con[0x48] = '>';
-    memcpy(con + 0x48 + g_conPrompt, g_conShadow, g_conLen);
-    con[0x48 + total] = 0;
+    uint8_t* dst = con + 0x48 + g_conPrompt;
+    if (marker) {
+        memcpy(dst, g_conShadow, g_conCur);
+        dst[g_conCur] = '|';
+        memcpy(dst + g_conCur + 1, g_conShadow + g_conCur, g_conLen - g_conCur);
+    } else {
+        memcpy(dst, g_conShadow, g_conLen);
+    }
+    dst[g_conLen + (marker ? 1 : 0)] = 0;
     *(int32_t*)(con + 0x82c) = total;
+    g_conMarker = marker;
 }
 static void ConEraseSel() {
     if (g_conAnchor < 0) return;
@@ -363,7 +380,14 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             return 0;
         }
     }
-    if ((m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) { g_conActive = false; g_conAnchor = -1; }
+    if ((m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) {
+        if (g_conMarker) {   // console closed mid-edit: strip the caret marker so it never reaches Execute
+            uint8_t* con = ConObj();
+            if (con) { ConSync(con); g_conActive = false; ConRewrite(con); }
+            else g_conMarker = false;
+        }
+        g_conActive = false; g_conAnchor = -1;
+    }
     if (m == WM_KEYDOWN && ConsoleVisible()) {
         uint8_t* con = ConObj();
         bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
@@ -377,26 +401,30 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             if (shift && wp == VK_INSERT) { ConPaste(h, con); return 0; }
             if (ctrl && wp == 'C') { ConCopy(h, con, false); return 0; }
             if (ctrl && wp == 'X') { ConCopy(h, con, true); return 0; }
-            if (wp == VK_RETURN) { g_conActive = false; g_conAnchor = -1; }   // fall through: game executes the (rewritten) line
+            if (wp == VK_RETURN) { g_conActive = false; g_conAnchor = -1; ConRewrite(con); }   // strip marker, then fall through: game executes the clean line
             else if (wp == VK_LEFT) {
                 if (shift) { if (g_conAnchor < 0) g_conAnchor = g_conCur; if (g_conCur > 0) g_conCur--; }
                 else if (g_conAnchor >= 0) { g_conCur = g_conAnchor < g_conCur ? g_conAnchor : g_conCur; g_conAnchor = -1; }
                 else if (g_conCur > 0) g_conCur--;
+                ConRewrite(con);
                 return 0;
             } else if (wp == VK_RIGHT) {
                 if (shift) { if (g_conAnchor < 0) g_conAnchor = g_conCur; if (g_conCur < g_conLen) g_conCur++; }
                 else if (g_conAnchor >= 0) { g_conCur = g_conAnchor < g_conCur ? g_conCur : g_conAnchor; g_conAnchor = -1; }
                 else if (g_conCur < g_conLen) g_conCur++;
+                ConRewrite(con);
                 return 0;
             } else if (wp == VK_HOME) {
                 if (shift && g_conAnchor < 0) g_conAnchor = g_conCur;
                 if (!shift) g_conAnchor = -1;
                 g_conCur = 0;
+                ConRewrite(con);
                 return 0;
             } else if (wp == VK_END) {
                 if (shift && g_conAnchor < 0) g_conAnchor = g_conCur;
                 if (!shift) g_conAnchor = -1;
                 g_conCur = g_conLen;
+                ConRewrite(con);
                 return 0;
             } else if (wp == VK_DELETE) {
                 if (g_conAnchor >= 0) ConEraseSel();
