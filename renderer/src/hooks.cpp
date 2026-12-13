@@ -135,7 +135,34 @@ static LPARAM MapMouse(LPARAM lp) {
     return MAKELPARAM(x, y);
 }
 
+// The game's console scrolls with PgUp/PgDn; the visibility flag is the same
+// [console+0x24] field its own toggle (0x4063e0) tests.
+static bool ConsoleVisible() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x4c0)) return false;
+    uint8_t* sub = *(uint8_t**)(eng + 0x4bc);
+    return sub && Readable(sub, 0x28) && *(void**)(sub + 0x24);
+}
+
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    // In menus the console toggle is inert: its command checks engine+0x78c,
+    // which mission init sets but menu init does not (the -console command-line
+    // flag sets it at startup). Set it and call the toggle directly when the
+    // console key is pressed outside a mission; in a mission the game's own
+    // handling runs as before.
+    if (m == WM_KEYDOWN && wp == VK_OEM_3 && !HudSeenRecently()) {
+        uint8_t* eng = QolEngine();
+        if (eng && Readable(eng, 0x790)) {
+            if (!ConsoleVisible() && !*(uint32_t*)(eng + 0x78c)) *(uint32_t*)(eng + 0x78c) = 1;
+            ((void(__thiscall*)(void*))0x4063e0)(eng);
+            return 0;
+        }
+    }
+    if (m == WM_KEYDOWN && (wp == VK_UP || wp == VK_DOWN) && ConsoleVisible()) {
+        wp = (wp == VK_UP) ? VK_PRIOR : VK_NEXT;
+        static bool logged;
+        if (!logged) { logged = true; Log("console keys: Up/Down mapped to PgUp/PgDn while the console is open"); }
+    }
     if (g_cb.onMessage) {
         LRESULT r;
         if (g_cb.onMessage(h, m, wp, lp, &r)) return r;

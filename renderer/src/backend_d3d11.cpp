@@ -66,7 +66,12 @@ static bool g_aoDone, g_aoDepth;                 // this frame: applied / some s
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
 
-struct Vtx { float x, y, z, w; uint32_t dif, spec; float u0, v0, u1, v1; };
+// player flashlight (per-pixel term; set per frame from the game's light object)
+static float g_flPos[3], g_flCol[3], g_flRange;
+static bool g_flOn;
+static float g_flCam[3], g_flBasis[9];           // camera pos + right/up/forward axes in world space
+
+struct Vtx { float x, y, z, w; uint32_t dif, spec; float u0, v0, u1, v1; float ft[3]; };
 
 // ---- Direct3D 6 state as the game set it -------------------------------------------------------
 struct Stage {
@@ -92,6 +97,7 @@ static GameState g_gs;
 struct CB {                                       // must match cbuffer Frame in shader_src.h
     float vp[4], fogColor[4], fogParams[4], tfactor[4];
     int s0[4], s0b[4], s1[4], s1b[4], misc[4];
+    float flPos[4], flCol[4], flCam[4], flR[4], flU[4], flF[4], flProj[4];
 };
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
@@ -276,6 +282,16 @@ static void GamePipe(Pipe& p) {
     c.misc[0] = af;
     c.misc[1] = !g.fog ? 0 : g.fogmode == D3DFOG_NONE ? 1 : g.fogmode == D3DFOG_EXP ? 2 : g.fogmode == D3DFOG_EXP2 ? 3 : 4;
     c.misc[2] = g.specular ? 1 : 0;
+    // flashlight: only on solid 3D draws (depth-tested, opaque), never on 2D/overlay pipes;
+    // a debug view (flashlightView > 0) runs on every game draw so a gated-off pipe shows up as a blank view
+    c.misc[3] = g_cfg.flashlightView;
+    c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
+    c.flCol[0] = g_flCol[0]; c.flCol[1] = g_flCol[1]; c.flCol[2] = g_flCol[2];
+    c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;
+    c.flCam[0] = g_flCam[0]; c.flCam[1] = g_flCam[1]; c.flCam[2] = g_flCam[2]; c.flCam[3] = 0;
+    for (int i = 0; i < 3; i++) { c.flR[i] = g_flBasis[i]; c.flU[i] = g_flBasis[3 + i]; c.flF[i] = g_flBasis[6 + i]; }
+    c.flR[3] = c.flU[3] = c.flF[3] = 0;
+    c.flProj[0] = g_proj[0]; c.flProj[1] = g_proj[1]; c.flProj[2] = g_proj[2]; c.flProj[3] = g_proj[3];
 }
 
 // Plain 2D drawing (blits, fills): texture or diffuse colour, no depth
@@ -367,6 +383,7 @@ static const Vtx* ConvertVerts(uint32_t fvf, const void* src, uint32_t n) {
         if (fvf & D3DFVF_DIFFUSE) { v.dif = *(const uint32_t*)q; q += 4; }
         if (fvf & D3DFVF_SPECULAR) { v.spec = *(const uint32_t*)q; q += 4; }
         v.u0 = v.v0 = v.u1 = v.v1 = 0;
+        v.ft[0] = v.ft[1] = v.ft[2] = 0;
         if (ntex >= 1) { v.u0 = ((const float*)q)[0]; v.v0 = ((const float*)q)[1]; }
         if (ntex >= 2) { v.u1 = ((const float*)q)[2]; v.v1 = ((const float*)q)[3]; }
         else { v.u1 = v.u0; v.v1 = v.v0; }
@@ -402,6 +419,78 @@ static void NoteCover(const Vtx* v, UINT n, bool seeThrough) {
     if (x1 - x0 >= g_vw * 0.9f && y1 - y0 >= g_vh * 0.9f) g_aoCovered = true;
 }
 
+// Per-vertex flashlight term as the GAME computes it (point light at its live
+// pos/range/colour, evaluated at each vertex with the face normal): the pixel
+// shader subtracts the interpolated value and adds the sharp per-pixel version.
+static Vec<float> g_wtmp;
+static int g_flTested, g_flHit;                  // debug counters: vertex-triangles checked / vertices found in range
+static void FlashTerms(Vtx* verts, UINT nv, const uint16_t* idx, UINT ni, D3D11_PRIMITIVE_TOPOLOGY topo) {
+    if (!g_flOn || !g_compiled) return;
+    if (!(g_proj[0] > 1 && g_proj[1] > 1)) {
+        LogOnce("flproj", "flashlight debug: game projection not set yet (kx %.1f ky %.1f) - per-pixel term cannot run", g_proj[0], g_proj[1]);
+        return;
+    }
+    if (topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST && topo != D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP) return;
+    g_wtmp.resize((int)nv * 3);
+    for (UINT i = 0; i < nv; i++) {
+        float rhw = verts[i].w;
+        float dist = rhw > 1e-6f ? 1.0f / rhw : 0;
+        if (dist > 1e5f) dist = 1e5f;
+        float vx = (verts[i].x + 0.5f - (float)g_gs.vpX - g_proj[2]) / g_proj[0] * dist;
+        float vy = (g_proj[3] - (verts[i].y + 0.5f - (float)g_gs.vpY)) / g_proj[1] * dist;
+        g_wtmp[i * 3 + 0] = g_flCam[0] + g_flBasis[0] * vx + g_flBasis[3] * vy + g_flBasis[6] * dist;
+        g_wtmp[i * 3 + 1] = g_flCam[1] + g_flBasis[1] * vx + g_flBasis[4] * vy + g_flBasis[7] * dist;
+        g_wtmp[i * 3 + 2] = g_flCam[2] + g_flBasis[2] * vx + g_flBasis[5] * vy + g_flBasis[8] * dist;
+    }
+    float rr2 = g_flRange * g_flRange;
+    auto tri = [&](UINT a, UINT b, UINT c) {
+        if (a >= nv || b >= nv || c >= nv) return;
+        float* A = &g_wtmp[a * 3];
+        float* B = &g_wtmp[b * 3];
+        float* C = &g_wtmp[c * 3];
+        float e1[3] = {B[0] - A[0], B[1] - A[1], B[2] - A[2]};
+        float e2[3] = {C[0] - A[0], C[1] - A[1], C[2] - A[2]};
+        float N[3] = {e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
+        float nl = sqrtf(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]);
+        if (nl < 1e-9f) return;
+        N[0] /= nl; N[1] /= nl; N[2] /= nl;
+        float tc[3] = {g_flCam[0] - A[0], g_flCam[1] - A[1], g_flCam[2] - A[2]};
+        if (N[0] * tc[0] + N[1] * tc[1] + N[2] * tc[2] < 0) { N[0] = -N[0]; N[1] = -N[1]; N[2] = -N[2]; }
+        UINT ids[3] = {a, b, c};
+        for (int k = 0; k < 3; k++) {
+            float* W = &g_wtmp[ids[k] * 3];
+            float L[3] = {g_flPos[0] - W[0], g_flPos[1] - W[1], g_flPos[2] - W[2]};
+            float d2 = L[0] * L[0] + L[1] * L[1] + L[2] * L[2];
+            g_flTested++;
+            if (d2 >= rr2) continue;
+            float dl = sqrtf(d2 + 1e-4f);
+            float ndl = (N[0] * L[0] + N[1] * L[1] + N[2] * L[2]) / dl;
+            if (ndl <= 0) continue;
+            float att = 1.0f - d2 / rr2;
+            verts[ids[k]].ft[0] = g_flCol[0] * att * ndl;
+            verts[ids[k]].ft[1] = g_flCol[1] * att * ndl;
+            verts[ids[k]].ft[2] = g_flCol[2] * att * ndl;
+            g_flHit++;
+            if (g_flHit == 1)
+                Log("flashlight debug: a vertex is in range - world %.0f %.0f %.0f, %.1f from light pos %.0f %.0f %.0f (range %.1f), ft %.2f %.2f %.2f; cam pos %.0f %.0f %.0f, proj %.0f %.0f %.0f %.0f",
+                    W[0], W[1], W[2], dl, g_flPos[0], g_flPos[1], g_flPos[2], g_flRange,
+                    verts[ids[k]].ft[0], verts[ids[k]].ft[1], verts[ids[k]].ft[2],
+                    g_flCam[0], g_flCam[1], g_flCam[2], g_proj[0], g_proj[1], g_proj[2], g_proj[3]);
+        }
+        if (g_flHit == 0 && g_flTested > 200000) {
+            LogOnce("flmiss", "flashlight debug: checked 200k+ vertices and NONE is within range of the light (light pos %.0f %.0f %.0f range %.1f, cam %.0f %.0f %.0f, proj %.0f %.0f %.0f %.0f)",
+                    g_flPos[0], g_flPos[1], g_flPos[2], g_flRange, g_flCam[0], g_flCam[1], g_flCam[2], g_proj[0], g_proj[1], g_proj[2], g_proj[3]);
+        }
+    };
+    if (topo == D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST) {
+        if (idx) { for (UINT i = 0; i + 2 < ni; i += 3) tri(idx[i], idx[i + 1], idx[i + 2]); }
+        else { for (UINT i = 0; i + 2 < nv; i += 3) tri(i, i + 1, i + 2); }
+    } else {
+        if (idx) { for (UINT i = 0; i + 2 < ni; i++) tri(idx[i], idx[i + 1], idx[i + 2]); }
+        else { for (UINT i = 0; i + 2 < nv; i++) tri(i, i + 1, i + 2); }
+    }
+}
+
 // Draws a primitive list; fans become indexed triangle lists
 static Vec<uint16_t> g_idxTmp;
 static void Draw(uint32_t prim, const Vtx* v, UINT nv, const uint16_t* idx, UINT ni) {
@@ -428,6 +517,8 @@ static void Draw(uint32_t prim, const Vtx* v, UINT nv, const uint16_t* idx, UINT
     }
     default: return;
     }
+    if (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g_gs.zenable && g_gs.zwrite && !g_gs.blend)))
+        FlashTerms((Vtx*)v, nv, idx, ni, topo);
     int first = PushVerts(v, nv);
     if (first < 0) return;
     BindGeometry();
@@ -580,15 +671,16 @@ static bool LoadShaders() {
             }
         }
     }
-    D3D11_INPUT_ELEMENT_DESC il[5] = {
+    D3D11_INPUT_ELEMENT_DESC il[6] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 0, DXGI_FORMAT_B8G8R8A8_UNORM, 0, 16, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"COLOR", 1, DXGI_FORMAT_B8G8R8A8_UNORM, 0, 20, D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 24, D3D11_INPUT_PER_VERTEX_DATA, 0},
-        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, 32, D3D11_INPUT_PER_VERTEX_DATA, 0}};
+        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, 32, D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 4, DXGI_FORMAT_R32G32B32_FLOAT, 0, 40, D3D11_INPUT_PER_VERTEX_DATA, 0}};
     HRESULT h1 = g_dev->CreateVertexShader(vsCode, vsLen, nullptr, &g_vs);
     HRESULT h2 = g_dev->CreatePixelShader(psCode, psLen, nullptr, &g_ps);
-    HRESULT h3 = g_dev->CreateInputLayout(il, 5, vsCode, vsLen, &g_layout);
+    HRESULT h3 = g_dev->CreateInputLayout(il, 6, vsCode, vsLen, &g_layout);
     if (vsb) vsb->Release(); if (psb) psb->Release();
     if (FAILED(h1) || FAILED(h2) || FAILED(h3)) { Log("shader creation failed (%s): %08lx %08lx %08lx", how, h1, h2, h3); return false; }
     Log("shaders ready (%s)", how);
@@ -1099,6 +1191,28 @@ void Present() {
 void SetProjection(float fx, float fy, float cx, float cy) {
     LOCKED;
     g_proj[0] = fx; g_proj[1] = fy; g_proj[2] = cx; g_proj[3] = cy;
+}
+
+void SetFlashlight(const float* pos, const float* col, float range, bool on, const float* camPos, const float* basis9) {
+    LOCKED;
+    if (on && !g_compiled) LogOnce("flshade", "flashlight fix: needs shaders compiled from source (BuiltinShaders=1 disables it)");
+    g_flOn = on;
+    if (!on) return;
+    memcpy(g_flPos, pos, sizeof(g_flPos));
+    memcpy(g_flCol, col, sizeof(g_flCol));
+    g_flRange = range;
+    memcpy(g_flCam, camPos, sizeof(g_flCam));
+    memcpy(g_flBasis, basis9, sizeof(g_flBasis));
+    static int viewLogged = -1;
+    if (g_cfg.flashlightView > 0 && g_cfg.flashlightView != viewLogged) {
+        viewLogged = g_cfg.flashlightView;
+        auto blen = [](int o) { return sqrtf(g_flBasis[o] * g_flBasis[o] + g_flBasis[o + 1] * g_flBasis[o + 1] + g_flBasis[o + 2] * g_flBasis[o + 2]); };
+        Log("flashlight view %d: light pos %.1f %.1f %.1f range %.2f colour %.2f %.2f %.2f; cam %.1f %.1f %.1f (%.0f from light); proj %.0f %.0f %.0f %.0f; basis lengths %.3f %.3f %.3f",
+            g_cfg.flashlightView, g_flPos[0], g_flPos[1], g_flPos[2], g_flRange, g_flCol[0], g_flCol[1], g_flCol[2],
+            g_flCam[0], g_flCam[1], g_flCam[2],
+            sqrtf((g_flPos[0] - g_flCam[0]) * (g_flPos[0] - g_flCam[0]) + (g_flPos[1] - g_flCam[1]) * (g_flPos[1] - g_flCam[1]) + (g_flPos[2] - g_flCam[2]) * (g_flPos[2] - g_flCam[2])),
+            g_proj[0], g_proj[1], g_proj[2], g_proj[3], blen(0), blen(3), blen(6));
+    }
 }
 
 // Called once the 3D world of a frame is drawn, before the HUD

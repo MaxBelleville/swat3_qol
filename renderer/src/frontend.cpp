@@ -9,6 +9,7 @@
 #include "hooks.h"
 #include "gamefix.h"
 #include <stdio.h>
+void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the backend
 #include <stddef.h>
 
 extern "C" const GUID IID_IUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
@@ -1086,6 +1087,7 @@ struct Device : IDirect3DDevice3Stub {
     }
     HRESULT STDMETHODCALLTYPE BeginScene() override {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
+        QolFlashlightFrame();
         be::BeginScene(); return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE EndScene() override { if (Tracing()) TraceLog("end of 3D scene"); be::EndScene(); return D3D_OK; }

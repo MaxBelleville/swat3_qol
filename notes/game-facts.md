@@ -52,7 +52,24 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   released when the dialog is destroyed. One run right after installing the transcoded
   movies crawled at ~407 ms/frame in Education with the intro enabled; not reproduced since
   (likely first-run decoder/file-cache warm-up) - with SkipIntro=1 (the shipped default)
-  playback is smooth throughout.
+  playback is smooth throughout. The exe variants differ only in the immediates at
+  0x403490 (fallback globals 0x6c0d68/0x6c0d6c) and 0x522ecd (debrief pushes), the menu
+  dat strings at 0x695560/0x696468, and the marker word at file offset 720-721;
+  PatchMenuResolution rewrites all of those plus swat.cfg `res=` and the Swat.ini
+  paths res order at DLL load, so one exe + MenuResolution=ini replaces the variant
+  swap (the menu art itself comes from the Last Resort core mod mounted via Mods=).
+- Developer console: registry table at `0x698060` (44 entries x 12 bytes
+  `{name, func, help}`, zero-terminated at `0x698270`; `help`/`?` entries point at the
+  no-op stub `0x4711d0`), execute at `0x4218d0` (thiscall, console object in ecx;
+  static table first, then the macro list at console+0x1038), print at `0x421e50`
+  (console, fmt, ...) and log-only print at `0x403300`. `showconsole` (handler
+  `0x421f80`) only toggles when `engine+0x78c` is set - the `-console` command-line
+  flag sets it, mission init sets it later, so menus have no console without help.
+  Cheats (14, checked in the not-found path at `0x421c40`) toggle bits at
+  `engine+0x66c` and are gated on `[engine+0x4dc]+0x88` (multiplayer flag).
+  `gameconsole.cpp` registers `qol_*` commands by relocating the table and
+  repointing execute's three base immediates, and guards mission-only commands
+  (unchecked session dereferences) when no session exists.
 - `-nointro` clears the flag at 0x69525c (string "-nointro" at 0x695d70); writing 0 there skips the intro.
 - Mirrors are drawn only at detail level 2 (engine+0x394).
 - swat.ini: section name is at globals+0x74 (a runtime string); key `Mods` (string at 0x69975c) lists
@@ -74,10 +91,109 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   selecting TEXTURE is it replaced by DIFFUSE. (Replacing every TEXTURE arg squares the glass alpha
   8 -> below the alpha-test ref 4 -> no depth write -> wall drawn over the reflection: the framed-mirror bug.)
 
+## Lighting (static lightmaps + dynamic per-vertex lights)
+- Static: baked at build time (editor `blmaps` console command, builder around 0x564xxx).
+  Per surface, the .scn lightmap section holds a header (`lMapHeader_t` in
+  SCNEdit's scntypes.h) and RGB samples in per-cell lumps; the runtime packs each
+  (cellidx, light_styles) page into a 128x128 texture (`pos` = flat index,
+  `uv_mults` maps surface UV to page UV - stage 1 texture, texcoord 1, seen in
+  traces). Sample counts are tiny: MissionV solid0 averages ~10x9 samples/surface
+  (lmsize_h/v), so static pools are soft by construction; the part we render is
+  already bilinear per-pixel, nothing to gain there. `light_styles = -1` = unlit
+  surface; switchable-light headers (`n_extralmaps`) cover lights that can be
+  toggled per light style. ~15% of surfaces also carry per-vertex `shading`
+  colours in the .scn (surf_t.hasVertexColors).
+- Geometry density is the dynamic-light bottleneck: MissionV solid0 outline
+  edges median 8 units but p90 86, max ~1850 (units ~inches). A flashlight pool
+  ~2 m across therefore spans only a few vertices on big walls/floors.
+- Dynamic: light objects (152 bytes, vtable 0x6659fc) with pos +0x10, dir/target
+  +0x1c (== pos for point lights), colour +0x28 (bytes at +0x34), flags +0x0c,
+  range +0x5c (+0x60 range^2, +0x64 1/range^2), referenced-surface array +0x6c/+0x70.
+  Set via wrapper 0x472f70 -> 0x571560(pos, colour, range, dir); enable via
+  0x473120 -> 0x571040, which marks referenced surfaces dirty (word +0x1c |= 4):
+  surface vertex colours are cached and recomputed when their lights change.
+  So dynamic light (flashlight, muzzle - colour 1,1,0.35 range 48 at 0x6203d9 -
+  chemlights, explosions) is evaluated per-vertex into the diffuse colour;
+  interpolation across big triangles is what makes the flashlight pool blurry.
+- LitActor (vtable 0x668518) carries mLight/mLightEnabled/mLightColor/mLightRange
+  (updater slot 17 = 0x5f6840, point light at actor pos). NOTE: the similar
+  updater at 0x60e0a0 (light wrapper +0x5c8, mLightOn byte +0x644) belongs to
+  the *chemlite* throwable class (registration at 0x60d9ad), not Char - runtime
+  dumps (2026-12-12) showed a player's char+0x5c8 fields all zero and no char
+  field changing for the viewpoint player (dist ~9) across a flashlight toggle,
+  while the four AI officers changed identically (+0x508 0->2, +0x694/+0x6ac
+  ~24->~40 - internal Char fields: elapsed-time timers, not flashlight).
+  Player flashlight (Ghidra+runtime verified 2026-12-12):
+  - Updater FUN_00624170 (two trace-placed lights in a loop; trace masks
+    0x210080 / 0x131009c). It traces the aim (origin from FUN_005e9de0 on the
+    owner Char = pos + rotated offset + eye height) and places a white
+    STYLE-0 POINT light at hit-6*aimDir with
+    range = (rangeMax-rangeMin)*clamp(dist^2,2700,1555200)*6.418897e-07 + rangeMin
+    (defaults 20..40 from weapon model fields +0x94/+0x98; observed
+    20.0-20.16 at close range, matching runtime dumps exactly), colour white
+    (1,1,1) default (model +0x88). Light +0x1c (dir) = the origin point
+    (arg4), so runtime dir = ownerCharPos + (0,24,0) - a handy fingerprint.
+    Setter FUN_00571560: +0x10=pos(arg1), +0x1c=dir(arg4 or arg1),
+    +0x28=colour(arg2), +0x5c=range(arg3), +0x64=1/range^2; created lazily by
+    FUN_00472f70 via FUN_0055e6c0 when wrapper+0x10==0; flags+0xc bit0 =
+    enabled (0x8003 when on for dynamic lights).
+  - Owner chain (the tricky part, several false leads burned):
+    * Char method FUN_005ea1f0 calls the updater with this = embedded
+      subobject at sessionChar+0x8f8 (asm 0x5ea348) - BUT that subobject's
+      light array (+0x78, wrappers val10) and inline wrapper (+0x8c) stay
+      EMPTY at runtime; it is not the active path for the player's pool.
+    * The active path is weapon-side: FUN_00623fe0 (weapon update) calls
+      FUN_00624170(yaw,pitch from owner Char +0x704/+0x734) with this = the
+      WEAPON entity - a standalone instance of the same component class
+      (vtable 0x66ae5c, same as the char subobject). Weapon layout:
+      +0x78 light wrapper array ptr (2 x 0x14; wrapper+0x10 = light;
+      asm 0x6244f6 `mov edx,[edi+0x78]`), +0x5c enable flag, +0x48 owner
+      Char*, +0x04 model table, +0x1c model index byte, +0x84 model wrapper
+      array (FUN_00477460 model instances - NOT lights).
+    * Session Char (the one tags/QoL find via session wrappers, vtable
+      0x669d04) links to the weapon's owner Char via sessionChar+0xfa0 ->
+      ownerChar (also vtable 0x669d04, different allocation, same pos;
+      weapon+0x48 = ownerChar). Neither Char was found to point directly at
+      the weapon in scanned ranges - last link (likely ownerChar+0x8f8
+      subobject == the weapon instance, or a Char field past 0x4000) still
+      to confirm with one more dump. Backend fallback if needed: find the
+      white dynamic light by its dir==ownerCharPos+(0,24,0) fingerprint.
+  - False leads (do not revisit): chemlite updater 0x60e0a0 (mLightOn+0x634);
+    securitycam spotlight FUN_00612250 (trace-place trick, class
+    "securitycam", similar fields +0x388/+0x4dc/+0x58c - different layout);
+    LitActor slot17 0x5f6840 (generic point light); scene light list
+    (engine+0x4f4/+0x4c, count+0x50) contains ONLY static editor lights
+    (401 in test mission: 219 point / 168 spot style1 / 13 ambient style2);
+    char+0x694/+0x6ac are elapsed-time timers, +0x508 an AI state enum.
+  - Diagnostics in gameconsole.cpp: qol_lightdump / qol_flashscan /
+    qol_flashsnap (char+scene-light diff) / qol_lightheap (dynamic lights) /
+    qol_flashowner (subobject + heap weapon hunt). REA/Ghidra via CLI:
+    set GHIDRA_INSTALL_DIR=C:\Users\maxbe\AppData\Local\ghidra_12.2_PUBLIC
+    per-invocation, `rea decompile swat.exe <addr> --snapshot <snap>` works
+    (~2.5 min first analysis, snapshot reuses); MCP server picks it up only
+    after client restart. Decompile dump scripts in Temp\opencode\rea_dec*.py.
+- Editor light entities in .scn string ents: `light` (Color, EndRange), `light_spot`
+  (Color, EndRange, HotSpot, Falloff, Target as direction, e.g. "0 -1 0"),
+  `light_ambient` (per map, added to lightmap samples). These are bake inputs;
+  runtime dynamic spots (securitycam FUN_00612250) pass a target point as
+  the dir argument; the player flashlight (FUN_00624170) is a point light.
+- Improvement route (if pursued): replace only the player's flashlight term
+  per-pixel in the D3D11 backend (world pos from the AO linear-depth buffer +
+  view matrix, normal from depth derivatives, params from the light object
+  above). Game's own term is per-vertex diffuse, so a purely additive term
+  double-lights the centre; subtracting it needs its per-vertex value, which
+  the fitted formula can supply (fit by diffing vertex diffuse with the
+  flashlight on/off from a still camera). Occlusion leaks through walls are
+  the main risk (light origin is near the camera, which limits the damage).
+
 ## Characters and entities
 - Entity table: single player / host: session = engine+0x4d4, count +0x809c, wrappers +0x409c[i];
   multiplayer client: session = engine+0x4d8, count +0x8040, wrappers +0x4040[i].
 - Wrapper: +0x12 char[32] name (officers spawn with their roster name), +0x34 game object.
+- Session Char (via wrapper+0x34) +0xfa0 -> a second Char allocation ("owner
+  Char", same vtable 0x669d04, same position) that owns the player's weapon
+  entity (weapon+0x48 back-pointer). Found empirically 2026-12-12 via
+  qol_flashowner; only needed for flashlight/weapon internals so far.
 - Class test `FUN_00434780(obj, "Char")` (thiscall).
 - Character: +0x1c/+0x20/+0x24 position (y up, units ~inches), +0x278 active, +0x2dc body model object,
   +0x9d4 eye height, +0xb08 role (1-2, 6-7 red; 3-4, 8-9 blue), +0xb30 kind (1 SWAT officer, 3 suspect),

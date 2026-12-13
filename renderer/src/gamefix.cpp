@@ -21,9 +21,15 @@ static bool Patch(uintptr_t addr, const void* expect, const void* bytes, size_t 
 }
 static bool Bytes(uintptr_t addr, const void* expect, size_t n) { return Readable((void*)addr, n) && !memcmp((void*)addr, expect, n); }
 
-// ---- intro (runs at DLL load, before the game reads its command line) ---------------------------
+static void PatchMenuResolution();
+
+// ---- early fixes (run at DLL load, before the game reads its command line or sets anything up) --
 void GameFixEarly() {
-    if (!g_cfg.gameFixes || !g_cfg.skipIntro) return;
+    if (!g_cfg.gameFixes) return;
+    // Menu resolution must land before engine init reads the fallback immediates
+    // and swat.cfg (the main menu is laid out from those values during init).
+    PatchMenuResolution();
+    if (!g_cfg.skipIntro) return;
     // the game's "-nointro" switch clears this flag; the string next to it identifies the exe
     if (!Bytes(0x695d70, "-nointro", 9) || !Readable((void*)0x69525c, 4) || *(uint32_t*)0x69525c > 1) {
         Log("skip intro: this swat.exe build is not recognised - intro left on");
@@ -87,15 +93,233 @@ static void PatchModeFilter() {
     Log("in-game resolutions: all sizes up to 2048 pixels unlocked in the game's video options");
 }
 
+// ---- menu resolution --------------------------------------------------------------------------
+// The fallback/menu resolution and the menu art file name are baked into the exe
+// (that, plus the marker stamp, is all the Last Resort exe variants differ by).
+// mov eax,<w> / mov ecx,<h> at 0x403490 set the fallback globals the engine starts
+// with; push <h> / push <w> at 0x522ecd set the debrief resolution. Patching the
+// immediates and the two name strings (all four names are 8 chars + NUL) in memory
+// replaces choosing a whole exe file per menu resolution.
+// The engine sizes the main menu from swat.cfg's res= line at startup (the
+// immediates above only supply the fallback values), so a menu resolution
+// change has to rewrite that line too - at DLL load, before the engine reads
+// it. (The many display_mode= lines are just the available-modes list.)
+// Returns true if the file was changed.
+static bool PatchCfgRes(int w, int h) {
+    char path[MAX_PATH];
+    strcpy(path, g_dir); strcat(path, "Swat.cfg");
+    static char buf[65536];
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    for (char* p = buf; *p; p++) {
+        if (p != buf && p[-1] != '\n') continue;
+        if (strncmp(p, "res=", 4)) continue;
+        char* eq = p + 4;
+        while (*eq == ' ' || *eq == '\t') eq++;
+        int cw = 0, ch = 0, used = 0;
+        if (sscanf(eq, "%d %d%n", &cw, &ch, &used) != 2) return false;
+        if (cw == w && ch == h) return false;
+        static char out[65536];
+        size_t head = (size_t)(eq - buf);
+        size_t tail = strlen(eq + used);
+        if (head + tail + 32 > sizeof(out)) return false;
+        memcpy(out, buf, head);
+        int wl = sprintf(out + head, "%d %d", w, h);
+        memcpy(out + head + wl, eq + used, tail + 1);
+        SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+        f = fopen(path, "wb");
+        if (!f) return false;
+        fwrite(out, 1, head + wl + tail, f);
+        fclose(f);
+        return true;
+    }
+    return false;
+}
+
+// Swat.ini paths decides which mounted res supplies the menu file: several
+// LastResort\0N.res entries accumulate there (launcher saves, manual edits)
+// and the first one containing a menu file wins - with the wrong res first,
+// the main menu comes up at that res's layout while the mode is forced to the
+// configured one. Rewrite the paths line at load: drop every LastResort res
+// entry, then put the configured resolution's res first (none for 800x600,
+// whose menu.dat is inside swatdata.res). Returns true if the file changed.
+static bool PatchSwatIniPaths(const char* resEntry) {
+    char path[MAX_PATH];
+    strcpy(path, g_dir); strcat(path, "Swat.ini");
+    static char buf[65536];
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    for (char* p = buf; *p; p++) {
+        if (p != buf && p[-1] != '\n') continue;
+        if (strncmp(p, "paths=", 6)) continue;
+        char* val = p + 6;
+        char* eol = val;
+        while (*eol && *eol != '\n' && *eol != '\r') eol++;
+        static char vcopy[8192];
+        size_t vlen = (size_t)(eol - val);
+        if (vlen >= sizeof(vcopy)) return false;
+        memcpy(vcopy, val, vlen);
+        vcopy[vlen] = 0;
+        static char entries[64][MAX_PATH];
+        int count = 0;
+        for (char* tok = strtok(vcopy, ";"); tok && count < 64; tok = strtok(nullptr, ";")) {
+            // drop Last Resort res entries (any slash style, case-insensitive)
+            char low[MAX_PATH];
+            size_t li = 0;
+            for (size_t i = 0; tok[i] && li + 1 < sizeof(low); i++) {
+                char c = tok[i] == '\\' ? '/' : tok[i];
+                if (c >= 'A' && c <= 'Z') c += 32;
+                low[li++] = c;
+            }
+            low[li] = 0;
+            if (strstr(low, "lastresort/") && strstr(low, ".res")) continue;
+            strcpy(entries[count++], tok);
+        }
+        int ins = 0;
+        if (resEntry && count < 64) {
+            ins = (count > 0 && (!strcmp(entries[0], "./") || !strcmp(entries[0], "."))) ? 1 : 0;
+            for (int i = count; i > ins; i--) strcpy(entries[i], entries[i - 1]);
+            strcpy(entries[ins], resEntry);
+            count++;
+        }
+        static char newVal[8192];
+        newVal[0] = 0;
+        for (int i = 0; i < count; i++) {
+            if (i) strcat(newVal, ";");
+            strcat(newVal, entries[i]);
+        }
+        if (!strcmp(newVal, val) || (size_t)(eol - val) == strlen(newVal) && !strncmp(newVal, val, strlen(newVal)))
+            return false;
+        static char out[65536];
+        size_t head = (size_t)(val - buf);
+        size_t tail = strlen(eol);
+        if (head + strlen(newVal) + tail + 1 > sizeof(out)) return false;
+        memcpy(out, buf, head);
+        strcpy(out + head, newVal);
+        memcpy(out + head + strlen(newVal), eol, tail + 1);
+        SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+        f = fopen(path, "wb");
+        if (!f) return false;
+        fwrite(out, 1, head + strlen(newVal) + tail, f);
+        fclose(f);
+        return true;
+    }
+    return false;
+}
+
+static void PatchMenuResolution() {
+    const char* m = g_cfg.menuRes;
+    if (!_stricmp(m, "game") || !m[0]) { Log("menu resolution: left to the game"); return; }
+    int w = 0, h = 0;
+    if (sscanf(m, "%dx%d", &w, &h) != 2 || !((w == 800 && h == 600) || (w == 1366 && h == 768) || (w == 1920 && h == 1080))) {
+        Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", m);
+        return;
+    }
+    // m2nu/m3nu art ships with the Last Resort core mod (mounted via the Mods= list
+    // in Swat.ini) or as a loose file; without it the engine would look for a menu
+    // file that is not there and error out. Only patch when reachable.
+    const char* dat = (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
+    const char* resEntry = (w == 800) ? nullptr : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
+    bool resExists = false;
+    if (resEntry) {
+        char path[MAX_PATH];
+        strcpy(path, g_dir); strcat(path, resEntry + 2);
+        resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+    }
+    if (w != 800) {
+        char path[MAX_PATH];
+        strcpy(path, g_dir); strcat(path, dat);
+        bool loose = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+        bool mounted = false;
+        if (!loose && !resExists) {
+            char iniPath[MAX_PATH];
+            strcpy(iniPath, g_dir); strcat(iniPath, "Swat.ini");
+            static char buf[4096];
+            const char* keys[2] = {"Mods", "paths"};
+            for (auto key : keys) {
+                DWORD n = GetPrivateProfileStringA("SWAT", key, "", buf, sizeof(buf), iniPath);
+                for (DWORD i = 0; i + 10 < n && !mounted; i++)
+                    if (!_strnicmp(buf + i, "lastresort", 10)) mounted = true;
+                if (mounted) break;
+            }
+        }
+        if (!loose && !mounted && !resExists) {
+            Log("menu resolution: %dx%d art (%s) not reachable (no loose file, Last Resort not enabled in Swat.ini) - left unchanged", w, h, dat);
+            return;
+        }
+    }
+    if (!Bytes(0x403490, "\xb8", 1) || !Bytes(0x403495, "\xb9", 1) || !Bytes(0x522ecd, "\x68", 1) || !Bytes(0x522ed2, "\x68", 1)) {
+        Log("menu resolution: this swat.exe build is not recognised - left unchanged");
+        return;
+    }
+    uint32_t curW = *(uint32_t*)0x403491, curH = *(uint32_t*)0x403496;
+    uint32_t curW2 = *(uint32_t*)0x522ed3, curH2 = *(uint32_t*)0x522ece;
+    auto known = [](uint32_t a, uint32_t b) { return (a == 800 && b == 600) || (a == 1366 && b == 768) || (a == 1920 && b == 1080); };
+    if (!known(curW, curH) || !known(curW2, curH2)) {
+        Log("menu resolution: unexpected current %ux%u / %ux%u - left unchanged", curW, curH, curW2, curH2);
+        return;
+    }
+    static const char* names[] = {"menu.dat", "m1nu.dat", "m2nu.dat", "m3nu.dat"};
+    auto isName = [&](uintptr_t a) {
+        for (auto n : names) if (!_strnicmp((const char*)a, n, 9)) return true;
+        return false;
+    };
+    if (!Readable((void*)0x695560, 9) || !Readable((void*)0x696468, 9) ||
+        !isName(0x695560) || !isName(0x696468)) {
+        Log("menu resolution: menu file name not recognised - left unchanged");
+        return;
+    }
+    // Fallback globals the immediates feed at init (already set from the cfg by now
+    // if this ran late; writing them keeps the main menu layout consistent).
+    if (Readable((void*)0x6c0d68, 8)) {
+        *(uint32_t*)0x6c0d68 = (uint32_t)w;
+        *(uint32_t*)0x6c0d6c = (uint32_t)h;
+    }
+    char low[10], up[10];
+    strcpy(low, dat); strcpy(up, dat);
+    if (up[0] >= 'a' && up[0] <= 'z') up[0] -= 32;
+    bool needImm = !((int)curW == w && (int)curH == h && (int)curW2 == w && (int)curH2 == h);
+    bool needDat = _stricmp((const char*)0x695560, low) || _stricmp((const char*)0x696468, up);
+    bool cfgChanged = PatchCfgRes(w, h);
+    bool pathsChanged = PatchSwatIniPaths(resExists ? resEntry : nullptr);
+    if (!needImm && !needDat && !cfgChanged && !pathsChanged) {
+        Log("menu resolution: already %dx%d", w, h);
+        return;
+    }
+    if (needImm) {
+        uint32_t vw = (uint32_t)w, vh = (uint32_t)h;
+        Patch(0x403491, nullptr, &vw, 4);
+        Patch(0x403496, nullptr, &vh, 4);
+        Patch(0x522ed3, nullptr, &vw, 4);
+        Patch(0x522ece, nullptr, &vh, 4);
+    }
+    if (needDat) {
+        Patch(0x695560, nullptr, low, 9);
+        Patch(0x696468, nullptr, up, 9);
+    }
+    Log("menu resolution: %ux%u -> %dx%d (%s)%s%s", curW, curH, w, h, dat,
+        cfgChanged ? ", swat.cfg res updated" : "", pathsChanged ? ", Swat.ini paths updated" : "");
+}
+
 // ---- forced mission resolution -----------------------------------------------------------------
 typedef int(__thiscall* SetModeFn)(void* engine, int w, int h, int is3D, int flag);
 static SetModeFn g_setMode;
 static int g_forceW, g_forceH;
+static int g_menuW, g_menuH;
 
 static int __fastcall SetModeHook(void* engine, void*, int w, int h, int is3D, int flag) {
-    if (is3D == 1 && g_forceW > 0) {
-        int tw = g_forceW, th = g_forceH;
-        if (tw != w || th != h) Log("mission resolution: %dx%d instead of the game's %dx%d", tw, th, w, h);
+    int tw = 0, th = 0;
+    const char* what = nullptr;
+    if (is3D == 1 && g_forceW > 0) { tw = g_forceW; th = g_forceH; what = "mission resolution"; }
+    else if (is3D == 0 && g_menuW > 0) { tw = g_menuW; th = g_menuH; what = "menu resolution"; }
+    if (what) {
+        if (tw != w || th != h) Log("%s: %dx%d instead of the game's %dx%d", what, tw, th, w, h);
         // the game falls back to these if the mode is refused
         int* fw = (int*)0x6c0d68; int* fh = (int*)0x6c0d6c;
         int ow = *fw, oh = *fh;
@@ -109,22 +333,41 @@ static int __fastcall SetModeHook(void* engine, void*, int w, int h, int is3D, i
 
 static void HookSetMode() {
     const char* m = g_cfg.missionRes;
-    if (!_stricmp(m, "game") || !m[0]) { Log("mission resolution: left to the game"); return; }
     int w = 0, h = 0;
-    if (!_stricmp(m, "desktop")) {
+    if (!_stricmp(m, "game") || !m[0]) {
+        Log("mission resolution: left to the game");
+    } else if (!_stricmp(m, "desktop")) {
         w = GetSystemMetrics(SM_CXSCREEN); h = GetSystemMetrics(SM_CYSCREEN);
         if (w > 2048 || h > 2048) { double s = 2048.0 / (w > h ? w : h); w = (int)(w * s); h = (int)(h * s); }
     } else if (sscanf(m, "%dx%d", &w, &h) != 2 || w < 640 || h < 480 || w > 2048 || h > 2048) {
         Log("MissionResolution=%s not understood (use desktop, game, or e.g. 1920x1080; at most 2048 each way)", m);
-        return;
+        w = 0;
     }
+    g_forceW = w; g_forceH = h;
+    // Menu modes arrive with whatever swat.cfg's display_mode says; force them too
+    // when a menu resolution is configured (the immediates patch alone only sets
+    // the fallback values the engine uses when a mode is refused).
+    int mw = 0, mh = 0;
+    const char* mr = g_cfg.menuRes;
+    if (_stricmp(mr, "game") && mr[0]) {
+        if (sscanf(mr, "%dx%d", &mw, &mh) != 2 ||
+            !((mw == 800 && mh == 600) || (mw == 1366 && mh == 768) || (mw == 1920 && mh == 1080))) {
+            Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", mr);
+            mw = 0;
+        }
+    }
+    g_menuW = mw; g_menuH = mh;
+    if (!g_forceW && !g_menuW) return;
     uintptr_t slot = 0x65d4c8;
     if (!Readable((void*)slot, 4) || *(uintptr_t*)slot != 0x407c30) { Log("mission resolution: this swat.exe build is not recognised - left to the game"); return; }
     g_setMode = (SetModeFn)0x407c30;
-    g_forceW = w; g_forceH = h;
     void* hook = (void*)SetModeHook;
     Patch(slot, nullptr, &hook, 4);
-    if (!_stricmp(m, "desktop")) Log("mission resolution: desktop size (%dx%d)", w, h); else Log("mission resolution: %dx%d", w, h);
+    if (g_forceW) {
+        if (!_stricmp(m, "desktop")) Log("mission resolution: desktop size (%dx%d)", g_forceW, g_forceH);
+        else Log("mission resolution: %dx%d", g_forceW, g_forceH);
+    }
+    if (g_menuW) Log("menu resolution: forced %dx%d for menu modes", g_menuW, g_menuH);
 }
 
 // ---- field of view ----------------------------------------------------------------------------
@@ -176,6 +419,9 @@ static void PatchMovieTimeFormat() {
     Patch(0x57c0f0, orig, patched, 5);
     Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
 }
+
+void GameFixApplyDrawDistance() { PatchDrawDistance(); }
+void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 
 void GameFixInstall() {
     static bool done = false;

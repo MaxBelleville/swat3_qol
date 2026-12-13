@@ -95,6 +95,60 @@ static bool g_hudFrame;
 static DWORD g_hudTick;
 bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 
+// Player flashlight, fed to the backend once per frame at BeginScene (before the
+// world is drawn, so no lag). Chain (runtime-verified): nearest officer (session
+// Char) +0xfa0 -> owner Char; its embedded subobject at +0x8f8 (the weapon rig)
+// has the light wrapper array at +0x78; wrapper+0x10 is the light object
+// (152 bytes, vtable 0x6659fc: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
+static bool g_flLogged;
+void QolFlashlightFrame() {
+    if (!g_cfg.flashlightFix) { be::SetFlashlight(nullptr, nullptr, 0, false, nullptr, nullptr); return; }
+    bool on = false;
+    float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, camPos[3] = {}, basis[9] = {};
+    tags::Projection proj;
+    const Vec<tags::CharView>* cs = tags::Chars(&proj);
+    const tags::CharView* best = nullptr;
+    if (cs)
+        for (auto& v : *cs)
+            if (v.c && v.kind == 1 && (!best || v.dist < best->dist)) best = &v;
+    uint8_t* r = QolRenderer();
+    if (best && best->dist < 200 && r && Readable(r, 0x80)) {
+        float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
+        if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f)
+            be::SetProjection(kx, ky, cx, cy);
+        uint8_t* mm = *(uint8_t**)(r + 0x7c);
+        uint8_t* sc = best->c;
+        uint8_t* oc = Readable(sc + 0xfa0, 4) ? *(uint8_t**)(sc + 0xfa0) : nullptr;
+        if (mm && Readable(mm, 0x5c) && oc && Readable(oc, 4) && *(uint32_t*)oc == *(uint32_t*)sc) {
+            uint8_t* sub = oc + 0x8f8;
+            uint8_t* arr = Readable(sub + 0x78, 4) ? *(uint8_t**)(sub + 0x78) : nullptr;
+            if (arr && Readable(arr, 0x28)) {
+                for (int i = 0; i < 2 && !on; i++) {
+                    uint8_t* lt = *(uint8_t**)(arr + i * 0x14 + 0x10);
+                    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != 0x6659fc) continue;
+                    if (!(*(uint32_t*)(lt + 0x0c) & 1)) continue;
+                    float rg = *(float*)(lt + 0x5c);
+                    if (!(rg > 0 && rg < 10000)) continue;
+                    memcpy(pos, lt + 0x10, sizeof(pos));
+                    memcpy(col, lt + 0x28, sizeof(col));
+                    range = rg;
+                    on = true;
+                }
+            }
+            if (on) {
+                const float* M = (const float*)(mm + 0x2c);
+                float right[3] = {M[0], M[3], M[6]}, up[3] = {M[1], M[4], M[7]}, fwd[3] = {M[2], M[5], M[8]};
+                for (int j = 0; j < 3; j++) {
+                    basis[j] = right[j]; basis[3 + j] = up[j]; basis[6 + j] = fwd[j];
+                    camPos[j] = -(right[j] * M[9] + up[j] * M[10] + fwd[j] * M[11]);
+                }
+            }
+        }
+    }
+    be::SetFlashlight(pos, col, range, on, camPos, basis);
+    if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
+}
+
 // Replaces "mov edx,[ecx]; call [edx+0x60]" in the game's HUD loop (ecx = HUD element)
 static void __fastcall HudDrawElement(void* elem) {
     // the 3D world of this frame is finished: ambient occlusion goes on before the HUD

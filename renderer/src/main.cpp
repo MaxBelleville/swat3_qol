@@ -2,6 +2,7 @@
 #include "common.h"
 #include "frontend.h"
 #include "gamefix.h"
+#include "gameconsole.h"
 #include "backend.h"
 #include <ddraw.h>
 #include <stdio.h>
@@ -54,6 +55,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         ConfigLoad();
         AddVectoredExceptionHandler(0, CrashFilter);
         GameFixEarly();
+        ConsoleInstall();
     } else if (reason == DLL_PROCESS_DETACH) {
         Log("game closed");
     }

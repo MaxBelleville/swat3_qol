@@ -13,14 +13,19 @@ cbuffer Frame : register(b0) {
     int4   g_s1b;
     int4   g_misc;       // alpha test func (0 = off, else D3DCMP 1..8), fog mode (0 off, 1 vertex, 2 exp, 3 exp2, 4 linear), specular add,
                          // sharp scaling of stage 0 (output pixels per texel x 1000, 0 = off)
+    float4 g_flPos;      // player flashlight: world pos xyz, range
+    float4 g_flCol;      // flashlight colour rgb, enabled (0/1)
+    float4 g_flCam;      // camera world pos xyz (for world reconstruction + normal flip)
+    float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
+    float4 g_flProj;     // focal x, y, centre x, y in game pixels
 };
 Texture2D    g_t0 : register(t0);
 Texture2D    g_t1 : register(t1);
 SamplerState g_smp0 : register(s0);
 SamplerState g_smp1 : register(s1);
 
-struct VSIn  { float4 pos : POSITION; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; };
-struct VSOut { float4 pos : SV_Position; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float lin : TEXCOORD2; };
+struct VSIn  { float4 pos : POSITION; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float3 ft : TEXCOORD4; };
+struct VSOut { float4 pos : SV_Position; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float lin : TEXCOORD2; float3 world : TEXCOORD3; float3 ft : TEXCOORD4; };
 // second output: distance from the camera (for ambient occlusion); written only by solid 3D drawing
 struct PSOut { float4 c : SV_Target0; float lin : SV_Target1; };
 
@@ -43,6 +48,15 @@ VSOut VSMain(VSIn i) {
     o.uv0 = i.uv0;
     o.uv1 = i.uv1;
     o.lin = w;            // interpolated in perspective, this is the true distance at each pixel
+    // world position of this vertex (for the per-pixel flashlight term)
+    float3 wp = float3(0, 0, 0);
+    if (g_flProj.x > 1.0 && g_flProj.y > 1.0) {
+        float vx = (i.pos.x + 0.5 - g_vp.x - g_flProj.z) / g_flProj.x * w;
+        float vy = (g_flProj.w - (i.pos.y + 0.5 - g_vp.y)) / g_flProj.y * w;
+        wp = g_flCam.xyz + g_flR.xyz * vx + g_flU.xyz * vy + g_flF.xyz * w;
+    }
+    o.world = wp;
+    o.ft = i.ft;          // game's own per-vertex flashlight term (computed on the CPU), for subtraction
     return o;
 }
 
@@ -133,8 +147,38 @@ PSOut PSMain(VSOut i) {
 
     if (g_misc.z != 0) cur.rgb = saturate(cur.rgb + spec.rgb);
 
+    // Player flashlight evaluated per pixel: the game places a point light at the aim
+    // hit point but only evaluates it at polygon vertices, so on big walls the pool
+    // is a blurry interpolation. Subtract the game's interpolated per-vertex term
+    // (i.ft, computed on the CPU with the same formula) and add the sharp per-pixel
+    // term, both scaled by the surface's texture*lightmap (cur / diffuse luminance).
+    int flView = (g_misc.w >= 0 && g_misc.w <= 4) ? g_misc.w : 0;   // debug view (GamePipe only; 2D pipes use 0 or >1000 there)
+    if (g_flCol.w > 0.5) {
+        float3 N = cross(ddx(i.world), ddy(i.world));
+        float nl2 = dot(N, N);
+        if (nl2 > 1e-9) {
+            N = N * rsqrt(nl2);
+            if (dot(N, g_flCam.xyz - i.world) < 0) N = -N;
+            float3 L = g_flPos.xyz - i.world;
+            float d2 = dot(L, L);
+            float rr = g_flPos.w;
+            float3 Fs = float3(0, 0, 0);
+            if (d2 < rr * rr) {
+                float ndl = max(dot(N, L * rsqrt(d2 + 1e-4)), 0.0);
+                float att = saturate(1.0 - d2 / (rr * rr));
+                Fs = g_flCol.rgb * (att * ndl);
+            }
+            float difLum = max(dot(dif.rgb, float3(0.3333, 0.3333, 0.3333)), 0.05);
+            if (flView == 1) cur.rgb = saturate(Fs);                       // only the sharp per-pixel term
+            else if (flView == 2) cur.rgb = saturate(i.ft);                // only the term being subtracted
+            else if (flView == 3) { float3 d = Fs - i.ft; cur.rgb = float3(saturate(d.r), 0, saturate(-d.r)); }
+            else if (flView == 4) cur.rgb = saturate(cur.rgb / difLum);    // only the texture*lightmap scale
+            else cur.rgb = saturate(cur.rgb + (Fs - i.ft) * (cur.rgb / difLum));
+        }
+    }
+
     int fm = g_misc.y;
-    if (fm != 0) {
+    if (fm != 0 && flView == 0) {
         float f = spec.a;
         float d = i.pos.z;
         if (fm == 2) f = exp(-g_fogParams.z * d);

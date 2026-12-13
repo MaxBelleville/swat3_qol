@@ -24,11 +24,14 @@ struct Config {
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
+    int flashlightFix = 0;                 // per-pixel player flashlight (sharper pool)
+    int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only
     // [Game]
     int gameFixes = 1;
     int movieFix = 1;
     int allResolutions = 1;
     char missionRes[32] = "game";
+    char menuRes[32] = "game";
     int skipIntro = 0;
     int maxTexture = 2048;
     int drawDistance = 2800;

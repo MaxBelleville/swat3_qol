@@ -54,4 +54,8 @@ void TraceState();
 void SetProjection(float fx, float fy, float cx, float cy);   // the game's projection, game pixels
 void ApplyAO();
 
+// player flashlight, re-evaluated per pixel (pos/colour/range from the game's own light
+// object; camPos + basis9 = camera right/up/forward axes in world space)
+void SetFlashlight(const float* pos, const float* col, float range, bool on, const float* camPos, const float* basis9);
+
 }  // namespace be
