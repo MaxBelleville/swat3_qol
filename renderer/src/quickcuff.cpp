@@ -1,6 +1,7 @@
-// Quick restrain: look at someone who has complied (hands up), get close, and a "[F]  Restrain"
-// prompt appears; the interact key then restrains them on the spot through the game's own
-// "secure" routine (the cuffs never come out). Anywhere else the interact key works as normal.
+// Quick restrain: look at someone who has complied (hands up), get close, and a grayed
+// handcuffs icon + "[F]  Restrain" prompt appears; the interact key then restrains them
+// on the spot through the game's own "secure" routine (the cuffs never come out).
+// Anywhere else the interact key works as normal.
 #include "qol.h"
 #include <stdio.h>
 #include <math.h>
@@ -12,6 +13,46 @@ static uint8_t* g_player;          // our own character (nearest officer to the 
 static uint8_t* g_cand;            // who the prompt is for this frame
 static bool g_swallowUp;           // the interact key went to us; swallow its release too
 static char g_prompt[64];
+
+// Grayed-out handcuffs glyph (two shackle rings + hasps + chain links), rasterized at the
+// requested size into premultiplied ARGB. Cached; regenerated only on size change.
+static const uint32_t* CuffIcon(int n) {
+    static uint32_t* px = nullptr;
+    static int pn = 0;
+    if (pn == n && px) return px;
+    free(px);
+    px = (uint32_t*)malloc((size_t)n * n * 4);
+    pn = n;
+    auto ring = [](float dx, float dy, float r, float stroke) {
+        float d = sqrtf(dx * dx + dy * dy);
+        float t = (stroke * 0.5f - fabsf(d - r)) / 1.5f + 0.5f;
+        return t < 0 ? 0.f : t > 1 ? 1.f : t;
+    };
+    auto rect = [](float px, float py, float x0, float y0, float x1, float y1) {
+        float dx = px < x0 ? x0 - px : (px > x1 ? px - x1 : 0.f);
+        float dy = py < y0 ? y0 - py : (py > y1 ? py - y1 : 0.f);
+        float t = 0.5f - sqrtf(dx * dx + dy * dy) * 0.5f;
+        return t < 0 ? 0.f : t > 1 ? 1.f : t;
+    };
+    float c1x = 0.30f * n, c2x = 0.70f * n, cy = 0.46f * n, r = 0.185f * n, stroke = 0.075f * n;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+        float fx = x + 0.5f, fy = y + 0.5f;
+        float cov = 0;
+        cov = fmaxf(cov, ring(fx - c1x, fy - cy, r, stroke));
+        cov = fmaxf(cov, ring(fx - c2x, fy - cy, r, stroke));
+        cov = fmaxf(cov, rect(fx, fy, c1x - 0.07f * n, cy - r - 0.09f * n, c1x + 0.07f * n, cy - r + 0.04f * n));
+        cov = fmaxf(cov, rect(fx, fy, c2x - 0.07f * n, cy - r - 0.09f * n, c2x + 0.07f * n, cy - r + 0.04f * n));
+        for (int k = 0; k < 3; k++) {
+            float t = 0.25f + 0.25f * k;
+            float cx = c1x + (c2x - c1x) * t;
+            float cyy = cy - r - sinf(3.14159265f * t) * 0.05f * n;
+            cov = fmaxf(cov, ring(fx - cx, fy - cyy, 0.042f * n, 0.032f * n));
+        }
+        uint32_t g = (uint32_t)(175.f * cov + 0.5f), a = (uint32_t)(255.f * cov + 0.5f);
+        px[y * n + x] = (a << 24) | (g << 16) | (g << 8) | g;
+    }
+    return px;
+}
 static uintptr_t g_trace;          // the game's line-of-sight trace (0 = none)
 static uintptr_t g_secure = 0x5e5580, g_notify = 0x42f7e0;
 static bool g_on;
@@ -88,7 +129,9 @@ void Update() {
     int ow, oh; be::GetOutputSize(&ow, &oh);
     int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 9.0, &x, &y);
     int fh = oh / 36; if (fh < 14) fh = 14;
-    OverlayText(g_prompt, 0xffffff, fh, x, y, 1);
+    int S = fh * 8 / 5; if (S < 28) S = 28;   // grayed cuffs icon, then "[F]  Restrain" to its right
+    OverlayImage(CuffIcon(S), S, S, x - (int)(1.85f * fh) - S / 2, y - S / 2);
+    OverlayText(g_prompt, 0xffffff, fh, x + fh, y, 1);
 }
 
 static void Restrain(uint8_t* t) {

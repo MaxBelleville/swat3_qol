@@ -467,6 +467,9 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.
+  Prompt (quickcuff.cpp): procedural grayed handcuffs glyph (premultiplied ARGB rasterized
+  in code - the game's own HUD cuff icon is packed in .res archives, not extracted) drawn
+  left of the "[key] Restrain" overlay text.
 
 ## Skeleton / animation (ragdoll)
 - 3ds Max Biped skeleton, 37 bones: 0 Pelvis, 1 Spine, 2 Spine1, 3 Spine2, 4 Neck, 5 Head,
