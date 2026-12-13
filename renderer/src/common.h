@@ -28,6 +28,7 @@ struct Config {
     int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only, 5 game diffuse only, 6 game specular only, 7 stage-1 lightmap texture only
     int loadingScreens = 1;                // stretch top-left 1:1 loading-screen blits to the full virtual screen
     int surface32 = 0;                     // experimental: default surfaces 32-bit 8888 instead of 16-bit 565
+    int borderlessWork = 1;                // fullscreen window fills the work area (taskbar stays accessible)
     int texture32 = 0;                     // experimental: textures (incl. lightmap pages) 32-bit 8888, display stays 16-bit
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
     // [Game]

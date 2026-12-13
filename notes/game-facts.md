@@ -293,6 +293,11 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   whole-texture 1:1 origin blits >=640x400 to the full virtual screen in
   DoBltImpl (frontend.cpp, LoadingScreens ini, default on) - resolution
   independent, no exe patch; loading text drawn separately stays put.
+- Fullscreen is a borderless WS_POPUP window over a *windowed* swapchain (never
+  exclusive). Two capture/UX fixes: swapchain prefers FLIP_SEQUENTIAL over
+  FLIP_DISCARD (flip-discard frames capture black via Windows Graphics Capture,
+  e.g. Snipping Tool), and PlaceWindow uses rcWork instead of rcMonitor when
+  BorderlessWorkArea=1 (default on) so the taskbar stays accessible.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

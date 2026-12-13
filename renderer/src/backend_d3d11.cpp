@@ -711,6 +711,7 @@ static void PlaceWindow() {
     RECT m = mi.rcMonitor;
     LONG style = GetWindowLongA(g_hwnd, GWL_STYLE), ex = GetWindowLongA(g_hwnd, GWL_EXSTYLE);
     if (g_cfg.fullscreen) {
+        if (g_cfg.borderlessWork) m = mi.rcWork;   // fill the work area: taskbar stays usable (snipping tool, alt-tab)
         SetWindowLongA(g_hwnd, GWL_STYLE, (style & ~(WS_OVERLAPPEDWINDOW | WS_DLGFRAME | WS_BORDER)) | WS_POPUP | WS_VISIBLE);
         SetWindowLongA(g_hwnd, GWL_EXSTYLE, ex & ~(WS_EX_TOPMOST | WS_EX_WINDOWEDGE | WS_EX_CLIENTEDGE | WS_EX_DLGMODALFRAME));
         BOOL ok = SetWindowPos(g_hwnd, HWND_NOTOPMOST, m.left, m.top, m.right - m.left, m.bottom - m.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
@@ -751,8 +752,10 @@ static bool InitDevice() {
     sd.OutputWindow = g_hwnd; sd.Windowed = TRUE;
     D3D_FEATURE_LEVEL levels[] = {D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_1, D3D_FEATURE_LEVEL_10_0};
     D3D_FEATURE_LEVEL got = D3D_FEATURE_LEVEL_10_0;
+    // FLIP_SEQUENTIAL first: FLIP_DISCARD frames capture as black in Windows Graphics Capture
+    // (Snipping Tool / OBS window capture) because discarded buffers are never readable back
     static const struct { DXGI_SWAP_EFFECT e; UINT buffers; const char* name; } effects[] = {
-        {(DXGI_SWAP_EFFECT)4 /* FLIP_DISCARD */, 2, "flip-discard"}, {(DXGI_SWAP_EFFECT)3 /* FLIP_SEQUENTIAL */, 2, "flip-sequential"},
+        {(DXGI_SWAP_EFFECT)3 /* FLIP_SEQUENTIAL */, 2, "flip-sequential"}, {(DXGI_SWAP_EFFECT)4 /* FLIP_DISCARD */, 2, "flip-discard"},
         {DXGI_SWAP_EFFECT_DISCARD, 1, "bitblt"}};
     HRESULT hr = E_FAIL; const char* how = "";
     for (auto& e : effects) {
