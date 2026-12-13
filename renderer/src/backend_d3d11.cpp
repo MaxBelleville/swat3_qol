@@ -106,7 +106,7 @@ struct CB {                                       // must match cbuffer Frame in
 };
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
-    uint8_t blend, src, dst, zenable, zwrite, zfunc, cull, fill; int bias;
+    uint8_t blend, src, dst, zenable, zwrite, zfunc, cull, fill, uiAlpha; int bias;
     Smp smp[2];
     CB cb;
     ID3D11ShaderResourceView* srv[2];
@@ -156,8 +156,10 @@ static ID3D11BlendState* GetBlend(BlendKey k) {
     else { r.SrcBlend = MapBlend(src, false); r.DestBlend = MapBlend(dst, false); }
     r.BlendOp = D3D11_BLEND_OP_ADD;
     r.SrcBlendAlpha = D3D11_BLEND_ONE; r.DestBlendAlpha = D3D11_BLEND_ZERO; r.BlendOpAlpha = D3D11_BLEND_OP_ADD;
-    // destination alpha stays 1 (the game never reads it back; 1999 cards had no alpha in 16-bit)
-    r.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_RED | D3D11_COLOR_WRITE_ENABLE_GREEN | D3D11_COLOR_WRITE_ENABLE_BLUE;
+    // destination alpha stays 1 (the game never reads it back; 1999 cards had no alpha in 16-bit);
+    // premul 3 (UI pass) also writes alpha - the composite needs it as coverage
+    r.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_RED | D3D11_COLOR_WRITE_ENABLE_GREEN | D3D11_COLOR_WRITE_ENABLE_BLUE |
+        (k.premul == 3 ? D3D11_COLOR_WRITE_ENABLE_ALPHA : 0);
     // second target (distance, for ambient occlusion): only solid 3D drawing writes it
     d.IndependentBlendEnable = TRUE;
     d.RenderTarget[1].RenderTargetWriteMask = k.premul == 2 ? D3D11_COLOR_WRITE_ENABLE_RED : 0;
@@ -218,7 +220,7 @@ static void ApplyViewport(double x, double y, double w, double h) {
 static void Apply(const Pipe& p) {
     bool lin = g_aoOk && p.zenable && p.zwrite && !p.blend;
     if (lin) g_aoDepth = true;
-    BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(lin ? 2 : 0)};
+    BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(p.uiAlpha ? 3 : (lin ? 2 : 0))};
     g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
     DepthKey dk = {p.zenable, p.zwrite, p.zfunc, 0};
     g_ctx->OMSetDepthStencilState(GetDepth(dk), 0);
@@ -1013,9 +1015,12 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
     LOCKED;
     if (!g_ready || !verts || !count) return;
     const Vtx* v = ConvertVerts(fvf, verts, count);
-    Pipe p; GamePipe(p); Apply(p);
+    Pipe p; GamePipe(p);
+    bool ui = UiActive() && !p.zenable && !p.zwrite;
+    if (ui) p.uiAlpha = 1;
+    Apply(p);
     NoteCover(v, count, p.blend || !p.zwrite);
-    if (UiActive() && !p.zenable && !p.zwrite) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
+    if (ui) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     else { BindGameTarget(); ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     Draw(prim, v, count, nullptr, 0);
 }
@@ -1023,9 +1028,12 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
     LOCKED;
     if (!g_ready || !verts || !nverts || !idx || !nidx) return;
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
-    Pipe p; GamePipe(p); Apply(p);
+    Pipe p; GamePipe(p);
+    bool ui = UiActive() && !p.zenable && !p.zwrite;
+    if (ui) p.uiAlpha = 1;
+    Apply(p);
     NoteCover(v, nverts, p.blend || !p.zwrite);
-    if (UiActive() && !p.zenable && !p.zwrite) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
+    if (ui) { BindUiTarget(); ApplyViewportFit(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     else { BindGameTarget(); ApplyViewport(g_gs.vpX, g_gs.vpY, g_gs.vpW, g_gs.vpH); }
     Draw(prim, v, nverts, idx, nidx);
 }
@@ -1088,6 +1096,7 @@ void Blit(Tex* t, int texW, int texH, const RECT& src, const RECT& dst, bool ble
         double k = sw > 0 ? useScale * dw / sw : useScale;
         if (k > 1.01) p.cb.misc[3] = (int)(k * 1000);
     }
+    if (ui) p.uiAlpha = 1;
     Apply(p);
     if (ui) { BindUiTarget(); ApplyViewportFit(0, 0, g_vw, g_vh); }
     else { BindGameTarget(); ApplyViewport(0, 0, g_vw, g_vh); }
@@ -1106,6 +1115,7 @@ void Fill(const RECT* r, uint32_t argb) {
         return;
     }
     Pipe p; Pipe2D(p, nullptr, false, false, false);
+    if (UiActive()) p.uiAlpha = 1;
     Apply(p);
     if (UiActive()) { BindUiTarget(); ApplyViewportFit(0, 0, g_vw, g_vh); }
     else { BindGameTarget(); ApplyViewport(0, 0, g_vw, g_vh); }
@@ -1238,6 +1248,7 @@ void Present() {
         Pipe u; Pipe2D(u, &uit, true, false, false);
         u.cb.vp[2] = (float)g_outW; u.cb.vp[3] = (float)g_outH;
         Apply(u);
+        g_ctx->OMSetBlendState(GetBlend(BlendKey{1, 0, 0, 1}), nullptr, 0xffffffff);   // premultiplied composite (UI rgb is premultiplied over transparent)
         DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
         float zero[4] = {0, 0, 0, 0};
         g_ctx->ClearRenderTargetView(g_uiRTV, zero);
