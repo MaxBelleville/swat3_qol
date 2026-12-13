@@ -298,10 +298,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   FLIP_DISCARD (flip-discard frames capture black via Windows Graphics Capture,
   e.g. Snipping Tool). BorderlessWorkArea (rcWork instead of rcMonitor) was
   tried default-on 2026-12-13 and reverted to default-off after feedback:
-  window behind taskbar and mouse escapes onto it while focused. Instead the
-  cursor is re-clipped to the window rect on every GetCursorPos poll while
-  active in a mission in fullscreen (hooks.cpp) - menus and alt-tabbed apps
-  (Snipping Tool) keep a free mouse, which is the point of borderless.
+  window behind taskbar and mouse escapes onto it while focused. Instead,
+  in-mission escape is handled inside h_GetCursorPos (hooks.cpp): clamp the
+  coordinates the game sees and warp the physical cursor back to the centre
+  anchor (ClipCursor re-clipping rubber-bands visibly at the edge). Menus
+  and alt-tabbed apps (Snipping Tool) keep a free mouse - the point of
+  borderless.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the

@@ -54,20 +54,28 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
-    // Keep the mouse inside the game window while mouse-looking in a mission (fullscreen):
-    // the game unclips/recentres as it polls, which let the cursor escape onto the taskbar
-    // or a second monitor mid-look and break aiming. Re-clip on every poll while active in
-    // a mission. In menus (no session) or when another app is focused (Snipping Tool,
-    // alt-tabbed) the mouse stays free - that is the point of borderless.
-    if (g_active && g_cfg.fullscreen) {
-        uint8_t* eng = QolEngine();
-        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
-            RECT wr; r_GetWindowRect(g_hwnd, &wr); ClipCursor(&wr);
-        }
-    }
     POINT r;
     if (!r_GetCursorPos(&r)) return FALSE;
     r_ScreenToClient(g_hwnd, &r);
+    // Mouse confinement in a mission (fullscreen): if the real cursor has escaped the
+    // window (taskbar / second monitor during a fast flick), clamp the coordinates the
+    // game sees and warp the physical cursor back to the centre anchor - the spot the
+    // game warps it to every frame anyway, and invisible during mouse-look. (ClipCursor
+    // instead would visibly rubber-band at the edge.) Menus (no session) and other apps
+    // focused (Snipping Tool) keep a completely free mouse - the point of borderless.
+    if (g_active && g_cfg.fullscreen) {
+        uint8_t* eng = QolEngine();
+        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
+            RECT cr;
+            if (r_GetClientRect(g_hwnd, &cr) && (r.x < cr.left || r.y < cr.top || r.x >= cr.right || r.y >= cr.bottom)) {
+                if (r.x < cr.left) r.x = cr.left; if (r.x >= cr.right) r.x = cr.right - 1;
+                if (r.y < cr.top) r.y = cr.top; if (r.y >= cr.bottom) r.y = cr.bottom - 1;
+                POINT s = g_haveAnchor ? g_anchorReal : POINT{(cr.left + cr.right) / 2, (cr.top + cr.bottom) / 2};
+                r_ClientToScreen(g_hwnd, &s);
+                r_SetCursorPos(s.x, s.y);
+            }
+        }
+    }
     if (g_cb.freezeCursor && g_cb.freezeCursor() && g_haveAnchor) {   // a popup menu owns the mouse
         int dx = r.x - g_anchorReal.x, dy = r.y - g_anchorReal.y;
         if (dx || dy) {                                // the movement scrolls the menu; the cursor goes back
