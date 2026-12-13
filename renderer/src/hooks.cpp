@@ -35,6 +35,13 @@ static HookCallbacks g_cb;
 
 static bool Mapped() { return g_hwnd && be::Ready(); }
 static bool ConsoleVisible();   // defined below (game console flag check)
+// A mission session exists (single-player/host at engine+0x4d4, client at +0x4d8).
+// This - not HudSeenRecently, which only ticks when the QoL menu element is drawn -
+// is the reliable in-mission test for mouse/console behaviour switching.
+static bool InMissionSession() {
+    uint8_t* eng = QolEngine();
+    return eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
+}
 static uint8_t* g_hudRoot;      // HUD root object (*(element+0x3c)), captured at HUD draw
 void HooksNoteHudRoot(const void* root) { if (root) g_hudRoot = (uint8_t*)root; }
 
@@ -86,7 +93,10 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
             }
         }
     }
-    if (consoleOpen) {
+    if (consoleOpen || !InMissionSession()) {
+        // console owns the mouse, or menus (no session): absolute coords, no anchor
+        // transform - menu elements hit-test/click at the real cursor position and
+        // the physical cursor stays free (incl. onto a second monitor)
         double gx, gy;
         RealToGame(r.x, r.y, &gx, &gy);
         p->x = (LONG)floor(gx); p->y = (LONG)floor(gy);
@@ -195,8 +205,12 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // which mission init sets but menu init does not (the -console command-line
     // flag sets it at startup). Set it and call the toggle directly when the
     // console key is pressed outside a mission; in a mission the game's own
-    // handling runs as before.
-    if (m == WM_KEYDOWN && wp == VK_OEM_3 && !HudSeenRecently()) {
+    // handling runs as before - it switches element focus (look off, console
+    // owns the mouse), which calling the open-helper directly does NOT do
+    // (that left the view element active: camera rotated in the console).
+    // NOTE: gate on the session itself, not HudSeenRecently (that only ticks
+    // when the QoL menu element is drawn, unreliably in missions).
+    if (m == WM_KEYDOWN && wp == VK_OEM_3 && !InMissionSession()) {
         uint8_t* eng = QolEngine();
         if (eng && Readable(eng, 0x790)) {
             if (!ConsoleVisible() && !*(uint32_t*)(eng + 0x78c)) *(uint32_t*)(eng + 0x78c) = 1;

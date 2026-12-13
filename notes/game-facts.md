@@ -308,9 +308,17 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   warp back to centre every frame, gated by element-active flags (+0x24)
   and by element 0x17's +0x150 byte (FUN_00499b80(0x17) lookup, checked at
   0x495870). Our hook therefore: bypasses the anchor transform entirely
-  while console/element-0x17 gate is active (ConsoleVisible OR el17+0x150),
-  and does NO clipping/clamping/warping of its own - the game's warp is the
-  only confinement, and menu/console/second-monitor mouse stays free.
+  while console/element-0x17 gate is active (ConsoleVisible OR el17+0x150,
+  the latter replicated read-only over the HUD root's element array - the
+  function is __thiscall, calling it with a guessed ECX crashes), and does
+  NO clipping/clamping/warping of its own - the game's warp is the only
+  confinement, and menu/console/second-monitor mouse stays free. With no
+  session (menus) the anchor transform is bypassed too (absolute coords).
+  The `~` key in a mission must reach the game's own WndProc (native toggle
+  switches element focus); our direct-toggle shortcut is menu-only, gated
+  on session existence - gating it on HudSeenRecently was wrong (that only
+  ticks when the QoL menu element draws) and left the view element active
+  with the console open (camera rotating, no console mouse).
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
