@@ -2,6 +2,12 @@ SWAT 3 Direct3D 11 renderer 0.17.0
 ==================================
 Same as 0.15.1 (command menu, team selection, nametags, quick restrain), with the ambient
 occlusion experiment switched off and taken out of the settings file.
+Also in this build (not yet in the settings file defaults): an optional sharper flashlight
+(FlashlightFix=1 in swat3d11.ini, or the qol_flashlight console command) that re-evaluates
+the player's flashlight per pixel instead of at the game's coarse lightmap tiles / vertices,
+and suppression of the game's popup message boxes (starting a nonexistent map from the
+console used to pop one up and freeze the game; the text now goes to the console and
+swat3d11.log instead).
 
 SWAT 3 Direct3D 11 renderer 0.15.1 - REBUILD (stage 2)
 (0.15.1: smaller nametags - 12 pixels high at 1080p instead of 16.)

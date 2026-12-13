@@ -20,6 +20,15 @@
 typedef int(__cdecl* ConPrintFn)(void* con, const char* fmt, ...);
 static ConPrintFn conPrint = (ConPrintFn)0x421e50;
 
+// Last console object seen (command dispatch / Say), so non-console code such as
+// the message-box hook can still print a line into the game's console when the
+// user has recently had it open.
+static void* g_lastConsole;
+static DWORD g_lastConsoleTick;
+static void NoteConsole(void* con) {
+    if (con) { g_lastConsole = con; g_lastConsoleTick = GetTickCount(); }
+}
+
 // ---- stock commands that must not run outside a mission -------------------
 // Several handlers dereference the mission session without a null check
 // (whereami reads [session+0xc0b4]); with the console now openable in menus
@@ -46,6 +55,7 @@ static const char* kMissionOnly[] = {
 };
 
 static int __fastcall ConExecuteHook(void* self, void*, const char* line) {
+    NoteConsole(self);
     const char* p = line;
     while (p && (*p == ' ' || *p == '\t' || *p == '>')) p++;
     if (p && *p && !InMission()) {
@@ -118,6 +128,7 @@ static void InstallExecuteGuard() {
 }
 
 static void Say(void* con, const char* fmt, ...) {
+    NoteConsole(con);
     char buf[512];
     va_list ap;
     va_start(ap, fmt);
@@ -126,6 +137,16 @@ static void Say(void* con, const char* fmt, ...) {
     buf[sizeof(buf) - 1] = 0;
     conPrint(con, "%s", buf);
     Log("%s", buf);
+}
+
+// Print a line into the game's console from outside command handling (used by the
+// message-box hook in hooks.cpp for suppressed game dialogs). Only if a console
+// object was seen recently, so a stale/freed object is never called through.
+void ConsoleNotice(const char* msg) {
+    if (!g_lastConsole || !msg) return;
+    if ((int)(GetTickCount() - g_lastConsoleTick) > 120000) return;
+    if (!Readable(g_lastConsole, 0x100)) return;
+    conPrint(g_lastConsole, "qol: %s", msg);
 }
 
 // Parses an optional on/off argument. Empty flips. Returns -1 (and prints
@@ -155,9 +176,6 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_texture <n>    %d", g_cfg.maxTexture);
     Say(self, "  qol_pos            player position");
     Say(self, "  qol_dump           list mission characters");
-    Say(self, "  qol_lightdump      dump player light state (diagnostic)");
-    Say(self, "  qol_flashscan      find light objects in player object (diagnostic)");
-    Say(self, "  qol_flashsnap      diff player object across flashlight toggle (diagnostic)");
     uint8_t* eng = QolEngine();
     Say(self, "  qol_noai           %s", eng && Readable(eng, 0x794) && *(int*)(eng + 0x790) ? "on" : "off");
     Say(self, "  qol_modem <n>      %d", eng && Readable(eng, 0x7a4) ? *(int*)(eng + 0x7a0) : -1);
@@ -282,588 +300,6 @@ static int __fastcall CmdPos(void* self, void*, const char*) {
     return 1;
 }
 
-// Diagnostic for the flashlight/dynamic-light investigation: dumps the player
-// character's light wrapper (char+0x5c8, per the Char light updater at
-// 0x60e0a0) and the light object it points to (152 bytes, vtable 0x6659fc).
-// Field map from the light setter 0x571560: +0x10 pos, +0x1c dir/target,
-// +0x28 colour, +0x34 colour bytes, +0x5c range, +0x60 range^2, +0x64 1/range^2.
-static void DumpLightPtr(void* self, const char* label, uint8_t* lt) {
-    Say(self, "  %s: light=%p flags08=%08x flags0c=%08x id=%08x", label, (void*)lt,
-        *(uint32_t*)(lt + 0x08), *(uint32_t*)(lt + 0x0c), *(uint32_t*)(lt + 0x04));
-    Say(self, "    pos   %.2f %.2f %.2f", *(float*)(lt + 0x10), *(float*)(lt + 0x14), *(float*)(lt + 0x18));
-    Say(self, "    dir   %.4f %.4f %.4f", *(float*)(lt + 0x1c), *(float*)(lt + 0x20), *(float*)(lt + 0x24));
-    Say(self, "    color %.4f %.4f %.4f  bytes %d %d %d %d", *(float*)(lt + 0x28), *(float*)(lt + 0x2c), *(float*)(lt + 0x30),
-        lt[0x34], lt[0x35], lt[0x36], lt[0x37]);
-    Say(self, "    +38   %.4f %.4f %.4f %.4f", *(float*)(lt + 0x38), *(float*)(lt + 0x3c), *(float*)(lt + 0x40), *(float*)(lt + 0x44));
-    Say(self, "    +48   %.4f %.4f %.4f %.4f", *(float*)(lt + 0x48), *(float*)(lt + 0x4c), *(float*)(lt + 0x50), *(float*)(lt + 0x54));
-    Say(self, "    +58   %.4f range=%.2f range2=%.1f invrange2=%.6f", *(float*)(lt + 0x58),
-        *(float*)(lt + 0x5c), *(float*)(lt + 0x60), *(float*)(lt + 0x64));
-    Say(self, "    arrays: +68 cnt=%d ptr=%p  +80 cnt=%d ptr=%p  +7c=%d", *(int*)(lt + 0x70), *(void**)(lt + 0x6c),
-        *(int*)(lt + 0x88), *(void**)(lt + 0x84), *(int*)(lt + 0x7c));
-}
-
-static void DumpLightObject(void* self, const char* label, uint8_t* wrap) {
-    if (!wrap || !Readable(wrap, 0x14)) { Say(self, "  %s: no wrapper", label); return; }
-    uint8_t* lt = *(uint8_t**)(wrap + 0x10);
-    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != 0x6659fc) {
-        Say(self, "  %s: wrapper=%p light=%p (not a light object)", label, (void*)wrap, (void*)lt);
-        return;
-    }
-    DumpLightPtr(self, label, lt);
-}
-
-static bool IsLightObject(uint8_t* p) {
-    return p && Readable(p, 0x98) && *(uint32_t*)p == 0x6659fc;
-}
-
-// ---- global light list -------------------------------------------------------
-// The light manager (engine+0x4f8) and scene (engine+0x4f4, lights array at
-// +0x4c per 0x472fd0) own every dynamic light. Collect them by scanning those
-// objects (and the engine object itself) for arrays of light-object pointers.
-static uint8_t* g_lightPtrs[2048];
-static char g_lightLabels[2048][64];
-static int g_lightCount;
-
-static void AddLight(uint8_t* lt, const char* label) {
-    if (!IsLightObject(lt) || g_lightCount >= 2048) return;
-    for (int i = 0; i < g_lightCount; i++)
-        if (g_lightPtrs[i] == lt) return;
-    g_lightPtrs[g_lightCount] = lt;
-    _snprintf(g_lightLabels[g_lightCount], 64, "%s", label);
-    g_lightCount++;
-}
-
-static void ScanLightArray(uint8_t** arr, const char* baseLabel, int baseOff) {
-    if (!arr || !Readable(arr, 0x400)) return;
-    int bad = 0, foundAny = 0;
-    for (int i = 0; i < 4096; i++) {
-        if (!Readable(arr + i, 4)) break;
-        uint8_t* p = arr[i];
-        if (IsLightObject(p)) {
-            char label[64];
-            _snprintf(label, sizeof(label), "%s+%03x[%d]", baseLabel, baseOff, i);
-            AddLight(p, label);
-            foundAny = 1;
-            bad = 0;
-        } else if (++bad > 32 && foundAny) {
-            break;
-        }
-    }
-}
-
-static void ScanPtrFields(uint8_t* base, const char* baseLabel, int size) {
-    if (!base || !Readable(base, size)) return;
-    if (IsLightObject(base)) AddLight(base, baseLabel);
-    for (int off = 0; off + 4 <= size; off += 4) {
-        uint8_t* p = *(uint8_t**)(base + off);
-        if (!p || p == base || !Readable(p, 0x40)) continue;
-        if (IsLightObject(p)) {
-            char label[64];
-            _snprintf(label, sizeof(label), "%s+%03x", baseLabel, off);
-            AddLight(p, label);
-            continue;
-        }
-        // pointer to an array of lights?
-        bool any = false;
-        for (int i = 0; i < 4 && !any; i++) any = IsLightObject(((uint8_t**)p)[i]);
-        if (any) ScanLightArray((uint8_t**)p, baseLabel, off);
-    }
-}
-
-static int CollectLights() {
-    g_lightCount = 0;
-    uint8_t* eng = QolEngine();
-    if (!eng || !Readable(eng, 0x900)) return 0;
-    uint8_t* scene = *(uint8_t**)(eng + 0x4f4);
-    uint8_t* manager = *(uint8_t**)(eng + 0x4f8);
-    if (scene && Readable(scene, 0x200)) {
-        uint8_t** arr = *(uint8_t***)(scene + 0x4c);
-        if (arr) ScanLightArray(arr, "scene+4c", 0);
-        ScanPtrFields(scene, "scene", 0x200);
-    }
-    if (manager && Readable(manager, 0x200)) ScanPtrFields(manager, "manager", 0x200);
-    ScanPtrFields(eng, "eng", 0x900);
-    return g_lightCount;
-}
-
-static int __fastcall CmdLightDump(void* self, void*, const char*) {
-    uint8_t* eng = QolEngine();
-    if (!eng || !Readable(eng, 0x4e0)) { Say(self, "qol_lightdump: not in a mission"); return 1; }
-    int wrapOff, cntOff;
-    uint8_t* s = Session(eng, &wrapOff, &cntOff);
-    if (!s || !Readable(s, cntOff + 4)) { Say(self, "qol_lightdump: not in a mission"); return 1; }
-    uint8_t* w = *(uint8_t**)(s + wrapOff);
-    uint8_t* c = w && Readable(w, 0x38) ? *(uint8_t**)(w + 0x34) : nullptr;
-    if (!c || !Readable(c, 0x660)) { Say(self, "qol_lightdump: no player object"); return 1; }
-    Say(self, "qol_lightdump: char=%p pos %.1f %.1f %.1f active(+278)=%d flag(+644)=%d",
-        (void*)c, *(float*)(c + 0x1c), *(float*)(c + 0x20), *(float*)(c + 0x24), c[0x278], c[0x644]);
-    Say(self, "  char colour vec(+5ec) %.4f %.4f %.4f  range(+614) %.2f", *(float*)(c + 0x5ec), *(float*)(c + 0x5f0), *(float*)(c + 0x5f4), *(float*)(c + 0x614));
-    DumpLightObject(self, "char+5c8 (chemlite?)", c + 0x5c8);
-    DumpLightObject(self, "char+3f4 (LitActor)", c + 0x3f4);
-    DumpLightObject(self, "char+5b4 (LitActor@+1c0)", c + 0x5b4);
-    // Flashlight updater (0x612250): wrapper array pointer at +0x58c (20-byte
-    // wrappers), colour vec at +0x4dc, range scale at +0x4c4, state byte +0x6a0.
-    Say(self, "  flashlight fields: state(+6a0)=%d scale(+4c4)=%.4f colour(+4dc) %.3f %.3f %.3f aimvec(+388) %.3f %.3f %.3f",
-        c[0x6a0], *(float*)(c + 0x4c4), *(float*)(c + 0x4dc), *(float*)(c + 0x4e0), *(float*)(c + 0x4e4),
-        *(float*)(c + 0x388), *(float*)(c + 0x38c), *(float*)(c + 0x390));
-    uint8_t* arr = *(uint8_t**)(c + 0x58c);
-    Say(self, "  wrapper array(+58c) = %p", (void*)arr);
-    if (arr && Readable(arr, 0x14 * 4)) {
-        DumpLightObject(self, "arr[0]", arr);
-        DumpLightObject(self, "arr[1]", arr + 0x14);
-    }
-    return 1;
-}
-
-// Generic flashlight hunt over ALL characters (the viewpoint player is the
-// nearest to the camera; wrappers[0] is not necessarily the player): scan each
-// char object for anything pointing at a light object, directly or through a
-// wrapper's +0x10 slot, whatever offset it lives at.
-static int __fastcall CmdFlashScan(void* self, void*, const char*) {
-    tags::Projection proj;
-    const Vec<tags::CharView>* cs = tags::Chars(&proj);
-    if (!cs) { Say(self, "qol_flashscan: not in a mission"); return 1; }
-    Say(self, "qol_flashscan: %d characters - scanning for light objects...", cs->size());
-    int found = 0;
-    for (auto& v : *cs) {
-        uint8_t* c = v.c;
-        if (!c || !Readable(c, 0x800)) continue;
-        Say(self, "  char %s kind=%d dist=%.0f pos %.1f %.1f %.1f", v.name[0] ? v.name : "(unnamed)", v.kind, v.dist,
-            *(float*)(c + 0x1c), *(float*)(c + 0x20), *(float*)(c + 0x24));
-        for (int off = 0; off < 0x800; off += 4) {
-            uint8_t* p = *(uint8_t**)(c + off);
-            char label[80];
-            if (IsLightObject(p)) {
-                _snprintf(label, sizeof(label), "%s+%03x direct", v.name[0] ? v.name : "char", off);
-                Say(self, "    %s -> light %p", label, (void*)p);
-                found++;
-            } else if (p && Readable(p, 0x14) && IsLightObject(*(uint8_t**)(p + 0x10))) {
-                _snprintf(label, sizeof(label), "%s+%03x wrapper", v.name[0] ? v.name : "char", off);
-                DumpLightObject(self, label, p);
-                found++;
-            }
-        }
-        for (int i = 0; i < 4; i++) {
-            char label[80];
-            _snprintf(label, sizeof(label), "%s+58c[%d]", v.name[0] ? v.name : "char", i);
-            uint8_t* wrap = c + 0x58c + i * 0x14;
-            uint8_t* lt = Readable(wrap, 0x14) ? *(uint8_t**)(wrap + 0x10) : nullptr;
-            if (lt && lt != (uint8_t*)0xfff) Say(self, "    %s wrapper=%p light=%p", label, (void*)wrap, (void*)lt);
-        }
-    }
-    Say(self, "qol_flashscan: %d light reference(s) found across all characters", found);
-    {
-        uint8_t* eng = QolEngine();
-        uint8_t* scene = eng && Readable(eng, 0x900) ? *(uint8_t**)(eng + 0x4f4) : nullptr;
-        if (scene && Readable(scene, 0x60))
-            Say(self, "  scene fields: +40=%d +44=%d +48=%d +4c=%p +50=%d +54=%d +58=%d", *(int*)(scene + 0x40),
-                *(int*)(scene + 0x44), *(int*)(scene + 0x48), *(void**)(scene + 0x4c), *(int*)(scene + 0x50),
-                *(int*)(scene + 0x54), *(int*)(scene + 0x58));
-        uint8_t* manager = eng && Readable(eng, 0x900) ? *(uint8_t**)(eng + 0x4f8) : nullptr;
-        if (manager && Readable(manager, 0x40))
-            Say(self, "  manager %p fields: +00=%08x +04=%08x +08=%08x +0c=%08x +10=%08x +14=%08x +18=%08x +1c=%08x",
-                (void*)manager, *(uint32_t*)(manager), *(uint32_t*)(manager + 4), *(uint32_t*)(manager + 8),
-                *(uint32_t*)(manager + 0xc), *(uint32_t*)(manager + 0x10), *(uint32_t*)(manager + 0x14),
-                *(uint32_t*)(manager + 0x18), *(uint32_t*)(manager + 0x1c));
-    }
-    int n = CollectLights();
-    Say(self, "qol_flashscan: %d light object(s) in the global light list:", n);
-    // compact one-line summary each; full dump only for lights near the player
-    float px = 0, py = 0, pz = 0;
-    float bestD = 1e30f;
-    for (auto& v : *cs)
-        if (v.dist < bestD) { bestD = v.dist; px = *(float*)(v.c + 0x1c); py = *(float*)(v.c + 0x20); pz = *(float*)(v.c + 0x24); }
-    for (int i = 0; i < n; i++) {
-        uint8_t* lt = g_lightPtrs[i];
-        float lx = *(float*)(lt + 0x10), ly = *(float*)(lt + 0x14), lz = *(float*)(lt + 0x18);
-        float dx = lx - px, dy = ly - py, dz = lz - pz;
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        Say(self, "  [%d] %s pos %.1f %.1f %.1f dir %.3f %.3f %.3f col %.3f %.3f %.3f rng %.0f sty %x flg %x dPlayer %.0f",
-            i, g_lightLabels[i], lx, ly, lz, *(float*)(lt + 0x1c), *(float*)(lt + 0x20), *(float*)(lt + 0x24),
-            *(float*)(lt + 0x28), *(float*)(lt + 0x2c), *(float*)(lt + 0x30), *(float*)(lt + 0x5c),
-            *(uint32_t*)(lt + 0x08), *(uint32_t*)(lt + 0x0c), d);
-        if (d < 1500) DumpLightPtr(self, g_lightLabels[i], lt);
-    }
-    return 1;
-}
-
-// Snapshot/diff of the first 0x800 bytes of EVERY character object: run once,
-// toggle the flashlight with the console closed, run again - whichever
-// character changed (the viewpoint player) and which fields, are printed.
-struct FlashSnapChar {
-    uint8_t* c;
-    char name[33];
-    uint8_t buf[0x800];
-};
-static FlashSnapChar g_flashSnaps[128];
-static int g_flashSnapCount;
-
-struct FlashSnapLight {
-    uint8_t* lt;
-    char label[64];
-    uint8_t buf[0x98];
-};
-static FlashSnapLight g_lightSnaps[1024];
-static int g_lightSnapCount;
-static bool g_lightSnapHave;
-
-static int __fastcall CmdFlashSnap(void* self, void*, const char*) {
-    tags::Projection proj;
-    const Vec<tags::CharView>* cs = tags::Chars(&proj);
-    if (!cs) { Say(self, "qol_flashsnap: not in a mission"); return 1; }
-    if (!g_flashSnapCount) {
-        g_flashSnapCount = 0;
-        for (auto& v : *cs) {
-            if (g_flashSnapCount >= 128 || !v.c || !Readable(v.c, 0x800)) continue;
-            FlashSnapChar& sc = g_flashSnaps[g_flashSnapCount++];
-            sc.c = v.c;
-            memcpy(sc.name, v.name, sizeof(sc.name));
-            memcpy(sc.buf, v.c, sizeof(sc.buf));
-            Say(self, "  snap: %s kind=%d dist=%.0f", v.name[0] ? v.name : "(unnamed)", v.kind, v.dist);
-        }
-        CollectLights();
-        g_lightSnapCount = 0;
-        for (int i = 0; i < g_lightCount && g_lightSnapCount < 1024; i++) {
-            FlashSnapLight& sl = g_lightSnaps[g_lightSnapCount++];
-            sl.lt = g_lightPtrs[i];
-            _snprintf(sl.label, sizeof(sl.label), "%s", g_lightLabels[i]);
-            memcpy(sl.buf, sl.lt, sizeof(sl.buf));
-        }
-        g_lightSnapHave = true;
-        Say(self, "  (plus %d global light objects)", g_lightSnapCount);
-        Say(self, "qol_flashsnap: snapshot of %d characters taken (player = smallest dist)", g_flashSnapCount);
-        Say(self, "  now close the console, press F (flashlight), reopen and run qol_flashsnap again");
-        return 1;
-    }
-    int totalShown = 0;
-    for (auto& v : *cs) {
-        FlashSnapChar* sc = nullptr;
-        for (int i = 0; i < g_flashSnapCount; i++)
-            if (g_flashSnaps[i].c == v.c) { sc = &g_flashSnaps[i]; break; }
-        if (!sc || !Readable(v.c, 0x800)) continue;
-        int shown = 0;
-        for (int off = 0; off < 0x800; off += 4) {
-            uint32_t now = *(uint32_t*)(v.c + off), was = *(uint32_t*)(sc->buf + off);
-            if (now != was) {
-                float fn, fw;
-                memcpy(&fn, &now, 4); memcpy(&fw, &was, 4);
-                if (!shown) Say(self, "  char %s (kind=%d dist=%.0f):", sc->name[0] ? sc->name : "(unnamed)", v.kind, v.dist);
-                Say(self, "    +0x%03x: %08x (%g) -> %08x (%g)", off, was, fw, now, fn);
-                if (++shown >= 32) { Say(self, "    ... (more suppressed)"); break; }
-            }
-        }
-        totalShown += shown;
-        memcpy(sc->buf, v.c, sizeof(sc->buf));
-    }
-    Say(self, "qol_flashsnap: %d changed dword(s) across all characters since snapshot", totalShown);
-    int lightShown = 0;
-    if (g_lightSnapHave) {
-        CollectLights();
-        if (g_lightCount != g_lightSnapCount)
-            Say(self, "  global lights: %d now vs %d at snapshot", g_lightCount, g_lightSnapCount);
-        for (int i = 0; i < g_lightCount; i++) {
-            uint8_t* lt = g_lightPtrs[i];
-            FlashSnapLight* sl = nullptr;
-            for (int j = 0; j < g_lightSnapCount; j++)
-                if (g_lightSnaps[j].lt == lt) { sl = &g_lightSnaps[j]; break; }
-            if (!sl) {
-                Say(self, "  NEW light %p (%s) appeared since snapshot:", (void*)lt, g_lightLabels[i]);
-                DumpLightPtr(self, g_lightLabels[i], lt);
-                lightShown++;
-                continue;
-            }
-            int shown = 0;
-            for (int off = 0; off < 0x98; off += 4) {
-                uint32_t now = *(uint32_t*)(lt + off), was = *(uint32_t*)(sl->buf + off);
-                if (now != was) {
-                    float fn, fw;
-                    memcpy(&fn, &now, 4); memcpy(&fw, &was, 4);
-                    if (!shown) Say(self, "  light %p (%s):", (void*)lt, sl->label);
-                    Say(self, "    +0x%02x: %08x (%g) -> %08x (%g)", off, was, fw, now, fn);
-                    shown++;
-                }
-            }
-            lightShown += shown;
-        }
-        Say(self, "qol_flashsnap: %d changed light field(s) since snapshot", lightShown);
-        g_lightSnapCount = 0;
-        for (int i = 0; i < g_lightCount && g_lightSnapCount < 1024; i++) {
-            FlashSnapLight& sl = g_lightSnaps[g_lightSnapCount++];
-            sl.lt = g_lightPtrs[i];
-            _snprintf(sl.label, sizeof(sl.label), "%s", g_lightLabels[i]);
-            memcpy(sl.buf, sl.lt, sizeof(sl.buf));
-        }
-    }
-    if (!totalShown && !lightShown)
-        Say(self, "  nothing changed anywhere: F did not toggle any light this time");
-    return 1;
-}
-
-// Heap-wide hunt for dynamic light objects (those not in the static scene
-// list): scan committed memory for the light vtable, validate the record,
-// skip anything CollectLights already found. The player's flashlight light
-// (owned via the weapon/manager side) shows up here with a position tracking
-// the player/gun.
-static bool PlausibleLight(uint8_t* lt) {
-    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != 0x6659fc) return false;
-    uint32_t style = *(uint32_t*)(lt + 0x08);
-    if (style > 2) return false;
-    if (*(uint32_t*)(lt + 0x0c) > 0xffff) return false;
-    float range = *(float*)(lt + 0x5c);
-    if (!(range > 0 && range <= 200000)) return false;
-    for (int i = 0; i < 3; i++) {
-        float p = *(float*)(lt + 0x10 + i * 4);
-        float c = *(float*)(lt + 0x28 + i * 4);
-        if (!(p > -200000 && p < 200000) || !(c >= -0.1f && c <= 2.0f)) return false;
-    }
-    float inv = *(float*)(lt + 0x64);
-    float expect = 1.0f / (range * range);
-    if (style != 2 && expect > 0 && (inv < expect * 0.5f || inv > expect * 2.0f)) return false;
-    return true;
-}
-
-// Scan committed heap pages for a dword value; returns hit addresses.
-static uint8_t* g_heapHits[16384];
-static int ScanHeapDword(uint32_t val) {
-    int n = 0;
-    MEMORY_BASIC_INFORMATION mbi;
-    uint8_t* addr = (uint8_t*)0x10000;
-    uint8_t* end = (uint8_t*)0x7fff0000;
-    while (addr < end) {
-        if (!VirtualQuery(addr, &mbi, sizeof(mbi))) break;
-        uint8_t* base = (uint8_t*)mbi.BaseAddress;
-        size_t size = mbi.RegionSize;
-        uint8_t* next = base + size;
-        bool usable = mbi.State == MEM_COMMIT && !(mbi.Protect & PAGE_GUARD) &&
-                      (mbi.Protect & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY));
-        if (usable) {
-            for (size_t pageOff = 0; pageOff + 0x1000 <= size; pageOff += 0x1000) {
-                uint8_t* page = base + pageOff;
-                if (IsBadReadPtr(page, 0x1000)) continue;
-                for (int i = 0; i < 0x1000; i += 4) {
-                    if (*(uint32_t*)(page + i) == val && n < 16384) g_heapHits[n++] = page + i;
-                }
-            }
-        }
-        if (next <= addr) break;
-        addr = next;
-    }
-    return n;
-}
-
-static int __fastcall CmdLightHeap(void* self, void*, const char*) {
-    tags::Projection proj;
-    const Vec<tags::CharView>* cs = tags::Chars(&proj);
-    float px = 0, py = 0, pz = 0;
-    float bestD = 1e30f;
-    if (cs)
-        for (auto& v : *cs)
-            if (v.dist < bestD) { bestD = v.dist; px = *(float*)(v.c + 0x1c); py = *(float*)(v.c + 0x20); pz = *(float*)(v.c + 0x24); }
-    int known = CollectLights();
-    Say(self, "qol_lightheap: %d scene lights known; player pos %.1f %.1f %.1f - scanning heap...", known, px, py, pz);
-    static uint8_t* dyn[512];
-    int dynCount = 0;
-    int hits = ScanHeapDword(0x6659fc);
-    for (int h = 0; h < hits; h++) {
-        uint8_t* lt = g_heapHits[h];
-        if (!PlausibleLight(lt)) continue;
-        bool isKnown = false;
-        for (int k = 0; k < g_lightCount; k++)
-            if (g_lightPtrs[k] == lt) { isKnown = true; break; }
-        if (isKnown) continue;
-        bool dup = false;
-        for (int k = 0; k < dynCount; k++)
-            if (dyn[k] == lt) { dup = true; break; }
-        if (!dup && dynCount < 512) dyn[dynCount++] = lt;
-    }
-    Say(self, "qol_lightheap: %d dynamic (non-scene) light object(s) found:", dynCount);
-    for (int i = 0; i < dynCount; i++) {
-        uint8_t* lt = dyn[i];
-        float lx = *(float*)(lt + 0x10), ly = *(float*)(lt + 0x14), lz = *(float*)(lt + 0x18);
-        float dx = lx - px, dy = ly - py, dz = lz - pz;
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        Say(self, "  dyn[%d] %p pos %.1f %.1f %.1f dir %.3f %.3f %.3f col %.3f %.3f %.3f rng %.1f sty %x flg %x dPlayer %.0f id %x owner %x",
-            i, (void*)lt, lx, ly, lz, *(float*)(lt + 0x1c), *(float*)(lt + 0x20), *(float*)(lt + 0x24),
-            *(float*)(lt + 0x28), *(float*)(lt + 0x2c), *(float*)(lt + 0x30), *(float*)(lt + 0x5c),
-            *(uint32_t*)(lt + 0x08), *(uint32_t*)(lt + 0x0c), d, *(uint32_t*)(lt + 0x04), *(uint32_t*)(lt + 0x04));
-        if (d < 1500) DumpLightPtr(self, "dyn", lt);
-    }
-    return 1;
-}
-
-// Trace the flashlight light back to its owner (the weapon object): heap-scan
-// for the white dynamic light near the player, then for its wrapper (+0x10),
-// then for the wrapper array pointer, then for the owner's slot in the player
-// Char. Run with the flashlight ON.
-static int __fastcall CmdFlashOwner(void* self, void*, const char*) {
-    tags::Projection proj;
-    const Vec<tags::CharView>* cs = tags::Chars(&proj);
-    if (!cs) { Say(self, "qol_flashowner: not in a mission"); return 1; }
-    uint8_t* pc = nullptr;
-    float px = 0, py = 0, pz = 0, bestD = 1e30f;
-    for (auto& v : *cs)
-        if (v.dist < bestD) { bestD = v.dist; pc = v.c; px = *(float*)(v.c + 0x1c); py = *(float*)(v.c + 0x20); pz = *(float*)(v.c + 0x24); }
-    if (!pc) { Say(self, "qol_flashowner: no characters"); return 1; }
-    Say(self, "qol_flashowner: player char=%p pos %.1f %.1f %.1f (flashlight must be ON)", (void*)pc, px, py, pz);
-    // Embedded flashlight subobject at char+0x8f8 (caller asm at 0x5ea348):
-    // +0x5c enable flag byte, +0x78 light wrapper array pointer (2 x 0x14,
-    // per the setter asm at 0x6244f6), wrapper+0x10 = light object.
-    // (+0x84 is a model wrapper array, not lights.)
-    if (Readable(pc + 0x954, 4)) {
-        uint8_t* sub = pc + 0x8f8;
-        uint8_t* arr = *(uint8_t**)(sub + 0x78);
-        Say(self, "  subobject char+8f8: vt=%08x flag(+5c)=%d lightArray(+78)=%p", *(uint32_t*)sub, sub[0x5c], (void*)arr);
-        if (arr && Readable(arr, 0x14 * 2)) {
-            DumpLightObject(self, "subobj arr[0]", arr);
-            DumpLightObject(self, "subobj arr[1]", arr + 0x14);
-        }
-        Say(self, "  subobject ptrs +70..+b8:");
-        for (int o = 0x70; o <= 0xb8; o += 4)
-            Say(self, "    sub+%03x = %p", o, *(void**)(sub + o));
-        DumpLightObject(self, "sub inline wrapper(+8c)", sub + 0x8c);
-        // session wrapper for this char may hold the weapon/array pointer
-        {
-            uint8_t* eng = QolEngine();
-            int wrapOff2, cntOff2;
-            uint8_t* sess = Session(eng, &wrapOff2, &cntOff2);
-            if (sess && Readable(sess, cntOff2 + 4)) {
-                int n = *(int*)(sess + cntOff2);
-                uint8_t** wr = (uint8_t**)(sess + wrapOff2);
-                for (int i = 0; i < n && i < 0x1000; i++) {
-                    uint8_t* w2 = wr[i];
-                    if (!w2 || !Readable(w2, 0x38) || *(uint8_t**)(w2 + 0x34) != pc) continue;
-                    Say(self, "  session wrapper %p for player char:", (void*)w2);
-                    for (int off = 0; off + 4 <= 0x200; off += 4) {
-                        if (!Readable(w2 + off, 4)) break;
-                        Say(self, "    wrap+%03x = %p", off, *(void**)(w2 + off));
-                    }
-                    break;
-                }
-            }
-        }
-    }
-    CollectLights();
-    int hits = ScanHeapDword(0x6659fc);
-    uint8_t* lt = nullptr;
-    float ltD = 1e30f;
-    for (int h = 0; h < hits; h++) {
-        uint8_t* cand = g_heapHits[h];
-        if (!PlausibleLight(cand)) continue;
-        bool known = false;
-        for (int k = 0; k < g_lightCount; k++)
-            if (g_lightPtrs[k] == cand) { known = true; break; }
-        if (known) continue;
-        if (*(float*)(cand + 0x28) < 0.9f || *(float*)(cand + 0x2c) < 0.9f || *(float*)(cand + 0x30) < 0.9f) continue;
-        if (!(*(uint32_t*)(cand + 0x0c) & 1)) continue;
-        float dx = *(float*)(cand + 0x10) - px, dy = *(float*)(cand + 0x14) - py, dz = *(float*)(cand + 0x18) - pz;
-        float d = sqrtf(dx * dx + dy * dy + dz * dz);
-        if (d < ltD) { ltD = d; lt = cand; }
-    }
-    if (!lt) { Say(self, "qol_flashowner: no white dynamic light found - is the flashlight on?"); return 1; }
-    Say(self, "  flashlight light=%p dPlayer=%.0f", (void*)lt, ltD);
-    DumpLightPtr(self, "flashlight", lt);
-    // wrappers pointing at it (wrapper+0x10 == lt)
-    static uint8_t* wraps[64];
-    int wrapCount = 0;
-    hits = ScanHeapDword((uint32_t)(uintptr_t)lt);
-    for (int h = 0; h < hits && wrapCount < 64; h++) {
-        uint8_t* field = g_heapHits[h];
-        uint8_t* wrap = field - 0x10;
-        if (!Readable(wrap, 0x14)) continue;
-        uint32_t vt = *(uint32_t*)wrap;
-        if (vt < 0x400000 || vt >= 0x750000) continue;
-        wraps[wrapCount++] = wrap;
-        Say(self, "  wrapper candidate %p (vtable %08x) at field %p", (void*)wrap, vt, (void*)field);
-    }
-    auto saneOwner = [](uint8_t* o) {
-        if (!o || !Readable(o, 0x6a4)) return false;
-        uint32_t vt = *(uint32_t*)o;
-        if (vt < 0x600000 || vt >= 0x700000) return false;
-        float sc = *(float*)(o + 0x4c4);
-        if (!(sc > 0.001f && sc < 100.0f)) return false;
-        for (int i = 0; i < 3; i++) {
-            float c = *(float*)(o + 0x4dc + i * 4);
-            float a = *(float*)(o + 0x388 + i * 4);
-            if (!(c >= 0 && c <= 2.0f) || !(a > -200000 && a < 200000)) return false;
-        }
-        return true;
-    };
-    auto dumpOwner = [&](uint8_t* owner, int idx, const char* how) {
-        Say(self, "  OWNER %p (%s idx=%d) vtable=%08x", (void*)owner, how, idx, *(uint32_t*)owner);
-        Say(self, "    +388 aimvec %.3f %.3f %.3f  +4c4 scale %.6f  +4dc colour %.3f %.3f %.3f  +584w=%d +6a0=%d",
-            *(float*)(owner + 0x388), *(float*)(owner + 0x38c), *(float*)(owner + 0x390), *(float*)(owner + 0x4c4),
-            *(float*)(owner + 0x4dc), *(float*)(owner + 0x4e0), *(float*)(owner + 0x4e4),
-            *(uint16_t*)(owner + 0x584), owner[0x6a0]);
-    };
-    // how far can we read into the player char object?
-    int charSize = 0x1000;
-    {
-        MEMORY_BASIC_INFORMATION mbi;
-        if (VirtualQuery(pc, &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT)
-            charSize = (int)((uint8_t*)mbi.BaseAddress + mbi.RegionSize - pc);
-        if (charSize > 0x4000) charSize = 0x4000;
-        if (charSize < 0x800) charSize = 0x800;
-    }
-    Say(self, "  player char readable size ~0x%x", charSize);
-    for (int wi = 0; wi < wrapCount; wi++) {
-        for (int idx = 0; idx < 8; idx++) {
-            uint8_t* arrBase = wraps[wi] - idx * 0x14;
-            if (idx == 0 && Readable(arrBase, 0x14 * 4)) {
-                for (int s = 0; s < 4; s++)
-                    Say(self, "    sibling wrapper[%d] %p vt=%08x val10=%p", s, (void*)(arrBase + s * 0x14),
-                        *(uint32_t*)(arrBase + s * 0x14), *(void**)(arrBase + s * 0x14 + 0x10));
-            }
-            if (idx == 0) {
-                for (int off = 0; off + 4 <= charSize; off += 4) {
-                    if (!Readable(pc + off, 4)) break;
-                    if (*(uint8_t**)(pc + off) == arrBase)
-                        Say(self, "  player char +%03x -> heap light array %p", off, (void*)arrBase);
-                }
-            }
-            // Weapon owner: *(owner+0x78) == light array, *(owner+0x48) == pc
-            // (per FUN_00623fe0/FUN_00624170 asm: mov edx,[edi+0x78]).
-            int h2 = ScanHeapDword((uint32_t)(uintptr_t)arrBase);
-            for (int h = 0; h < h2; h++) {
-                uint8_t* owner = g_heapHits[h] - 0x78;
-                if (!Readable(owner, 0xa0)) continue;
-                if (*(uint8_t**)(owner + 0x78) != arrBase) continue;
-                uint8_t* oc = *(uint8_t**)(owner + 0x48);
-                float ox = 0, oy = 0, oz = 0;
-                bool ocPos = oc && Readable(oc, 0x28);
-                if (ocPos) { ox = *(float*)(oc + 0x1c); oy = *(float*)(oc + 0x20); oz = *(float*)(oc + 0x24); }
-                Say(self, "  ownercand %p vt=%08x flag=%d idx1c=%d +48=%p ocPos=%.1f %.1f %.1f", (void*)owner,
-                    *(uint32_t*)owner, owner[0x5c], owner[0x1c], (void*)oc, ox, oy, oz);
-                bool posMatch = ocPos && fabsf(ox - px) < 1.0f && fabsf(oy - py) < 1.0f && fabsf(oz - pz) < 1.0f;
-                if (!posMatch) continue;
-                Say(self, "  WEAPON owner %p vt=%08x flag(+5c)=%d idxByte(+1c)=%d table(+4)=%p", (void*)owner,
-                    *(uint32_t*)owner, owner[0x5c], owner[0x1c], *(void**)(owner + 4));
-                if (oc && owner == oc + 0x8f8)
-                    Say(self, "    CONFIRMED: weapon == ownerChar+0x8f8 (embedded subobject)");
-                if (oc && Readable(pc + 0xfa4, 4) && *(uint8_t**)(pc + 0xfa0) == oc)
-                    Say(self, "    CONFIRMED: sessionChar+0xfa0 == ownerChar");
-                for (int off = 0; off + 4 <= charSize; off += 4) {
-                    if (*(uint8_t**)(pc + off) == owner)
-                        Say(self, "    session char +%03x -> weapon", off);
-                    if (oc && Readable(oc + off, 4) && *(uint8_t**)(oc + off) == owner)
-                        Say(self, "    owner-char +%03x -> weapon", off);
-                }
-                if (oc && oc != pc) {
-                    Say(self, "    owner-char %p vt=%08x (vs session char %p vt=%08x)", (void*)oc, *(uint32_t*)oc,
-                        (void*)pc, *(uint32_t*)pc);
-                    for (int off = 0; off + 4 <= charSize; off += 4) {
-                        if (!Readable(oc + off, 4)) break;
-                        if (*(uint8_t**)(oc + off) == pc)
-                            Say(self, "    owner-char +%03x -> session char", off);
-                        if (*(uint8_t**)(pc + off) == oc)
-                            Say(self, "    session char +%03x -> owner-char", off);
-                    }
-                }
-            }
-        }
-    }
-    return 1;
-}
-
 static int __fastcall CmdDump(void* self, void*, const char*) {
     tags::Projection proj;
     const Vec<tags::CharView>* cs = tags::Chars(&proj);
@@ -911,11 +347,6 @@ static CmdEntry kOurs[] = {
     {"qol_texture", (void*)CmdTexture, "set texture size limit (256|512|1024|2048|4096)"},
     {"qol_pos", (void*)CmdPos, "print player position"},
     {"qol_dump", (void*)CmdDump, "list mission characters (name, kind, role, state, distance)"},
-    {"qol_lightdump", (void*)CmdLightDump, "dump player flashlight/dynamic light state (diagnostic)"},
-    {"qol_flashscan", (void*)CmdFlashScan, "scan player object for light objects (diagnostic)"},
-    {"qol_flashsnap", (void*)CmdFlashSnap, "snapshot/diff player object across a flashlight toggle (diagnostic)"},
-    {"qol_lightheap", (void*)CmdLightHeap, "heap-scan for dynamic (non-scene) light objects (diagnostic)"},
-    {"qol_flashowner", (void*)CmdFlashOwner, "trace flashlight light to its owner weapon object (diagnostic)"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
     {"qol_noai", (void*)CmdNoAI, "toggle AI movement/reaction off (on|off) - like -noai"},
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},

@@ -4,6 +4,7 @@
 // coordinates, and mouse messages are translated on the way in.
 #include "hooks.h"
 #include "backend.h"
+#include "gameconsole.h"
 #include "movieproxy.h"
 #include "qol.h"
 #include <math.h>
@@ -19,6 +20,8 @@ typedef BOOL(WINAPI* RectFn)(HWND, LPRECT);
 typedef int(WINAPI* MetricsFn)(int);
 typedef BOOL(WINAPI* SetWindowPosFn)(HWND, HWND, int, int, int, int, UINT);
 typedef SHORT(WINAPI* KeyStateFn)(int);
+typedef int(WINAPI* MessageBoxAFn)(HWND, LPCSTR, LPCSTR, UINT);
+typedef int(WINAPI* MessageBoxWFn)(HWND, LPCWSTR, LPCWSTR, UINT);
 static GetCursorPosFn r_GetCursorPos = GetCursorPos;
 static SetCursorPosFn r_SetCursorPos = SetCursorPos;
 static PtFn r_ScreenToClient = ScreenToClient, r_ClientToScreen = ClientToScreen;
@@ -26,6 +29,8 @@ static RectFn r_GetClientRect = GetClientRect, r_GetWindowRect = GetWindowRect;
 static MetricsFn r_GetSystemMetrics = GetSystemMetrics;
 static SetWindowPosFn r_SetWindowPos = SetWindowPos;
 static KeyStateFn r_GetKeyState = GetKeyState;
+static MessageBoxAFn r_MessageBoxA = MessageBoxA;
+static MessageBoxWFn r_MessageBoxW = MessageBoxW;
 static HookCallbacks g_cb;
 
 static bool Mapped() { return g_hwnd && be::Ready(); }
@@ -190,6 +195,52 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     return CallWindowProcA(g_oldProc, h, m, wp, lp);
 }
 
+// ---- message boxes ------------------------------------------------------------------------------
+// The game's error dialogs (its generic error box FUN_00557040 and direct calls) pop a modal
+// MessageBox over the borderless window; starting a nonexistent map from the console showed
+// one, and after clicking OK the game was left frozen/unresponsive. Suppress them instead:
+// log the text (and print it into the game console when it's been used recently) and return
+// the safe button for the dialog style, exactly as if the user had clicked it. Rate-limited
+// so a game stuck in a message loop still gets a real dialog as an escape hatch.
+static DWORD g_mbWindowStart;
+static int g_mbCount;
+static bool MbRateOk() {
+    DWORD now = GetTickCount();
+    if ((int)(now - g_mbWindowStart) > 5000) { g_mbWindowStart = now; g_mbCount = 0; }
+    return ++g_mbCount <= 30;
+}
+static int MbReply(UINT type) {
+    switch (type & 0xf) {
+    case 4: return IDNO;        // MB_YESNO: don't cancel/abort whatever prompted
+    case 3: case 5: case 6: return IDCANCEL;
+    case 2: return IDIGNORE;    // MB_ABORTRETRYIGNORE: never abort on error text alone
+    default: return IDOK;
+    }
+}
+static void MbClean(char* buf, size_t n, const char* s) {
+    size_t i = 0;
+    if (s) for (; s[i] && i + 1 < n; i++) buf[i] = (s[i] == '\n' || s[i] == '\r') ? ' ' : s[i];
+    buf[i] = 0;
+}
+static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) {
+    if (!MbRateOk()) return r_MessageBoxA(h, text, caption, type);
+    char buf[256];
+    MbClean(buf, sizeof(buf), text);
+    Log("message box suppressed: %s", buf);
+    ConsoleNotice(buf);
+    return MbReply(type);
+}
+static int WINAPI h_MessageBoxW(HWND h, LPCWSTR text, LPCWSTR caption, UINT type) {
+    if (!MbRateOk()) return r_MessageBoxW(h, text, caption, type);
+    char buf[256] = "";
+    if (text) WideCharToMultiByte(CP_ACP, 0, text, -1, buf, (int)sizeof(buf) - 1, nullptr, nullptr);
+    char clean[256];
+    MbClean(clean, sizeof(clean), buf);
+    Log("message box suppressed: %s", clean);
+    ConsoleNotice(clean);
+    return MbReply(type);
+}
+
 // ---- import table patching ---------------------------------------------------------------------
 static void* PatchIAT(HMODULE mod, const char* dll, const char* fn, void* hook) {
     uint8_t* base = (uint8_t*)mod;
@@ -227,6 +278,8 @@ void HooksInstall(HWND hwnd) {
         {"user32.dll", "GetClientRect", (void*)h_GetClientRect, (void**)&r_GetClientRect}, {"user32.dll", "GetWindowRect", (void*)h_GetWindowRect, (void**)&r_GetWindowRect},
         {"user32.dll", "GetSystemMetrics", (void*)h_GetSystemMetrics, (void**)&r_GetSystemMetrics}, {"user32.dll", "SetWindowPos", (void*)h_SetWindowPos, (void**)&r_SetWindowPos},
         {"user32.dll", "GetKeyState", (void*)h_GetKeyState, (void**)&r_GetKeyState},
+        {"user32.dll", "MessageBoxA", (void*)h_MessageBoxA, (void**)&r_MessageBoxA},
+        {"user32.dll", "MessageBoxW", (void*)h_MessageBoxW, (void**)&r_MessageBoxW},
         {"ole32.dll", "CoCreateInstance", (void*)MovieHookCoCreateInstance, (void**)&g_realCoCreateInstance}};
     for (auto& e : list) {
         void* old = PatchIAT(exe, e.dll, e.name, e.hook);

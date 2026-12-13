@@ -207,26 +207,39 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
     (engine+0x4f4/+0x4c, count+0x50) contains ONLY static editor lights
     (401 in test mission: 219 point / 168 spot style1 / 13 ambient style2);
     char+0x694/+0x6ac are elapsed-time timers, +0x508 an AI state enum.
-  - Diagnostics in gameconsole.cpp: qol_lightdump / qol_flashscan /
-    qol_flashsnap (char+scene-light diff) / qol_lightheap (dynamic lights) /
-    qol_flashowner (subobject + heap weapon hunt). REA/Ghidra via CLI:
+  - The flashlight-hunt diagnostic commands (qol_lightdump / qol_flashscan /
+    qol_flashsnap / qol_lightheap / qol_flashowner) were removed 2026-12-12
+    once the updater/owner chain and evaluator above were established; their
+    findings live in the bullets above. REA/Ghidra via CLI:
     set GHIDRA_INSTALL_DIR=C:\Users\maxbe\AppData\Local\ghidra_12.2_PUBLIC
     per-invocation, `rea decompile swat.exe <addr> --snapshot <snap>` works
     (~2.5 min first analysis, snapshot reuses); MCP server picks it up only
     after client restart. Decompile dump scripts in Temp\opencode\rea_dec*.py.
+    Cutter (Tools\Cutter-2.4.1) + REA bridge plugin
+    (%APPDATA%\rizin\cutter\plugins\python\rea_bridge.py) also works live:
+    open Cutter with swat.exe, keep it running, then list_cutter_sessions /
+    cutter_command (pdg = rz-ghidra decompile in that session).
 - Editor light entities in .scn string ents: `light` (Color, EndRange), `light_spot`
   (Color, EndRange, HotSpot, Falloff, Target as direction, e.g. "0 -1 0"),
   `light_ambient` (per map, added to lightmap samples). These are bake inputs;
   runtime dynamic spots (securitycam FUN_00612250) pass a target point as
   the dir argument; the player flashlight (FUN_00624170) is a point light.
-- Improvement route (if pursued): replace only the player's flashlight term
-  per-pixel in the D3D11 backend (world pos from the AO linear-depth buffer +
-  view matrix, normal from depth derivatives, params from the light object
-  above). Game's own term is per-vertex diffuse, so a purely additive term
-  double-lights the centre; subtracting it needs its per-vertex value, which
-  the fitted formula can supply (fit by diffing vertex diffuse with the
-  flashlight on/off from a still camera). Occlusion leaks through walls are
-  the main risk (light origin is near the camera, which limits the damage).
+- Player-flashlight fix as implemented (FlashlightFix ini / qol_flashlight,
+  debug views qol_flview 0-7): replace only the player's term per-pixel in the
+  D3D11 backend. World reconstruction needs the GENERAL inverse of the view
+  matrix (above). Two carrier paths: (1) diffuse path (props/actors): subtract
+  the CPU per-vertex term (i.ft, att-with-inner x ndl, face normals) and add
+  the per-pixel term scaled by texture*lightmap; (2) lightmap path (BSP,
+  backend flags stage-1-modulate draws): the game term is the att-only
+  (no ndl, no inner) texel-grid bilinear, recomputed in-shader at texel
+  centres via the UV Jacobian and replaced inside the lightmap values with
+  the per-pixel att-only term. Occlusion leaks through walls are the main
+  risk (light origin is near the camera/wall hit, which limits the damage).
+  Alternative route not taken: scale up lmsize in each .scn and re-bake
+  (blmaps) - sharper for ALL dynamic lights but per-map, page-packing limits,
+  multiplayer mismatch risk; samples are page texels 1:1 (SCNEdit
+  CLightmap::createBitmaps confirms pos/uv_mults packing), spacing =
+  surfaceSize/lmsize.
 
 ## Characters and entities
 - Entity table: single player / host: session = engine+0x4d4, count +0x809c, wrappers +0x409c[i];
@@ -234,8 +247,9 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Wrapper: +0x12 char[32] name (officers spawn with their roster name), +0x34 game object.
 - Session Char (via wrapper+0x34) +0xfa0 -> a second Char allocation ("owner
   Char", same vtable 0x669d04, same position) that owns the player's weapon
-  entity (weapon+0x48 back-pointer). Found empirically 2026-12-12 via
-  qol_flashowner; only needed for flashlight/weapon internals so far.
+  entity (weapon+0x48 back-pointer). Found empirically 2026-12-12 via the
+  since-removed qol_flashowner diagnostic; only needed for
+  flashlight/weapon internals so far.
 - Class test `FUN_00434780(obj, "Char")` (thiscall).
 - Character: +0x1c/+0x20/+0x24 position (y up, units ~inches), +0x278 active, +0x2dc body model object,
   +0x9d4 eye height, +0xb08 role (1-2, 6-7 red; 3-4, 8-9 blue), +0xb30 kind (1 SWAT officer, 3 suspect),
@@ -261,6 +275,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (Moving Stack rows to button 9 instead made the game trim Restrain - bug fixed in 0.11.2.)
 - The command menu object is freed at mission end: anything drawn from a render callback must check that
   the game drew its menu this frame (the `g_fresh` flag), or the debrief crashes (fixed in 0.12.4).
+- Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
+  (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
+  MessageBoxA at 0x557063, caption global at 0x6c0d28). Starting a nonexistent
+  map from the console (`single`/`start`) popped that box over the borderless
+  window and left the game frozen/unresponsive after OK. The hook logs the
+  text to swat3d11.log, prints it into the game console when one was used
+  recently (ConsoleNotice), returns the safe button for the style
+  (OK/Cancel/No/Ignore as appropriate), and is rate-limited (30 per 5s, then
+  real dialogs again) so a message loop can't spin silently.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.
