@@ -245,12 +245,21 @@ PSOut PSMain(VSOut i) {
         }
     }
 
-    // final-present ordered dither (backend sets g_misc.z==2 only for the present quad):
-    // breaks up the 5/6-bit quantization bands visible in dark gradients (565 sources)
+    // final-present ordered dither (backend sets g_misc.z==2 only for the present quad and
+    // movie overlays): breaks up the 5/6-bit quantization bands visible in dark gradients
+    // (565 sources; amplitude = one R/B quantization step, 8x8 Bayer for finer grain)
     if (g_misc.z == 2) {
-        static const float bayer4[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-        int2 ip = int2(i.pos.xy) & 3;
-        float dith = bayer4[ip.y * 4 + ip.x] / 16.0 - 0.5;
+        static const float bayer8[64] = {
+            0, 32, 8, 40, 2, 34, 10, 42,
+            48, 16, 56, 24, 50, 18, 58, 26,
+            12, 44, 4, 36, 14, 46, 6, 38,
+            60, 28, 52, 20, 62, 30, 54, 22,
+            3, 35, 11, 43, 1, 33, 9, 41,
+            51, 19, 59, 27, 49, 17, 57, 25,
+            15, 47, 7, 39, 13, 45, 5, 37,
+            63, 31, 55, 23, 61, 29, 53, 21};
+        int2 ip = int2(i.pos.xy) & 7;
+        float dith = bayer8[ip.y * 8 + ip.x] / 64.0 - 0.5;
         cur.rgb = saturate(cur.rgb + dith * (8.0 / 255.0));
     }
 

@@ -336,9 +336,14 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   only for the lightmap page *contents* it builds itself, and even there it
   writes ushorts). Like whole-surface 32-bit, texture-32 would need the
   loader's row-copy sites patched in the exe; not worthwhile. Option left
-  default-off as a documented dead end. Dither ini (default on): 4x4 Bayer
-  ordered dither (+/-4/255) in the final present quad only (misc.z==2 in
-  PSMain), breaking up 565 quantization bands in dark gradients.
+  default-off as a documented dead end (matches dgVoodoo creator Dege's
+  analysis on the LR forum: the game converts all bitmaps to 16-bit itself,
+  so wrappers never see 24/32-bit data; full cure = patching every bitmap
+  converter site in the exe, not attempted).
+  Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
+  present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
+  breaking up 565 quantization bands in dark gradients perceptually - it
+  cannot restore shades the 565 conversions already discarded.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
   candidate = complying non-officer within Reach whose body line (knees to head) passes within 14 units
   of the crosshair axis, plus line of sight via the trace (mask 0x10088). Direct restrain needs no cuffs.

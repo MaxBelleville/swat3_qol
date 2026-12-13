@@ -1183,6 +1183,7 @@ void Present() {
         BlendKey bk = {1, 0, 0, 1};
         for (auto& q : g_ov) {
             Pipe o; Pipe2D(o, q.t, true, false, false);
+            if (g_cfg.dither) o.cb.misc[2] = 2;   // dither movie overlays too (transcoded movies band badly)
             o.cb.vp[2] = (float)g_outW; o.cb.vp[3] = (float)g_outH;
             Apply(o);
             g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
