@@ -324,11 +324,14 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   dead end.
 - Texture-only 32-bit (Texture32Bit ini, experimental, default off): display
   surfaces stay 565 (mode check passes) but EnumTextureFormats reports 8888
-  first and texture surfaces are forced to 8888 - the game then writes lightmap
-  page texels at full 8-bit/channel from its byte computations, so dynamic
-  gradients (flashlight pool) get smoother even though stored texture data is
-  still 565. If the game instead hardcodes 565 packing in its texture loader,
-  textures garble - flip the ini off. Dither ini (default on): 4x4 Bayer
+  first and texture surfaces are forced to 8888. TEST RESULT 2026-12-13:
+  broken - all textures garbled purple/green. The game's texture loader
+  copies 565-packed rows (2-byte stride) into the 8888 buffers, ignoring the
+  reported pitch/masks (the mask-programmable conversion in FUN_0057f910 is
+  only for the lightmap page *contents* it builds itself, and even there it
+  writes ushorts). Like whole-surface 32-bit, texture-32 would need the
+  loader's row-copy sites patched in the exe; not worthwhile. Option left
+  default-off as a documented dead end. Dither ini (default on): 4x4 Bayer
   ordered dither (+/-4/255) in the final present quad only (misc.z==2 in
   PSMain), breaking up 565 quantization bands in dark gradients.
 - Quick restrain: player = nearest officer within 150 units of the camera (kept between frames);
