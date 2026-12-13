@@ -93,10 +93,31 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
             }
         }
     }
-    if (consoleOpen || !InMissionSession()) {
-        // console owns the mouse, or menus (no session): absolute coords, no anchor
-        // transform - menu elements hit-test/click at the real cursor position and
-        // the physical cursor stays free (incl. onto a second monitor)
+    if (consoleOpen) {
+        // Look elements must not rotate the camera while the console owns the mouse.
+        // They normally deactivate via element focus, but if one is still polling
+        // (its GetCursorPos call sites are known: 0x4958c6/0x497014/0x49bc71, return
+        // addresses below), feed it the centre (zero delta) instead of real coords.
+        uintptr_t ra = (uintptr_t)__builtin_return_address(0);
+        if (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77) {
+            int vw, vh;
+            be::GetVirtualMode(&vw, &vh);
+            p->x = vw / 2; p->y = vh / 2;
+            g_fracX = g_fracY = 0;
+            LogOnce("conlook", "console open: look-element cursor poll neutralised (centre coords)");
+            return TRUE;
+        }
+        // console element (and anything else): absolute coords, no anchor transform
+        double gx, gy;
+        RealToGame(r.x, r.y, &gx, &gy);
+        p->x = (LONG)floor(gx); p->y = (LONG)floor(gy);
+        g_fracX = g_fracY = 0;
+        return TRUE;
+    }
+    if (!InMissionSession()) {
+        // menus (no session): absolute coords, no anchor transform - menu elements
+        // hit-test/click at the real cursor position and the physical cursor stays
+        // free (incl. onto a second monitor)
         double gx, gy;
         RealToGame(r.x, r.y, &gx, &gy);
         p->x = (LONG)floor(gx); p->y = (LONG)floor(gy);
@@ -135,6 +156,11 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
 
 static BOOL WINAPI h_SetCursorPos(int x, int y) {
     if (!Mapped()) return r_SetCursorPos(x, y);
+    // Menus (no session) and console-open: do not warp the physical cursor at all.
+    // Menu elements warp it back to their clamped cursor position each poll, which
+    // trapped it at the primary-monitor edge in borderless mode; the mouse-look
+    // warp-to-centre is also pointless while the console owns the mouse.
+    if (!InMissionSession() || ConsoleVisible()) return TRUE;
     be::Mapping m = be::GetMapping();
     POINT r = {(LONG)floor(m.offX + (x + 0.5) * m.scale), (LONG)floor(m.offY + (y + 0.5) * m.scale)};
     g_carryX = g_fracX; g_carryY = g_fracY;

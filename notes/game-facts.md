@@ -318,7 +318,11 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   switches element focus); our direct-toggle shortcut is menu-only, gated
   on session existence - gating it on HudSeenRecently was wrong (that only
   ticks when the QoL menu element draws) and left the view element active
-  with the console open (camera rotating, no console mouse).
+  with the console open (camera rotating, no console mouse). If a look
+  element is nonetheless still polling while the console gate is active, its
+  known GetCursorPos call sites (return addrs 0x4958cc, 0x49701a, 0x49bc77)
+  are fed centre coords (zero delta); SetCursorPos warps are skipped in
+  menus/console so menu warps can't trap the borderless cursor at the edge.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
