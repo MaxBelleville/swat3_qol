@@ -212,7 +212,9 @@ void ConfigParseChords() {
         int tv = 0;
         for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j]; break; }
         if (!kv || !tv) { Log("chords: %s=%s not resolved (key or action not found) - skipped", spec, act); continue; }
-        c.chords[c.chordCount++] = {mod, kv, tv};
+        Config::Chord& ch = c.chords[c.chordCount++];
+        ch.modVk = mod; ch.keyVk = kv; ch.targetVk = tv;
+        strncpy(ch.action, act, 31); ch.action[31] = 0;
         Log("chords: %s -> action %s (key %d)", spec, act, tv);
     }
 }

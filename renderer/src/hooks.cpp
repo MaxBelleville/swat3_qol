@@ -430,7 +430,7 @@ static void CapPollCfg() {
         if (code > 0 && v[0]) { strncpy(names[nn], v, 31); names[nn][31] = 0; codes[nn] = code; nn++; }
     }
     fclose(f);
-    if (g_cfgBindN >= 0 && g_capMod && GetTickCount() - g_capTick < 3000) {
+    if (g_cfgBindN >= 0 && g_capMod) {   // no expiry: consumed below on the first cfg change seen
         for (int i = 0; i < nn; i++) {
             int old = 0;
             for (int j = 0; j < g_cfgBindN; j++) if (!_stricmp(g_cfgBindNames[j], names[i])) { old = g_cfgBindCodes[j]; break; }
@@ -480,10 +480,47 @@ static void CapPollCfg() {
             }
             break;
         }
+        g_capMod = 0;   // consumed (matched or not): don't let a stale candidate fire on a later capture
     }
     memcpy(g_cfgBindNames, names, sizeof(names));
     memcpy(g_cfgBindCodes, codes, sizeof(codes));
     g_cfgBindN = nn;
+}
+
+// In-game keymap display: gamefix cave at FUN_00460fa0 (generic set-text) calls this for every
+// text assignment; for keymap_btn_key_<action> elements with a QoL chord, substitute the full combo.
+extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
+    static bool parsed = false;
+    if (!parsed) { parsed = true; ConfigParseChords(); }
+    if (!elem || !orig || !g_cfg.chordCount || !Readable(elem, 0xc)) return orig;
+    const char* name = *(const char**)((uint8_t*)elem + 8);
+    if (!name || !Readable(name, 16)) return orig;
+    const char* pfx = "keymap_btn_key_";
+    if (strncmp(name, pfx, 15)) return orig;
+    const char* action = name + 15;
+    // element names in .con are keymap_btn_key_<action> possibly with trailing junk from other fields - match chord action as prefix-bounded token
+    for (int i = 0; i < g_cfg.chordCount; i++) {
+        const Config::Chord& ch = g_cfg.chords[i];
+        if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
+        static char buf[32];
+        char kn[16];
+        CapKeyName(ch.keyVk, kn, sizeof(kn));
+        _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
+        return buf;
+    }
+    return orig;
+}
+
+// Per-frame poll (frontend BeginScene): deferred cfg writes from in-game capture get detected
+// promptly even without further key/mouse events; candidate clears once consumed or in mission.
+void HooksPollKeybinds() {
+    if (!g_capMod) return;
+    if (InMissionSession()) { g_capMod = 0; return; }
+    static DWORD lastPoll = 0;
+    DWORD now = GetTickCount();
+    if (now - lastPoll < 250) return;
+    lastPoll = now;
+    CapPollCfg();
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {

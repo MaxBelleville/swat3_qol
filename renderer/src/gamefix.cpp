@@ -560,6 +560,40 @@ static void PatchLightmap32() {
 void GameFixApplyDrawDistance() { PatchDrawDistance(); }
 void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 
+// ---- keymap display: show full chord (e.g. Shift+E) on in-game Keyboard Mapping buttons -------
+// FUN_00460fa0 (generic element set-text, __thiscall ecx=element, arg=text) is cave-hooked:
+// QoLKeybindDisplay (hooks.cpp) substitutes the combo string for keymap_btn_key_<action>
+// elements that have a [Chords] entry; everything else passes through untouched.
+extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig);
+static void PatchKeybindDisplay() {
+    static const uint8_t origPrologue[5] = {0x53, 0x8b, 0xd9, 0x56, 0x8b};   // push ebx; mov ebx,ecx; push esi; mov esi,...
+    if (!Bytes(0x460fa0, origPrologue, 5)) {
+        Log("keymap display: this swat.exe build is not recognised - left unchanged");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("keymap display: code cave allocation failed"); return; }
+    uint8_t code[26] = {
+        0x53,                               // 0: push ebx (replicated)
+        0x8b, 0xd9,                         // 1: mov ebx,ecx (replicated)
+        0x56,                               // 3: push esi (replicated)
+        0xff, 0x74, 0x24, 0x0c,             // 4: push dword [esp+0xc]  (orig text arg)
+        0x51,                               // 8: push ecx               (element)
+        0xe8, 0, 0, 0, 0,                   // 9: call QoLKeybindDisplay (rel32 below)
+        0x83, 0xc4, 0x08,                   // 14: add esp,8
+        0x89, 0x44, 0x24, 0x0c,             // 17: mov [esp+0xc],eax     (replace text arg)
+        0xe9, 0, 0, 0, 0};                  // 21: jmp 0x460fa4 (rel32 below)
+    memcpy(cave, code, sizeof(code));
+    *(int32_t*)(cave + 10) = (int32_t)((uintptr_t)&QoLKeybindDisplay - (uintptr_t)(cave + 14));
+    *(int32_t*)(cave + 22) = (int32_t)(0x460fa4 - (uintptr_t)(cave + 26));
+    FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
+    uint8_t patch[5];
+    patch[0] = 0xe9;
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x460fa0 + 5));
+    if (!Patch(0x460fa0, origPrologue, patch, 5)) { Log("keymap display: patch failed"); return; }
+    Log("keymap display: chord labels on Keyboard Mapping buttons (QoL)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -567,6 +601,7 @@ void GameFixInstall() {
     InstallFovPatch();
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
+    PatchKeybindDisplay();
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
     PatchTextureLimit();
     PatchDrawDistance();

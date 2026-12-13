@@ -39,7 +39,7 @@ struct Config {
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
     int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
     // [Chords] modifier+key -> bound action key (QoL-translated in hooks.cpp; engine binds are single-code only)
-    struct Chord { int modVk, keyVk, targetVk; };
+    struct Chord { int modVk, keyVk, targetVk; char action[32]; };
     Chord chords[16];
     int chordCount = 0;
     // [Game]

@@ -354,6 +354,9 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (0x5208..0x5240), so with a modifier held the game records the modifier
   itself and ignores the real key - QoL detects that case too (changed
   code == modifier VK) and repairs the cfg bind back to the plain key.
+  Display: a cave on the generic set-text FUN_00460fa0 substitutes the
+  full combo (e.g. Shift+E) for keymap_btn_key_<action> elements that
+  have a chord, so the in-game screen shows modifiers too.
   The game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
   each draw (FUN_004213d0); QoL blanks its first byte while its marker is
   shown (restored on Enter/close) so only one caret renders.
