@@ -25,6 +25,11 @@ Wall blood is gone for good. Quick restrain only does the on-the-spot version no
 
 All settings are in swat3d11.ini ([Controls], [Nametags], [QuickRestrain]).
 
+Texture mods: loose .tga overrides must be 32-bit uncompressed (type 2) TGAs, and may be
+larger than the old 256x256 limit up to MaxTextureSize in swat3d11.ini (the renderer raises
+the game's size checks at startup - see "texture size limit" in swat3d11.log). 24-bit TGAs
+are rejected by the game's loader at any size.
+
 Install
   1. Back up your current ddraw.dll and swat3d11.ini.
   2. Copy this ddraw.dll and swat3d11.ini into the SWAT 3 folder.
