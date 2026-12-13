@@ -383,6 +383,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   `16bit-color-sites.md` (mask-immediate clustering + decompiles, SCNEdit
   cross-check; software-rasterizer span blocks at 0x5892c0+ are the largest
   concentration, dead under our frontend).
+  Lightmap32Bit (separate experiment, default off): page surfaces flipped to
+  8888 at their first wrapper lock in the frontend (return address inside
+  FUN_0056b160) + FUN_0057f910's main loop cave-patched to conditional dword
+  writes (g_lm32Active flag selects dword vs original 565 loop; row stride
+  handled inside the cave, original lea untouched). First attempt (flip at
+  bind + unconditional dword loop + global stride patch) garbled pages:
+  writes overflowed still-565 buffers before first bind.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it

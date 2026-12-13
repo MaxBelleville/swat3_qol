@@ -437,22 +437,29 @@ static void Patch16BitCheck() {
 
 // ---- lightmap32: dword page writes in FUN_0057f910's converter loop --------------------------
 // The main sample->page loop (entry 0x57fccf) packs 565 ushorts at 2-byte stride using engine
-// format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at first stage-1
-// bind (frontend), so replace that loop with a cave version writing ARGB dwords at 4-byte
-// stride (shifts hardcoded 16/8/0 for R/G/B sample bytes), and scale the row-end lea by 4.
-// The alternate loop at 0x57fc7f (engine+0x388 mode) is left alone - unused on the HW path.
+// format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at their first
+// wrapper lock (frontend Surface::Lock, before any writes), and this cave version writes
+// ARGB dwords instead - but only while g_lm32Active is set (a surface has been flipped);
+// otherwise it jumps back into the original loop untouched, so unflipped surfaces (written
+// before their first flip) still get correct 565 data. Row stride is handled inside the
+// cave (lea ebp*4 stub jumping to the original row-end code at 0x57fd18), so the original
+// lea at 0x57fd20 is NOT patched. The alternate loop at 0x57fc7f (engine+0x388 mode) is
+// left alone - unused on the HW path.
+extern "C" volatile uint8_t g_lm32Active;   // defined in frontend.cpp
 static void PatchLightmap32() {
     static const uint8_t origEntry[6] = {0x8b, 0xea, 0x66, 0x0f, 0xb6, 0x56}; // mov ebp,edx; movzx dx,byte[esi+1]
-    static const uint8_t origSib = 0x6f;                                     // lea edi,[edi+ebp*2] SIB
-    if (!Bytes(0x57fccf, origEntry, 6) || !Bytes(0x57fd21, &origSib, 1)) {
+    if (!Bytes(0x57fccf, origEntry, 6)) {
         Log("lightmap32: this swat.exe build is not recognised - left unchanged");
         return;
     }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("lightmap32: code cave allocation failed"); return; }
-    static const uint8_t code[] = {
-        0x89, 0xd5,                         // mov ebp,edx
-        0x0f, 0xb6, 0x16,                   // loop: movzx edx,byte[esi]
+    uint8_t code[61] = {
+        0x89, 0xd5,                         // 0: mov ebp,edx
+        0x80, 0x3d, 0, 0, 0, 0, 0x00,       // 2: cmp byte [g_lm32Active],0 (addr filled below)
+        0x75, 0x05,                         // 9: jne dwordloop (+5 -> 16)
+        0xe9, 0, 0, 0, 0,                   // 11: jmp 0x57fcd1 (original loop; rel32 below)
+        0x0f, 0xb6, 0x16,                   // 16: dwordloop: movzx edx,byte[esi]
         0xc1, 0xe2, 0x10,                   // shl edx,16
         0x0f, 0xb6, 0x5e, 0x01,             // movzx ebx,byte[esi+1]
         0xc1, 0xe3, 0x08,                   // shl ebx,8
@@ -463,19 +470,21 @@ static void PatchLightmap32() {
         0x83, 0xc7, 0x04,                   // add edi,4
         0x83, 0xc6, 0x03,                   // add esi,3
         0x4d,                               // dec ebp
-        0x75, 0xe0,                         // jne loop
-        0xe9, 0, 0, 0, 0};                  // jmp 0x57fd14 (rel32 filled below)
+        0x75, 0xe0,                         // jne dwordloop (-32)
+        0x8b, 0x6c, 0x24, 0x14,             // 48: rowend: mov ebp,[esp+0x14] (stride texels)
+        0x8d, 0x7c, 0xad, 0x00,             // lea edi,[edi+ebp*4]
+        0xe9, 0, 0, 0, 0};                  // jmp 0x57fd18 (rel32 below)
     memcpy(cave, code, sizeof(code));
-    *(int32_t*)(cave + 35) = (int32_t)(0x57fd14 - (intptr_t)(cave + 39));
+    *(uint32_t*)(cave + 4) = (uint32_t)(uintptr_t)&g_lm32Active;
+    *(int32_t*)(cave + 12) = (int32_t)(0x57fcd1 - (intptr_t)(cave + 16));
+    *(int32_t*)(cave + 57) = (int32_t)(0x57fd18 - (intptr_t)(cave + 61));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[6];
     patch[0] = 0xe9;
     *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fccf + 5));
     patch[5] = 0x90;
     if (!Patch(0x57fccf, origEntry, patch, 6)) { Log("lightmap32: entry patch failed"); return; }
-    uint8_t sib = 0xaf;   // lea edi,[edi+ebp*4]
-    Patch(0x57fd21, &origSib, &sib, 1);
-    Log("lightmap32: page converter loop patched to 8888 dword writes (experimental)");
+    Log("lightmap32: page converter loop patched to conditional 8888 dword writes (experimental)");
 }
 
 void GameFixApplyDrawDistance() { PatchDrawDistance(); }
