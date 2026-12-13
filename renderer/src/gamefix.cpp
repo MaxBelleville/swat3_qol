@@ -443,9 +443,10 @@ static void Patch16BitCheck() {
 // otherwise it replicates the overwritten `movzx dx,byte[esi+1]` and jumps to 0x57fcd6,
 // the first instruction not overwritten by the entry jmp, so unflipped surfaces still get
 // correct 565 data. (Jumping back to 0x57fcd1 would execute the jmp's rel32 bytes - the
-// v2/v3 crash.) Row stride is handled inside the
-// cave (lea ebp*4 stub jumping to the original row-end code at 0x57fd18), so the original
-// lea at 0x57fd20 is NOT patched. The alternate loop at 0x57fc7f (engine+0x388 mode) is
+// v2/v3 crash.) Row stride is handled by doubling ebp in the cave so the original
+// lea at 0x57fd20 ([edi+ebp*2]) advances 4 bytes/texel; that lea is NOT patched.
+// (v4 crashed after row 1: its lea SIB byte made edi=ebp*5. v5 doubles ebp instead.)
+// The alternate loop at 0x57fc7f (engine+0x388 mode) is
 // left alone - unused on the HW path.
 extern "C" volatile uint8_t g_lm32Active;   // defined in frontend.cpp
 static void PatchLightmap32() {
@@ -475,7 +476,7 @@ static void PatchLightmap32() {
         0x4d,                               // dec ebp
         0x75, 0xe0,                         // jne dwordloop (-32)
         0x8b, 0x6c, 0x24, 0x14,             // 53: rowend: mov ebp,[esp+0x14] (stride texels)
-        0x8d, 0x7c, 0xad, 0x00,             // lea edi,[edi+ebp*4]
+        0x01, 0xed, 0x90, 0x90,             // add ebp,ebp; nop; nop (orig lea [edi+ebp*2] then = *4)
         0xe9, 0, 0, 0, 0};                  // jmp 0x57fd18 (rel32 below)
     memcpy(cave, code, sizeof(code));
     *(uint32_t*)(cave + 4) = (uint32_t)(uintptr_t)&g_lm32Active;

@@ -391,8 +391,11 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   conditional dword writes (g_lm32Active flag selects dword writes vs the
   original 565 loop; the cave replicates the overwritten
   `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 - jumping back to 0x57fcd1
-  executes the jmp rel32 and crashes; row stride and the dst-pointer lea
-  are handled inside caves, originals untouched). First attempt (flip at
+  executes the jmp rel32 and crashes; row stride is handled by doubling
+  ebp in the cave so the original lea advances x4, and the dst-pointer lea
+  is conditional in a second cave, originals untouched. v4's row-end lea
+  SIB byte made edi=ebp*5 and crashed after row 1 - caught by objdump
+  disassembly of the cave bytes). First attempt (flip at
   bind + unconditional dword loop + global stride patch) garbled pages:
   writes overflowed still-565 buffers before first bind.
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
