@@ -150,10 +150,19 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
     (FUN_0062c6c0 vs +0x50/+0x54). Wrapper FUN_00565260 (only called by the
     lightmap builder FUN_00564910) then blends a clamped normal dot:
     out = att*(w*clamp(ndl,0,1)+(1-w)), builder w = 0.25 (or 0 when the
-    surface flag at surface+0x1c bit 0x10 is set). Runtime surface colours
-    must inline the same math; the runtime w is still unconfirmed - check
-    with qol_flview 2 vs the vanilla pool. For the flashlight inner=0, so
-    att = 1-(d/range)^2 exactly.
+    surface flag at surface+0x1c bit 0x10 is set). For the flashlight
+    inner=0, so att = 1-(d/range)^2 exactly.
+    RUNTIME dynamic lightmap update is SIMPLER (FUN_0057fd50, driven by
+    FUN_0057f910 per surface): per sample it adds
+    colour*255*(1-d^2*invRange2) to the texel bytes, only when d^2<range^2 -
+    NO normal term, NO inner radius (those exist only in the builder path).
+    Samples are written 1:1 as page texels (sample buffer copied into the
+    565 page texture at the surface's page rect; lmsize at surface+0x24/+0x25,
+    page pos +0x26), so the pool smear is bilinear filtering between texels
+    spaced surfaceSize/lmsize apart. The renderer fix uses the att-only term
+    for both the sharp replacement and the texel-grid reconstruction on
+    lightmap draws; using the builder's ndl blend there under-subtracts by
+    ~1/ndl at the pool edge and leaves the halo (sweep tests identical).
   - Runtime dynamic term by surface type (renderer debug views, 2026-12-12):
     BSP surfaces have diffuse=white (1,1,1) and specular=black; the flashlight
     term is baked into the stage-1 lightmap texels at runtime (qol_flview 7
