@@ -611,6 +611,22 @@ static HRESULT DoBltImpl(Surface* dst, RECT* dr, Surface* src, RECT* sr, DWORD f
     uint32_t saveLo = src->keyLo, saveHi = src->keyHi; bool saveHas = src->hasKey;
     if ((f & DDBLT_KEYSRCOVERRIDE) && fx) { src->hasKey = true; src->keyLo = fx->ddckSrcColorkey.dwColorSpaceLowValue; src->keyHi = fx->ddckSrcColorkey.dwColorSpaceHighValue; if (src->keyHi < src->keyLo) src->keyHi = src->keyLo; src->dirty[1] = src->dirty[3] = true; }
     bool stretch = (d.right - d.left) != (s.right - s.left) || (d.bottom - d.top) != (s.bottom - s.top);
+    // Loading screens: the game blits its load image (800x600 in Last Resort, 640x480 in the
+    // original) 1:1 at the top-left corner (draw helper FUN_0056b1f0 uses dest size == image
+    // size), which at a larger display resolution leaves it small in the corner. Stretch such
+    // a whole-texture origin blit to the full virtual screen instead (the Last Resort forum's
+    // mission-loading-screen thread hacks the same blit in the exe to one hardcoded size).
+    if (g_cfg.loadingScreens && dst->Screen() && !src->Screen() && !stretch && d.left == 0 && d.top == 0
+        && s.left == 0 && s.top == 0 && s.right == src->w && s.bottom == src->h
+        && s.right >= 640 && s.bottom >= 400) {
+        int vw, vh;
+        be::GetVirtualMode(&vw, &vh);
+        if (vw > s.right && vh > s.bottom) {
+            d = RECT{0, 0, vw, vh};
+            stretch = true;
+            LogOnce("loadscale", "loading screen image %dx%d stretched to full %dx%d", s.right, s.bottom, vw, vh);
+        }
+    }
 
     if (dst->Screen() && !src->Screen()) {
         ClipRects(d, s, dst->w, dst->h, src->w, src->h, stretch);

@@ -275,6 +275,14 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (Moving Stack rows to button 9 instead made the game trim Restrain - bug fixed in 0.11.2.)
 - The command menu object is freed at mission end: anything drawn from a render callback must check that
   the game drew its menu this frame (the `g_fresh` flag), or the debrief crashes (fixed in 0.12.4).
+- Mission loading screens: drawn by the generic blit helper FUN_0056b1f0
+  (dest size = image size, e.g. 800x600 Last Resort / 640x480 original) at the
+  top-left, so at 1920x1080 they sit small in the corner (Last Resort forum
+  "Mission Loading Screen" thread hacks exact 800x600 blits in the exe to one
+  hardcoded size via a code cave at 0x56b2bc). The renderer instead stretches
+  whole-texture 1:1 origin blits >=640x400 to the full virtual screen in
+  DoBltImpl (frontend.cpp, LoadingScreens ini, default on) - resolution
+  independent, no exe patch; loading text drawn separately stays put.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
