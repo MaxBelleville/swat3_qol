@@ -91,6 +91,27 @@ float4 Combine(int op, float4 a1, float4 a2, float4 cur, float4 tex, float4 dif)
     return saturate(r);
 }
 
+// The game's flashlight term at a world point (evaluator FUN_005712d0 + pure
+// normal term): attenuation is full strength within the inner radius
+// (g_flCam.w, 0 for the player flashlight), then 1-((d-inner)/(range-inner))^2,
+// nothing below 0.01.
+float3 FlashAt(float3 P, float3 N) {
+    float3 L = g_flPos.xyz - P;
+    float d2 = dot(L, L);
+    float rr = g_flPos.w;
+    if (d2 >= rr * rr) return float3(0, 0, 0);
+    float d = sqrt(d2);
+    float att = 1.0;
+    if (d > g_flCam.w) {
+        float span = rr - g_flCam.w; if (span <= 0.0) span = 1.0;
+        float t = d - g_flCam.w;
+        att = 1.0 - (t * t) / (span * span);
+        if (att < 0.01) att = 0.0;
+    }
+    float ndl = max(dot(N, L * rsqrt(d2 + 1e-4)), 0.0);
+    return g_flCol.rgb * (att * ndl);
+}
+
 // "Sharp bilinear": each texel is drawn as a crisp block; only the one output pixel where two
 // texels meet is blended. Scaled 2D art and text keep even, sharp shapes at any scale.
 float2 SharpUV(Texture2D t, float2 uv, float k) {
@@ -148,10 +169,10 @@ PSOut PSMain(VSOut i) {
     if (g_misc.z != 0) cur.rgb = saturate(cur.rgb + spec.rgb);
 
     // Player flashlight evaluated per pixel: the game places a point light at the aim
-    // hit point but only evaluates it at polygon vertices, so on big walls the pool
-    // is a blurry interpolation. Subtract the game's interpolated per-vertex term
-    // (i.ft, computed on the CPU with the same formula) and add the sharp per-pixel
-    // term, both scaled by the surface's texture*lightmap (cur / diffuse luminance).
+    // hit point but only evaluates it at polygon vertices (props/actors, i.ft path) or
+    // at lightmap texels (BSP walls, g_flR.w path - see FsGrid below), so on big walls
+    // the pool is a blurry interpolation. Subtract the game's interpolated term and
+    // add the sharp per-pixel term.
     int flView = (g_misc.w >= 0 && g_misc.w <= 7) ? g_misc.w : 0;   // debug view (GamePipe only; 2D pipes use 0 or >1000 there)
     if (g_flCol.w > 0.5) {
         float3 N = cross(ddx(i.world), ddy(i.world));
@@ -159,33 +180,52 @@ PSOut PSMain(VSOut i) {
         if (nl2 > 1e-9) {
             N = N * rsqrt(nl2);
             if (dot(N, g_flCam.xyz - i.world) < 0) N = -N;
-            float3 L = g_flPos.xyz - i.world;
-            float d2 = dot(L, L);
-            float rr = g_flPos.w;
-            float3 Fs = float3(0, 0, 0);
-            if (d2 < rr * rr) {
-                float ndl = max(dot(N, L * rsqrt(d2 + 1e-4)), 0.0);
-                // game's attenuation (FUN_005712d0): full strength within the inner
-                // radius (g_flCam.w, 0 for the player flashlight), then
-                // 1-((d-inner)/(range-inner))^2, nothing below 0.01
-                float d = sqrt(d2);
-                float att = 1.0;
-                if (d > g_flCam.w) {
-                    float span = rr - g_flCam.w; if (span <= 0.0) span = 1.0;
-                    float t = d - g_flCam.w;
-                    att = 1.0 - (t * t) / (span * span);
-                    if (att < 0.01) att = 0.0;
-                }
-                Fs = g_flCol.rgb * (att * ndl);
-            }
+            float3 Fs = FlashAt(i.world, N);
             float difLum = max(dot(dif.rgb, float3(0.3333, 0.3333, 0.3333)), 0.05);
+            // Two ways the game can carry the dynamic term:
+            //  - diffuse path (props/actors): per-vertex term in dif, subtracted via i.ft (CPU).
+            //  - lightmap path (BSP walls, g_flR.w set by the backend): the term is baked into
+            //    the stage-1 lightmap texels at runtime, so the game term reaching this pixel is
+            //    the bilinear interpolation of FlashAt at the texel centres. Recompute that grid
+            //    term (FsGrid) and replace it with the per-pixel Fs inside the lightmap.
+            bool lmPath = g_flR.w > 0.5;
+            float3 FsGrid = Fs;
+            if (lmPath) {
+                float tw, th;
+                g_t1.GetDimensions(tw, th);
+                float2 tsize = float2(max(tw, 1.0), max(th, 1.0));
+                float2 tc = c1 * tsize - 0.5;
+                float2 tb = floor(tc);
+                float2 tf = tc - tb;
+                float3 dWdx = ddx(i.world); float3 dWdy = ddy(i.world);
+                float dudx = ddx(c1.x), dvdx = ddx(c1.y), dudy = ddy(c1.x), dvdy = ddy(c1.y);
+                float det = dudx * dvdy - dudy * dvdx;
+                if (abs(det) > 1e-12) {
+                    FsGrid = float3(0, 0, 0);
+                    float2 co[4] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(1, 1)};
+                    float cw[4] = {(1 - tf.x) * (1 - tf.y), tf.x * (1 - tf.y), (1 - tf.x) * tf.y, tf.x * tf.y};
+                    [unroll] for (int k = 0; k < 4; k++) {
+                        float2 duv = (tb + co[k] + 0.5) / tsize - c1;
+                        float3 off = (dWdx * (dvdy * duv.x - dvdx * duv.y) + dWdy * (-dudy * duv.x + dudx * duv.y)) / det;
+                        FsGrid += FlashAt(i.world + off, N) * cw[k];
+                    }
+                }
+            }
+            float3 Fold = lmPath ? FsGrid : i.ft;   // the game term being replaced by Fs
             if (flView == 1) cur.rgb = saturate(Fs);                       // only the sharp per-pixel term
-            else if (flView == 2) cur.rgb = saturate(i.ft);                // only the term being subtracted
-            else if (flView == 3) { float3 d = Fs - i.ft; cur.rgb = float3(saturate(d.r), 0, saturate(-d.r)); }
+            else if (flView == 2) cur.rgb = saturate(Fold);                // only the term being subtracted
+            else if (flView == 3) { float3 d = Fs - Fold; cur.rgb = float3(saturate(d.r), 0, saturate(-d.r)); }
             else if (flView == 4) cur.rgb = saturate(cur.rgb / difLum);    // only the texture*lightmap scale
             else if (flView == 5) cur.rgb = saturate(dif.rgb);             // only the game's own per-vertex diffuse (all lights)
             else if (flView == 6) cur.rgb = saturate(spec.rgb);            // only the game's per-vertex specular colour
             else if (flView == 7) cur.rgb = saturate(t1.rgb);              // only the stage-1 (lightmap) texture
+            else if (lmPath) {
+                float3 lmNew = saturate(t1.rgb - FsGrid + Fs);
+                float3 ratio = min(lmNew / max(t1.rgb, float3(0.03, 0.03, 0.03)), float3(10, 10, 10));
+                float3 add = (Fs - FsGrid) * t0.rgb * dif.rgb;
+                float3 wgt = saturate(t1.rgb / 0.03);   // 1 where the lightmap ratio is meaningful, 0 at black
+                cur.rgb = saturate(lerp(cur.rgb + add, cur.rgb * ratio, wgt));
+            }
             else cur.rgb = saturate(cur.rgb + (Fs - i.ft) * (cur.rgb / difLum));
         }
     }

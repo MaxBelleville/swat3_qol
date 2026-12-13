@@ -290,7 +290,10 @@ static void GamePipe(Pipe& p) {
     c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;
     c.flCam[0] = g_flCam[0]; c.flCam[1] = g_flCam[1]; c.flCam[2] = g_flCam[2]; c.flCam[3] = g_flInner;
     for (int i = 0; i < 3; i++) { c.flR[i] = g_flBasis[i]; c.flU[i] = g_flBasis[3 + i]; c.flF[i] = g_flBasis[6 + i]; }
-    c.flR[3] = c.flU[3] = c.flF[3] = 0;
+    // flR.w: this draw carries its lighting in a stage-1 (lightmap) texture modulated in,
+    // so the game's dynamic term sits on the lightmap texel grid, not in the diffuse
+    c.flR[3] = (g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6)) ? 1.f : 0.f;
+    c.flU[3] = c.flF[3] = 0;
     c.flProj[0] = g_proj[0]; c.flProj[1] = g_proj[1]; c.flProj[2] = g_proj[2]; c.flProj[3] = g_proj[3];
 }
 
