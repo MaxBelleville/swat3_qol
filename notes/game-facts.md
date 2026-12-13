@@ -379,7 +379,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   default-off as a documented dead end (matches dgVoodoo creator Dege's
   analysis on the LR forum: the game converts all bitmaps to 16-bit itself,
   so wrappers never see 24/32-bit data; full cure = patching every bitmap
-  converter site in the exe, not attempted).
+  converter site in the exe, not attempted). Full census of 16-bit sites:
+  `16bit-color-sites.md` (mask-immediate clustering + decompiles, SCNEdit
+  cross-check; software-rasterizer span blocks at 0x5892c0+ are the largest
+  concentration, dead under our frontend).
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it
