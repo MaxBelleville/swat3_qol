@@ -148,8 +148,13 @@ void ConfigLoad() {
         c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.renderScale, c.mipmaps, c.fov, c.smoothUI);
 }
 
-// [Chords] Shift+E=usegeneric -> modifier+key synthesizes that action's bound key (hooks.cpp).
-// Called lazily on first keydown (fopen during DllMain crashed); resolves targets against swat.cfg binds.
+// Chord storage (single source of truth): swat.cfg encoded lines (modIndex*256+keyVk,
+// 1=Shift 2=Ctrl 3=Alt) replacing the action's plain line. The engine's loader skips
+// codes >= 256 (and physical keys never produce them), so QoL owns encoded binds:
+// hooks.cpp patches the engine bind for the action to a spare proxy key and synthesizes
+// the proxy on chord press. Legacy [Chords] ini entries (Shift+E=usegeneric) are merged
+// in at parse (cfg wins per action) and migrated into swat.cfg on the next cfg rewrite.
+// Called lazily on first keydown/poll (fopen during DllMain crashed).
 void ConfigParseChords() {
     Config& c = g_cfg;
     if (c.chordCount > 0) return;
@@ -192,9 +197,31 @@ void ConfigParseChords() {
             fclose(f);
         }
     }
+    auto addChord = [&](int mod, int kv, const char* act, const char* how) {
+        // one chord per action, one action per modifier+key (first wins)
+        for (int k = 0; k < c.chordCount; k++) {
+            if (!_stricmp(c.chords[k].action, act)) { Log("chords: %s ignored for %s (already has a chord) - %s", how, act, act); return; }
+            if (c.chords[k].modVk == mod && c.chords[k].keyVk == kv) { Log("chords: %s ignored (combo already bound to %s)", how, c.chords[k].action); return; }
+        }
+        if (c.chordCount >= 16) { Log("chords: %s ignored (table full)", how); return; }
+        Config::Chord& ch = c.chords[c.chordCount++];
+        ch.modVk = mod; ch.keyVk = kv; ch.proxyVk = 0;   // proxy assigned by hooks.cpp at engine sync
+        strncpy(ch.action, act, 31); ch.action[31] = 0;
+        Log("chords: %s+%d = %s (%s)", mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : "Alt", kv, act, how);
+    };
+    // primary storage: cfg-encoded lines (code >= 256), replacing the plain line
+    for (int j = 0; j < bindN; j++) {
+        int code = bindCodes[j];
+        if (code < 256) continue;
+        int modIdx = code / 256, kv = code % 256;
+        int mod = modIdx == 1 ? VK_SHIFT : modIdx == 2 ? VK_CONTROL : modIdx == 3 ? VK_MENU : 0;
+        if (!mod || !kv) continue;
+        addChord(mod, kv, bindNames[j], "cfg-encoded");
+    }
+    // legacy: [Chords] ini entries, migrated into the same table (cfg-encoded wins per action)
     static char sec[8192];
     DWORD sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), g_iniPath);
-    for (DWORD i = 0; i + 1 < sn && c.chordCount < 16; ) {
+    for (DWORD i = 0; i + 1 < sn; ) {
         const char* ln = sec + i;
         i += (DWORD)strlen(ln) + 1;
         if (!*ln || *ln == ';') continue;
@@ -209,32 +236,8 @@ void ConfigParseChords() {
         else if (!_strnicmp(spec, "Alt+", 4)) { mod = VK_MENU; key = spec + 4; }
         else continue;
         int kv = keyVkOf(key);
-        int tv = 0;
-        for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act) && bindCodes[j] < 256) { tv = bindCodes[j]; break; }
-        if (!tv) for (int j = 0; j < bindN; j++) if (!_stricmp(bindNames[j], act)) { tv = bindCodes[j] % 256; break; }
-        if (!kv || !tv) { Log("chords: %s=%s not resolved (key or action not found) - skipped", spec, act); continue; }
-        Config::Chord& ch = c.chords[c.chordCount++];
-        ch.modVk = mod; ch.keyVk = kv; ch.targetVk = tv;
-        strncpy(ch.action, act, 31); ch.action[31] = 0;
-        Log("chords: %s -> action %s (key %d)", spec, act, tv);
-    }
-    // cfg-encoded chords: bind lines with code >= 256 decode as modIndex*256+keyVk
-    // (1=Shift, 2=Ctrl, 3=Alt), synthesizing the plain keyVk. They sit alongside the
-    // plain bind line for the same action (engine dispatch only ever sees the plain key).
-    for (int j = 0; j < bindN && c.chordCount < 16; j++) {
-        int code = bindCodes[j];
-        if (code < 256) continue;
-        int modIdx = code / 256, kv = code % 256;
-        int mod = modIdx == 1 ? VK_SHIFT : modIdx == 2 ? VK_CONTROL : modIdx == 3 ? VK_MENU : 0;
-        if (!mod || !kv) continue;
-        bool dup = false;
-        for (int k = 0; k < c.chordCount; k++)
-            if (c.chords[k].modVk == mod && c.chords[k].keyVk == kv && c.chords[k].targetVk == kv) { dup = true; break; }
-        if (dup) continue;
-        Config::Chord& ch = c.chords[c.chordCount++];
-        ch.modVk = mod; ch.keyVk = kv; ch.targetVk = kv;
-        strncpy(ch.action, bindNames[j], 31); ch.action[31] = 0;
-        Log("chords: cfg-encoded bind %d -> %s+%d = %s", code, modIdx == 1 ? "Shift" : modIdx == 2 ? "Ctrl" : "Alt", kv, bindNames[j]);
+        if (!kv) { Log("chords: %s=%s unknown key - skipped", spec, act); continue; }
+        addChord(mod, kv, act, "ini [Chords]");
     }
 }
 

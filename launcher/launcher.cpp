@@ -302,8 +302,9 @@ static bool RewriteBinds(const BindPreset* table, int n, const char* doneMsg) {
     SetWindowTextA(g_status, ok ? doneMsg : "Could not write swat.cfg - is the game folder write-protected?");
     return ok;
 }
-// Insert/update (encCode>0) or remove (encCode==0) the cfg-encoded chord line for an action:
-// code = modIndex*256+keyVk (1=Shift, 2=Ctrl, 3=Alt), sitting alongside the plain bind line.
+// Exclusive chord storage (encCode>0 replaces the action's plain line too) or removal
+// (encCode==0 drops encoded lines, plain line kept): code = modIndex*256+keyVk
+// (1=Shift, 2=Ctrl, 3=Alt). The engine ignores codes >= 256; QoL owns them at runtime.
 static bool SetEncodedBind(const std::string& action, int encCode) {
     std::string file = Path("swat.cfg");
     std::string text = ReadFile(file);
@@ -326,9 +327,12 @@ static bool SetEncodedBind(const std::string& action, int encCode) {
             for (size_t k = 0; k < eq; k++) if (t[k] < '0' || t[k] > '9') digits = false;
             if (digits) { code = atoi(t.c_str()); isAction = !_stricmp(Trim(t.substr(eq + 1)).c_str(), action.c_str()); isEnc = code >= 256; }
         }
-        if (isAction && isEnc) continue;   // drop old encoded line (re-added below if wanted)
+        if (isAction && encCode > 0) {   // exclusive: encoded line replaces every line for this action
+            if (!inserted) { out.push_back(std::to_string(encCode) + "=" + action); inserted = true; }
+            continue;
+        }
+        if (isAction && isEnc) continue;   // drop old encoded line (plain line kept)
         out.push_back(l);
-        if (isAction && encCode > 0 && !inserted) { out.push_back(std::to_string(encCode) + "=" + action); inserted = true; }
     }
     if (encCode > 0 && !inserted) out.push_back(std::to_string(encCode) + "=" + action);
     FILE* f = fopen(file.c_str(), "wb");
@@ -472,7 +476,7 @@ static void ApplyCapturedBind(int vk) {   // g_capAction + modifier state -> swa
         int enc = (mod == VK_SHIFT ? 256 : mod == VK_CONTROL ? 512 : 768) + vk;
         if (!oldSpec.empty()) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
         SetEncodedBind(g_capAction, enc);
-        SetWindowTextA(g_status, ("Bind set: " + spec + " = " + g_capAction + " (cfg-encoded chord; plain bind underneath still works).").c_str());
+        SetWindowTextA(g_status, ("Bind set: " + spec + " = " + g_capAction + " (stored in swat.cfg as " + std::to_string(enc) + "=" + g_capAction + "; replaces the plain bind).").c_str());
     } else {
         if (!oldSpec.empty()) IniSet(Path("swat3d11.ini"), "Chords", oldSpec.c_str(), nullptr);
         BindPreset one[] = {{g_capAction.c_str(), vk}};
@@ -613,7 +617,7 @@ static void Build() {
     { LVCOLUMNA col = {}; col.mask = LVCF_TEXT | LVCF_WIDTH; col.pszText = (char*)"Action"; col.cx = S(230); ListView_InsertColumn(g_keyList, 0, &col);
       col.pszText = (char*)"Key"; col.cx = S(200); ListView_InsertColumn(g_keyList, 1, &col); }
     g_setKeyBtn = Make("BUTTON", "Set key...", BS_PUSHBUTTON | WS_TABSTOP, 22, top + 332, 130, 26, TAB_KEYS, ID_SETKEY);
-    Make("STATIC", "Plain keys write to swat.cfg (backup: swat.cfg.bak). Modifier combos (Shift/Ctrl/Alt+key) are QoL chords in swat3d11.ini [Chords] and work in missions immediately on next game start. The game's own Keyboard Mapping screen cannot show modifiers.", 0, 162, top + 332, W - 184, 36, TAB_KEYS);
+    Make("STATIC", "Plain keys write plain lines to swat.cfg (backup: swat.cfg.bak). Modifier combos (Shift/Ctrl/Alt+key) write a single encoded line to swat.cfg instead (e.g. 325=usegeneric for Shift+E; the engine ignores codes >= 256, QoL translates them at runtime). Restart the game after changing binds here.", 0, 162, top + 332, W - 184, 36, TAB_KEYS);
 
     // bottom bar
     Make("STATIC", "Game:", WS_VISIBLE, 12, 462, 40, 20, -1);

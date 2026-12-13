@@ -565,6 +565,7 @@ void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 // QoLKeybindDisplay (hooks.cpp) substitutes the combo string for keymap_btn_key_<action>
 // elements that have a [Chords] entry; everything else passes through untouched.
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig);
+extern "C" void QoLAfterCfgSave();
 static void PatchKeybindDisplay() {
     static const uint8_t origPrologue[5] = {0x53, 0x8b, 0xd9, 0x56, 0x8b};   // push ebx; mov ebx,ecx; push esi; mov esi,...
     if (!Bytes(0x460fa0, origPrologue, 5)) {
@@ -597,6 +598,50 @@ static void PatchKeybindDisplay() {
     Log("keymap display: chord labels on Keyboard Mapping buttons (QoL)");
 }
 
+// ---- cfg save post-hook: put encoded chord lines back after the engine rewrites swat.cfg -------
+// FUN_004420e0 (keymap object save, __thiscall ecx=keymapObj, no stack args) rewrites swat.cfg
+// from codes[] - plain/proxy codes only. QoLAfterCfgSave (hooks.cpp) then rewrites the encoded
+// chord lines (modIndex*256+keyVk) for chord actions. Cave calls the original via a trampoline
+// (stolen 5-byte prologue) and returns directly to the original caller.
+static void PatchCfgSave() {
+    static const uint8_t origPrologue[5] = {0x51, 0x56, 0x57, 0x8b, 0xf9};   // push ecx; push esi; push edi; mov edi,ecx
+    if (!Bytes(0x4420e0, origPrologue, 5)) {
+        Log("cfg save hook: this swat.exe build is not recognised - left unchanged");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("cfg save hook: code cave allocation failed"); return; }
+    uint8_t code[35] = {
+        0x9c,                               // 0: pushfd
+        0x53,                               // 1: push ebx
+        0x51,                               // 2: push ecx (this)
+        0x56,                               // 3: push esi
+        0x57,                               // 4: push edi
+        0x55,                               // 5: push ebp
+        0x83, 0xec, 0x04,                   // 6: sub esp,4 (16-byte alignment for the C++ callee)
+        0xe8, 0, 0, 0, 0,                   // 9: call trampoline (original save)
+        0x89, 0x04, 0x24,                   // 14: mov [esp],eax (preserve save's return value)
+        0xe8, 0, 0, 0, 0,                   // 17: call QoLAfterCfgSave
+        0x8b, 0x04, 0x24,                   // 22: mov eax,[esp]
+        0x83, 0xc4, 0x04,                   // 25: add esp,4
+        0x5d, 0x5f, 0x5e, 0x59, 0x5b,       // 28: pop ebp/edi/esi/ecx/ebx
+        0x9d,                               // 33: popfd
+        0xc3};                              // 34: ret (to the original caller)
+    memcpy(cave, code, sizeof(code));
+    uint8_t* tramp = cave + 48;
+    static const uint8_t trampCode[10] = {0x51, 0x56, 0x57, 0x8b, 0xf9, 0xe9, 0, 0, 0, 0};
+    memcpy(tramp, trampCode, sizeof(trampCode));
+    *(int32_t*)(cave + 10) = (int32_t)((uintptr_t)tramp - (uintptr_t)(cave + 14));
+    *(int32_t*)(cave + 18) = (int32_t)((uintptr_t)&QoLAfterCfgSave - (uintptr_t)(cave + 22));
+    *(int32_t*)(tramp + 6) = (int32_t)(0x4420e5 - (uintptr_t)(tramp + 10));
+    FlushInstructionCache(GetCurrentProcess(), cave, 64);
+    uint8_t patch[5];
+    patch[0] = 0xe9;
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x4420e0 + 5));
+    if (!Patch(0x4420e0, origPrologue, patch, 5)) { Log("cfg save hook: patch failed"); return; }
+    Log("cfg save hook: encoded chord lines are re-asserted after every engine cfg save (QoL)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -605,6 +650,7 @@ void GameFixInstall() {
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
     PatchKeybindDisplay();
+    PatchCfgSave();
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
     PatchTextureLimit();
     PatchDrawDistance();

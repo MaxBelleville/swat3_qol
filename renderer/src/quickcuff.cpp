@@ -9,7 +9,8 @@
 
 namespace qc {
 
-static int g_interact;             // swat.cfg key code for "usegeneric"
+static int g_interact;             // plain swat.cfg key code for "usegeneric" (0 if chord-bound)
+static int g_chordMod, g_chordKey; // chord-bound interact (hooks.cpp owns the table; proxy resolved per message)
 static uint8_t* g_player;          // our own character (nearest officer to the camera)
 static uint8_t* g_cand;            // who the prompt is for this frame
 static bool g_swallowUp;           // the interact key went to us; swallow its release too
@@ -71,8 +72,7 @@ static int CfgKey(const char* name) {
         line = next;
     }
     free(buf);
-    if (code >= 256) code %= 256;   // cfg-encoded chord bind: plain key is the low byte
-    return code;
+    return code;   // raw code: >= 256 = cfg-encoded chord (modIndex*256+keyVk)
 }
 
 static float EyeOf(uint8_t* c) { float e = *(float*)(c + 0x9d4); return e > 10 && e < 120 ? e : 60; }
@@ -143,12 +143,20 @@ static void Restrain(uint8_t* t) {
     else Log("quick restrain: the game did not restrain them (state %d)", st);
 }
 
+static int InteractWant() {   // plain key, or the proxy key HookProc synthesizes for a chord-bound interact
+    if (!g_chordMod) return g_interact;
+    for (int i = 0; i < g_cfg.chordCount; i++)
+        if (g_cfg.chords[i].proxyVk && !_stricmp(g_cfg.chords[i].action, "usegeneric")) return g_cfg.chords[i].proxyVk;
+    return 0;
+}
+
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
-    if (!g_on || !g_interact) return false;
+    int want = InteractWant();
+    if (!g_on || !want) return false;
     bool rep = false;
     int k = KeyOfMessage(m, wp, lp, &rep);
-    if (k == -g_interact && g_swallowUp) { g_swallowUp = false; return true; }
-    if (k != g_interact) return false;
+    if (k == -want && g_swallowUp) { g_swallowUp = false; return true; }
+    if (k != want) return false;
     if (rep) return g_swallowUp;
     if (!g_cand || ctx::Active()) return false;
     uint8_t* t = g_cand;
@@ -160,12 +168,28 @@ bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
 
 void Init() {
     g_on = g_qol.qcOn != 0;
-    g_interact = CfgKey("usegeneric");
+    ConfigParseChords();
+    int raw = CfgKey("usegeneric");
+    int ci = -1;
+    for (int i = 0; i < g_cfg.chordCount; i++) if (!_stricmp(g_cfg.chords[i].action, "usegeneric")) ci = i;
+    if (ci >= 0) { g_chordMod = g_cfg.chords[ci].modVk; g_chordKey = g_cfg.chords[ci].keyVk; }
+    else if (raw >= 256) {
+        int mi = raw / 256, kv = raw % 256;
+        g_chordMod = mi == 1 ? VK_SHIFT : mi == 2 ? VK_CONTROL : mi == 3 ? VK_MENU : 0;
+        g_chordKey = g_chordMod ? kv : 0;
+    } else {
+        g_interact = raw;
+    }
     if (uint8_t* t = TestAddr("SWAT3D9_TEST_SECURE")) g_secure = (uintptr_t)t;
     if (uint8_t* t = TestAddr("SWAT3D9_TEST_NOTIFY")) g_notify = (uintptr_t)t;
-    if (g_on && !g_interact) { Log("quick restrain: the interact key (usegeneric) is not bound in swat.cfg - off"); g_on = false; }
-    char kn[32];
-    _snprintf(g_prompt, sizeof(g_prompt), "[%s]  Restrain", KeyName(g_interact, kn, sizeof(kn)));
+    if (g_on && !g_interact && !g_chordMod) { Log("quick restrain: the interact key (usegeneric) is not bound in swat.cfg - off"); g_on = false; }
+    char kn[32], kb[32];
+    if (g_chordMod) {
+        _snprintf(kn, sizeof(kn), "%s+%s", g_chordMod == VK_SHIFT ? "Shift" : g_chordMod == VK_CONTROL ? "Ctrl" : "Alt", KeyName(g_chordKey, kb, sizeof(kb)));
+    } else {
+        strncpy(kn, KeyName(g_interact, kb, sizeof(kb)), sizeof(kn) - 1); kn[sizeof(kn) - 1] = 0;
+    }
+    _snprintf(g_prompt, sizeof(g_prompt), "[%s]  Restrain", kn);
     g_prompt[sizeof(g_prompt) - 1] = 0;
     // the trace must be the routine this was made for (sub esp,0x88)
     g_trace = 0;

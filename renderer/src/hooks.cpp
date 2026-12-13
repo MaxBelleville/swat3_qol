@@ -381,18 +381,26 @@ static bool ConCopy(HWND h, uint8_t* con, bool cut) {
     return true;
 }
 
-static int g_chordSwallow[256];   // keyVk -> synthetic target Vk while a chord key is held (-1 = none)
+static int g_chordSwallow[256];   // keyVk -> proxy Vk synthesized on keydown (+256 if a callback consumed the press); -1 = none
 static bool g_chordSwallowInit = false;
 
-// In-game Keyboard Mapping capture is single-code only (RE: capture stores one int, set-bind
-// FUN_0043fe30 takes one int, display FUN_0043fe20 maps one int to a name). QoL bridges it:
-// remember the last modifier+key pressed in menus; when the game then rewrites swat.cfg with
-// that plain key for a new action, record the combo as a [Chords] entry automatically.
+// ---- modifier chords ---------------------------------------------------------------------
+// Engine binds are single-code only: codes[actionIdx] in the keymap object at engine+0x534
+// (+0x2c, 65 entries). The cfg loader skips codes >= 256 and the in-game capture accepts
+// only < 256 (storing the modifier VK itself when a modifier is pressed first, since it
+// completes on the first keydown). So QoL owns encoded binds - swat.cfg lines
+// code = modIndex*256+keyVk REPLACING the action's plain line (the engine ignores them at
+// load and physical keys never produce them):
+//   * for each chord action, QoL patches codes[idx] to a spare proxy key code (a real VK
+//     no bind uses) and calls the engine apply FUN_004401e0 (rebuilds config buckets);
+//   * HookProc synthesizes the proxy keydown/up on chord press - engine dispatch fires
+//     the action - while plain keyVk presses pass through untouched (exclusive chord).
+// Persistence: the engine rewrites swat.cfg from codes[] on save (FUN_004420e0, hooked in
+// gamefix.cpp), which would write back the plain/proxy code; QoLAfterCfgSave rewrites the
+// encoded lines after every engine save. Capture: the per-frame poll diffs codes[]
+// against a QoL snapshot - a change to a modifier code plus a fresh modifier+key
+// candidate becomes a chord; a change to a plain key uncords the chord.
 static int g_capMod = 0, g_capKey = 0; static DWORD g_capTick = 0;
-static char g_cfgBindNames[128][32];
-static int g_cfgBindCodes[128];
-static int g_cfgBindN = -1;   // -1 = cache not yet initialised
-static FILETIME g_cfgMtime{};
 static const char* CapModName(int mod) { return mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : mod == VK_MENU ? "Alt" : ""; }
 static void CapKeyName(int vk, char* out, int n) {
     if (vk >= 'A' && vk <= 'Z' || vk >= '0' && vk <= '9') _snprintf(out, n, "%c", vk);
@@ -410,92 +418,229 @@ static void CapKeyName(int vk, char* out, int n) {
     else if (vk == VK_DOWN) _snprintf(out, n, "DOWN");
     else _snprintf(out, n, "%d", vk);
 }
-static void CapPollCfg() {
-    WIN32_FILE_ATTRIBUTE_DATA fad;
-    char path[MAX_PATH]; _snprintf(path, sizeof(path), "%sswat.cfg", g_dir);
-    if (!GetFileAttributesExA(path, GetFileExInfoStandard, &fad)) return;
-    if (g_cfgBindN >= 0 && !CompareFileTime(&fad.ftLastWriteTime, &g_cfgMtime)) return;
-    g_cfgMtime = fad.ftLastWriteTime;
-    static char names[128][32]; static int codes[128]; int nn = 0;
+
+static uint8_t* ChordKeymapObj() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x534 + 0x130)) return nullptr;
+    return eng + 0x534;
+}
+static uint8_t* ChordActionTable() {   // 65 descriptor ptrs; action name at descriptor +8
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x73c)) return nullptr;
+    uint8_t* obj = *(uint8_t**)(eng + 0x738);
+    if (!obj || !Readable(obj, 0x24)) return nullptr;
+    uint8_t* tab = *(uint8_t**)(obj + 0x20);
+    return tab && Readable(tab, 65 * 4) ? tab : nullptr;
+}
+static const char* ChordActionName(int idx) {
+    uint8_t* tab = ChordActionTable();
+    if (!tab || idx < 0 || idx >= 65) return "";
+    uint8_t* desc = *(uint8_t**)(tab + idx * 4);
+    if (!desc || !Readable(desc, 12)) return "";
+    const char* name = *(const char**)(desc + 8);
+    return name && Readable(name, 2) ? name : (const char*)0x6c0d28;   // game's empty-string literal
+}
+static int ChordActionIndex(const char* name) {
+    for (int i = 0; i < 65; i++) if (!_stricmp(ChordActionName(i), name)) return i;
+    return -1;
+}
+static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild config buckets from codes[]
+    uint8_t* km = ChordKeymapObj();
+    static const uint8_t expect[4] = {0x6a, 0xff, 0x68, 0xd0};   // push -1; push handler (SEH prologue)
+    if (!km || !Readable((void*)0x4401e0, 4) || memcmp((void*)0x4401e0, expect, 4)) return;
+    typedef void(__thiscall * ApplyFn)(void*);
+    (*(ApplyFn)0x4401e0)(km);
+}
+static int ChordForAction(const char* action) {
+    for (int i = 0; i < g_cfg.chordCount; i++) if (!_stricmp(g_cfg.chords[i].action, action)) return i;
+    return -1;
+}
+static int ChordEncCode(const Config::Chord& ch) {
+    return (ch.modVk == VK_SHIFT ? 256 : ch.modVk == VK_CONTROL ? 512 : 768) + ch.keyVk;
+}
+static int ChordAllocProxy() {
+    // spare real VKs first (engine key-name/dispatch tables cover them), then 240..255
+    static const int pool[] = {VK_SCROLL, VK_NUMLOCK, VK_PAUSE, VK_CAPITAL, VK_INSERT,
+                               0x92, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159,
+                               166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183,
+                               240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255};
+    uint8_t* km = ChordKeymapObj();
+    int* codes = km ? (int*)(km + 0x2c) : nullptr;
+    for (size_t pi = 0; pi < sizeof(pool) / sizeof(pool[0]); pi++) {
+        int p = pool[pi];
+        bool used = p == VK_F11 || p == VK_OEM_3;
+        if (g_qol.menuKey == p || g_qol.cycleKey == p || g_qol.elementKey == p || g_qol.redKey == p || g_qol.blueKey == p) used = true;
+        for (int i = 0; i < g_cfg.chordCount; i++) if (g_cfg.chords[i].proxyVk == p) used = true;
+        if (codes) for (int i = 0; i < 65; i++) if (codes[i] == p) used = true;
+        if (!used) return p;
+    }
+    return 0;
+}
+
+static int g_snapCodes[65];
+static bool g_snapInit = false;
+static DWORD g_pendModTick[65];   // codes[idx] changed to a modifier VK: awaiting a possible chord key
+
+static bool ChordRewriteCfg() {
+    // swat.cfg is QoL's chord storage: one encoded line per chord action (replacing any
+    // plain/proxy/old-encoded line for it), stale encoded lines for non-chords dropped,
+    // everything else (settings, plain binds) preserved verbatim. Only writes if changed.
+    char path[MAX_PATH]; _snprintf(path, sizeof(path), "%sswat.cfg", g_dir); path[MAX_PATH - 1] = 0;
+    static char buf[32768], out[32768];
     FILE* f = fopen(path, "rb");
-    if (!f) return;
-    char line[256];
-    while (fgets(line, sizeof(line), f) && nn < 128) {
-        char* eq = strchr(line, '=');
-        if (!eq) continue;
-        *eq = 0;
-        char* v = eq + 1;
-        v[strcspn(v, " \t\r\n")] = 0;
-        int code = atoi(line);
-        if (code > 0 && v[0]) { strncpy(names[nn], v, 31); names[nn][31] = 0; codes[nn] = code; nn++; }
-    }
+    if (!f) return false;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
     fclose(f);
-    if (g_cfgBindN >= 0 && g_capMod) {   // no expiry: consumed below on the first cfg change seen
-        for (int i = 0; i < nn; i++) {
-            int old = 0;
-            for (int j = 0; j < g_cfgBindN; j++) if (!_stricmp(g_cfgBindNames[j], names[i])) { old = g_cfgBindCodes[j]; break; }
-            // game capture completes on the FIRST keydown in range (0x5208..0x5240): with a modifier
-            // held it records the modifier itself (VK_SHIFT etc.), never reaching the real key.
-            // Accept either the plain key (normal capture) or the modifier code (eaten capture).
-            if (old == codes[i] || (codes[i] != g_capKey && codes[i] != g_capMod)) continue;
-            char kn[16]; CapKeyName(g_capKey, kn, sizeof(kn));
-            char spec[48]; _snprintf(spec, sizeof(spec), "%s+%s", CapModName(g_capMod), kn);
-            // cfg-encoded chord: modIndex*256+keyVk line alongside the plain bind line
-            // (plain line stays so engine dispatch fires on QoL's synthesized plain key).
-            int encCode = (g_capMod == VK_SHIFT ? 256 : g_capMod == VK_CONTROL ? 512 : 768) + g_capKey;
-            bool haveEnc = false;
-            for (int j = 0; j < nn; j++) if (codes[j] == encCode && !_stricmp(names[j], names[i])) haveEnc = true;
-            bool plainFix = (codes[i] == g_capMod && codes[i] != g_capKey);
-            if (!haveEnc || plainFix) {
-                static char buf[16384], out[16384];
-                FILE* rf = fopen(path, "rb");
-                if (rf) {
-                    size_t len = fread(buf, 1, sizeof(buf) - 1, rf);
-                    fclose(rf);
-                    buf[len] = 0;
-                    size_t o = 0;
-                    char* p = buf;
-                    bool inserted = haveEnc;
-                    while (*p && o < sizeof(out) - 300) {
-                        char* eol = strchr(p, '\n');
-                        size_t ln = eol ? (size_t)(eol - p + 1) : strlen(p);
-                        char tmp[256];
-                        size_t tl = ln < sizeof(tmp) - 1 ? ln : sizeof(tmp) - 1;
-                        memcpy(tmp, p, tl); tmp[tl] = 0;
-                        char* eq = strchr(tmp, '=');
-                        bool isPlain = false, isEnc = false;
-                        if (eq) {
-                            *eq = 0;
-                            char* v = eq + 1;
-                            v[strcspn(v, " \t\r\n")] = 0;
-                            int lc = atoi(tmp);
-                            if (!_stricmp(v, names[i])) { isPlain = (lc == g_capMod || lc == g_capKey); isEnc = (lc == encCode); }
-                        }
-                        if (isEnc) { inserted = true; memcpy(out + o, p, ln); o += ln; }
-                        else if (isPlain) {
-                            o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", g_capKey, names[i]);
-                            if (!inserted) { o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", encCode, names[i]); inserted = true; }
-                        }
-                        else { memcpy(out + o, p, ln); o += ln; }
-                        p += ln;
-                    }
-                    if (!inserted) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", encCode, names[i]);
-                    FILE* wf = fopen(path, "wb");
-                    if (wf) { fwrite(out, 1, o, wf); fclose(wf); }
-                    if (plainFix) Log("chords: repaired %s bind %d -> %d in swat.cfg", names[i], g_capMod, g_capKey);
-                    codes[i] = g_capKey;
-                }
-            }
-            Log("chords: in-game capture with modifier -> %s=%s recorded (cfg-encoded %d)", spec, names[i], encCode);
-            g_cfg.chordCount = 0;
-            ConfigParseChords();
-            break;
+    buf[n] = 0;
+    size_t o = 0;
+    bool inserted[16] = {};
+    char* p = buf;
+    while (*p) {
+        char* eol = strchr(p, '\n');
+        size_t ln = eol ? (size_t)(eol - p + 1) : strlen(p);
+        if (o + ln + 96 >= sizeof(out)) { Log("chords: swat.cfg unexpectedly large - rewrite skipped"); return false; }
+        char tmp[256];
+        size_t tl = ln < sizeof(tmp) - 1 ? ln : sizeof(tmp) - 1;
+        memcpy(tmp, p, tl); tmp[tl] = 0;
+        int code = 0; char act[32] = "";
+        bool numeric = false;
+        char* eq = strchr(tmp, '=');
+        if (eq) {
+            *eq = 0;
+            char* v = eq + 1;
+            v[strcspn(v, " \t\r\n")] = 0;
+            bool digits = tmp[0] != 0;
+            for (char* q = tmp; *q; q++) if (*q < '0' || *q > '9') digits = false;
+            if (digits && v[0]) { code = atoi(tmp); strncpy(act, v, 31); numeric = true; }
         }
-        g_capMod = 0;   // consumed (matched or not): don't let a stale candidate fire on a later capture
+        int ci = numeric ? ChordForAction(act) : -1;
+        if (ci >= 0) {
+            if (!inserted[ci]) { o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", ChordEncCode(g_cfg.chords[ci]), g_cfg.chords[ci].action); inserted[ci] = true; }
+        } else if (numeric && code >= 256) {
+            // stale encoded line for an action that is no longer a chord: drop it
+        } else {
+            memcpy(out + o, p, ln); o += ln;
+        }
+        p += ln;
     }
-    memcpy(g_cfgBindNames, names, sizeof(names));
-    memcpy(g_cfgBindCodes, codes, sizeof(codes));
-    g_cfgBindN = nn;
+    for (int i = 0; i < g_cfg.chordCount; i++)
+        if (!inserted[i]) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", ChordEncCode(g_cfg.chords[i]), g_cfg.chords[i].action);
+    out[o] = 0;
+    if (o == n && !memcmp(out, buf, n)) return true;
+    char bak[MAX_PATH]; _snprintf(bak, sizeof(bak), "%sswat.cfg.bak", g_dir); bak[MAX_PATH - 1] = 0;
+    if (GetFileAttributesA(bak) == INVALID_FILE_ATTRIBUTES) CopyFileA(path, bak, TRUE);
+    FILE* wf = fopen(path, "wb");
+    if (!wf) { Log("chords: could not rewrite swat.cfg encoded binds"); return false; }
+    fwrite(out, 1, o, wf);
+    fclose(wf);
+    Log("chords: rewrote swat.cfg encoded binds");
+    return true;
+}
+
+static void ChordSetAction(const char* action, int mod, int key) {
+    int ci = ChordForAction(action);
+    if (ci < 0) {
+        if (g_cfg.chordCount >= 16) { Log("chords: no room for chord %s+%d=%s (table full)", CapModName(mod), key, action); return; }
+        ci = g_cfg.chordCount++;
+        Config::Chord& ch0 = g_cfg.chords[ci];
+        ch0.modVk = mod; ch0.keyVk = key; ch0.proxyVk = 0;
+        strncpy(ch0.action, action, 31); ch0.action[31] = 0;
+    }
+    Config::Chord& ch = g_cfg.chords[ci];
+    ch.modVk = mod; ch.keyVk = key;
+    if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
+    int idx = ChordActionIndex(action);
+    uint8_t* km = ChordKeymapObj();
+    if (idx >= 0 && km && ch.proxyVk) {
+        int* codes = (int*)(km + 0x2c);
+        codes[idx] = ch.proxyVk;
+        if (g_snapInit) g_snapCodes[idx] = ch.proxyVk;
+        ChordApplyBinds();
+    }
+    ChordRewriteCfg();
+    Log("chords: %s+%d = %s (cfg-encoded %d, engine proxy key %d)", CapModName(mod), key, action, ChordEncCode(ch), ch.proxyVk);
+}
+
+static void ChordClearAction(const char* action, const char* why) {
+    int ci = ChordForAction(action);
+    if (ci < 0) return;
+    Log("chords: %s is no longer a chord (%s); plain bind stands", action, why);
+    for (int i = ci + 1; i < g_cfg.chordCount; i++) g_cfg.chords[i - 1] = g_cfg.chords[i];
+    g_cfg.chordCount--;
+    ChordRewriteCfg();
+}
+
+static bool ChordEngineReady() { return ChordKeymapObj() && ChordActionTable(); }
+
+static void ChordSyncInitial() {
+    ConfigParseChords();
+    if (!ChordEngineReady()) return;
+    uint8_t* km = ChordKeymapObj();
+    int* codes = (int*)(km + 0x2c);
+    bool changed = false;
+    for (int i = 0; i < g_cfg.chordCount; i++) {
+        Config::Chord& ch = g_cfg.chords[i];
+        int idx = ChordActionIndex(ch.action);
+        if (idx < 0) { Log("chords: action %s not in the engine keymap table - chord inactive", ch.action); continue; }
+        if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
+        if (!ch.proxyVk) { Log("chords: no spare proxy key for %s - chord inactive", ch.action); continue; }
+        if (codes[idx] != ch.proxyVk) { LogV(2, "chords: codes[%d] (%s) %d -> proxy %d", idx, ch.action, codes[idx], ch.proxyVk); codes[idx] = ch.proxyVk; changed = true; }
+        Log("chords: active %s+%d = %s (cfg-encoded %d, engine proxy key %d)", CapModName(ch.modVk), ch.keyVk, ch.action, ChordEncCode(ch), ch.proxyVk);
+    }
+    if (changed) ChordApplyBinds();
+    memcpy(g_snapCodes, codes, sizeof(g_snapCodes));
+    g_snapInit = true;
+    ChordRewriteCfg();   // migrates legacy ini chords / dual lines into encoded-only storage
+}
+
+static void ChordReconcile() {
+    if (!g_snapInit) { ChordSyncInitial(); return; }
+    if (!ChordEngineReady()) return;
+    uint8_t* km = ChordKeymapObj();
+    int* codes = (int*)(km + 0x2c);
+    DWORD now = GetTickCount();
+    bool menu = !InMissionSession();
+    for (int idx = 0; idx < 65; idx++) {
+        int cur = codes[idx];
+        if (cur == g_snapCodes[idx]) continue;
+        const char* name = ChordActionName(idx);
+        if (!name[0]) { g_snapCodes[idx] = cur; continue; }
+        int ci = ChordForAction(name);
+        if (!menu) {
+            // capture only happens in menus; in a mission just track (reassert proxy below)
+            if (ci >= 0 && g_cfg.chords[ci].proxyVk && cur != g_cfg.chords[ci].proxyVk) {
+                codes[idx] = g_cfg.chords[ci].proxyVk;
+                ChordApplyBinds();
+            }
+            g_snapCodes[idx] = codes[idx];
+            continue;
+        }
+        bool candFresh = g_capMod && (now - g_capTick) < 5000;
+        bool isModCode = cur == VK_SHIFT || cur == VK_CONTROL || cur == VK_MENU;
+        if (isModCode) {
+            // capture stored the modifier alone; a fresh chord candidate names the real key
+            if (candFresh && g_capMod == cur) {
+                ChordSetAction(name, cur, g_capKey);
+                g_capMod = 0;
+                g_pendModTick[idx] = 0;
+                continue;
+            }
+            if (!g_pendModTick[idx]) { g_pendModTick[idx] = now; continue; }   // wait for the chord key
+            if (now - g_pendModTick[idx] < 6000) continue;
+            g_pendModTick[idx] = 0;   // expired: a genuine plain bind to the modifier alone
+            if (ci >= 0) ChordClearAction(name, "plain modifier bind captured");
+            g_snapCodes[idx] = cur;
+            continue;
+        }
+        g_pendModTick[idx] = 0;
+        if (candFresh && g_capKey == cur) {   // capture completed on the plain key with a modifier held
+            ChordSetAction(name, g_capMod, g_capKey);
+            g_capMod = 0;
+            continue;
+        }
+        if (ci >= 0) ChordClearAction(name, "plain key captured in Keyboard Mapping");
+        g_snapCodes[idx] = cur;
+    }
 }
 
 // In-game keymap display: gamefix cave at FUN_00460fa0 (generic set-text) calls this for every
@@ -507,7 +652,6 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
     const char* pfx = "keymap_btn_key_";
     if (strncmp(name, pfx, 15)) return orig;
     const char* action = name + 15;
-    // element names in .con are keymap_btn_key_<action> possibly with trailing junk from other fields - match chord action as prefix-bounded token
     for (int i = 0; i < g_cfg.chordCount; i++) {
         const Config::Chord& ch = g_cfg.chords[i];
         if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
@@ -517,30 +661,25 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         _snprintf(buf, sizeof(buf), "%s+%s", CapModName(ch.modVk), kn);
         return buf;
     }
-    for (int j = 0; j < g_cfgBindN; j++) {   // cfg-encoded bind (modIndex*256+key) for this action
-        if (_stricmp(g_cfgBindNames[j], action) && strncmp(action, g_cfgBindNames[j], strlen(g_cfgBindNames[j]))) continue;
-        int code = g_cfgBindCodes[j];
-        if (code < 256) continue;
-        int modIdx = code / 256, kv = code % 256;
-        if (!kv || modIdx < 1 || modIdx > 3) continue;
-        static char buf2[32];
-        char kn2[16];
-        CapKeyName(kv, kn2, sizeof(kn2));
-        _snprintf(buf2, sizeof(buf2), "%s+%s", modIdx == 1 ? "Shift" : modIdx == 2 ? "Ctrl" : "Alt", kn2);
-        return buf2;
-    }
     return orig;
+}
+
+// Called by the gamefix cave after the engine's cfg save (FUN_004420e0) returns: the engine
+// just rewrote swat.cfg from codes[] (plain/proxy codes), so put the encoded chord lines back.
+extern "C" void QoLAfterCfgSave() {
+    ConfigParseChords();
+    if (g_cfg.chordCount) ChordRewriteCfg();
 }
 
 // Per-frame poll (frontend BeginScene): deferred cfg writes from in-game capture get detected
 // promptly even without further key/mouse events; candidate clears once consumed or in mission.
 void HooksPollKeybinds() {
-    if (InMissionSession()) { g_capMod = 0; return; }
     static DWORD lastPoll = 0;
     DWORD now = GetTickCount();
     if (now - lastPoll < 250) return;
     lastPoll = now;
-    CapPollCfg();
+    if (InMissionSession()) g_capMod = 0;
+    ChordReconcile();
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
@@ -569,16 +708,19 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         g_conActive = false; g_conAnchor = -1;
     }
-    if ((m == WM_KEYDOWN || m == WM_LBUTTONDOWN) && !ConsoleVisible() && !InMissionSession()) {
-        if (m == WM_KEYDOWN) {   // record candidate BEFORE polling: the game completes capture on the modifier keydown itself
-            int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
-            if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
-        }
-        CapPollCfg();   // in-game keybind capture may have just rewritten swat.cfg
+    if (m == WM_KEYDOWN && !ConsoleVisible() && !InMissionSession()) {
+        // Remember modifier+key in menus. If the Keyboard Mapping capture just stored the
+        // modifier alone for an action (it completes on the first keydown), the per-frame
+        // poll turns that into a chord for this key (ChordReconcile).
+        int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
+        if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
     }
-    // QoL key chords ([Chords] ini): modifier+key synthesizes the target action's bound key.
-    // Engine binds are single-code only (no modifier support), so translation happens here.
-    // Skipped while the dev console is open (its Ctrl+V/C/X editing takes precedence).
+    if (m == WM_KEYDOWN || m == WM_LBUTTONDOWN || m == WM_MOUSEMOVE) HooksPollKeybinds();   // menus render without BeginScene; messages drive chord sync/capture reconcile (throttled inside)
+    // QoL modifier chords: modifier+key synthesizes the action's engine proxy key (the sync
+    // patched codes[action] to the proxy, so engine dispatch fires the action). Skipped while
+    // the dev console is open (its Ctrl+V/C/X editing takes precedence). The proxy press is
+    // offered to the QoL message callbacks first so quick restrain can consume a chord-bound
+    // interact key instead of the game action firing.
     if (m == WM_KEYDOWN && !ConsoleVisible()) {
         if (!g_chordSwallowInit) { for (int i = 0; i < 256; i++) g_chordSwallow[i] = -1; g_chordSwallowInit = true; }
         { static bool chordsParsed = false; if (!chordsParsed) { chordsParsed = true; ConfigParseChords(); } }
@@ -586,17 +728,27 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         for (int i = 0; i < g_cfg.chordCount; i++) {
             const Config::Chord& ch = g_cfg.chords[i];
             int mi = ch.modVk == VK_CONTROL ? 1 : (ch.modVk == VK_MENU ? 2 : 0);
-            if (wp == (WPARAM)ch.keyVk && mods[mi]) {
-                g_chordSwallow[ch.keyVk & 255] = ch.targetVk;
-                CallWindowProcA(g_oldProc, h, WM_KEYDOWN, ch.targetVk, lp);
+            if (wp == (WPARAM)ch.keyVk && mods[mi] && ch.proxyVk) {
+                if (g_cb.onMessage) {
+                    LRESULT r;
+                    if (g_cb.onMessage(h, WM_KEYDOWN, ch.proxyVk, lp, &r)) { g_chordSwallow[ch.keyVk & 255] = ch.proxyVk + 256; return r; }
+                }
+                g_chordSwallow[ch.keyVk & 255] = ch.proxyVk;
+                CallWindowProcA(g_oldProc, h, WM_KEYDOWN, ch.proxyVk, lp);
                 return 0;
             }
         }
     }
     if (m == WM_KEYUP && !ConsoleVisible() && g_chordSwallowInit && wp < 256 && g_chordSwallow[wp] >= 0) {
-        int t = g_chordSwallow[wp];
+        int v = g_chordSwallow[wp];
         g_chordSwallow[wp] = -1;
-        CallWindowProcA(g_oldProc, h, WM_KEYUP, t, lp);
+        int proxy = v >= 256 ? v - 256 : v;
+        bool consumed = v >= 256;
+        if (g_cb.onMessage) {
+            LRESULT r;
+            if (g_cb.onMessage(h, WM_KEYUP, proxy, lp, &r)) return r;
+        }
+        if (!consumed) CallWindowProcA(g_oldProc, h, WM_KEYUP, proxy, lp);
         return 0;
     }
     if (m == WM_KEYDOWN && ConsoleVisible()) {

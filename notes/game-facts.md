@@ -339,30 +339,38 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   end-of-line draw (no cursor concept), so QoL rewrites insert a '|'
   marker character at the shadow cursor (stripped on sync/Enter/close) -
   that marker is the visible caret and tracks Left/Right/Home/End.
-  Key chords are QoL-only: engine binds are a single VK code per action
-  (swat.cfg `code=action`, atoi-parsed, dispatched by that one code - no
-  modifier concept anywhere in the input path). [Chords] ini entries
-  (Shift|Ctrl|Alt+key=action) resolve the action's current swat.cfg code at
-  load and HookProc synthesizes that key's down/up on chord match
-  (skipped while the dev console is open). The in-game Keyboard Mapping
-  screen is single-code end-to-end (keymap1/2.con; capture stores one int,
-  set-bind FUN_0043fe30 takes one int, display FUN_0043fe20 maps one int to
-  a name) - QoL bridges capture: a modifier+key pressed in menus followed
-  within 3s by the game rewriting swat.cfg with that plain key records the
-  combo as a [Chords] entry (game screen still shows only the plain key).
-  Capture actually completes on the first keydown in range
-  (0x5208..0x5240), so with a modifier held the game records the modifier
-  itself and ignores the real key - QoL detects that case too (changed
-  code == modifier VK) and repairs the cfg bind back to the plain key.
-  Chords are also stored cfg-encoded (`modIndex*256+keyVk`, 1=Shift 2=Ctrl
-  3=Alt) as extra bind lines alongside the plain line - the engine ignores
-  codes >=256 (never match a real key), QoL decodes them at load (deduped
-  against [Chords] ini entries, which still work). The in-game screen
-  shows the combo via a cave on the generic set-text FUN_00460fa0
-  (QoLKeybindDisplay substitutes for keymap_btn_key_<action> elements).
-  Display: a cave on the generic set-text FUN_00460fa0 substitutes the
-  full combo (e.g. Shift+E) for keymap_btn_key_<action> elements that
-  have a chord, so the in-game screen shows modifiers too.
+  Key chords (modifier+key binds): engine binds are a single VK code per
+  action (keymap object at engine+0x534, codes[65] at +0x2c; swat.cfg
+  `code=action` lines, atoi-parsed at 0x441210 load - codes >= 0x100 are
+  SKIPPED and capture (0x441ef9 / set-bind FUN_0043fe30) only accepts < 256,
+  so the engine never holds or dispatches an encoded code). QoL owns encoded
+  binds as the single storage format in swat.cfg: `modIndex*256+keyVk`
+  (1=Shift 2=Ctrl 3=Alt) REPLACING the action's plain line (e.g.
+  325=usegeneric). Runtime bridge (hooks.cpp): at first poll QoL patches
+  codes[actionIdx] to a spare proxy VK (pool: VK_SCROLL/VK_NUMLOCK/VK_PAUSE/
+  VK_CAPITAL/VK_INSERT/... then 240-255, skipping bound/QoL-used codes) and
+  calls apply FUN_004401e0 (codes[] -> config buckets, bucket1[proxy] =
+  "btn +<action>"); HookProc computes modIndex*256+keyVk from the physical
+  press, looks it up in the chord table, and synthesizes the proxy key
+  down/up - plain keyVk presses pass through untouched, so chords are
+  exclusive. Capture: the in-game screen completes on the first keydown, so
+  Shift+E stores VK_SHIFT alone in codes[]; QoL snapshots codes[] and the
+  per-frame/message poll turns a change-to-modifier-code plus a fresh
+  modifier+key candidate into a chord (patching codes[] to the proxy),
+  while a plain-key capture uncords. Persistence hazard: the engine saves
+  swat.cfg FROM codes[] (FUN_004420e0), clobbering encoded lines with
+  plain/proxy codes - a cave post-hook on the save re-writes encoded lines
+  after every engine save (QoLAfterCfgSave). Legacy [Chords] ini entries
+  (Shift+E=action) merge into the same table at parse (cfg-encoded wins per
+  action) and migrate to cfg on rewrite; the launcher Keys tab writes
+  encoded lines directly (plain capture removes them). Display: a cave on
+  FUN_00460fa0 substitutes the combo for keymap_btn_key_<action> elements.
+  Quick Restrain follows a chord-bound usegeneric via the proxy press
+  (offered to callbacks before synthesis). Superseded design (did nothing
+  in practice): ini chords synthesizing the action's plain key + encoded
+  lines alongside the plain line - the eaten-modifier capture left
+  codes[]=VK_SHIFT, the engine save overwrote QoL's file repair, and
+  synthesis targeted the wrong/no-op key.
   The game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
   each draw (FUN_004213d0); QoL blanks its first byte while its marker is
   shown (restored on Enter/close) so only one caret renders.

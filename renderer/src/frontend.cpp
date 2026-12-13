@@ -11,7 +11,7 @@
 #include <stdio.h>
 void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the backend
 void QolTeamYieldFrame();    // qol.cpp: officers step aside (TeamYield ini)
-void HooksPollKeybinds();    // hooks.cpp: detect in-game keybind capture cfg writes
+void HooksPollKeybinds();    // hooks.cpp: chord sync + in-game capture reconcile (codes[] snapshot diff)
 uint8_t* QolEngine();        // qol.cpp: the game's engine object (or nullptr)
 #include <stddef.h>
 
