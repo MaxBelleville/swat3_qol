@@ -338,7 +338,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   chars/Backspace apply to the shadow. The game's own caret is just its
   end-of-line draw (no cursor concept), so QoL rewrites insert a '|'
   marker character at the shadow cursor (stripped on sync/Enter/close) -
-  that marker is the visible caret and tracks Left/Right/Home/End. The
+  that marker is the visible caret and tracks Left/Right/Home/End.
+  Key chords are QoL-only: engine binds are a single VK code per action
+  (swat.cfg `code=action`, atoi-parsed, dispatched by that one code - no
+  modifier concept anywhere in the input path). [Chords] ini entries
+  (Shift|Ctrl|Alt+key=action) resolve the action's current swat.cfg code at
+  load and HookProc synthesizes that key's down/up on chord match
+  (skipped while the dev console is open). The
   game's own caret is a "|" literal at 0x698a28 memcpy'd to the buffer end
   each draw (FUN_004213d0); QoL blanks its first byte while its marker is
   shown (restored on Enter/close) so only one caret renders.

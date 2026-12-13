@@ -38,6 +38,10 @@ struct Config {
     int vignette = 0;                      // present vignette (multiplicative, corners ~0.65)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
     int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
+    // [Chords] modifier+key -> bound action key (QoL-translated in hooks.cpp; engine binds are single-code only)
+    struct Chord { int modVk, keyVk, targetVk; };
+    Chord chords[16];
+    int chordCount = 0;
     // [Game]
     int gameFixes = 1;
     int movieFix = 1;

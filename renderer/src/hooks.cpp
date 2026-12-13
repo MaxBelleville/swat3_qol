@@ -380,6 +380,9 @@ static bool ConCopy(HWND h, uint8_t* con, bool cut) {
     return true;
 }
 
+static int g_chordSwallow[256];   // keyVk -> synthetic target Vk while a chord key is held (-1 = none)
+static bool g_chordSwallowInit = false;
+
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // In menus the console toggle is inert: its command checks engine+0x78c,
     // which mission init sets but menu init does not (the -console command-line
@@ -405,6 +408,28 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             else g_conMarker = false;
         }
         g_conActive = false; g_conAnchor = -1;
+    }
+    // QoL key chords ([Chords] ini): modifier+key synthesizes the target action's bound key.
+    // Engine binds are single-code only (no modifier support), so translation happens here.
+    // Skipped while the dev console is open (its Ctrl+V/C/X editing takes precedence).
+    if (m == WM_KEYDOWN && !ConsoleVisible() && g_cfg.chordCount) {
+        if (!g_chordSwallowInit) { for (int i = 0; i < 256; i++) g_chordSwallow[i] = -1; g_chordSwallowInit = true; }
+        bool mods[3] = {(GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0};
+        for (int i = 0; i < g_cfg.chordCount; i++) {
+            const Config::Chord& ch = g_cfg.chords[i];
+            int mi = ch.modVk == VK_CONTROL ? 1 : (ch.modVk == VK_MENU ? 2 : 0);
+            if (wp == (WPARAM)ch.keyVk && mods[mi]) {
+                g_chordSwallow[ch.keyVk & 255] = ch.targetVk;
+                CallWindowProcA(g_oldProc, h, WM_KEYDOWN, ch.targetVk, lp);
+                return 0;
+            }
+        }
+    }
+    if (m == WM_KEYUP && !ConsoleVisible() && g_chordSwallowInit && wp < 256 && g_chordSwallow[wp] >= 0) {
+        int t = g_chordSwallow[wp];
+        g_chordSwallow[wp] = -1;
+        CallWindowProcA(g_oldProc, h, WM_KEYUP, t, lp);
+        return 0;
     }
     if (m == WM_KEYDOWN && ConsoleVisible()) {
         uint8_t* con = ConObj();
