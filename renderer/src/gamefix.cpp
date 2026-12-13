@@ -484,6 +484,30 @@ static void PatchLightmap32() {
     *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fccf + 5));
     patch[5] = 0x90;
     if (!Patch(0x57fccf, origEntry, patch, 6)) { Log("lightmap32: entry patch failed"); return; }
+    // dst pointer lea: edi = lockBase + pos*2 (565) must become pos*4 on flipped surfaces,
+    // and it is computed BEFORE the loop - make it flag-conditional via a second cave
+    // (replicating the overwritten mov eax,[globals] on both paths).
+    static const uint8_t origLea[8] = {0x8d, 0x3c, 0x50, 0xa1, 0x48, 0x04, 0x6b, 0x00}; // lea edi,[eax+edx*2]; mov eax,[0x6b0448]
+    if (!Bytes(0x57fc4e, origLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
+    uint8_t* cave2 = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave2) { Log("lightmap32: code cave allocation failed"); return; }
+    uint8_t code2[30] = {
+        0x80, 0x3d, 0, 0, 0, 0, 0x00,       // 0: cmp byte [g_lm32Active],0 (addr at +2)
+        0x75, 0x08,                         // 7: jne dwordpath (+8 -> 17)
+        0x8d, 0x3c, 0x50,                   // 9: lea edi,[eax+edx*2]
+        0xe9, 0x03, 0, 0, 0,                // 12: jmp join (+3 -> 20)
+        0x8d, 0x3c, 0x90,                   // 17: dwordpath: lea edi,[eax+edx*4]
+        0xa1, 0x48, 0x04, 0x6b, 0x00,       // 20: join: mov eax,[0x6b0448]
+        0xe9, 0, 0, 0, 0};                  // 25: jmp 0x57fc56 (rel32 below)
+    memcpy(cave2, code2, sizeof(code2));
+    *(uint32_t*)(cave2 + 2) = (uint32_t)(uintptr_t)&g_lm32Active;
+    *(int32_t*)(cave2 + 26) = (int32_t)(0x57fc56 - (intptr_t)(cave2 + 30));
+    FlushInstructionCache(GetCurrentProcess(), cave2, sizeof(code2));
+    uint8_t patch2[8];
+    patch2[0] = 0xe9;
+    *(int32_t*)(patch2 + 1) = (int32_t)((intptr_t)cave2 - (0x57fc4e + 5));
+    patch2[5] = patch2[6] = patch2[7] = 0x90;
+    if (!Patch(0x57fc4e, origLea, patch2, 8)) { Log("lightmap32: dst lea patch failed"); return; }
     Log("lightmap32: page converter loop patched to conditional 8888 dword writes (experimental)");
 }
 
