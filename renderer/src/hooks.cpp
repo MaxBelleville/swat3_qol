@@ -556,7 +556,9 @@ static void ChordPatchKeyName(Config::Chord& ch) {
     if (!tab || !Readable(tab, (size_t)(ch.proxyVk + 1) * 4)) return;
     uint8_t* desc = *(uint8_t**)(tab + ch.proxyVk * 4);
     if (!desc || !Readable(desc, 16)) return;
-    *(const char**)(desc + 12) = ch.combo;
+    *(const char**)(desc + 12) = ch.combo;   // long display name
+    *(const char**)(desc + 8) = ch.combo;    // short name (tint check compares against this)
+    Log("chords: key name for proxy %d patched to '%s'", ch.proxyVk, ch.combo);
 }
 
 static void ChordSetAction(const char* action, int mod, int key) {
