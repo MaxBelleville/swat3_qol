@@ -460,7 +460,7 @@ static int ChordEncCode(const Config::Chord& ch) {
 }
 static int ChordAllocProxy() {
     // spare real VKs first (engine key-name/dispatch tables cover them), then 240..255
-    static const int pool[] = {VK_SCROLL, VK_NUMLOCK, VK_PAUSE, VK_CAPITAL, VK_INSERT,
+    static const int pool[] = {VK_PAUSE, VK_INSERT, VK_SCROLL, VK_NUMLOCK, VK_CAPITAL,
                                0x92, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159,
                                166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183,
                                240, 241, 242, 243, 244, 245, 246, 247, 248, 249, 250, 251, 252, 253, 254, 255};
