@@ -62,7 +62,17 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     // client coords and warps as it likes - see its element code at 0x4958c6). Bypass
     // the anchor transform and escape handling entirely, or selection fights the
     // mouse-look warp and the camera rotates while trying to use the console.
-    if (ConsoleVisible()) {
+    // Gate: console flag (ConsoleVisible) OR the look elements' own gate - element
+    // 0x17's +0x150 byte (FUN_00499b80(0x17), checked by look code at 0x495870).
+    bool consoleOpen = ConsoleVisible();
+    if (!consoleOpen) {
+        uint8_t* el = ((uint8_t*(__cdecl*)(int))0x499b80)(0x17);
+        if (el && Readable(el, 0x151) && *(char*)(el + 0x150)) {
+            consoleOpen = true;
+            LogOnce("conbypass", "console mouse bypass active via element 0x17 gate");
+        }
+    }
+    if (consoleOpen) {
         double gx, gy;
         RealToGame(r.x, r.y, &gx, &gy);
         p->x = (LONG)floor(gx); p->y = (LONG)floor(gy);
@@ -81,25 +91,12 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         g_fracX = g_fracY = 0;
         return TRUE;
     }
-    // Mouse-look escape (fullscreen, in a mission): if the real cursor has left the
-    // window during a fast flick, clamp the coordinates the game sees and warp the
-    // physical cursor back to the centre anchor - the spot the game warps it to every
-    // frame anyway, and invisible during mouse-look. (The game itself never calls
-    // ClipCursor; its confinement is purely this warp - verified in its view element
-    // at 0x496ff0: read cursor, delta from centre, warp back to centre.)
-    if (g_active && g_cfg.fullscreen) {
-        uint8_t* eng = QolEngine();
-        if (eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8))) {
-            RECT cr;
-            if (r_GetClientRect(g_hwnd, &cr) && (r.x < cr.left || r.y < cr.top || r.x >= cr.right || r.y >= cr.bottom)) {
-                if (r.x < cr.left) r.x = cr.left; if (r.x >= cr.right) r.x = cr.right - 1;
-                if (r.y < cr.top) r.y = cr.top; if (r.y >= cr.bottom) r.y = cr.bottom - 1;
-                POINT s = g_haveAnchor ? g_anchorReal : POINT{(cr.left + cr.right) / 2, (cr.top + cr.bottom) / 2};
-                r_ClientToScreen(g_hwnd, &s);
-                r_SetCursorPos(s.x, s.y);
-            }
-        }
-    }
+    // No escape clamp: the game's confinement is its own warp-to-centre every frame
+    // (view element 0x496ff0: delta from centre, warp back) - verified in the exe.
+    // Extra warp/clip on top only fought it (rubber-banding, blocked second-monitor
+    // movement, broke console mouse). A fast flick off-window costs one frame of
+    // large delta (pitch is clamped by the game; yaw wraps) and the game's warp
+    // recovers - same as the original borderless/exclusive behaviour.
     double gx, gy;
     if (g_haveAnchor) {
         be::Mapping m = be::GetMapping();
