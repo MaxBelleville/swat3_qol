@@ -54,6 +54,11 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
+    // keep the mouse inside the game window while it is focused (fullscreen): the game
+    // unclips/recentres as it polls, which let the cursor escape onto the taskbar or a
+    // second monitor between activations. Re-clip on every poll while active; when another
+    // app (Snipping Tool) is focused g_active is false and the mouse is free again.
+    if (g_active && g_cfg.fullscreen) { RECT wr; r_GetWindowRect(g_hwnd, &wr); ClipCursor(&wr); }
     POINT r;
     if (!r_GetCursorPos(&r)) return FALSE;
     r_ScreenToClient(g_hwnd, &r);

@@ -296,8 +296,12 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Fullscreen is a borderless WS_POPUP window over a *windowed* swapchain (never
   exclusive). Two capture/UX fixes: swapchain prefers FLIP_SEQUENTIAL over
   FLIP_DISCARD (flip-discard frames capture black via Windows Graphics Capture,
-  e.g. Snipping Tool), and PlaceWindow uses rcWork instead of rcMonitor when
-  BorderlessWorkArea=1 (default on) so the taskbar stays accessible.
+  e.g. Snipping Tool). BorderlessWorkArea (rcWork instead of rcMonitor) was
+  tried default-on 2026-12-13 and reverted to default-off after feedback:
+  window behind taskbar and mouse escapes onto it while focused. Instead the
+  cursor is re-clipped to the window rect on every GetCursorPos poll while
+  the game is active in fullscreen (hooks.cpp) - snipping tool still gets a
+  free mouse because activation clears g_active.
 - Game message boxes are suppressed by an IAT hook on user32 MessageBoxA/W
   (hooks.cpp): the game's generic error box is FUN_00557040 (vtable method,
   MessageBoxA at 0x557063, caption global at 0x6c0d28). The hook logs the
