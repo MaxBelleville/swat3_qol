@@ -30,6 +30,7 @@ struct Config {
     int surface32 = 0;                     // experimental: default surfaces 32-bit 8888 instead of 16-bit 565
     int borderlessWork = 0;                // fullscreen window fills the work area instead of covering the taskbar
     int texture32 = 0;                     // experimental: textures (incl. lightmap pages) 32-bit 8888, display stays 16-bit
+    int lightmap32 = 0;                    // experimental: lightmap page texels written as 8888 (patched converter loop)
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
     // [Game]
     int gameFixes = 1;

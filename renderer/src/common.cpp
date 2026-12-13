@@ -119,6 +119,7 @@ void ConfigLoad() {
     c.surface32 = IniInt("Display", "Surface32Bit", c.surface32);
     c.borderlessWork = IniInt("Display", "BorderlessWorkArea", c.borderlessWork);
     c.texture32 = IniInt("Display", "Texture32Bit", c.texture32);
+    c.lightmap32 = IniInt("Display", "Lightmap32Bit", c.lightmap32);
     c.dither = IniInt("Display", "Dither", c.dither);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);

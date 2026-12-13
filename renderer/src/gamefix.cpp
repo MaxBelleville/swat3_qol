@@ -435,6 +435,49 @@ static void Patch16BitCheck() {
     if (Patch(0x55bd55, orig, patched, 5)) Log("16-bit check: bypassed for 32-bit surfaces (experimental)");
 }
 
+// ---- lightmap32: dword page writes in FUN_0057f910's converter loop --------------------------
+// The main sample->page loop (entry 0x57fccf) packs 565 ushorts at 2-byte stride using engine
+// format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at first stage-1
+// bind (frontend), so replace that loop with a cave version writing ARGB dwords at 4-byte
+// stride (shifts hardcoded 16/8/0 for R/G/B sample bytes), and scale the row-end lea by 4.
+// The alternate loop at 0x57fc7f (engine+0x388 mode) is left alone - unused on the HW path.
+static void PatchLightmap32() {
+    static const uint8_t origEntry[6] = {0x8b, 0xea, 0x66, 0x0f, 0xb6, 0x56}; // mov ebp,edx; movzx dx,byte[esi+1]
+    static const uint8_t origSib = 0x6f;                                     // lea edi,[edi+ebp*2] SIB
+    if (!Bytes(0x57fccf, origEntry, 6) || !Bytes(0x57fd21, &origSib, 1)) {
+        Log("lightmap32: this swat.exe build is not recognised - left unchanged");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("lightmap32: code cave allocation failed"); return; }
+    static const uint8_t code[] = {
+        0x89, 0xd5,                         // mov ebp,edx
+        0x0f, 0xb6, 0x16,                   // loop: movzx edx,byte[esi]
+        0xc1, 0xe2, 0x10,                   // shl edx,16
+        0x0f, 0xb6, 0x5e, 0x01,             // movzx ebx,byte[esi+1]
+        0xc1, 0xe3, 0x08,                   // shl ebx,8
+        0x09, 0xda,                         // or edx,ebx
+        0x0f, 0xb6, 0x5e, 0x02,             // movzx ebx,byte[esi+2]
+        0x09, 0xda,                         // or edx,ebx
+        0x89, 0x17,                         // mov [edi],edx
+        0x83, 0xc7, 0x04,                   // add edi,4
+        0x83, 0xc6, 0x03,                   // add esi,3
+        0x4d,                               // dec ebp
+        0x75, 0xe0,                         // jne loop
+        0xe9, 0, 0, 0, 0};                  // jmp 0x57fd14 (rel32 filled below)
+    memcpy(cave, code, sizeof(code));
+    *(int32_t*)(cave + 35) = (int32_t)(0x57fd14 - (intptr_t)(cave + 39));
+    FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
+    uint8_t patch[6];
+    patch[0] = 0xe9;
+    *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fccf + 5));
+    patch[5] = 0x90;
+    if (!Patch(0x57fccf, origEntry, patch, 6)) { Log("lightmap32: entry patch failed"); return; }
+    uint8_t sib = 0xaf;   // lea edi,[edi+ebp*4]
+    Patch(0x57fd21, &origSib, &sib, 1);
+    Log("lightmap32: page converter loop patched to 8888 dword writes (experimental)");
+}
+
 void GameFixApplyDrawDistance() { PatchDrawDistance(); }
 void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 
@@ -444,6 +487,7 @@ void GameFixInstall() {
     done = true;
     InstallFovPatch();
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
+    if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
     PatchTextureLimit();
     PatchDrawDistance();

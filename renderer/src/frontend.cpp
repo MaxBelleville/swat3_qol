@@ -1152,6 +1152,26 @@ struct Device : IDirect3DDevice3Stub {
     HRESULT STDMETHODCALLTYPE SetTexture(DWORD stage, IDirect3DTexture2* t) override {
         if (stage >= 8) return DDERR_INVALIDPARAMS;
         Surface* s = t ? ((SurfTex*)t)->s : nullptr;
+        // Lightmap32Bit experiment: a 128x128 texture first bound to stage 1 is a lightmap
+        // page (pages are filled before first bind). Flip it to 8888 now (converting the
+        // 565 data already written) so the patched converter loop in FUN_0057f910 writes
+        // dwords into it from the next dynamic update on. Ordinary 128x128 textures bound
+        // to stage 1 would flip too - toggle off if any garble.
+        if (g_cfg.lightmap32 && stage == 1 && s && s->kind == K_TEX && s->w == 128 && s->h == 128 && s->fmt.bpp == 16 && s->bits) {
+            int oldPitch = s->pitch, newPitch = ((s->w * 4) + 3) & ~3;
+            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * s->h, 1);
+            if (nb) {
+                const Conv& c = ConvFor(s->fmt);
+                int ob = s->fmt.bpp / 8;
+                for (int y = 0; y < s->h; y++)
+                    for (int x = 0; x < s->w; x++)
+                        WritePx(nb + (size_t)y * newPitch + (size_t)x * 4, 32, c.ToARGB(ReadPx(s->bits + (size_t)y * oldPitch + (size_t)x * ob, s->fmt.bpp)));
+                free(s->bits);
+                s->bits = nb; s->pitch = newPitch; s->fmt = kFmt8888;
+                s->Changed();
+                LogOnce("lm32flip", "lightmap page surface flipped to 8888 at first stage-1 bind");
+            }
+        }
         if (s == tex[stage]) return D3D_OK;
         if (s) s->AddRef();
         if (tex[stage]) tex[stage]->Release();
