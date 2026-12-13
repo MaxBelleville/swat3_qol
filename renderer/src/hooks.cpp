@@ -480,6 +480,7 @@ static int ChordAllocProxy() {
 static int g_snapCodes[65];
 static bool g_snapInit = false;
 static DWORD g_pendModTick[65];   // codes[idx] changed to a modifier VK: awaiting a possible chord key
+static DWORD g_pendZeroTick[65];  // codes[idx] dropped to 0: defer snapshot update (possible capture victim)
 
 static bool ChordRewriteCfg() {
     // swat.cfg is QoL's chord storage: one encoded line per chord action (replacing any
@@ -619,6 +620,29 @@ static void ChordSyncInitial() {
     ChordRewriteCfg();   // migrates legacy ini chords / dual lines into encoded-only storage
 }
 
+// The game's capture completes on the first keydown (the modifier alone for chords) and
+// set-bind conflict-clears any other action bound to that code (codes[j] = 0). After QoL
+// patches the captured action to its proxy, restore victims from the pre-capture snapshot
+// so e.g. halfthrow (Shift) survives a Shift+E capture for usegeneric.
+static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
+    if (!capturedCode) return;
+    uint8_t* km = ChordKeymapObj();
+    if (!km) return;
+    int* codes = (int*)(km + 0x2c);
+    bool restored = false;
+    for (int j = 0; j < 65; j++) {
+        if (j == excludeIdx) continue;
+        if (codes[j] == 0 && g_snapCodes[j] == capturedCode) {
+            codes[j] = capturedCode;
+            g_snapCodes[j] = capturedCode;
+            g_pendZeroTick[j] = 0;
+            Log("chords: restored %s bind %d (cleared by capture)", ChordActionName(j), capturedCode);
+            restored = true;
+        }
+    }
+    if (restored) ChordApplyBinds();
+}
+
 static void ChordReconcile() {
     if (!g_snapInit) { ChordSyncInitial(); return; }
     if (!ChordEngineReady()) return;
@@ -647,6 +671,7 @@ static void ChordReconcile() {
             // capture stored the modifier alone; a fresh chord candidate names the real key
             if (candFresh && g_capMod == cur) {
                 ChordSetAction(name, cur, g_capKey);
+                ChordRestoreVictims(cur, idx);
                 g_capMod = 0;
                 g_pendModTick[idx] = 0;
                 continue;
@@ -661,9 +686,21 @@ static void ChordReconcile() {
         g_pendModTick[idx] = 0;
         if (candFresh && g_capKey == cur) {   // capture completed on the plain key with a modifier held
             ChordSetAction(name, g_capMod, g_capKey);
+            ChordRestoreVictims(cur, idx);
             g_capMod = 0;
             continue;
         }
+        if (cur == 0 && g_snapCodes[idx] != 0) {
+            // possibly cleared as a capture victim: keep snapshot until a chord capture
+            // restores it (ChordRestoreVictims) or the deferral expires
+            if (!g_pendZeroTick[idx]) { g_pendZeroTick[idx] = now; continue; }
+            if (now - g_pendZeroTick[idx] < 6000) continue;
+            g_pendZeroTick[idx] = 0;
+            if (ci >= 0) ChordClearAction(name, "bind cleared");
+            g_snapCodes[idx] = 0;
+            continue;
+        }
+        g_pendZeroTick[idx] = 0;
         if (ci >= 0) ChordClearAction(name, "plain key captured in Keyboard Mapping");
         g_snapCodes[idx] = cur;
     }

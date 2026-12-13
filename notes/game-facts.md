@@ -366,10 +366,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   encoded lines directly (plain capture removes them). Display: a cave on
   FUN_00460fa0 substitutes the combo for keymap_btn_key_<action> elements.
   Quick Restrain follows a chord-bound usegeneric via the proxy press
-  (offered to callbacks before synthesis). Known cosmetic artifact: after
-  capture + GoodToGo + reopen, a chord-bound action's keymap button draws
-  with a grey/green fill (text still shows the combo via the display cave);
-  Reset-to-defaults clears it. REA/Ghidra established: screen-open setup
+  (offered to callbacks before synthesis). Grey/green keymap fill
+  (root-caused by bisect + runtime trace): the display cave's elem+8
+  match substituted the background element's texture name
+  ("keymap_default") with the combo, breaking texture lookup (missing-
+  texture placeholder quad); fixed by restricting the primary match to
+  the txt element (+4). Capture victim restore: the game's set-bind
+  conflict-clears other actions bound to the captured code (e.g.
+  halfthrow=Shift when capturing Shift+E); reconcile restores victims
+  from the pre-capture codes[] snapshot. REA/Ghidra established: screen-open setup
   (FUN_005280a0 keymap_btn_key_ branch) only sets text; set-bind
   FUN_0043fe30 treats proxy codes (19/145) via the normal valid path;
   element structs/descriptors/codes[] are identical plain-vs-proxy at
