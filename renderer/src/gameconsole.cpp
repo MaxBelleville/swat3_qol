@@ -50,8 +50,12 @@ static bool InMission() {
 // ("Simulation must be running first") or only touch globals that exist in
 // menus (sound, flat/lmaps, handsup, texstats, ai, dialog, spawn, btn,
 // prompt, popprompts, blmaps, stop) and run fine there.
+// promptctrl is NOT here: it is script-internal (FUN_00424b10 operates on the
+// current screen's element stack at eng+0x73c) and .con menu screens
+// (options/multiplayer/custom) call it constantly in menus to set control
+// values - blocking it left option values empty and buttons dead.
 static const char* kMissionOnly[] = {
-    "whereami", "ent", "entity", "listents", "paintball", "promptctrl",
+    "whereami", "ent", "entity", "listents", "paintball",
     "ptfile", "pan", "testtrace", "screenshot", "texstats", "whichsound",
 };
 
