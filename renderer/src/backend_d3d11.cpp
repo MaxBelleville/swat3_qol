@@ -67,9 +67,9 @@ static bool g_aoCovered;                         // this frame: a see-through la
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
 
 // player flashlight (per-pixel term; set per frame from the game's light object)
-static float g_flPos[3], g_flCol[3], g_flRange;
+static float g_flPos[3], g_flCol[3], g_flRange, g_flInner;   // inner = startrange (+0x58), 0 for the player flashlight
 static bool g_flOn;
-static float g_flCam[3], g_flBasis[9];           // camera pos + right/up/forward axes in world space
+static float g_flCam[3], g_flBasis[9];           // camera world pos + columns of the inverse view matrix (see qol.cpp)
 
 struct Vtx { float x, y, z, w; uint32_t dif, spec; float u0, v0, u1, v1; float ft[3]; };
 
@@ -288,7 +288,7 @@ static void GamePipe(Pipe& p) {
     c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
     c.flCol[0] = g_flCol[0]; c.flCol[1] = g_flCol[1]; c.flCol[2] = g_flCol[2];
     c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;
-    c.flCam[0] = g_flCam[0]; c.flCam[1] = g_flCam[1]; c.flCam[2] = g_flCam[2]; c.flCam[3] = 0;
+    c.flCam[0] = g_flCam[0]; c.flCam[1] = g_flCam[1]; c.flCam[2] = g_flCam[2]; c.flCam[3] = g_flInner;
     for (int i = 0; i < 3; i++) { c.flR[i] = g_flBasis[i]; c.flU[i] = g_flBasis[3 + i]; c.flF[i] = g_flBasis[6 + i]; }
     c.flR[3] = c.flU[3] = c.flF[3] = 0;
     c.flProj[0] = g_proj[0]; c.flProj[1] = g_proj[1]; c.flProj[2] = g_proj[2]; c.flProj[3] = g_proj[3];
@@ -466,7 +466,15 @@ static void FlashTerms(Vtx* verts, UINT nv, const uint16_t* idx, UINT ni, D3D11_
             float dl = sqrtf(d2 + 1e-4f);
             float ndl = (N[0] * L[0] + N[1] * L[1] + N[2] * L[2]) / dl;
             if (ndl <= 0) continue;
-            float att = 1.0f - d2 / rr2;
+            // game's attenuation (FUN_005712d0): full strength within the inner
+            // radius, then 1-((d-inner)/(range-inner))^2, nothing below 0.01
+            float att = 1.0f;
+            if (dl > g_flInner) {
+                float span = g_flRange - g_flInner; if (span <= 0) span = 1.0f;
+                float t = dl - g_flInner;
+                att = 1.0f - (t * t) / (span * span);
+                if (att < 0.01f) continue;
+            }
             verts[ids[k]].ft[0] = g_flCol[0] * att * ndl;
             verts[ids[k]].ft[1] = g_flCol[1] * att * ndl;
             verts[ids[k]].ft[2] = g_flCol[2] * att * ndl;
@@ -1193,7 +1201,7 @@ void SetProjection(float fx, float fy, float cx, float cy) {
     g_proj[0] = fx; g_proj[1] = fy; g_proj[2] = cx; g_proj[3] = cy;
 }
 
-void SetFlashlight(const float* pos, const float* col, float range, bool on, const float* camPos, const float* basis9) {
+void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9) {
     LOCKED;
     if (on && !g_compiled) LogOnce("flshade", "flashlight fix: needs shaders compiled from source (BuiltinShaders=1 disables it)");
     g_flOn = on;
@@ -1201,14 +1209,15 @@ void SetFlashlight(const float* pos, const float* col, float range, bool on, con
     memcpy(g_flPos, pos, sizeof(g_flPos));
     memcpy(g_flCol, col, sizeof(g_flCol));
     g_flRange = range;
+    g_flInner = inner;
     memcpy(g_flCam, camPos, sizeof(g_flCam));
     memcpy(g_flBasis, basis9, sizeof(g_flBasis));
     static int viewLogged = -1;
     if (g_cfg.flashlightView > 0 && g_cfg.flashlightView != viewLogged) {
         viewLogged = g_cfg.flashlightView;
         auto blen = [](int o) { return sqrtf(g_flBasis[o] * g_flBasis[o] + g_flBasis[o + 1] * g_flBasis[o + 1] + g_flBasis[o + 2] * g_flBasis[o + 2]); };
-        Log("flashlight view %d: light pos %.1f %.1f %.1f range %.2f colour %.2f %.2f %.2f; cam %.1f %.1f %.1f (%.0f from light); proj %.0f %.0f %.0f %.0f; basis lengths %.3f %.3f %.3f",
-            g_cfg.flashlightView, g_flPos[0], g_flPos[1], g_flPos[2], g_flRange, g_flCol[0], g_flCol[1], g_flCol[2],
+        Log("flashlight view %d: light pos %.1f %.1f %.1f range %.2f inner %.2f colour %.2f %.2f %.2f; cam %.1f %.1f %.1f (%.0f from light); proj %.0f %.0f %.0f %.0f; inv-basis lengths %.3f %.3f %.3f",
+            g_cfg.flashlightView, g_flPos[0], g_flPos[1], g_flPos[2], g_flRange, g_flInner, g_flCol[0], g_flCol[1], g_flCol[2],
             g_flCam[0], g_flCam[1], g_flCam[2],
             sqrtf((g_flPos[0] - g_flCam[0]) * (g_flPos[0] - g_flCam[0]) + (g_flPos[1] - g_flCam[1]) * (g_flPos[1] - g_flCam[1]) + (g_flPos[2] - g_flCam[2]) * (g_flPos[2] - g_flCam[2])),
             g_proj[0], g_proj[1], g_proj[2], g_proj[3], blen(0), blen(3), blen(6));

@@ -102,9 +102,9 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 // (152 bytes, vtable 0x6659fc: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
 static bool g_flLogged;
 void QolFlashlightFrame() {
-    if (!g_cfg.flashlightFix) { be::SetFlashlight(nullptr, nullptr, 0, false, nullptr, nullptr); return; }
+    if (!g_cfg.flashlightFix) { be::SetFlashlight(nullptr, nullptr, 0, 0, false, nullptr, nullptr); return; }
     bool on = false;
-    float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, camPos[3] = {}, basis[9] = {};
+    float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, inner = 0, camPos[3] = {}, basis[9] = {};
     tags::Projection proj;
     const Vec<tags::CharView>* cs = tags::Chars(&proj);
     const tags::CharView* best = nullptr;
@@ -132,20 +132,44 @@ void QolFlashlightFrame() {
                     memcpy(pos, lt + 0x10, sizeof(pos));
                     memcpy(col, lt + 0x28, sizeof(col));
                     range = rg;
+                    // inner ("startrange", +0x58) radius of full strength in the game's
+                    // evaluator (FUN_005712d0); the weapon setter never sets it, so it is
+                    // 0 for the player flashlight (runtime-verified), but read it anyway.
+                    inner = *(float*)(lt + 0x58);
+                    if (!(inner >= 0 && inner < 10000)) inner = 0;
                     on = true;
                 }
             }
             if (on) {
+                // World -> camera as the game (and nametags) use it: cam = A*p + t with
+                // A rows (M0,M3,M6) / (M1,M4,M7) / (M2,M5,M8), t = (M9,M10,M11). A is NOT a
+                // pure rotation - its rows are scaled camera axes (lengths ~0.458/1/0.577
+                // at 1920x1080, runtime-logged) - so the transpose is not the inverse.
+                // Invert A properly: a screen vertex gives cam components
+                // ((sx-cx)/kx, (cy-sy)/ky, 1) * (1/rhw), and world = A^-1 * cam - A^-1 * t.
+                // basis[k] = column k of A^-1, camPos = -A^-1 * t (the backend evaluates
+                // world = camPos + basis0*vx + basis1*vy + basis2*w with cam components).
                 const float* M = (const float*)(mm + 0x2c);
-                float right[3] = {M[0], M[3], M[6]}, up[3] = {M[1], M[4], M[7]}, fwd[3] = {M[2], M[5], M[8]};
-                for (int j = 0; j < 3; j++) {
-                    basis[j] = right[j]; basis[3 + j] = up[j]; basis[6 + j] = fwd[j];
-                    camPos[j] = -(right[j] * M[9] + up[j] * M[10] + fwd[j] * M[11]);
-                }
+                float a00 = M[0], a01 = M[3], a02 = M[6];
+                float a10 = M[1], a11 = M[4], a12 = M[7];
+                float a20 = M[2], a21 = M[5], a22 = M[8];
+                float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
+                if (det > 1e-12f || det < -1e-12f) {
+                    float inv = 1.0f / det;
+                    float i00 = (a11 * a22 - a12 * a21) * inv, i01 = (a02 * a21 - a01 * a22) * inv, i02 = (a01 * a12 - a02 * a11) * inv;
+                    float i10 = (a12 * a20 - a10 * a22) * inv, i11 = (a00 * a22 - a02 * a20) * inv, i12 = (a02 * a10 - a00 * a12) * inv;
+                    float i20 = (a10 * a21 - a11 * a20) * inv, i21 = (a01 * a20 - a00 * a21) * inv, i22 = (a00 * a11 - a01 * a10) * inv;
+                    float iv[3][3] = {{i00, i01, i02}, {i10, i11, i12}, {i20, i21, i22}};
+                    float t[3] = {M[9], M[10], M[11]};
+                    for (int j = 0; j < 3; j++) {
+                        basis[j] = iv[j][0]; basis[3 + j] = iv[j][1]; basis[6 + j] = iv[j][2];
+                        camPos[j] = -(iv[j][0] * t[0] + iv[j][1] * t[1] + iv[j][2] * t[2]);
+                    }
+                } else on = false;   // no usable camera matrix this frame
             }
         }
     }
-    be::SetFlashlight(pos, col, range, on, camPos, basis);
+    be::SetFlashlight(pos, col, range, inner, on, camPos, basis);
     if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
 }
 

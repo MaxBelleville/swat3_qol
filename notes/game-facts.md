@@ -136,7 +136,30 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
     Setter FUN_00571560: +0x10=pos(arg1), +0x1c=dir(arg4 or arg1),
     +0x28=colour(arg2), +0x5c=range(arg3), +0x64=1/range^2; created lazily by
     FUN_00472f70 via FUN_0055e6c0 when wrapper+0x10==0; flags+0xc bit0 =
-    enabled (0x8003 when on for dynamic lights).
+    enabled (0x8003 when on for dynamic lights). Colour bytes at +0x34 =
+    int(colour*255)>>2 (63 for 1.0). The setter never writes +0x58, so the
+    flashlight's inner radius stays 0.
+  - Light evaluator (Ghidra 2026-12-12, REA): FUN_005712d0(light, point, *out)
+    returns an intensity scalar: 0 if disabled (flags+0xc bit0), 1 for type 2
+    (ambient/directional, type field +8), 0 outside the pos+/-range box
+    (+0x38..+0x4c), 0 if d>range (+0x5c); att=1 for d<=inner (+0x58,
+    "startrange" from the constructor FUN_005706e0, which also reads
+    "endrange" +0x5c, "hotspot" +0x50, "falloff" +0x54, type 1 = spot);
+    else att=1-((d-inner)/(range-inner))^2 with span clamped to >=1 in the
+    fallback, and att<0.01 also returns 0. Type 1 adds an angular falloff
+    (FUN_0062c6c0 vs +0x50/+0x54). Wrapper FUN_00565260 (only called by the
+    lightmap builder FUN_00564910) then blends a clamped normal dot:
+    out = att*(w*clamp(ndl,0,1)+(1-w)), builder w = 0.25 (or 0 when the
+    surface flag at surface+0x1c bit 0x10 is set). Runtime surface colours
+    must inline the same math; the runtime w is still unconfirmed - check
+    with qol_flview 2 vs the vanilla pool. For the flashlight inner=0, so
+    att = 1-(d/range)^2 exactly.
+  - View matrix (renderer+0x7c)+0x2c is NOT orthonormal: rows are scaled
+    camera axes (lengths 0.458/1.000/0.577 at 1920x1080 with proj
+    kx=960, ky=440, cx=960, cy=440 - true focal 762 both axes). Screen->
+    world must use the general 3x3 inverse, not the transpose (the
+    transpose bug made the per-pixel flashlight find no vertex in range;
+    qol_flview 1/2/3 all black, log basis lengths 0.458/1/0.577).
   - Owner chain (the tricky part, several false leads burned):
     * Char method FUN_005ea1f0 calls the updater with this = embedded
       subobject at sessionChar+0x8f8 (asm 0x5ea348) - BUT that subobject's

@@ -55,7 +55,8 @@ void SetProjection(float fx, float fy, float cx, float cy);   // the game's proj
 void ApplyAO();
 
 // player flashlight, re-evaluated per pixel (pos/colour/range from the game's own light
-// object; camPos + basis9 = camera right/up/forward axes in world space)
-void SetFlashlight(const float* pos, const float* col, float range, bool on, const float* camPos, const float* basis9);
+// object; camPos + basis9 = columns of the inverse view matrix + camera world position,
+// so world = camPos + basis0*camX + basis1*camY + basis2*camZ for game camera-space coords)
+void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9);
 
 }  // namespace be

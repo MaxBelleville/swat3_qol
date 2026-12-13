@@ -15,7 +15,7 @@ cbuffer Frame : register(b0) {
                          // sharp scaling of stage 0 (output pixels per texel x 1000, 0 = off)
     float4 g_flPos;      // player flashlight: world pos xyz, range
     float4 g_flCol;      // flashlight colour rgb, enabled (0/1)
-    float4 g_flCam;      // camera world pos xyz (for world reconstruction + normal flip)
+    float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
     float4 g_flProj;     // focal x, y, centre x, y in game pixels
 };
@@ -165,7 +165,17 @@ PSOut PSMain(VSOut i) {
             float3 Fs = float3(0, 0, 0);
             if (d2 < rr * rr) {
                 float ndl = max(dot(N, L * rsqrt(d2 + 1e-4)), 0.0);
-                float att = saturate(1.0 - d2 / (rr * rr));
+                // game's attenuation (FUN_005712d0): full strength within the inner
+                // radius (g_flCam.w, 0 for the player flashlight), then
+                // 1-((d-inner)/(range-inner))^2, nothing below 0.01
+                float d = sqrt(d2);
+                float att = 1.0;
+                if (d > g_flCam.w) {
+                    float span = rr - g_flCam.w; if (span <= 0.0) span = 1.0;
+                    float t = d - g_flCam.w;
+                    att = 1.0 - (t * t) / (span * span);
+                    if (att < 0.01) att = 0.0;
+                }
                 Fs = g_flCol.rgb * (att * ndl);
             }
             float difLum = max(dot(dif.rgb, float3(0.3333, 0.3333, 0.3333)), 0.05);
