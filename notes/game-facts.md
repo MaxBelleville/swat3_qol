@@ -383,21 +383,23 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   `16bit-color-sites.md` (mask-immediate clustering + decompiles, SCNEdit
   cross-check; software-rasterizer span blocks at 0x5892c0+ are the largest
   concentration, dead under our frontend).
-  Lightmap32Bit (separate experiment, default off): 128x128 texture surfaces
-  flipped to 8888 at their first frontend lock (size/kind only - a
-  return-address check in Lock() misses DD3/DD7 face-wrapper paths, leaving
-  the cave flag set while some pages stay 565: dword writes then overflow
-  and crash on mission load) + FUN_0057f910's main loop cave-patched to
-  conditional dword writes (g_lm32Active flag selects dword writes vs the
-  original 565 loop; the cave replicates the overwritten
+  Lightmap32Bit (separate experiment, default off): 128x128 textures bound to
+  stage 1 (lightmap pages only - ordinary diffuse textures are stage 0) are
+  flipped to 8888 at first bind in the frontend, converting existing 565 data;
+  Surface::Lock publishes the flipped surface's base pointer and FUN_0057f910's
+  main loop is cave-patched per-surface (cave2 compares lock base, sets
+  g_lm32DstOn; cave1 dword-writes only then, else replicates the overwritten
   `movzx dx,byte[esi+1]` and jumps to 0x57fcd6 - jumping back to 0x57fcd1
-  executes the jmp rel32 and crashes; row stride is handled by doubling
-  ebp in the cave so the original lea advances x4, and the dst-pointer lea
-  is conditional in a second cave, originals untouched. v4's row-end lea
-  SIB byte made edi=ebp*5 and crashed after row 1 - caught by objdump
-  disassembly of the cave bytes). First attempt (flip at
-  bind + unconditional dword loop + global stride patch) garbled pages:
-  writes overflowed still-565 buffers before first bind.
+  executes the jmp rel32 and crashes; row stride by doubling ebp so the
+  original lea advances x4; dst lea conditional in cave2, originals untouched).
+  Live globals (logged once): masks +14/+18/+1c = f800/001f/07e0, shifts
+  +20/+24/+28 = 8/3/3, inner+388 = 0 (loop B) - so sample order is
+  s0->R (shl8&f800), s1->G (shl3&07e0), s2->B (shr3&001f), as the cave packs.
+  Dead ends: flip-at-bind + unconditional loop garbled (dst lea *2 overflow);
+  flip-by-size at lock garbled ordinary 128x128 diffuse textures (loader writes
+  565 rows into 8888 buffers = static noise) and a global flag dword-wrote
+  still-565 pages; v4's row-end lea SIB made edi=ebp*5 (crash after row 1,
+  caught by objdump disassembly of the cave bytes).
   Dither ini (default on): 8x8 Bayer ordered dither (+/-4/255) on the final
   present quad and on overlay quads (movies) only (misc.z==2 in PSMain),
   breaking up 565 quantization bands in dark gradients perceptually - it
