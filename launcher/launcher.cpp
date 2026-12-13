@@ -13,7 +13,7 @@
 #include <vector>
 #include <algorithm>
 
-#define LAUNCHER_VERSION "1.0.1"
+#define LAUNCHER_VERSION "1.1.0"
 
 static char g_dir[MAX_PATH];           // game folder, with trailing backslash
 static std::string Path(const char* file) { return std::string(g_dir) + file; }
@@ -256,6 +256,64 @@ static void MoveMod(int dir) {
     ListView_SetItemState(g_modList, j, LVIS_SELECTED | LVIS_FOCUSED, LVIS_SELECTED | LVIS_FOCUSED);
 }
 
+// ---- modern keybind preset (swat.cfg "code=action" lines, Windows VK codes) ------------------
+struct BindPreset { const char* action; int code; };
+static const BindPreset kModernBinds[] = {
+    {"up", 87}, {"down", 83}, {"left", 65}, {"right", 68},          // WASD
+    {"movefast", 16},                                                // Shift sprint
+    {"reload", 82},                                                  // R
+    {"crouch", 17}, {"stand", 67}, {"crsttoggle", 86},              // Ctrl crouch, C stand, V toggle
+    {"switchreticle", 66}, {"mstatusprompt", 84}, {"toggledialog", 71},   // moved off WASD/Ctrl collisions
+    {"usegeneric", 69}, {"llean", 81},                               // E interact (quick restrain reads this), Q lean
+};
+static bool RewriteBinds(const BindPreset* table, int n, const char* doneMsg) {
+    std::string file = Path("swat.cfg");
+    std::string text = ReadFile(file);
+    if (text.empty()) { SetWindowTextA(g_status, "swat.cfg not found next to the launcher."); return false; }
+    std::string bak = file + ".bak";
+    if (!Exists(bak)) CopyFileA(file.c_str(), bak.c_str(), TRUE);   // one-time backup of the original binds
+    std::vector<std::string> lines; size_t pos = 0;
+    while (pos < text.size()) { size_t e = text.find('\n', pos); if (e == std::string::npos) { lines.push_back(text.substr(pos)); break; } lines.push_back(text.substr(pos, e - pos)); pos = e + 1; }
+    for (auto& l : lines) if (!l.empty() && l.back() == '\r') l.pop_back();
+    auto trim = [](std::string t) { while (!t.empty() && strchr(" \t\r\n\"", t.back())) t.pop_back(); size_t i = 0; while (i < t.size() && strchr(" \t\"", t[i])) i++; return t.substr(i); };
+    bool found[64] = {};
+    int lastBind = -1;
+    for (int i = 0; i < (int)lines.size(); i++) {
+        std::string t = trim(lines[i]);
+        size_t eq = t.find('=');
+        if (eq == std::string::npos || eq == 0) continue;
+        bool digits = true;
+        for (size_t k = 0; k < eq; k++) if (t[k] < '0' || t[k] > '9') digits = false;
+        if (!digits) continue;
+        lastBind = i;
+        std::string act = trim(t.substr(eq + 1));
+        for (int j = 0; j < n; j++) if (!_stricmp(act.c_str(), table[j].action)) {
+            lines[i] = std::to_string(table[j].code) + "=" + table[j].action;
+            found[j] = true;
+        }
+    }
+    int at = lastBind + 1;
+    for (int j = 0; j < n; j++) if (!found[j]) lines.insert(lines.begin() + at++, std::to_string(table[j].code) + "=" + table[j].action);
+    FILE* f = fopen(file.c_str(), "wb");
+    if (!f) { SetWindowTextA(g_status, "Could not write swat.cfg - is the game folder write-protected?"); return false; }
+    bool ok = true;
+    for (auto& l : lines) ok &= fprintf(f, "%s\r\n", l.c_str()) >= 0;
+    ok &= fclose(f) == 0;
+    SetWindowTextA(g_status, ok ? doneMsg : "Could not write swat.cfg - is the game folder write-protected?");
+    return ok;
+}
+static void ApplyModernKeybinds() {
+    RewriteBinds(kModernBinds, (int)(sizeof(kModernBinds) / sizeof(kModernBinds[0])),
+                 "Modern keybinds applied (WASD, Shift sprint, R reload, Ctrl crouch, E interact). Backup: swat.cfg.bak. Restart the game to use them.");
+}
+static void RestoreKeybinds() {
+    std::string bak = Path("swat.cfg.bak");
+    if (!Exists(bak)) { SetWindowTextA(g_status, "No backup found (swat.cfg.bak) - nothing to restore."); return; }
+    if (CopyFileA(bak.c_str(), Path("swat.cfg").c_str(), FALSE))
+        SetWindowTextA(g_status, "Original keybinds restored from swat.cfg.bak. Restart the game to use them.");
+    else SetWindowTextA(g_status, "Restore failed - is swat.cfg in use by the running game?");
+}
+
 // ---- load / save ----------------------------------------------------------------------------
 static void LoadAll() {
     for (int i = 0; i < kNumOpts; i++) {
@@ -316,7 +374,7 @@ static void ShowTab(int t) {
     for (int i = 0; i < TAB_COUNT; i++) for (HWND c : g_tabCtl[i]) ShowWindow(c, i == t ? SW_SHOW : SW_HIDE);
 }
 
-enum { ID_PLAY = 100, ID_SAVE, ID_CLOSE, ID_MODUP, ID_MODDOWN, ID_MODFOLDER, ID_MODREFRESH };
+enum { ID_PLAY = 100, ID_SAVE, ID_CLOSE, ID_MODUP, ID_MODDOWN, ID_MODFOLDER, ID_MODREFRESH, ID_MODERNKEYS, ID_RESTOREKEYS };
 
 static void Build() {
     const int W = 620, top = 44, rowH = 29, lblW = 290, ctlX = 322, ctlW = 262;
@@ -359,6 +417,12 @@ static void Build() {
                 p = e + 1;
             }
         }
+    }
+    {   // keybind preset buttons (Gameplay tab, after the option rows)
+        int y = top + row[TAB_QOL] * rowH;
+        Make("BUTTON", "Modern keybinds (WASD, R, Ctrl...)", BS_PUSHBUTTON | WS_TABSTOP, 22, y, 300, 26, TAB_QOL, ID_MODERNKEYS);
+        Make("BUTTON", "Restore original keys", BS_PUSHBUTTON | WS_TABSTOP, 332, y, 200, 26, TAB_QOL, ID_RESTOREKEYS);
+        Make("STATIC", "Modern preset: WASD move, Shift sprint, R reload, Ctrl crouch (C stand, V toggle), E interact, Q lean left. First use backs up swat.cfg to swat.cfg.bak.", 0, 22, y + 29, W - 44, 34, TAB_QOL);
     }
     // Mods tab
     Make("STATIC", "Tick the mods the game should load. Mods are the folders, .res and .zip files in the game's \"Mods\" folder.", 0, 22, top, W - 44, 18, TAB_MODS);
@@ -417,6 +481,8 @@ static LRESULT CALLBACK WndProc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
         case ID_MODUP: MoveMod(-1); return 0;
         case ID_MODDOWN: MoveMod(1); return 0;
         case ID_MODREFRESH: LoadMods(); return 0;
+        case ID_MODERNKEYS: ApplyModernKeybinds(); return 0;
+        case ID_RESTOREKEYS: RestoreKeybinds(); return 0;
         case ID_MODFOLDER:
             if (!IsDir(Path("Mods"))) CreateDirectoryA(Path("Mods").c_str(), nullptr);
             ShellExecuteA(w, "open", Path("Mods").c_str(), nullptr, nullptr, SW_SHOWNORMAL);

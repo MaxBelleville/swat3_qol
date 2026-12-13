@@ -1,4 +1,4 @@
-SWAT 3 Launcher 1.0.1
+SWAT 3 Launcher 1.1.0
 ===================
 One window for the settings of the Direct3D 11 renderer / QoL features, the ragdoll add-on and
 the game's mods, with a Play button.
@@ -9,7 +9,8 @@ Install
 
 Tabs
   Display         fullscreen, resolution in missions, anti-aliasing, field of view, intro skip...
-  Gameplay (QoL)  command menu, team switching, nametags, quick restrain, wall blood
+  Gameplay (QoL)  command menu, team switching, nametags, quick restrain, wall blood,
+                  modern keybind preset (WASD/R/Ctrl...) with restore-original button
   Mods            tick the mods the game should load (see below)
   Ragdoll         on/off and feel of the ragdoll add-on (only if it is installed)
 
@@ -24,5 +25,6 @@ Mods
   mods in this sense and cannot be switched off here.
 
 What it changes
-  swat3d11.ini, swat3ragdoll.ini, the "Mods=" line of swat.ini, and its own swat3launcher.ini.
+  swat3d11.ini, swat3ragdoll.ini, the "Mods=" line of swat.ini, its own swat3launcher.ini, and
+  (only from the keybind buttons) the key lines of swat.cfg - backed up to swat.cfg.bak first.
   Only the lines for settings you changed are rewritten; everything else is left as it is.
