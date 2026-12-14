@@ -681,16 +681,15 @@ static void ChordReconcile() {
             g_snapCodes[idx] = codes[idx];
             continue;
         }
-        bool candFresh = g_capMod && (now - g_capTick) < 5000;
+        bool candFresh = g_capMod && ((now - g_capTick) < 5000 || (GetKeyState(g_capMod) & 0x8000));
         bool isModCode = cur == VK_SHIFT || cur == VK_CONTROL || cur == VK_MENU;
         if (isModCode) {
             // capture stored the modifier alone; a fresh chord candidate names the real key
             if (candFresh && g_capMod == cur) {
                 ChordSetAction(name, cur, g_capKey);
                 ChordRestoreVictims(cur, idx);
-                g_capMod = 0;
                 g_pendModTick[idx] = 0;
-                continue;
+                continue;   // candidate kept (not consumed): keyup-driven re-setbinds re-chord instead of plain-clearing
             }
             if (!g_pendModTick[idx]) { g_pendModTick[idx] = now; continue; }   // wait for the chord key
             if (now - g_pendModTick[idx] < 6000) continue;
@@ -703,8 +702,7 @@ static void ChordReconcile() {
         if (candFresh && g_capKey == cur) {   // capture completed on the plain key with a modifier held
             ChordSetAction(name, g_capMod, g_capKey);
             ChordRestoreVictims(cur, idx);
-            g_capMod = 0;
-            continue;
+            continue;   // candidate kept: see above
         }
         if (cur == 0 && g_snapCodes[idx] != 0) {
             // possibly cleared as a capture victim: keep snapshot until a chord capture
@@ -791,8 +789,13 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             uint8_t* km = ChordKeymapObj();
             if (km) {
                 int* codesNow = (int*)(km + 0x2c);
-                for (int i = 0; i < 65; i++)
-                    if ((codesNow[i] == VK_SHIFT || codesNow[i] == VK_CONTROL || codesNow[i] == VK_MENU) && codesNow[i] != g_snapCodes[i]) { modChangePending = true; break; }
+                for (int i = 0; i < 65; i++) {
+                    int s = g_snapCodes[i];
+                    bool snapMod = s == VK_SHIFT || s == VK_CONTROL || s == VK_MENU;
+                    // captured code not written yet at cave time, but a victim cleared to 0 is visible
+                    if ((codesNow[i] == VK_SHIFT || codesNow[i] == VK_CONTROL || codesNow[i] == VK_MENU) && codesNow[i] != s) { modChangePending = true; break; }
+                    if (snapMod && codesNow[i] == 0) { modChangePending = true; break; }
+                }
             }
         }
         uint8_t* tab = ChordActionTable();
