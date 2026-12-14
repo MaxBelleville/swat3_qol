@@ -559,6 +559,7 @@ static void OnPresent() {
     tags::NewFrame();
     if (hud) tags::Draw();
     ctx::FrameEnd(hud);
+    nativeui::Frame();
     if (hud) qc::Update();
 }
 

@@ -39,7 +39,7 @@ static bool ConsoleVisible();   // defined below (game console flag check)
 // A mission session exists (single-player/host at engine+0x4d4, client at +0x4d8).
 // This - not HudSeenRecently, which only ticks when the QoL menu element is drawn -
 // is the reliable in-mission test for mouse/console behaviour switching.
-static bool InMissionSession() {
+bool InMissionSession() {
     uint8_t* eng = QolEngine();
     return eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
 }
@@ -1115,6 +1115,10 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
         if (be::Ready()) lp = MapMouse(lp);
+        if (nativeui::Active() && (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK)) {
+            nativeui::Click((short)LOWORD(lp), (short)HIWORD(lp));
+            return 0;   // modal native menu: no game input behind it
+        }
         if (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) {
             if (QolPromptOursTop()) {
                 QolPromptClick((short)LOWORD(lp), (short)HIWORD(lp));

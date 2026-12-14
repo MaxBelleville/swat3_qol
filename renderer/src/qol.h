@@ -32,6 +32,7 @@ void QolFlashlightFrame();                          // per-frame: feed the live 
 void QolTeamYieldFrame();                           // per-frame: officers step aside from the player's path
 uint8_t* QolEngine();                               // the game's engine object (or nullptr)
 uint8_t* QolRenderer();                             // the game's 3D view (camera, projection)
+bool InMissionSession();                            // single-player/host or client session active
 
 // Text drawn over the picture, at output resolution. Sprites are cached by text/colour/size.
 // align: 0 = centre the text on x, bottom at y; 1 = centre on x and y
@@ -50,6 +51,16 @@ bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);   // true = swallow
 void OnMouseDelta(int dx, int dy);       // real mouse movement while the menu has the mouse
 bool Active();                           // menu open (owns the mouse)
 bool InGame();
+// Native-screen bridge: when a native .con command menu is on screen, the same game-menu
+// state drives it; mouse is left to the native screen, keys stay on the existing logic.
+bool NativeActive();
+void NativeOpen();
+void NativeClose();
+void NativeChoose(int row);
+int NativeSelected();
+int NativeCount();
+const char* NativeLabel(int row);
+bool NativeAvail(int row);
 }
 
 // ---- nametags (nametags.cpp) --------------------------------------------------------------
@@ -75,4 +86,12 @@ namespace qc {
 void Init();
 void Update();                           // per frame: find who can be restrained, draw the prompt
 bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);
+}
+
+// ---- native .con command menu (item 5) ------------------------------------------------------
+namespace nativeui {
+bool Active();                           // native .con command menu is up and modal
+void Toggle();                           // open/close (mission only)
+void Frame();                            // per-frame: sync labels/state
+bool Click(int vx, int vy);              // frame-space click hit-test; true if handled
 }

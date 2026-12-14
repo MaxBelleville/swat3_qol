@@ -27,7 +27,7 @@ struct Item {
 static uint8_t* g_menu;
 static DWORD g_seen;
 static bool g_fresh;
-static bool g_open, g_teamMode, g_teamSeen, g_dirty, g_shown, g_loggedMenu;
+static bool g_open, g_teamMode, g_teamSeen, g_dirty, g_shown, g_loggedMenu, g_native;
 static int g_teamMenuId = -1, g_team, g_sel;
 static double g_accum;
 static int g_step, g_frames, g_stepSlot, g_reportSlot = -1;
@@ -347,7 +347,28 @@ void OnHudElement(void* e) {
     if (IsMenuElement(e)) { g_menu = (uint8_t*)e; g_seen = GetTickCount(); g_fresh = true; }
 }
 bool InGame() { return g_menu && GetTickCount() - g_seen < 500; }
-bool Active() { return g_open && InGame(); }
+bool Active() { return g_open && (InGame() || g_native); }
+
+// ---- native .con command menu bridge ------------------------------------------------------
+bool NativeActive() { return g_native && g_open; }
+void NativeOpen() {
+    if (!InGame()) return;
+    if (g_open) Close(true);
+    SpeechMute(250); Press(0x35);
+    g_open = true; g_sel = 0; g_accum = 0; g_reports.clear(); g_teamMode = false; g_frames = 0;
+    g_step = g_qol.contextReports ? 1 : (g_qol.openAtTeam ? 3 : 0);
+    g_native = true; g_dirty = true;
+}
+void NativeClose() { g_native = false; if (g_open) Close(true); }
+void NativeChoose(int row) {
+    if (!g_open || row < 0 || row >= g_items.size() || !g_items[row].avail) return;
+    g_sel = row;
+    Choose();
+}
+int NativeSelected() { return g_sel; }
+int NativeCount() { return g_items.size(); }
+const char* NativeLabel(int row) { return row >= 0 && row < g_items.size() ? g_items[row].label : ""; }
+bool NativeAvail(int row) { return row >= 0 && row < g_items.size() && g_items[row].avail; }
 
 void FrameEnd(bool) {
     if (!g_fresh) {                    // no HUD this frame (menus, loading, paused): nothing of ours shows
@@ -360,10 +381,11 @@ void FrameEnd(bool) {
     else {
         ReadItems();
         RunSteps();
-        if (g_open && !g_step && (g_dirty || !g_shown)) { g_dirty = false; DrawPopup(); }
+        if (g_native) Hide();   // native prompt draws the rows; no overlay popup on top of it
+        else if (g_open && !g_step && (g_dirty || !g_shown)) { g_dirty = false; DrawPopup(); }
         if (g_step) Hide();
     }
-    if (g_shown && g_open && g_pw > 0) { OverlayImage(g_pxNew ? g_px.p : nullptr, g_pw, g_ph, g_px0, g_py0); g_pxNew = false; }
+    if (!g_native && g_shown && g_open && g_pw > 0) { OverlayImage(g_pxNew ? g_px.p : nullptr, g_pw, g_ph, g_px0, g_py0); g_pxNew = false; }
     // team toast
     if (!g_open && InGame() && GetTickCount() - g_toastTick < 1500) {
         int vw, vh; be::GetVirtualMode(&vw, &vh);
@@ -393,10 +415,14 @@ static void Move(int d) {
 
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
     if (!InGame()) {
-        if (g_open) { g_open = false; g_teamMode = false; g_step = 0; Hide(); }
+        if (g_open) { g_open = false; g_teamMode = false; g_step = 0; g_native = false; Hide(); }
         return false;
     }
     bool rep = false;
+    // A native .con screen owns mouse clicks/wheel (it hit-tests its own rows); the game
+    // menu still owns the keys, so they keep flowing through the logic below.
+    if (g_native && (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK || m == WM_LBUTTONUP ||
+                     m == WM_MOUSEWHEEL || m == WM_MOUSEMOVE)) return false;
     int k = KeyOfMessage(m, wp, lp, &rep);
     // team selection
     if (k > 0 && !rep) {

@@ -314,6 +314,12 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 
 #undef TOGGLE_CMD
 
+static int __fastcall CmdQolMenu(void* self, void*, const char*) {
+    nativeui::Toggle();
+    Say(self, "qolmenu: %s", nativeui::Active() ? "open" : "closed");
+    return 1;
+}
+
 void ConsoleExecCmd(const char* line) {
     if (!g_trampoline || !g_lastConsole || !line) return;
     ((ConExecuteFn)g_trampoline)(g_lastConsole, line);
@@ -526,6 +532,7 @@ static CmdEntry kOurs[] = {
     {"qol_flashlight", (void*)CmdFlashlight, "toggle per-pixel flashlight fix (on|off)"},
     {"qol_teamyield", (void*)CmdTeamYield, "toggle officers stepping aside for the player (on|off)"},
     {"qol_yielddoors", (void*)CmdYieldDoors, "toggle doorway clearing for team yield (on|off)"},
+    {"qolmenu", (void*)CmdQolMenu, "open/close the native .con command menu (mission only)"},
     {"qol_tagstates", (void*)CmdTagStates, "toggle nametag condition suffixes (on|off)"},
     {"qol_tagnonofficers", (void*)CmdTagNonOfficers, "toggle nametags on non-officers (on|off)"},
     {"qol_flview", (void*)CmdFlashView, "flashlight debug view 0..7 (1 sharp only, 2 subtracted only, 3 difference, 4 scale, 5 diffuse, 6 specular, 7 lightmap)"},
