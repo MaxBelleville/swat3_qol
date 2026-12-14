@@ -412,6 +412,57 @@ static bool Clip2D(int* x0, int* y0, int* x1, int* y1, int w, int h) {
     return true;
 }
 
+// Project one axis-aligned box and rasterize its 12 edges; returns the edges drawn.
+static int DrawBox(const float* mn, const float* mx, const float* M, float kx, float cx, float ky, float cy,
+                   int hw, int hh, uint32_t col) {
+    const float kNear = 8.f;
+    float cs[8][3];
+    bool front[8];
+    for (int k = 0; k < 8; k++) {
+        float x = (k & 1) ? mx[0] : mn[0], y = (k & 2) ? mx[1] : mn[1], z = (k & 4) ? mx[2] : mn[2];
+        cs[k][0] = M[0] * x + M[3] * y + M[6] * z + M[9];
+        cs[k][1] = M[1] * x + M[4] * y + M[7] * z + M[10];
+        cs[k][2] = M[2] * x + M[5] * y + M[8] * z + M[11];
+        front[k] = cs[k][2] > kNear;
+    }
+    int drawn = 0;
+    for (int a = 0; a < 8; a++)
+        for (int bit = 0; bit < 3; bit++) {
+            int b = a ^ (1 << bit);
+            if (b < a) continue;
+            if (!front[a] && !front[b]) continue;
+            float A[3] = {cs[a][0], cs[a][1], cs[a][2]}, B[3] = {cs[b][0], cs[b][1], cs[b][2]};
+            if (!front[a]) {
+                float t = (kNear - A[2]) / (B[2] - A[2]);
+                for (int j = 0; j < 3; j++) A[j] += t * (B[j] - A[j]);
+                A[2] = kNear;
+            } else if (!front[b]) {
+                float t = (kNear - B[2]) / (A[2] - B[2]);
+                for (int j = 0; j < 3; j++) B[j] += t * (A[j] - B[j]);
+                B[2] = kNear;
+            }
+            int x0 = (int)(A[0] * kx / A[2] + cx) >> 1, y0 = (int)(cy - A[1] * ky / A[2]) >> 1;
+            int x1 = (int)(B[0] * kx / B[2] + cx) >> 1, y1 = (int)(cy - B[1] * ky / B[2]) >> 1;
+            if (!Clip2D(&x0, &y0, &x1, &y1, hw, hh)) continue;
+            Line(hw, hh, x0, y0, x1, y1, col);
+            drawn++;
+        }
+    return drawn;
+}
+
+// Which cell contains the camera: camera world position = -R^T * T (M is world->camera,
+// R[j][i] = M[3j+i] orthonormal, T = M[9..11]); then the cell BVH leaf boxes decide.
+static int CurrentCell(const float* M) {
+    float cam[3];
+    for (int i = 0; i < 3; i++) cam[i] = -(M[i] * M[9] + M[3 + i] * M[10] + M[6 + i] * M[11]);
+    for (int i = 0; i < g_leaves.size(); i++) {
+        const LeafBox& lb = g_leaves[i];
+        if (cam[0] >= lb.bb[0] && cam[0] <= lb.bb[3] && cam[1] >= lb.bb[1] && cam[1] <= lb.bb[4] &&
+            cam[2] >= lb.bb[2] && cam[2] <= lb.bb[5]) return lb.cell;
+    }
+    return -1;
+}
+
 void Frame() {
     AutoStep();   // background scene identification (one candidate per frame)
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
@@ -442,6 +493,19 @@ void Frame() {
     if (vw < 16 || vh < 16 || ow < 16 || oh < 16) return;
     int hw = vw / 2, hh = vh / 2;   // half-res raster: it is stretched to the output anyway
     if (hw < 8 || hh < 8) return;
+    // Current cell: named every frame (the overlay buffer is only redrawn when the view
+    // changes, but this text is a separate overlay quad).
+    int curCell = CurrentCell(M);
+    if (curCell >= 0) {
+        const CellInfo* c = GetCell(curCell);
+        char nm[80];
+        _snprintf(nm, sizeof(nm), "cell %d: %s", curCell, c && c->name[0] ? c->name : "?");
+        int x, y;
+        VirtToOut(vw / 2.0, 14, &x, &y);
+        int fh = oh / 50;
+        if (fh < 12) fh = 12;
+        OverlayText(nm, 0x00ffff, fh, x, y, 1);
+    }
     // The overlay quad is re-added every frame, but the rasterization + upload only when the
     // view changed (camera, projection or size) - a still camera costs one draw, no upload.
     static float lastM[12];
@@ -459,42 +523,22 @@ void Frame() {
     if (!g_px.p) return;
     memset(g_px.p, 0, sizeof(uint32_t) * hw * hh);
     int drawn = 0;
-    const float kNear = 8.f;
     for (int i = 0; i < g_portals.size(); i++) {
         const PortalInfo& p = g_portals[i];
         if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;   // sky portal: empty box
         float mn[3] = {p.bb[0], p.bb[1], p.bb[2]}, mx[3] = {p.bb[3], p.bb[4], p.bb[5]};
-        float cs[8][3];
-        bool front[8];
-        for (int k = 0; k < 8; k++) {
-            float x = (k & 1) ? mx[0] : mn[0], y = (k & 2) ? mx[1] : mn[1], z = (k & 4) ? mx[2] : mn[2];
-            cs[k][0] = M[0] * x + M[3] * y + M[6] * z + M[9];
-            cs[k][1] = M[1] * x + M[4] * y + M[7] * z + M[10];
-            cs[k][2] = M[2] * x + M[5] * y + M[8] * z + M[11];
-            front[k] = cs[k][2] > kNear;
+        drawn += DrawBox(mn, mx, M, kx, cx, ky, cy, hw, hh,
+                         p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff);   // green = linked portal
+    }
+    // The current cell's own leaf boxes (cyan), capped so a huge cell stays readable.
+    if (curCell >= 0) {
+        int shown = 0;
+        for (int i = 0; i < g_leaves.size() && shown < 200; i++) {
+            const LeafBox& lb = g_leaves[i];
+            if (lb.cell != curCell) continue;
+            shown++;
+            drawn += DrawBox(&lb.bb[0], &lb.bb[3], M, kx, cx, ky, cy, hw, hh, 0xff00ffff);
         }
-        uint32_t col = p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff;   // green = linked portal
-        for (int a = 0; a < 8; a++)
-            for (int bit = 0; bit < 3; bit++) {
-                int b = a ^ (1 << bit);
-                if (b < a) continue;
-                if (!front[a] && !front[b]) continue;
-                float A[3] = {cs[a][0], cs[a][1], cs[a][2]}, B[3] = {cs[b][0], cs[b][1], cs[b][2]};
-                if (!front[a]) {
-                    float t = (kNear - A[2]) / (B[2] - A[2]);
-                    for (int j = 0; j < 3; j++) A[j] += t * (B[j] - A[j]);
-                    A[2] = kNear;
-                } else if (!front[b]) {
-                    float t = (kNear - B[2]) / (A[2] - B[2]);
-                    for (int j = 0; j < 3; j++) B[j] += t * (A[j] - B[j]);
-                    B[2] = kNear;
-                }
-                int x0 = (int)(A[0] * kx / A[2] + cx) >> 1, y0 = (int)(cy - A[1] * ky / A[2]) >> 1;
-                int x1 = (int)(B[0] * kx / B[2] + cx) >> 1, y1 = (int)(cy - B[1] * ky / B[2]) >> 1;
-                if (!Clip2D(&x0, &y0, &x1, &y1, hw, hh)) continue;
-                Line(hw, hh, x0, y0, x1, y1, col);
-                drawn++;
-            }
     }
     lastRasterDrawn = drawn;
     static int lastDrawn = -1;
