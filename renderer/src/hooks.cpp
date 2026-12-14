@@ -563,7 +563,10 @@ static void ChordPatchKeyName(Config::Chord& ch) {
     Log("chords: key name for proxy %d patched to '%s'", ch.proxyVk, ch.combo);
 }
 
+static DWORD g_lastChordSetTick;
+
 static void ChordSetAction(const char* action, int mod, int key) {
+    g_lastChordSetTick = GetTickCount();
     int ci = ChordForAction(action);
     if (ci < 0) {
         if (g_cfg.chordCount >= 16) { Log("chords: no room for chord %s+%d=%s (table full)", CapModName(mod), key, action); return; }
@@ -680,6 +683,15 @@ static void ChordReconcile() {
                 ChordApplyBinds();
             }
             g_snapCodes[idx] = codes[idx];
+            continue;
+        }
+        if (ci >= 0 && g_cfg.chords[ci].proxyVk && now - g_lastChordSetTick < 2000 &&
+            (cur == g_cfg.chords[ci].modVk || cur == g_cfg.chords[ci].keyVk)) {
+            // keyup-driven re-capture of the same chord just applied: quietly re-patch
+            // instead of plain-clearing/re-chording (log oscillation in boot logs)
+            codes[idx] = g_cfg.chords[ci].proxyVk;
+            g_snapCodes[idx] = codes[idx];
+            ChordRestoreVictims(cur, idx);
             continue;
         }
         bool candFresh = g_capMod && ((now - g_capTick) < 5000 || (GetKeyState(g_capMod) & 0x8000));
