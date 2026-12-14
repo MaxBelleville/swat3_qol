@@ -533,7 +533,8 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
             while (a[i] && a[i] != '"' && i < MAX_PATH - 1) { path[i] = a[i]; i++; }
             path[i] = 0;
         } else lstrcpynA(path, a, MAX_PATH);
-        bool ok = cells::Load(path);
+        bool ok = false;
+        if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) ok = cells::Load(path);
         if (!ok) {
             // not a loose file: try it as a scene member name through the engine's file manager
             // (Scenes.res members like missionb.scn resolve and inflate there)

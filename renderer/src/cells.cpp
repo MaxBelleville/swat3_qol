@@ -215,7 +215,7 @@ bool LoadFromManager(const char* member) {
     if (!vt || !Readable(vt, 0x18)) { Log("cells: file manager vtable missing"); return false; }
     typedef void* (__thiscall * OpenFn)(void*, const char*);
     void* stream = ((OpenFn)vt[1])(mgr, member);
-    if (!stream) { Log("cells: engine could not open %s", member); return false; }
+    if (!stream) { LogV(2, "cells: engine could not open %s", member); return false; }
     void** svt = *(void***)stream;
     if (!svt || !Readable(svt, 0x18)) { Log("cells: stream vtable missing"); return false; }
     typedef int (__thiscall * ReadFn)(void*, void*, int);
@@ -314,20 +314,28 @@ void NoteScene(const char* name) {
 }
 
 bool LoadByName() {
-    if (g_sceneCount == 0) { Log("cells: no mission scene recorded yet"); return false; }
-    char member[MAX_PATH];
-    if (g_sceneCount == 1) {
-        _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[0]);
-        return LoadFromManager(member);
+    // Candidate scene names: the ones the loader opened at startup plus every base mission
+    // letter (Scenes.res holds missiona..missiony) - the startup pass does not necessarily
+    // open the running mission.
+    char cand[64][64];
+    int nc = 0;
+    auto add = [&](const char* n) {
+        for (int i = 0; i < nc; i++) if (!strcmp(cand[i], n)) return;
+        if (nc < 64) lstrcpynA(cand[nc++], n, sizeof(cand[0]));
+    };
+    for (int i = 0; i < g_sceneCount; i++) add(g_sceneNames[i]);
+    for (char ch = 'a'; ch <= 'y'; ch++) {
+        char n[16];
+        _snprintf(n, sizeof(n), "mission%c", ch);
+        add(n);
     }
-    // Several scenes were opened during startup: the running mission is the one whose
-    // entity origins coincide with the live entity positions (doors etc. from the session
-    // scan), with doorway/portal containment as a tie-breaker.
+    if (nc == 0) { Log("cells: no candidate scene names"); return false; }
     const Vec<tags::DoorPoint>* ds = tags::Doors();
     const Vec<tags::EntityView>* es = tags::Entities(0, nullptr);
     int best = -1, bestScore = -1, bestOrigins = 0, bestDoors = 0;
-    for (int i = 0; i < g_sceneCount; i++) {
-        _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[i]);
+    char member[MAX_PATH];
+    for (int i = 0; i < nc; i++) {
+        _snprintf(member, sizeof(member), "%s.scn", cand[i]);
         if (!LoadFromManager(member)) continue;
         int originMatches = 0;
         if (es && g_origins.size()) {
@@ -344,12 +352,14 @@ bool LoadByName() {
                 if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { doorMatches++; break; }
             }
         int score = originMatches * 1000 + doorMatches;
-        Log("cells: candidate %s: %d entity origins, %d doors matched", g_sceneNames[i], originMatches, doorMatches);
+        Log("cells: candidate %s: es=%d origins=%d -> %d entity origins, %d doors matched", cand[i],
+            es ? es->size() : -1, g_origins.size() / 3, originMatches, doorMatches);
         if (score > bestScore) { bestScore = score; best = i; bestOrigins = originMatches; bestDoors = doorMatches; }
+        if (originMatches >= 50) break;   // decisive: stop inflating other scenes
     }
     if (best < 0) return false;
-    Log("cells: using scene %s (%d entity origins, %d doors matched)", g_sceneNames[best], bestOrigins, bestDoors);
-    _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[best]);
+    Log("cells: using scene %s (%d entity origins, %d doors matched)", cand[best], bestOrigins, bestDoors);
+    _snprintf(member, sizeof(member), "%s.scn", cand[best]);
     return LoadFromManager(member);
 }
 
