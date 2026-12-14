@@ -289,6 +289,24 @@ static void Line(int vw, int vh, int x0, int y0, int x1, int y1, uint32_t c) {
     }
 }
 
+// Liang-Barsky clip of a segment to [0,w-1]x[0,h-1]; false = fully outside.
+static bool Clip2D(int* x0, int* y0, int* x1, int* y1, int w, int h) {
+    float t0 = 0.f, t1 = 1.f;
+    float dx = (float)(*x1 - *x0), dy = (float)(*y1 - *y0);
+    float p[4] = {-dx, dx, -dy, dy};
+    float q[4] = {(float)*x0, (float)(w - 1 - *x0), (float)*y0, (float)(h - 1 - *y0)};
+    for (int i = 0; i < 4; i++) {
+        if (p[i] == 0.f) { if (q[i] < 0.f) return false; continue; }
+        float r = q[i] / p[i];
+        if (p[i] < 0.f) { if (r > t1) return false; if (r > t0) t0 = r; }
+        else { if (r < t0) return false; if (r < t1) t1 = r; }
+    }
+    int nx0 = (int)(*x0 + t0 * dx), ny0 = (int)(*y0 + t0 * dy);
+    int nx1 = (int)(*x0 + t1 * dx), ny1 = (int)(*y0 + t1 * dy);
+    *x0 = nx0; *y0 = ny0; *x1 = nx1; *y1 = ny1;
+    return true;
+}
+
 void Frame() {
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
     {   // scene data belongs to the mission it was loaded in: a new mission makes it stale
@@ -330,25 +348,40 @@ void Frame() {
     if (!g_px.p) return;
     memset(g_px.p, 0, sizeof(uint32_t) * hw * hh);
     int drawn = 0;
+    const float kNear = 8.f;
     for (int i = 0; i < g_portals.size(); i++) {
         const PortalInfo& p = g_portals[i];
         if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;   // sky portal: empty box
         float mn[3] = {p.bb[0], p.bb[1], p.bb[2]}, mx[3] = {p.bb[3], p.bb[4], p.bb[5]};
-        int sx[8], sy[8], ok[8];
+        float cs[8][3];
+        bool front[8];
         for (int k = 0; k < 8; k++) {
             float x = (k & 1) ? mx[0] : mn[0], y = (k & 2) ? mx[1] : mn[1], z = (k & 4) ? mx[2] : mn[2];
-            float X = M[0] * x + M[3] * y + M[6] * z + M[9];
-            float Y = M[1] * x + M[4] * y + M[7] * z + M[10];
-            float Z = M[2] * x + M[5] * y + M[8] * z + M[11];
-            ok[k] = Z > 8;
-            if (ok[k]) { sx[k] = (int)(X * kx / Z + cx); sy[k] = (int)(cy - Y * ky / Z); }
+            cs[k][0] = M[0] * x + M[3] * y + M[6] * z + M[9];
+            cs[k][1] = M[1] * x + M[4] * y + M[7] * z + M[10];
+            cs[k][2] = M[2] * x + M[5] * y + M[8] * z + M[11];
+            front[k] = cs[k][2] > kNear;
         }
         uint32_t col = p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff;   // green = linked portal
         for (int a = 0; a < 8; a++)
             for (int bit = 0; bit < 3; bit++) {
                 int b = a ^ (1 << bit);
-                if (b < a || !ok[a] || !ok[b]) continue;
-                Line(hw, hh, sx[a] >> 1, sy[a] >> 1, sx[b] >> 1, sy[b] >> 1, col);
+                if (b < a) continue;
+                if (!front[a] && !front[b]) continue;
+                float A[3] = {cs[a][0], cs[a][1], cs[a][2]}, B[3] = {cs[b][0], cs[b][1], cs[b][2]};
+                if (!front[a]) {
+                    float t = (kNear - A[2]) / (B[2] - A[2]);
+                    for (int j = 0; j < 3; j++) A[j] += t * (B[j] - A[j]);
+                    A[2] = kNear;
+                } else if (!front[b]) {
+                    float t = (kNear - B[2]) / (A[2] - B[2]);
+                    for (int j = 0; j < 3; j++) B[j] += t * (A[j] - B[j]);
+                    B[2] = kNear;
+                }
+                int x0 = (int)(A[0] * kx / A[2] + cx) >> 1, y0 = (int)(cy - A[1] * ky / A[2]) >> 1;
+                int x1 = (int)(B[0] * kx / B[2] + cx) >> 1, y1 = (int)(cy - B[1] * ky / B[2]) >> 1;
+                if (!Clip2D(&x0, &y0, &x1, &y1, hw, hh)) continue;
+                Line(hw, hh, x0, y0, x1, y1, col);
                 drawn++;
             }
     }
