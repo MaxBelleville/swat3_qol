@@ -665,6 +665,26 @@ static void ChordClearAction(const char* action, const char* why) {
 
 static bool ChordEngineReady() { return ChordKeymapObj() && ChordActionTable(); }
 
+// The Keyboard Mapping screen's capture state: the KeyMapPrompt (vtable 0x664420) is the top
+// prompt and +0x7c holds the action element id being rebound (-1 = not capturing). While armed,
+// the engine's key handler (vtable+0x40 = FUN_00543c30) forwards the next key to the set-bind
+// FUN_0043fe30, which stores ONE code and conflict-clears other actions (victims) with a
+// "no longer mapped" message. QoL instead takes over chord captures here: compute the chord
+// from the held modifiers, store it, and swallow the key so the engine never sees it.
+static uint8_t* KeyCapturePrompt() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x740)) return nullptr;
+    uint8_t* mgr = *(uint8_t**)(eng + 0x73c);
+    if (!mgr || !Readable(mgr, 0x40)) return nullptr;
+    int n = *(int*)(mgr + 0x38);
+    uint8_t** a = *(uint8_t***)(mgr + 0x34);
+    if (n < 1 || n > 64 || !a || !Readable(a, 4)) return nullptr;
+    uint8_t* top = a[n - 1];
+    if (!top || !Readable(top, 0x84)) return nullptr;
+    if (*(void**)top != (void*)0x664420) return nullptr;   // KeyMapPrompt vtable
+    return *(int*)(top + 0x7c) != -1 ? top : nullptr;
+}
+
 // Bucket-command chords: no codes[] entry; the proxy key's config bucket holds the literal
 // script command (executed by the script engine on dispatch, like pcontrol "btn +reload").
 // FUN_00422a20 __thiscall(configObj, code, bucket, str) sets bucket string; bucket0 = release.
@@ -1001,6 +1021,29 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
     }
     if (m == WM_KEYDOWN || m == WM_LBUTTONDOWN || m == WM_MOUSEMOVE) HooksPollKeybinds();   // menus render without BeginScene; messages drive chord sync/capture reconcile (throttled inside)
+    // Keyboard Mapping capture takeover: while a KeyMapPrompt has an action armed, QoL owns
+    // the next key. A held modifier + key becomes a chord (proxy in codes[], encoded cfg line);
+    // a bare key falls through to the engine's own plain-bind path.
+    if ((m == WM_KEYDOWN || m == WM_SYSKEYDOWN)) {
+        uint8_t* cap = KeyCapturePrompt();
+        if (cap) {
+            int action = *(int*)(cap + 0x7c) - 0x520c;
+            const char* an = (action >= 0 && action < 65) ? ChordActionName(action) : "";
+            if (wp == VK_ESCAPE) {
+                *(int*)(cap + 0x7c) = -1;
+                Log("chords: capture cancelled");
+                return 0;
+            }
+            if (wp == VK_SHIFT || wp == VK_CONTROL || wp == VK_MENU) return 0;   // never bind a modifier alone
+            int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
+            if (mod && an[0]) {
+                Log("chords: capture takeover %s+%d = %s", CapModName(mod), (int)wp, an);
+                ChordSetAction(an, mod, (int)wp);
+                *(int*)(cap + 0x7c) = -1;
+                return 0;
+            }
+        }
+    }
     // QoL modifier chords: modifier+key synthesizes the action's engine proxy key (the sync
     // patched codes[action] to the proxy, so engine dispatch fires the action). Skipped while
     // the dev console is open (its Ctrl+V/C/X editing takes precedence). The proxy press is
