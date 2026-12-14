@@ -263,9 +263,11 @@ const LeafBox* GetLeaf(int i) { return i >= 0 && i < g_leaves.size() ? &g_leaves
 
 // ---- current mission scene name -----------------------------------------------------------
 // Recorded by the gamefix cave at the mission loader (FUN_00428540): the info struct's scene
-// name (+0x18) is transient, so copy it while the engine is opening the scene. Then qol_cells
-// with no argument can load exactly the mission that is running.
-static char g_sceneName[64];
+// name (+0x18) is transient, so copy it while the engine is opening the scene. The startup
+// mission-info pass validates several scenes, so all names are kept and LoadByName picks the
+// one whose portals contain the runtime doorways.
+static char g_sceneNames[32][64];
+static int g_sceneCount;
 
 void NoteScene(const char* name) {
     if (!name || !name[0]) return;
@@ -274,16 +276,38 @@ void NoteScene(const char* name) {
     char* dot = strchr(n, '.');
     if (dot) *dot = 0;   // scene names have no extension here, but be tolerant
     for (char* q = n; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 'a' - 'A';
-    if (strcmp(g_sceneName, n)) {
-        lstrcpynA(g_sceneName, n, sizeof(g_sceneName));
-        Log("cells: mission loader opened scene '%s'", g_sceneName);
-    }
+    for (int i = 0; i < g_sceneCount; i++) if (!strcmp(g_sceneNames[i], n)) return;
+    if (g_sceneCount >= 32) return;
+    lstrcpynA(g_sceneNames[g_sceneCount++], n, sizeof(g_sceneNames[0]));
+    LogV(1, "cells: mission loader opened scene '%s'", n);
 }
 
 bool LoadByName() {
-    if (!g_sceneName[0]) { Log("cells: no mission scene recorded yet"); return false; }
+    if (g_sceneCount == 0) { Log("cells: no mission scene recorded yet"); return false; }
     char member[MAX_PATH];
-    _snprintf(member, sizeof(member), "%s.scn", g_sceneName);
+    if (g_sceneCount == 1) {
+        _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[0]);
+        return LoadFromManager(member);
+    }
+    // Several scenes were opened during startup: the running mission is the one whose portal
+    // boxes contain the live doorway positions (door centres come from the session scan).
+    const Vec<tags::DoorPoint>* ds = tags::Doors();
+    int best = -1, bestScore = -1;
+    for (int i = 0; i < g_sceneCount; i++) {
+        _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[i]);
+        if (!LoadFromManager(member)) continue;
+        int score = 0;
+        if (ds) for (auto& d : *ds)
+            for (auto& p : g_portals) {
+                if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;
+                if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { score++; break; }
+            }
+        Log("cells: candidate %s: %d doors matched", g_sceneNames[i], score);
+        if (score > bestScore) { bestScore = score; best = i; }
+    }
+    if (best < 0) return false;
+    Log("cells: using scene %s (%d doors matched)", g_sceneNames[best], bestScore);
+    _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[best]);
     return LoadFromManager(member);
 }
 
@@ -333,15 +357,15 @@ static bool Clip2D(int* x0, int* y0, int* x1, int* y1, int w, int h) {
 
 void Frame() {
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
-    {   // scene data belongs to the mission it was loaded in: a new mission makes it stale
-        void* ses = CurrentSession();
-        if (g_session && ses && ses != g_session) {
-            Log("cells: mission changed - overlay off");
-            g_overlay = false;
-            ClearAll();
-            return;
-        }
+    void* ses = CurrentSession();
+    if (!ses) return;   // menus / mission end: never draw the world overlay
+    if (g_session && ses != g_session) {
+        Log("cells: mission changed - overlay off");
+        g_overlay = false;
+        ClearAll();
+        return;
     }
+    if (!HudSeenRecently()) return;   // pause/debrief screens stop the HUD; keep data, skip drawing
     uint8_t* r = QolRenderer();
     if (!r || !Readable(r, 0x80)) return;
     uint8_t* mm = *(uint8_t**)(r + 0x7c);
