@@ -311,7 +311,9 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 // file exactly as a typed console command would.
 static int __fastcall CmdQolTest(void* self, void*, const char*) {
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
-    Log("console: qoltest -> run qoltest.con");
+    char buf[40] = "";
+    if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
+    Log("console: qoltest -> run qoltest.con (prompt-class buffer 0x6c0d28='%s')", buf);
     ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
     return 1;
 }
