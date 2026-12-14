@@ -911,6 +911,7 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             const char* action = name + 15;
             for (int i = 0; i < g_cfg.chordCount; i++) {
                 const Config::Chord& ch = g_cfg.chords[i];
+                if (!ch.action[0] || ch.command[0]) continue;   // bucket-command chords have no action name (empty prefix would match everything)
                 if (_stricmp(ch.action, action) && strncmp(action, ch.action, strlen(ch.action))) continue;
                 const char* r = combo(ch);
                 static bool loggedPrimary;
