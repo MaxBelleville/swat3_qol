@@ -574,6 +574,35 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
     return 1;
 }
 
+static int __fastcall CmdPost(void* self, void*, const char* args) {
+    struct { const char* name; int* field; } opts[] = {
+        {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
+        {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"bloom", &g_cfg.bloom},
+    };
+    char name[24] = "";
+    const char* a = args;
+    while (a && *a == ' ') a++;
+    int n = 0;
+    while (a && *a && *a != ' ' && n < (int)sizeof(name) - 1) name[n++] = *a++;
+    name[n] = 0;
+    if (!name[0]) {
+        Say(self, "qol_post [dither|sharpen|grade|vignette|fxaa|bloom] [on|off] - current:");
+        for (auto& o : opts) Say(self, "  %-8s %s", o.name, *o.field ? "on" : "off");
+        return 1;
+    }
+    for (auto& o : opts)
+        if (!_stricmp(name, o.name)) {
+            int v = ToggleArg(self, a, *o.field, o.name);
+            if (v >= 0) *o.field = v;
+            Say(self, "%s: %s", o.name, *o.field ? "on" : "off");
+            if (!_stricmp(name, "fxaa") || !_stricmp(name, "bloom"))
+                Say(self, "%s only takes effect if it was on at startup (its shaders are compiled then)", o.name);
+            return 1;
+        }
+    Say(self, "qol_post: unknown effect '%s'", name);
+    return 1;
+}
+
 struct CmdEntry {
     const char* name;
     void* func;
@@ -637,6 +666,7 @@ static CmdEntry kOurs[] = {
     {"qol_dump", (void*)CmdDump, "list mission characters (name, kind, role, state, distance)"},
     {"qol_entities", (void*)CmdEntities, "list nearby mission entities with class and distance, e.g. qol_entities door 800 (radius default 1500, 0 = all)"},
     {"qol_cells", (void*)CmdCells, "dump cells/portals of a loose .scn, e.g. qol_cells C:\\maps\\missiona.scn"},
+    {"qol_post", (void*)CmdPost, "toggle present effects: dither|sharpen|grade|vignette|fxaa|bloom [on|off]"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
     {"qol_noai", (void*)CmdNoAI, "toggle AI movement/reaction off (on|off) - like -noai"},
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},

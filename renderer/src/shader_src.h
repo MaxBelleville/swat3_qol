@@ -371,11 +371,14 @@ PSOut PSMain(VSOut i) {
     if (g_misc.z & 16) {
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));
-        cur.rgb = saturate((cur.rgb - 0.5) * 1.06 + 0.5);
+        // mild contrast with a matching lift: never darker than the input
+        // (slope 1.04 needs lift >= 0.02 at the darkest end)
+        cur.rgb = saturate((cur.rgb - 0.5) * 1.04 + 0.5 + 0.02);
     }
     if (g_misc.z & 32) {
+        // gentle vignette: 0.88 at the corners, 0.97 at the edge midpoints (was 0.65)
         float2 vc = c0 - 0.5;
-        cur.rgb *= saturate(1.0 - 0.35 * dot(vc, vc) * 2.0);
+        cur.rgb *= saturate(1.0 - 0.12 * dot(vc, vc) * 2.0);
     }
 
     // final-present ordered dither (misc.z bit 2; present quad and movie overlays):

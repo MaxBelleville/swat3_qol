@@ -35,7 +35,7 @@ struct Config {
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
     int sharpen = 0;                       // CAS-lite sharpen on the final present at native scale (RenderScale=100)
     int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
-    int vignette = 0;                      // present vignette (multiplicative, corners ~0.65)
+    int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
     int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
     // Modifier chords: storage is swat.cfg encoded lines (modIndex*256+keyVk, 1=Shift 2=Ctrl
