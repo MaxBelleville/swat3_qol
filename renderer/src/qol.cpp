@@ -338,7 +338,7 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
             static char seen[8][40]; static int nseen;   // log each talker once (name match is the norm)
             bool logged = false;
             for (int k = 0; k < nseen; k++) if (!strcmp(seen[k], talk)) logged = true;
-            if (!logged) { strncpy(seen[nseen & 7], talk, 39); nseen++; LogV(1, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk); }
+            if (!logged) { strncpy(seen[nseen & 7], talk, 39); nseen++; LogV(2, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk); }
             break;
         }
     }
