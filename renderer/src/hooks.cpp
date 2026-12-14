@@ -769,7 +769,9 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         // false alarm from a chord capture's conflict-clear (victim is restored by reconcile):
         // suppress now, replace with our confirmation at restore time. Legit plain-capture
         // conflicts (no capture pending) pass through untouched.
-        if (ChordCapturePending()) { if (!g_lostMsgElem) g_lostMsgElem = elem; return ""; }
+        bool pend = ChordCapturePending();
+        Log("chords: lost-msg full-sentence elem=%p pending=%d orig='%s'", elem, (int)pend, orig);   // BISECT-DIAG
+        if (pend) { if (!g_lostMsgElem) g_lostMsgElem = elem; return ""; }
         return orig;
     }
     static char buf[32];
@@ -823,7 +825,11 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
                     uint8_t* desc = *(uint8_t**)(tab + i * 4);
                     if (!desc || !Readable(desc, 16)) continue;
                     const char* label = *(const char**)(desc + 12);
-                    if (label && Readable(label, 2) && !_stricmp(label, orig)) { if (!g_lostMsgElem) g_lostMsgElem = elem; break; }
+                    if (label && Readable(label, 2) && !_stricmp(label, orig)) {
+                        if (!_stricmp(orig, "HALF-STRENGTH THROW")) Log("chords: lost-msg label elem=%p pending=1", elem);   // BISECT-DIAG (pending guaranteed by outer if)
+                        if (!g_lostMsgElem) g_lostMsgElem = elem;
+                        break;
+                    }
                 }
             }
         }
