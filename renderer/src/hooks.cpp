@@ -464,6 +464,7 @@ static bool g_chordSwallowInit = false;
 // against a QoL snapshot - a change to a modifier code plus a fresh modifier+key
 // candidate becomes a chord; a change to a plain key uncords the chord.
 static int g_capMod = 0, g_capKey = 0; static DWORD g_capTick = 0;
+static int g_capPendingMod = 0; static DWORD g_capPendingTick;   // modifier held during capture: chord if a key follows, plain bind if released first
 static const char* CapModName(int mod) { return mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : mod == VK_MENU ? "Alt" : ""; }
 static void CapKeyName(int vk, char* out, int n) {
     if (vk >= 'A' && vk <= 'Z' || vk >= '0' && vk <= '9') _snprintf(out, n, "%c", vk);
@@ -640,6 +641,7 @@ static void ChordSetAction(const char* action, int mod, int key) {
     }
     Config::Chord& ch = g_cfg.chords[ci];
     ch.modVk = mod; ch.keyVk = key;
+    ch.command[0] = 0;   // action chords never carry a bucket command (stale slot data after a compacted clear)
     if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
     ChordPatchKeyName(ch);
     int idx = ChordActionIndex(action);
@@ -660,6 +662,7 @@ static void ChordClearAction(const char* action, const char* why) {
     Log("chords: %s is no longer a chord (%s); plain bind stands", action, why);
     for (int i = ci + 1; i < g_cfg.chordCount; i++) g_cfg.chords[i - 1] = g_cfg.chords[i];
     g_cfg.chordCount--;
+    memset(&g_cfg.chords[g_cfg.chordCount], 0, sizeof(Config::Chord));   // vacated tail: no stale mod/command for reuse
     ChordRewriteCfg();
 }
 
@@ -848,6 +851,8 @@ static void ChordReconcile() {
         if (ci >= 0) {
             Config::Chord& ch = g_cfg.chords[ci];
             int enc = ChordEncCode(ch);
+            Log("chords: codes[%d] %s: snap %d -> %d (chord %s+%d enc %d proxy %d)", idx, name,
+                g_snapCodes[idx], cur, CapModName(ch.modVk), ch.keyVk, enc, ch.proxyVk);
             bool dup = ch.modVk && ch.proxyVk &&
                        (cur == ch.keyVk || cur == enc || cur == (enc & 0xff)) &&
                        now - g_lastChordSetTick < 3000;
@@ -1050,18 +1055,47 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             const char* an = (action >= 0 && action < 65) ? ChordActionName(action) : "";
             if (wp == VK_ESCAPE) {
                 *(int*)(cap + 0x7c) = -1;
+                g_capPendingMod = 0;
                 Log("chords: capture cancelled");
                 return 0;
             }
-            if (wp == VK_SHIFT || wp == VK_CONTROL || wp == VK_MENU) return 0;   // never bind a modifier alone
+            if (wp == VK_SHIFT || wp == VK_CONTROL || wp == VK_MENU) {
+                if (!g_capPendingMod) { g_capPendingMod = (int)wp; g_capPendingTick = GetTickCount(); }
+                return 0;   // never bind a modifier alone here: a key may still follow (chord)
+            }
             int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
             if (mod && an[0]) {
+                g_capPendingMod = 0;
                 Log("chords: capture takeover %s+%d = %s", CapModName(mod), (int)wp, an);
                 ChordSetAction(an, mod, (int)wp);
                 *(int*)(cap + 0x7c) = -1;
                 return 0;
             }
+            g_capPendingMod = 0;   // plain key: engine path
         }
+    }
+    // Modifier tapped and released during capture: bind it as a plain key (user intent:
+    // "press Shift and let go" = key Shift; holding Shift while pressing a key = chord).
+    if (m == WM_KEYUP && g_capPendingMod && (int)wp == g_capPendingMod) {
+        int mod = g_capPendingMod;
+        g_capPendingMod = 0;
+        uint8_t* cap = KeyCapturePrompt();
+        if (cap && GetTickCount() - g_capPendingTick < 2000) {
+            int action = *(int*)(cap + 0x7c) - 0x520c;
+            const char* an = (action >= 0 && action < 65) ? ChordActionName(action) : "";
+            uint8_t* km = ChordKeymapObj();
+            int idx = an[0] ? ChordActionIndex(an) : -1;
+            if (km && idx >= 0) {
+                ChordClearAction(an, "plain modifier captured");
+                int* codes = (int*)(km + 0x2c);
+                codes[idx] = mod;
+                if (g_snapInit) g_snapCodes[idx] = mod;
+                ChordApplyBinds();
+                *(int*)(cap + 0x7c) = -1;
+                Log("chords: capture %s = %s (plain key)", CapModName(mod), an);
+            }
+        }
+        return 0;   // the matching keydown was swallowed too
     }
     // QoL modifier chords: modifier+key synthesizes the action's engine proxy key (the sync
     // patched codes[action] to the proxy, so engine dispatch fires the action). Skipped while
