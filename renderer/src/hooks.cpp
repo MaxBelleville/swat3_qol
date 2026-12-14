@@ -768,6 +768,17 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
     }
 }
 
+// Called from the gamefix cave at FUN_004400a0 (keymap Reset to Defaults): the reset zeroes
+// every code and re-applies pcontrol.con defaults, so QoL chords must go too - they own their
+// action's code slot and would otherwise re-assert their proxies over the reset.
+extern "C" void HooksResetChords() {
+    if (!g_cfg.chordCount) return;
+    Log("chords: keymap reset to defaults - dropping %d chords", g_cfg.chordCount);
+    g_cfg.chordCount = 0;
+    memset(g_cfg.chords, 0, sizeof(g_cfg.chords));
+    ChordRewriteCfg();
+}
+
 static void ChordReconcile() {
     if (!g_snapInit) { ChordSyncInitial(); return; }
     if (!ChordEngineReady()) return;
@@ -790,21 +801,6 @@ static void ChordReconcile() {
     int* codes = (int*)(km + 0x2c);
     DWORD now = GetTickCount();
     bool menu = !InMissionSession();
-    // Bulk change = the keymap screen's Reset to Defaults (FUN_004400a0 zeroes every code and
-    // re-applies pcontrol.con defaults). That means "drop QoL chords", not "engine wrote a
-    // proxy". A capture changes one or two codes, never this many.
-    {
-        int changed = 0;
-        for (int i = 0; i < 65; i++) if (codes[i] != g_snapCodes[i]) changed++;
-        if (changed >= 5 && g_cfg.chordCount) {
-            Log("chords: %d codes changed at once - reset to defaults, dropping %d chords", changed, g_cfg.chordCount);
-            g_cfg.chordCount = 0;
-            memset(g_cfg.chords, 0, sizeof(g_cfg.chords));
-            ChordRewriteCfg();
-            memcpy(g_snapCodes, codes, sizeof(g_snapCodes));
-            return;
-        }
-    }
     // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
     // can assign a proxy to whichever action they name): put the snapshot back before the
     // change tracking below would accept it as a legit capture.
@@ -860,26 +856,19 @@ static void ChordReconcile() {
         bool candFresh = g_capMod && ((now - g_capTick) < 5000 || (GetKeyState(g_capMod) & 0x8000));
         bool isModCode = cur == VK_SHIFT || cur == VK_CONTROL || cur == VK_MENU;
         if (isModCode) {
-            // capture stored the modifier alone; a fresh chord candidate names the real key
-            if (candFresh && g_capMod == cur) {
-                ChordSetAction(name, cur, g_capKey);
-                ChordRestoreVictims(cur, idx);
-                g_pendModTick[idx] = 0;
-                continue;   // candidate kept (not consumed): keyup-driven re-setbinds re-chord instead of plain-clearing
-            }
-            if (!g_pendModTick[idx]) { g_pendModTick[idx] = now; continue; }   // wait for the chord key
+            // Capturing chords is QoL's job now (capture takeover in HookProc): a modifier
+            // landing in codes[] is a plain modifier bind, so wait briefly for a possible
+            // follow-up and then accept it as-is. (The old candidate->chord conversion here
+            // mis-attributed the globally remembered Shift+E to whatever action the engine
+            // happened to capture next - e.g. turning halfthrow into Shift+E.)
+            if (!g_pendModTick[idx]) { g_pendModTick[idx] = now; continue; }
             if (now - g_pendModTick[idx] < 6000) continue;
-            g_pendModTick[idx] = 0;   // expired: a genuine plain bind to the modifier alone
+            g_pendModTick[idx] = 0;
             if (ci >= 0) ChordClearAction(name, "plain modifier bind captured");
             g_snapCodes[idx] = cur;
             continue;
         }
         g_pendModTick[idx] = 0;
-        if (candFresh && g_capKey == cur) {   // capture completed on the plain key with a modifier held
-            ChordSetAction(name, g_capMod, g_capKey);
-            ChordRestoreVictims(cur, idx);
-            continue;   // candidate kept: see above
-        }
         if (cur == 0 && g_snapCodes[idx] != 0) {
             // possibly cleared as a capture victim: keep snapshot until a chord capture
             // restores it (ChordRestoreVictims) or the deferral expires
@@ -1144,6 +1133,17 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                 ChordApplyBinds();
                 *(int*)(cap + 0x7c) = -1;
                 Log("chords: capture %s = %s (plain key)", CapModName(mod), an);
+                // The engine normally refreshes the button label as part of its capture; we
+                // swallowed it, so reopen the same keymap page to redraw labels from codes[].
+                const char* pn = *(const char**)(cap + 0x68);
+                if (pn && Readable(pn, 2)) {
+                    char page[48], cmd[96];
+                    lstrcpynA(page, pn, sizeof(page));
+                    for (char* q = page; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 'a' - 'A';
+                    _snprintf(cmd, sizeof(cmd), "popprompts 1; run %s.con", page);
+                    cap = nullptr;   // the exec destroys the prompt
+                    ConsoleExecCmd(cmd);
+                }
             }
         }
         return 0;   // the matching keydown was swallowed too

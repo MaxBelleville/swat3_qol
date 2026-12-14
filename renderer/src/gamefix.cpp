@@ -684,6 +684,31 @@ static void PatchPromptMsg() {
     Log("prompt msg hook: false 'no longer mapped' capture messages are suppressed (QoL)");
 }
 
+// ---- keymap reset: let QoL drop its chords when the screen resets to defaults --------------
+// FUN_004400a0 zeroes every code and re-applies pcontrol.con. It is called from the keymap
+// prompt's reset button. Entry-cave: run QoL's handler, then continue with the original body.
+extern "C" void HooksResetChords();
+static void PatchResetChords() {
+    uint8_t* at = (uint8_t*)0x4400a0;
+    if (!Bytes(0x4400a0, (const uint8_t*)"\x6a\xff\x68", 3)) { Log("chord reset: this swat.exe build is not recognised - left unchanged"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("chord reset: code cave allocation failed"); return; }
+    uint8_t code[32];
+    int n = 0;
+    code[n++] = 0x6a; code[n++] = 0xff;                       // push -1 (replicated)
+    code[n++] = 0x68; *(int32_t*)(code + n) = *(int32_t*)(at + 2); n += 4;   // push <original SEH handler>
+    code[n++] = 0x51;                                       // push ecx (this - needed by the body)
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&HooksResetChords - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x59;                                       // pop ecx
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;   // continue after the replicated bytes
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(0x4400a0, at, patch, 7)) { Log("chord reset: patch failed"); return; }
+    Log("chord reset: reset-to-defaults notifies QoL (chords dropped)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -692,6 +717,7 @@ void GameFixInstall() {
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
     PatchKeybindDisplay();
+    PatchResetChords();
     PatchCfgSave();
     PatchPromptMsg();
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
