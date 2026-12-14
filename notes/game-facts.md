@@ -708,6 +708,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (`FUN_0046f8b0`, hit dist in res[4], 1e8 = clear) is blocked. Trace-only, no portal/cell
   graph needed; a full portal-graph attenuation (cells + func_portal links from the .scn)
   remains possible later but the trace already answers "is there a wall".
+- Trampoline bug found by disassembly (REA/Ghidra, swat.exe SHA 09eec2c9...): 0x603320 is
+  SUB ESP,0xa8, body continues at 0x603326, and the tail is ADD ESP,0xa8; RET 0x24.
+  The occluded branch jumped to 0x603320 (the hook that redirects back into the stub)
+  instead of 0x603326, so it re-entered the stub instead of running the game body. Fixed:
+  set [S]=QoLSpeechCont, emulate sub esp,0xa8, jump to 0x603326; the game epilogue returns
+  to the continuation with esp=S+40 and ST0 scaled in place. Added LogV(2)
+  "speech prep: occluded factor ... depth=..." verification line.
 - Door runtime layout (for TeamYield doorway clearing): Door-class session entities carry the
   doorway centre at Char+0x1c (duplicated at +0x44), matching .scn origin/origin2 midpoints;
   no orientation/width fields exist on the door object or its linked solid (+0xd8) - QoL uses

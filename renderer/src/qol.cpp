@@ -378,6 +378,7 @@ extern "C" float __cdecl QoLSpeechPrep(void* thiz, uint32_t* a, void* callerRet)
     g_spFactor[d] = f;
     g_spCaller[d] = callerRet;
     g_spDepth = d + 1;
+    LogV(2, "speech prep: occluded factor %.2f depth=%d", f, d + 1);
     return f;
 }
 
@@ -410,8 +411,9 @@ asm(".text\n"
     "  je QoLSpeechNormal\n"
     "  movl $QoLSpeechCont, 8(%esp)\n" // [S] = continuation (esp=S-8 here)
     "  mov 4(%esp), %ecx\n"            // this
-    "  add $8, %esp\n"                 // esp=S
-    "  mov $0x603320, %eax\n"
+    "  add $8, %esp\n"                 // esp=S: patch return slot, emulate prologue, enter body at +6
+    "  sub $0xa8, %esp\n"
+    "  mov $0x603326, %eax\n"          // NOT 0x603320: that is the hook (would re-enter the stub)
     "  jmp *%eax\n"
     "QoLSpeechMute:\n"
     "  fldz\n"
