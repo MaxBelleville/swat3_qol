@@ -26,6 +26,7 @@ const char* KeyName(int code, char* buf, int n);    // for prompts and the log
 // repeat is set for a held keyboard key's auto-repeat.
 int KeyOfMessage(UINT m, WPARAM wp, LPARAM lp, bool* repeat);
 void SpeechMute(int ms);                            // silence the game's speech for a moment (0 = stop)
+void ConsoleExecCmd(const char* line);              // run a command through the game's console execute
 bool HudSeenRecently();                             // in a mission, HUD drawn in the last half second
 void QolFlashlightFrame();                          // per-frame: feed the live flashlight light to the backend
 void QolTeamYieldFrame();                           // per-frame: officers step aside from the player's path

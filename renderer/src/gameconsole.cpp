@@ -311,63 +311,15 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 // Item 5 prototype: pop the native QoL .con test screen (loose SWATDATA\ConFiles\qoltest.con,
 // shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
 // file exactly as a typed console command would.
-static int __fastcall CmdQolTest(void* self, void*, const char*) {   // BISECT-DIAG probe (remove after)
+static int __fastcall CmdQolTest(void* self, void*, const char*) {
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
     ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
-    auto BStr = [](const char* p, char* out, int cap) {
-        out[0] = 0;
-        if (!p) return;
-        int i = 0;
-        while (i < cap - 1 && Readable(p + i, 1) && p[i] >= 0x20 && p[i] < 0x7f) { out[i] = p[i]; i++; }
-        out[i] = 0;
-    };
-    uint8_t* eng = QolEngine();
-    uint8_t* mgr = (eng && Readable(eng, 0x740)) ? *(uint8_t**)(eng + 0x73c) : nullptr;
-    if (!mgr || !Readable(mgr, 0x3c)) { Log("promptprobe: no prompt manager"); return 1; }
-    int cnt = *(int*)(mgr + 0x38);
-    uint8_t** arr = *(uint8_t***)(mgr + 0x34);
-    Log("promptprobe: stack count=%d mgr=%p", cnt, mgr);
-    if (cnt < 1 || cnt > 64 || !arr || !Readable(arr, 4)) return 1;
-    char sbuf[48];
-    for (int i = 0; i < cnt; i++) {
-        uint8_t* o = arr[i];
-        if (!o || !Readable(o, 0x90)) continue;
-        Log("promptprobe: stack[%d] obj=%p vtable=%p +0x24=%d", i, o, *(void**)o, *(int*)(o + 0x24));
-        if (*(void**)o == (void*)0x663b04) {   // our EPrompt: scan slots as list-head or array
-            for (int off = 0; off < 0x90; off += 4) {
-                uint32_t v = *(uint32_t*)(o + off);
-                if (v < 0x10000) continue;
-                uint8_t* cand = (uint8_t*)(uintptr_t)v;
-                // as element-list head: cand is an element, walk +0x38 next-links
-                if (Readable(cand, 0x38) && *(uint8_t**)(cand + 0x34) == o) {
-                    Log("promptprobe:   slot+%02x list-head el=%p vt=%p fx=%d fy=%d rect=%d,%d,%d,%d", off, cand, *(void**)cand,
-                        *(int*)(cand + 0x28), *(int*)(cand + 0x2c), *(int*)(cand + 0x60), *(int*)(cand + 0x64),
-                        *(int*)(cand + 0x68), *(int*)(cand + 0x6c));
-                    uint8_t* el = cand;
-                    for (int j = 0; el && j < 20 && Readable(el, 0x70); j++) {
-                        char en[40] = "";
-                        for (int eo = 0; eo < 0x70; eo += 4) {
-                            uint32_t ev = *(uint32_t*)(el + eo);
-                            if (ev < 0x10000) continue;
-                            BStr((const char*)(uintptr_t)ev, sbuf, sizeof(sbuf));
-                            if (sbuf[0] && sbuf[1] && sbuf[2] && strstr(sbuf, "qoltest")) { strncpy(en, sbuf, 39); break; }
-                        }
-                        Log("promptprobe:     elem[%d] %p name='%s' fx=%d fy=%d rect=%d,%d,%d,%d", j, el, en,
-                            *(int*)(el + 0x28), *(int*)(el + 0x2c), *(int*)(el + 0x60), *(int*)(el + 0x64),
-                            *(int*)(el + 0x68), *(int*)(el + 0x6c));
-                        el = *(uint8_t**)(el + 0x38);
-                    }
-                }
-                // as array: cand[0] is an element parent-linked to this prompt
-                if (Readable(cand, 4)) {
-                    uint8_t* first = *(uint8_t**)cand;
-                    if (first && first != cand && Readable(first, 0x38) && *(uint8_t**)(first + 0x34) == o)
-                        Log("promptprobe:   slot+%02x array-head arr=%p first=%p", off, cand, first);
-                }
-            }
-        }
-    }
     return 1;
+}
+
+void ConsoleExecCmd(const char* line) {
+    if (!g_trampoline || !g_lastConsole || !line) return;
+    ((ConExecuteFn)g_trampoline)(g_lastConsole, line);
 }
 
 // The last-resort command-line flags that are plain engine/global toggles

@@ -244,6 +244,58 @@ static LPARAM MapMouse(LPARAM lp) {
     return MAKELPARAM(x, y);
 }
 
+// ---- native QoL prompt screens (item 5): click synthesis -------------------------------
+// A console-popped prompt draws and hover-tests but never becomes input-active (clicks,
+// ESC and TAB+ENTER dead in mission and menu; stock screens open via the menu driver).
+// QoL therefore hit-tests clicks itself while our prompt is the stack top and executes
+// the button's command. Stack: manager at eng+0x73c (array +0x34, count +0x38). Ours:
+// EPrompt vtable 0x663b04, name at +0x68. Elements: array at prompt+0x34 (count +0x38);
+// per element frame origin +0x28/+0x2c and design rect +0x60..+0x6c (l,t,r,b).
+static uint8_t* QolTopPrompt() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x740)) return nullptr;
+    uint8_t* mgr = *(uint8_t**)(eng + 0x73c);
+    if (!mgr || !Readable(mgr, 0x3c)) return nullptr;
+    int cnt = *(int*)(mgr + 0x38);
+    uint8_t** arr = *(uint8_t***)(mgr + 0x34);
+    if (cnt < 1 || cnt > 64 || !arr || !Readable(arr, 4)) return nullptr;
+    uint8_t* top = arr[cnt - 1];
+    return (top && Readable(top, 0x80)) ? top : nullptr;
+}
+static bool QolPromptOursTop() {
+    uint8_t* top = QolTopPrompt();
+    if (!top || *(void**)top != (void*)0x663b04) return false;   // EPrompt vtable
+    const char* nm = *(const char**)(top + 0x68);
+    if (!nm || !Readable(nm, 8)) return false;
+    return !strncmp(nm, "qoltest", 7);
+}
+static void QolPromptClick(int vx, int vy) {
+    uint8_t* top = QolTopPrompt();
+    if (!top) return;
+    uint8_t** earr = *(uint8_t***)(top + 0x34);
+    int ecnt = *(int*)(top + 0x38);
+    if (!earr || ecnt < 0 || ecnt > 128 || !Readable(earr, 4)) return;
+    static const struct { int l, t, r, b; const char* cmd; } kBtns[] = {
+        {300, 200, 500, 232, "qol_teamyield"},
+        {300, 270, 500, 302, "popprompts 1"},
+        {300, 340, 500, 372, "popprompts 1"},
+    };
+    for (int j = 0; j < ecnt; j++) {
+        uint8_t* el = earr[j];
+        if (!el || !Readable(el, 0x70)) continue;
+        int l = *(int*)(el + 0x60), t = *(int*)(el + 0x64), r = *(int*)(el + 0x68), b = *(int*)(el + 0x6c);
+        if (r <= l || b <= t) continue;
+        int fx = *(int*)(el + 0x28), fy = *(int*)(el + 0x2c);
+        if (vx < fx || vy < fy || vx >= fx + (r - l) || vy >= fy + (b - t)) continue;
+        for (auto& btn : kBtns)
+            if (btn.l == l && btn.t == t && btn.r == r && btn.b == b) {
+                Log("qolprompt: click -> %s", btn.cmd);
+                ConsoleExecCmd(btn.cmd);
+                return;
+            }
+    }
+}
+
 // The game's console scrolls with PgUp/PgDn; the visibility flag is the same
 // [console+0x24] field its own toggle (0x4063e0) tests.
 static bool ConsoleVisible() {
@@ -1041,6 +1093,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     switch (m) {
     case WM_KEYDOWN:
+        if (wp == VK_ESCAPE && QolPromptOursTop()) { ConsoleExecCmd("popprompts 1"); return 0; }
         if (wp == VK_F11) TraceStart();
         break;
     case WM_ACTIVATEAPP:
@@ -1051,6 +1104,10 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
         if (be::Ready()) lp = MapMouse(lp);
+        if ((m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) && QolPromptOursTop()) {
+            QolPromptClick((short)LOWORD(lp), (short)HIWORD(lp));
+            return 0;   // modal QoL prompt: swallow (no weapon fire behind the screen)
+        }
         break;
     case WM_MOUSEWHEEL:                                // screen coordinates
         if (be::Ready()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
