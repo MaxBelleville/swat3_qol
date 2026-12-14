@@ -541,12 +541,25 @@ static int DrawBox(const float* mn, const float* mx, const float* M, float kx, f
     return drawn;
 }
 
-// Which cell contains the camera: camera world position = -R^T * T (M is world->camera,
-// R[j][i] = M[3j+i] orthonormal, T = M[9..11]), then walk each solid's BSP from its root -
-// front of a plane goes to node1, back to node2, and a leaf (plane == -1) names its cell.
+// Which cell contains the camera. The camera's world position is -A^-1 * t where A is the
+// view matrix's 3x3 (rows M0,M3,M6 / M1,M4,M7 / M2,M5,M8) and t = M9..11 - A is NOT a pure
+// rotation (rows are scaled camera axes), so invert it properly. Then walk each solid's BSP
+// from its root: front of a plane goes to node1, back to node2, and a leaf (plane == -1)
+// names its cell (+0xc).
 static int CurrentCell(const float* M) {
-    float cam[3];
-    for (int i = 0; i < 3; i++) cam[i] = -(M[i] * M[9] + M[3 + i] * M[10] + M[6 + i] * M[11]);
+    const float a00 = M[0], a01 = M[3], a02 = M[6];
+    const float a10 = M[1], a11 = M[4], a12 = M[7];
+    const float a20 = M[2], a21 = M[5], a22 = M[8];
+    const float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
+    if (det > -1e-12f && det < 1e-12f) return -1;
+    const float inv = 1.0f / det;
+    const float i00 = (a11 * a22 - a12 * a21) * inv, i01 = (a02 * a21 - a01 * a22) * inv, i02 = (a01 * a12 - a02 * a11) * inv;
+    const float i10 = (a12 * a20 - a10 * a22) * inv, i11 = (a00 * a22 - a02 * a20) * inv, i12 = (a02 * a10 - a00 * a12) * inv;
+    const float i20 = (a10 * a21 - a11 * a20) * inv, i21 = (a01 * a20 - a00 * a21) * inv, i22 = (a00 * a11 - a01 * a10) * inv;
+    const float t0 = M[9], t1 = M[10], t2 = M[11];
+    const float cam[3] = {-(i00 * t0 + i01 * t1 + i02 * t2),
+                          -(i10 * t0 + i11 * t1 + i12 * t2),
+                          -(i20 * t0 + i21 * t1 + i22 * t2)};
     for (int s = 0; s < g_maxSolid; s++) {
         if (g_cellCount[s] <= 0 || g_nodeCount[s] <= 0) continue;
         int ni = 0;
