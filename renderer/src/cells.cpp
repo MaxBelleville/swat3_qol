@@ -148,7 +148,6 @@ static void ClearAll() {
     g_loaded = false;
     g_session = nullptr;
 }
-
 bool Load(const char* path) {
     ClearAll();
     FILE* f = fopen(path, "rb");
@@ -255,13 +254,38 @@ bool LoadCurrent() {
     return false;
 }
 
-bool Loaded() { return g_loaded; }
-int CellCount() { return g_cells.size(); }
+bool Loaded() { return g_loaded; }int CellCount() { return g_cells.size(); }
 const CellInfo* GetCell(int i) { return i >= 0 && i < g_cells.size() ? &g_cells[i] : nullptr; }
 int PortalCount() { return g_portals.size(); }
 const PortalInfo* GetPortal(int i) { return i >= 0 && i < g_portals.size() ? &g_portals[i] : nullptr; }
 int LeafCount() { return g_leaves.size(); }
 const LeafBox* GetLeaf(int i) { return i >= 0 && i < g_leaves.size() ? &g_leaves[i] : nullptr; }
+
+// ---- current mission scene name -----------------------------------------------------------
+// Recorded by the gamefix cave at the mission loader (FUN_00428540): the info struct's scene
+// name (+0x18) is transient, so copy it while the engine is opening the scene. Then qol_cells
+// with no argument can load exactly the mission that is running.
+static char g_sceneName[64];
+
+void NoteScene(const char* name) {
+    if (!name || !name[0]) return;
+    char n[64];
+    lstrcpynA(n, name, sizeof(n));
+    char* dot = strchr(n, '.');
+    if (dot) *dot = 0;   // scene names have no extension here, but be tolerant
+    for (char* q = n; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 'a' - 'A';
+    if (strcmp(g_sceneName, n)) {
+        lstrcpynA(g_sceneName, n, sizeof(g_sceneName));
+        Log("cells: mission loader opened scene '%s'", g_sceneName);
+    }
+}
+
+bool LoadByName() {
+    if (!g_sceneName[0]) { Log("cells: no mission scene recorded yet"); return false; }
+    char member[MAX_PATH];
+    _snprintf(member, sizeof(member), "%s.scn", g_sceneName);
+    return LoadFromManager(member);
+}
 
 // ---- live overlay -------------------------------------------------------------------------
 // Renders the loaded portal boxes as 3D wireframe into a virtual-resolution ARGB buffer and

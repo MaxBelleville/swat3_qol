@@ -835,6 +835,9 @@ static void ChordPromptMessage(uint8_t* prompt, const char* text) {
     ((SetTextFn)0x460fa0)(prompt + 0x84, buf);
 }
 
+// Called by the gamefix cave at FUN_00428540 (mission scene open): remember the scene name.
+extern "C" void QoLNoteSceneName(const char* name) { cells::NoteScene(name); }
+
 // Called from the gamefix cave at FUN_004400a0 (keymap Reset to Defaults): the reset zeroes
 // every code and re-applies pcontrol.con defaults, so QoL chords must go too - they own their
 // action's code slot and would otherwise re-assert their proxies over the reset.

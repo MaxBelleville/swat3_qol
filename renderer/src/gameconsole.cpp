@@ -518,7 +518,7 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
             Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
             return 1;
         }
-        if (!cells::LoadCurrent()) { Say(self, "qol_cells: no loaded mission scene found (try qol_cells <file.scn>)"); return 1; }
+        if (!cells::LoadByName() && !cells::LoadCurrent()) { Say(self, "qol_cells: no mission scene found (try qol_cells <file.scn>)"); return 1; }
         cells::OverlaySet(true);
         showSummary = true;
     } else if (!_stricmp(a, "off")) {

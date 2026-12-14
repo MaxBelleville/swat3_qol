@@ -105,6 +105,8 @@ int LeafCount(); const LeafBox* GetLeaf(int i);
 void OverlaySet(bool on);                // draw the loaded portals in the live view
 bool OverlayOn();
 void Frame();                            // per frame: project + draw the overlay
+void NoteScene(const char* name);        // mission loader opened this scene (recorded for no-arg loading)
+bool LoadByName();                       // load the recorded current-mission scene through the engine file manager
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------

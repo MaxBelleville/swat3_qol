@@ -741,6 +741,36 @@ static void PatchBucketGuard() {
     Log("bucket guard: key codes outside 0..255 are ignored by the config bucket writer");
 }
 
+// ---- current mission scene name -----------------------------------------------------------
+// FUN_00428540 opens the mission scene ("<scene>.scn" through the file manager). Entry cave:
+// copy the scene name from the mission info struct (+0x18) before the engine frees it, so
+// qol_cells can load the running mission without a file name.
+extern "C" void QoLNoteSceneName(const char* name);
+static void PatchSceneName() {
+    uint8_t* at = (uint8_t*)0x428540;
+    static const uint8_t expect[6] = {0x81, 0xec, 0xfc, 0x00, 0x00, 0x00};   // sub esp,0xfc
+    if (!Bytes(0x428540, expect, 6)) { Log("scene name: this swat.exe build is not recognised - left unchanged"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("scene name: code cave allocation failed"); return; }
+    uint8_t code[48];
+    int n = 0;
+    memcpy(code + n, expect, 6); n += 6;                                  // sub esp,0xfc (replicated)
+    code[n++] = 0x8b; code[n++] = 0x84; code[n++] = 0x24;                 // mov eax,[esp+0x104] = param_2
+    *(int32_t*)(code + n) = 0x104; n += 4;
+    code[n++] = 0x8b; code[n++] = 0x48; code[n++] = 0x18;                 // mov ecx,[eax+0x18] (scene name)
+    code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x0c;                 // sub esp,0xc (16-byte alignment)
+    code[n++] = 0x51;                                                   // push ecx
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLNoteSceneName - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x10;                 // add esp,0x10
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 6) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[6] = {0xe9, 0, 0, 0, 0, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(0x428540, expect, patch, 6)) { Log("scene name: patch failed"); return; }
+    Log("scene name: mission scene name recorded at load (qol_cells works without a file name)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -751,6 +781,7 @@ void GameFixInstall() {
     PatchKeybindDisplay();
     PatchBucketGuard();
     PatchResetChords();
+    PatchSceneName();
     PatchCfgSave();
     PatchPromptMsg();
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
