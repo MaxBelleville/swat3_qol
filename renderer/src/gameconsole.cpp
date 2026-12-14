@@ -306,6 +306,16 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 
 #undef TOGGLE_CMD
 
+// Item 5 prototype: pop the native QoL .con test screen (loose SWATDATA\ConFiles\qoltest.con,
+// shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
+// file exactly as a typed console command would.
+static int __fastcall CmdQolTest(void* self, void*, const char*) {
+    if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
+    Log("console: qoltest -> run qoltest.con");
+    ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
+    return 1;
+}
+
 // The last-resort command-line flags that are plain engine/global toggles
 // (-noai, -modem, -wonunreliable, -nop2p), exposed at runtime.
 static int __fastcall CmdNoAI(void* self, void*, const char* args) {
@@ -524,6 +534,7 @@ static CmdEntry kOurs[] = {
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},
     {"qol_wonunreliable", (void*)CmdWonUnreliable, "toggle distrust-WON-server flag for multiplayer (on|off)"},
     {"qol_nop2p", (void*)CmdNoP2P, "toggle no peer-to-peer flag for multiplayer (on|off)"},
+    {"qoltest", (void*)CmdQolTest, "open the native QoL .con test screen (item 5 prototype)"},
 };
 
 static bool WriteMem(uintptr_t at, const void* bytes, size_t n) {
