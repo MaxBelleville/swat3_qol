@@ -267,7 +267,17 @@ static bool QolPromptOursTop() {
     if (!top || *(void**)top != (void*)0x663b04) return false;   // EPrompt vtable
     const char* nm = *(const char**)(top + 0x68);
     if (!nm || !Readable(nm, 8)) return false;
-    return !strncmp(nm, "qoltest", 7);
+    return !strncmp(nm, "qolpanel", 8) || !strncmp(nm, "qoltest", 7);
+}
+// Element names: text elements carry the name at +4 (keymap display cave relies on it).
+// Fall back to a short slot scan for other element classes; only our "qol..." names match.
+static const char* QolElemName(uint8_t* el) {
+    for (int off = 4; off <= 0x18; off += 4) {
+        const char* s = *(const char**)(el + off);
+        if (!s || !Readable(s, 2)) continue;
+        if (!strncmp(s, "qol", 3)) return s;
+    }
+    return nullptr;
 }
 static void QolPromptClick(int vx, int vy) {
     uint8_t* top = QolTopPrompt();
@@ -275,14 +285,6 @@ static void QolPromptClick(int vx, int vy) {
     uint8_t** earr = *(uint8_t***)(top + 0x34);
     int ecnt = *(int*)(top + 0x38);
     if (!earr || ecnt < 0 || ecnt > 128 || !Readable(earr, 4)) return;
-    // Design-space rects (800x600). Runtime stores frame-space rects: design + (frame-800x600)/2.
-    int vw = 800, vh = 600; be::GetVirtualMode(&vw, &vh);
-    int ox = (vw - 800) / 2, oy = (vh - 600) / 2;
-    static const struct { int l, t, r, b; const char* cmd; } kBtns[] = {
-        {300, 200, 500, 232, "qol_teamyield"},
-        {300, 270, 500, 302, "popprompts 1"},
-        {300, 340, 500, 372, "popprompts 1"},
-    };
     for (int j = 0; j < ecnt; j++) {
         uint8_t* el = earr[j];
         if (!el || !Readable(el, 0x70)) continue;
@@ -290,13 +292,61 @@ static void QolPromptClick(int vx, int vy) {
         if (r <= l || b <= t) continue;
         int fx = *(int*)(el + 0x28), fy = *(int*)(el + 0x2c);
         if (vx < fx || vy < fy || vx >= fx + (r - l) || vy >= fy + (b - t)) continue;
-        for (auto& btn : kBtns)
-            if (btn.l + ox == l && btn.t + oy == t && btn.r + ox == r && btn.b + oy == b) {
-                Log("qolprompt: click -> %s (vx=%d vy=%d)", btn.cmd, vx, vy);
-                ConsoleExecCmd(btn.cmd);
-                return;
+        const char* nm = QolElemName(el);
+        if (!nm) continue;
+        if (!strncmp(nm, "qolcmd_", 7)) {
+            Log("qolprompt: click -> %s (vx=%d vy=%d)", nm + 7, vx, vy);
+            ConsoleExecCmd(nm + 7);
+            QolPromptRefreshValues();
+            return;
+        }
+        if (!strncmp(nm, "qolclose", 8)) {
+            Log("qolprompt: close");
+            ConsoleExecCmd("popprompts 1");
+            return;
+        }
+    }
+}
+// Live values: panel rows are named qolcmd_<command> / qolval_<command>; the state label
+// is rewritten through the game's generic set-text (0x460fa0, already cave-hooked for the
+// keymap display, passthrough for everything else).
+void QolPromptRefreshValues() {
+    uint8_t* top = QolTopPrompt();
+    if (!top || !QolPromptOursTop()) return;
+    uint8_t** earr = *(uint8_t***)(top + 0x34);
+    int ecnt = *(int*)(top + 0x38);
+    if (!earr || ecnt < 0 || ecnt > 128 || !Readable(earr, 4)) return;
+    static const struct { const char* cmd; int* val; } kRows[] = {
+        {"qol_teamyield", &g_qol.teamYield},
+        {"qol_yielddoors", &g_qol.teamYieldDoorways},
+        {"qol_nametags", &g_qol.tagsOn},
+        {"qol_tagstates", &g_qol.tagsStates},
+        {"qol_tagnonofficers", &g_qol.tagsNonOfficers},
+        {"qol_quickrestrain", &g_qol.qcOn},
+        {"qol_reports", &g_qol.contextReports},
+        {"qol_dynamicstack", &g_qol.dynamicStack},
+        {"qol_openatteam", &g_qol.openAtTeam},
+        {"qol_smoothui", &g_cfg.smoothUI},
+        {"qol_ao", &g_cfg.ambientOcclusion},
+        {"qol_flashlight", &g_cfg.flashlightFix},
+        {"qol_movie", &g_cfg.movieFix},
+    };
+    typedef void(__thiscall* SetTextFn)(void*, const char*);
+    int n = 0;
+    for (int j = 0; j < ecnt; j++) {
+        uint8_t* el = earr[j];
+        if (!el || !Readable(el, 0x70)) continue;
+        const char* nm = QolElemName(el);
+        if (!nm || strncmp(nm, "qolval_", 7)) continue;
+        const char* cmd = nm + 7;
+        for (auto& row : kRows)
+            if (!strcmp(cmd, row.cmd)) {
+                (*(SetTextFn)0x460fa0)(el, *row.val ? "ON" : "OFF");
+                n++;
+                break;
             }
     }
+    Log("qolpanel: %d elements, %d state labels refreshed", ecnt, n);
 }
 
 // The game's console scrolls with PgUp/PgDn; the visibility flag is the same

@@ -1,8 +1,0 @@
-prompt EPrompt qoltest op_background 0 0 800 600 0
-promptctrl "text 6 200 80 ((qoltest_title 200 80 600 110 0 0 0 0 1 1 0 1)baz_15pt_white (QOL TEST SCREEN - ITEM 5 PROTOTYPE) 0 0 2 0)"
-promptctrl "text 6 300 170 ((qoltest_lbl1 300 170 500 195 0 0 0 0 1 1 0 1)baz_15pt_white (PLAIN BTN: TOGGLE YIELD) 0 2 0)"
-promptctrl "button 6 300 200 ((qoltest_btn1 300 200 500 232 0 0 0 op_return_button 1 3 0 1)100000 0 0 (console(qol_teamyield)) (0) () (Chirp) (Rollover))"
-promptctrl "text 6 300 240 ((qoltest_lbl2 300 240 500 265 0 0 0 0 1 1 0 1)baz_15pt_white (PLAIN BTN: CLOSE) 0 2 0)"
-promptctrl "button 6 300 270 ((qoltest_btn2 300 270 500 302 0 0 0 op_return_button 1 3 0 1)100001 0 0 (popprompts 1) (0) () (Chirp) (Rollover))"
-promptctrl "text 6 300 310 ((qoltest_lbl3 300 310 500 335 0 0 0 0 1 1 0 1)baz_15pt_white (TEXTBTN CONTROL) 0 2 0)"
-promptctrl "textbutton 4 300 340 (((qoltest_close 300 340 500 372 255 255 255 blankbtn 1 2 0 1)100002 0 (popprompts 1) (0))((qoltest_closet 300 340 500 372 255 0 255 0 1 1 0 1)baz_15pt_white CLOSE 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
