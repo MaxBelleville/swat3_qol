@@ -797,22 +797,7 @@ static bool ChordCapturePending() {   // a capture-completion conflict is in fli
     }
     return false;
 }
-static volatile int g_probeSetterOn;   // BISECT-DIAG (remove after item-5 launch diagnosis)
-static int g_probeSetterCount;
-extern "C" int QoLProbeSetterOn(int on) {   // BISECT-DIAG
-    g_probeSetterOn = on;
-    if (on) g_probeSetterCount = 0;
-    return g_probeSetterCount;
-}
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
-    if (g_probeSetterOn && g_probeSetterCount < 60) {   // BISECT-DIAG
-        g_probeSetterCount++;
-        char s[56] = "", o[56] = "";
-        if (orig) { int i = 0; while (i < 55 && Readable(orig + i, 1) && orig[i] >= 0x20 && orig[i] < 0x7f) { s[i] = orig[i]; i++; } s[i] = 0; }
-        const char* old = (elem && Readable(elem, 4)) ? *(const char**)elem : nullptr;
-        if (old) { int i = 0; while (i < 55 && Readable(old + i, 1) && old[i] >= 0x20 && old[i] < 0x7f) { o[i] = old[i]; i++; } o[i] = 0; }
-        Log("promptprobe: setter elem=%p old='%s' src='%s'", elem, o, s);
-    }
     if (!elem || !orig || !g_cfg.chordCount) return orig;
     if (strstr(orig, "no longer mapped")) {
         // false alarm from a chord capture's conflict-clear (victim is restored by reconcile):

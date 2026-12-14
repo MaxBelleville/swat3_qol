@@ -309,18 +309,9 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 // Item 5 prototype: pop the native QoL .con test screen (loose SWATDATA\ConFiles\qoltest.con,
 // shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
 // file exactly as a typed console command would.
-extern "C" int QoLProbeSetterOn(int on);   // hooks.cpp (rides the keymap-display cave)
-
 static int __fastcall CmdQolTest(void* self, void*, const char*) {
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
-    char buf[40] = "";
-    if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
-    Log("console: qoltest probe: class buffer before='%s'", buf);
-    QoLProbeSetterOn(1);
     ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
-    int n = QoLProbeSetterOn(0);
-    if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
-    Log("console: qoltest probe: class buffer after='%s' (setter calls logged: %d)", buf, n);
     return 1;
 }
 

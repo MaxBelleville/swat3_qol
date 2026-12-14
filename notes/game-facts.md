@@ -640,9 +640,26 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Class token in the prompt header (`Options`, `DebriefPrompt`, `EPrompt`, ...) selects the C++
   screen handler; `EPrompt` is the generic popup class (stock popups + editor screens). A QoL
   screen on EPrompt with script-driven buttons needs no exe handler.
-- Prototype `renderer/dist/qoltest.con` (deployed loose to game dir): EPrompt screen (op_background,
-  baz_15pt_white literals, textbuttons running `console(qol_teamyield)`, `console(screenshot)`,
-  `(popprompts 1)`), launched in-mission via console `run qoltest.con`. Pending user test.
+- Prototype `renderer/dist/qoltest.con` (deployed loose to game dir + loose `SWATDATA\ConFiles\`):
+  EPrompt screen (op_background, baz_15pt_white literals, textbuttons running
+  `console(qol_teamyield)`, `console(screenshot)`, `(popprompts 1)`), launched via QoL console
+  command `qoltest` (executes `run qoltest.con`). **Verified rendering** (user screenshot): title +
+  all buttons draw correctly in mission and menu contexts.
+- Launch/parse mechanics (RE): console `run <file>` executes the file **line-by-line as console
+  commands** (`FUN_00422aa0` -> execute per line, `#` comments skipped). `prompt <line>` calls the
+  factory `FUN_00527140`: sscanf 10x`%s` (needs >=8 tokens), rect = `SetRect(tok3,tok4,tok5,tok6)`
+  i.e. header fields are **corners** (x1 y1 x2 y2), then a ~30-class strcmp chain on token0
+  (EPrompt first) constructing the class object; unmatched -> NULL -> "invalid parameter".
+  `promptctrl "..."` calls element factory `FUN_00526a50`: splits the first parenthesised group,
+  sscanf `"%s %d %d %d"` (type/layer/x/y), per-type ctor, then vtable+0x98 parse-body on the
+  interior. **Button-core parse (`FUN_00538500`) branches on layer**: the post-rect segment is
+  truncated at the first `(` to `ID 0` (2 tokens), so layer **>=6 or <2 fails** (needs 3);
+  **layer 2..5 passes** (2-token branch) - stock textbuttons use layer 4, plain Options buttons use
+  6 via a different path. Text rects carry **4** color values (`0 0 0 0`) before flags (3 fails);
+  button rects carry 3 + texture. Textbutton inner-text content is a **bare token** in stock files
+  (parenthesised literals render the parens as text there; standalone text elements accept both).
+  Probe method that cracked this: gated logging inside QoL's existing set-text cave
+  (`QoLKeybindDisplay`) during `qoltest` - every setter call (dest/old/src) visible.
 
 ## Notes from testing in the real game
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
