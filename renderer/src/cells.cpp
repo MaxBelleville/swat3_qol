@@ -1,0 +1,162 @@
+// Cells and portals from a loose SWAT 3 .scn file (item 4, modder/QA tools).
+//
+// Layout per the SCNEdit clean-room reference (Samples/SCNEdit: scntypes.h, CSolidLoader.cpp):
+//   header:  "NCSM", version 269, n_ents, n_solids, base_solid_offset, ...
+//   each solid at base + sum(previous solid lengths):
+//     10 u32: unk, n_verts, n_uvpos, n_faceidx, n_planes, n_nodes, n_surfs, n_cells,
+//             n_names, length
+//     then surfs (72 bytes each, + 4*n_faceidx shading when hasVertexColors at +60),
+//     nodes (16), planes (16), verts (12), uvpos (8), vertidxs (4*n_faceidx),
+//     uvidxs (4*n_faceidx), projection (36*n_surfs), cells, names (32 each)
+//   cell: name[32], n_nodesidxs, n_portals, n_occluders, skyname[32], nodes id u16 array,
+//         portals, cell BVH
+//   portal: name[32], nextcell s16, flag1, flag2, plane (4 floats), winding f32,
+//           n_verts s32, bb_verts[2] (6 floats), verts (12 * n_verts)
+//   cell BVH node: bb_verts[2] (6 floats), n_children u16, n_surfs u16, surfs (u16 each),
+//           children recursively; a childless node is a leaf
+// Parsing is strictly bounds-checked against the file size; counts are capped.
+#include "qol.h"
+#include <stdio.h>
+
+namespace cells {
+
+static Vec<CellInfo> g_cells;
+static Vec<PortalInfo> g_portals;
+static Vec<LeafBox> g_leaves;
+static bool g_loaded;
+
+static const uint8_t* g_buf;
+static int g_len, g_cur;
+
+static bool Need(int n) { return n >= 0 && g_cur >= 0 && g_cur <= g_len - n; }
+static bool Read(void* dst, int n) {
+    if (!Need(n)) return false;
+    memcpy(dst, g_buf + g_cur, n);
+    g_cur += n;
+    return true;
+}
+static bool Skip(int n) { if (!Need(n)) return false; g_cur += n; return true; }
+
+static bool ParseCellData(int cell, int depth) {
+    if (depth > 64) return false;
+    float bb[6];
+    uint16_t nch = 0, nsurf = 0;
+    if (!Read(bb, 24) || !Read(&nch, 2) || !Read(&nsurf, 2)) return false;
+    if (!Skip((int)nsurf * 2)) return false;
+    if (nch == 0) {
+        LeafBox lb = {};
+        lb.cell = cell;
+        memcpy(lb.bb, bb, sizeof(lb.bb));
+        g_leaves.push(lb);
+    }
+    for (int i = 0; i < nch; i++) if (!ParseCellData(cell, depth + 1)) return false;
+    return true;
+}
+
+static bool ParseSolid(int solidIdx, uint32_t* solidLen) {
+    uint32_t h[10];
+    if (!Read(h, 40)) return false;
+    *solidLen = h[9];
+    uint32_t n_verts = h[1], n_uvpos = h[2], n_faceidx = h[3], n_planes = h[4], n_nodes = h[5];
+    uint32_t n_surfs = h[6], n_cells = h[7], n_names = h[8];
+    if (n_surfs > 65536 || n_cells > 4096 || n_nodes > 0x100000 || n_verts > 0x400000 ||
+        n_uvpos > 0x400000 || n_faceidx > 0x400000 || n_planes > 0x100000 || n_names > 65536) return false;
+    for (uint32_t i = 0; i < n_surfs; i++) {
+        uint8_t surf[72];
+        if (!Read(surf, 72)) return false;
+        uint16_t hasVC = *(uint16_t*)(surf + 60), flen = *(uint16_t*)(surf + 58);
+        if (hasVC == 1 && !Skip((int)flen * 4)) return false;
+    }
+    if (!Skip((int)n_nodes * 16)) return false;
+    if (!Skip((int)n_planes * 16)) return false;
+    if (!Skip((int)n_verts * 12)) return false;
+    if (!Skip((int)n_uvpos * 8)) return false;
+    if (!Skip((int)n_faceidx * 4)) return false;
+    if (!Skip((int)n_faceidx * 4)) return false;
+    if (!Skip((int)n_surfs * 36)) return false;
+    for (uint32_t i = 0; i < n_cells; i++) {
+        CellInfo ci = {};
+        ci.solid = solidIdx;
+        uint8_t nm[32], sky[32];
+        int32_t nn = 0, np = 0, no = 0;
+        if (!Read(nm, 32) || !Read(&nn, 4) || !Read(&np, 4) || !Read(&no, 4) || !Read(sky, 32)) return false;
+        memcpy(ci.name, nm, 32);
+        memcpy(ci.sky, sky, 32);
+        ci.nodes = nn; ci.portals = np; ci.occluders = no;
+        if (nn < 0 || np < 0 || nn > 65536 || np > 4096) return false;
+        g_cells.push(ci);
+        const int cellIdx = g_cells.size() - 1;
+        if (!Skip(nn * 2)) return false;
+        for (int p = 0; p < np; p++) {
+            uint8_t pn[32];
+            int16_t next = 0;
+            uint8_t f1 = 0, f2 = 0;
+            float plane[4], winding, bb[6];
+            int32_t nv = 0;
+            if (!Read(pn, 32) || !Read(&next, 2) || !Read(&f1, 1) || !Read(&f2, 1) ||
+                !Read(plane, 16) || !Read(&winding, 4) || !Read(&nv, 4) || !Read(bb, 24)) return false;
+            if (nv < 0 || nv > 4096) return false;
+            if (!Skip(nv * 12)) return false;
+            PortalInfo pi = {};
+            pi.cell = cellIdx;
+            pi.nextCell = next;
+            pi.nVerts = nv;
+            memcpy(pi.bb, bb, sizeof(pi.bb));
+            g_portals.push(pi);
+        }
+        if (!ParseCellData(cellIdx, 0)) return false;
+    }
+    if (!Skip((int)n_names * 32)) return false;
+    return true;
+}
+
+bool Load(const char* path) {
+    g_cells.clear(); g_portals.clear(); g_leaves.clear();
+    g_loaded = false;
+    FILE* f = fopen(path, "rb");
+    if (!f) { Log("cells: cannot open %s", path); return false; }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n <= 0 || n > (64 << 20)) { fclose(f); Log("cells: %s has an unexpected size (%ld)", path, n); return false; }
+    uint8_t* buf = (uint8_t*)malloc(n);
+    size_t got = buf ? fread(buf, 1, (size_t)n, f) : 0;
+    fclose(f);
+    if (!buf || got != (size_t)n) { free(buf); Log("cells: read failed for %s", path); return false; }
+    g_buf = buf; g_len = (int)n; g_cur = 0;
+    char magic[4];
+    uint32_t version = 0, datalen = 0, n_ents = 0, n_solids = 0, base = 0;
+    bool ok = Read(magic, 4) && Read(&version, 4) && Read(&datalen, 4) && Read(&n_ents, 4) &&
+              Read(&n_solids, 4) && Read(&base, 4);
+    if (!ok || memcmp(magic, "NCSM", 4) || version != 269) {
+        Log("cells: %s is not a SWAT 3 .scn (magic/version)", path);
+        ok = false;
+    }
+    if (ok && (n_solids == 0 || n_solids > 64 || base >= (uint32_t)g_len)) ok = false;
+    int offset = (int)base;
+    for (uint32_t i = 0; ok && i < n_solids; i++) {
+        g_cur = offset;
+        uint32_t len = 0;
+        ok = ParseSolid((int)i, &len);
+        if (i < n_solids - 1) {
+            if (!ok || len == 0 || offset + (int)len <= offset || offset + (int)len > g_len) { ok = false; break; }
+            offset += (int)len;
+        }
+    }
+    free(buf);
+    g_buf = nullptr;
+    if (!ok) { g_cells.clear(); g_portals.clear(); g_leaves.clear(); Log("cells: parse failed in %s", path); return false; }
+    g_loaded = true;
+    Log("cells: %s: %d cells, %d portals, %d leaf boxes", path, g_cells.size(), g_portals.size(), g_leaves.size());
+    return true;
+}
+
+bool Loaded() { return g_loaded; }
+int CellCount() { return g_cells.size(); }
+const CellInfo* GetCell(int i) { return i >= 0 && i < g_cells.size() ? &g_cells[i] : nullptr; }
+int PortalCount() { return g_portals.size(); }
+const PortalInfo* GetPortal(int i) { return i >= 0 && i < g_portals.size() ? &g_portals[i] : nullptr; }
+int LeafCount() { return g_leaves.size(); }
+const LeafBox* GetLeaf(int i) { return i >= 0 && i < g_leaves.size() ? &g_leaves[i] : nullptr; }
+
+} // namespace cells
