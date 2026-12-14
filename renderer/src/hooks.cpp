@@ -645,6 +645,7 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
     if (restored && g_lostMsgElem) {
         // replace the false "X is no longer mapped." message with our own confirmation
         const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
+        Log("chords: lost-msg elem=%p cur='%s'", g_lostMsgElem, cur && Readable(cur, 64) ? cur : "?");
         if (cur && Readable(cur, 16) && strstr(cur, "no longer mapped")) {
             int ci2 = ChordForAction(ChordActionName(excludeIdx));
             static char msg[96];
@@ -782,15 +783,25 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         }
     }
     {   // capture-conflict message: game sets victim action's label on the message element
-        // (then appends " is no longer mapped."). Remember the element so ChordRestoreVictims
-        // can replace the false alarm with our own confirmation when it restores the victim.
+        // (then appends " is no longer mapped."). Remember that element (only while a
+        // modifier-code change is pending in the snapshot diff, i.e. mid-capture) so
+        // ChordRestoreVictims can replace the false alarm when it restores the victim.
+        bool modChangePending = false;
+        if (g_snapInit) {
+            uint8_t* km = ChordKeymapObj();
+            if (km) {
+                int* codesNow = (int*)(km + 0x2c);
+                for (int i = 0; i < 65; i++)
+                    if ((codesNow[i] == VK_SHIFT || codesNow[i] == VK_CONTROL || codesNow[i] == VK_MENU) && codesNow[i] != g_snapCodes[i]) { modChangePending = true; break; }
+            }
+        }
         uint8_t* tab = ChordActionTable();
-        if (tab) {
+        if (modChangePending && tab) {
             for (int i = 0; i < 65; i++) {
                 uint8_t* desc = *(uint8_t**)(tab + i * 4);
                 if (!desc || !Readable(desc, 16)) continue;
                 const char* label = *(const char**)(desc + 12);
-                if (label && Readable(label, 2) && !_stricmp(label, orig)) { g_lostMsgElem = elem; break; }
+                if (label && Readable(label, 2) && !_stricmp(label, orig)) { if (!g_lostMsgElem) g_lostMsgElem = elem; break; }
             }
         }
     }
