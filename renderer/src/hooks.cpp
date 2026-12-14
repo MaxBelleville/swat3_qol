@@ -790,6 +790,21 @@ static void ChordReconcile() {
     int* codes = (int*)(km + 0x2c);
     DWORD now = GetTickCount();
     bool menu = !InMissionSession();
+    // Bulk change = the keymap screen's Reset to Defaults (FUN_004400a0 zeroes every code and
+    // re-applies pcontrol.con defaults). That means "drop QoL chords", not "engine wrote a
+    // proxy". A capture changes one or two codes, never this many.
+    {
+        int changed = 0;
+        for (int i = 0; i < 65; i++) if (codes[i] != g_snapCodes[i]) changed++;
+        if (changed >= 5 && g_cfg.chordCount) {
+            Log("chords: %d codes changed at once - reset to defaults, dropping %d chords", changed, g_cfg.chordCount);
+            g_cfg.chordCount = 0;
+            memset(g_cfg.chords, 0, sizeof(g_cfg.chords));
+            ChordRewriteCfg();
+            memcpy(g_snapCodes, codes, sizeof(g_snapCodes));
+            return;
+        }
+    }
     // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
     // can assign a proxy to whichever action they name): put the snapshot back before the
     // change tracking below would accept it as a legit capture.
@@ -1116,6 +1131,14 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             if (km && idx >= 0) {
                 ChordClearAction(an, "plain modifier captured");
                 int* codes = (int*)(km + 0x2c);
+                // one key, one action: the engine's set-bind would clear any other action
+                // bound to this modifier; we swallowed the key, so do it ourselves
+                for (int j = 0; j < 65; j++) {
+                    if (j == idx || codes[j] != mod) continue;
+                    codes[j] = 0;
+                    if (g_snapInit) g_snapCodes[j] = 0;
+                    Log("chords: cleared %s (was %s, now bound to %s)", ChordActionName(j), CapModName(mod), an);
+                }
                 codes[idx] = mod;
                 if (g_snapInit) g_snapCodes[idx] = mod;
                 ChordApplyBinds();
