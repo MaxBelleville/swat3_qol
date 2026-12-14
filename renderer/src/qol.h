@@ -15,6 +15,7 @@ struct QolConfig {
     int tagsNonOfficers = 0; // [Nametags] NonOfficers: also tag suspects/hostages/civilians
     int qcOn = 1, qcReach = 80;
     int teamYield = 0;   // officers step aside when the player walks toward them
+    int teamYieldDoorways = 1; // [TeamYield] Doorways: also clear officers out of doorways
 };
 extern QolConfig g_qol;
 
@@ -62,6 +63,8 @@ struct CharView {                        // one character in the mission
 };
 struct Projection { float kx, cx, ky, cy; };
 const Vec<CharView>* Chars(Projection* proj);   // this frame's characters (scanned once per frame)
+struct DoorPoint { float x, z; };
+const Vec<DoorPoint>* Doors();                  // doorway centres (XZ) for the current mission
 void NewFrame();
 void Draw();                             // names of officers in view
 }

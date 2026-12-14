@@ -192,13 +192,12 @@ void QolTeamYieldFrame() {
     float mx = px - lx, mz = pz - lz;
     lx = px; lz = pz;
     float mlen = sqrtf(mx * mx + mz * mz);
-    if (!have || mlen < 1e-4f) { have = true; return; }
+    bool moving = have && mlen >= 1e-4f && mlen / dt >= 8.f;
+    if (mlen >= 1e-4f) { mx /= mlen; mz /= mlen; }
     have = true;
-    if (mlen / dt < 8.f) return;   // player (nearly) stationary: nobody needs to move
-    mx /= mlen; mz /= mlen;
     float step = 42.f * dt;
     if (step > 2.5f) step = 2.5f;
-    for (auto& v : *cs) {
+    if (moving) for (auto& v : *cs) {
         if (v.kind != 1 || v.c == me->c || !v.active || !Readable(v.c, 0x28)) continue;
         float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
         float dx = ox - px, dz = oz - pz;
@@ -217,6 +216,33 @@ void QolTeamYieldFrame() {
         }
         *(float*)(v.c + 0x1c) += pushx * step;
         *(float*)(v.c + 0x24) += pushz * step;
+    }
+    if (g_qol.teamYieldDoorways) {   // clear officers out of doorways the player is approaching
+        const Vec<tags::DoorPoint>* doors = tags::Doors();
+        if (doors) for (auto& d : *doors) {
+            float pdx = px - d.x, pdz = pz - d.z;
+            if (pdx * pdx + pdz * pdz > 130.f * 130.f) continue;
+            for (auto& v : *cs) {
+                if (v.kind != 1 || v.c == me->c || !v.active || !Readable(v.c, 0x28)) continue;
+                float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
+                float dx = ox - d.x, dz = oz - d.z;
+                float d2 = dx * dx + dz * dz;
+                if (d2 > 30.f * 30.f) continue;   // not in the doorway opening
+                float pushx, pushz;
+                if (d2 >= 16.f) { float ol = sqrtf(d2); pushx = dx / ol; pushz = dz / ol; }   // radially out of the doorway
+                else if (moving) {   // centred: sidestep like the dead-ahead path case
+                    float side = mz * (ox - px) - mx * (oz - pz);
+                    float s = side >= 0 ? 1.f : -1.f;
+                    pushx = -mz * s; pushz = mx * s;
+                } else {   // centred + player stationary: push away from the player
+                    float ax = ox - px, az = oz - pz, al = sqrtf(ax * ax + az * az);
+                    if (al < 1.f) continue;
+                    pushx = ax / al; pushz = az / al;
+                }
+                *(float*)(v.c + 0x1c) += pushx * step;
+                *(float*)(v.c + 0x24) += pushz * step;
+            }
+        }
     }
 }
 
@@ -438,6 +464,7 @@ void QolInstall() {
     q.tagsNonOfficers = IniInt("Nametags", "NonOfficers", 0);
     q.qcOn = IniInt("QuickRestrain", "Enabled", 1);
     q.teamYield = IniInt("TeamYield", "Enabled", 0);
+    q.teamYieldDoorways = IniInt("TeamYield", "Doorways", 1);
     q.qcReach = IniInt("QuickRestrain", "Reach", 80);
     InstallHudPatch();
     InstallSpeechMute();
