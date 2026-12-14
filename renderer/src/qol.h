@@ -61,6 +61,7 @@ int NativeSelected();
 int NativeCount();
 const char* NativeLabel(int row);
 bool NativeAvail(int row);
+void NativeMove(int d);
 }
 
 // ---- nametags (nametags.cpp) --------------------------------------------------------------
@@ -92,6 +93,8 @@ bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);
 namespace nativeui {
 bool Active();                           // native .con command menu is up and modal
 void Toggle();                           // open/close (mission only)
-void Frame();                            // per-frame: sync labels/state
+void Open();
+void Close();
+void Frame();                            // per-frame: draw row labels
 bool Click(int vx, int vy);              // frame-space click hit-test; true if handled
 }

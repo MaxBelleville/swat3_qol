@@ -350,6 +350,7 @@ bool InGame() { return g_menu && GetTickCount() - g_seen < 500; }
 bool Active() { return g_open && (InGame() || g_native); }
 
 // ---- native .con command menu bridge ------------------------------------------------------
+static void Move(int d);
 bool NativeActive() { return g_native && g_open; }
 void NativeOpen() {
     if (!InGame()) return;
@@ -369,6 +370,7 @@ int NativeSelected() { return g_sel; }
 int NativeCount() { return g_items.size(); }
 const char* NativeLabel(int row) { return row >= 0 && row < g_items.size() ? g_items[row].label : ""; }
 bool NativeAvail(int row) { return row >= 0 && row < g_items.size() && g_items[row].avail; }
+void NativeMove(int d) { if (g_open && !g_step) Move(d); }
 
 void FrameEnd(bool) {
     if (!g_fresh) {                    // no HUD this frame (console overlay/pause): keep a native screen's state

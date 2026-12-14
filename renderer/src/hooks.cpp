@@ -1038,6 +1038,19 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         if (!consumed) CallWindowProcA(g_oldProc, h, WM_KEYUP, proxy, lp);
         return 0;
     }
+    // Native .con command menu is modal: it owns its navigation keys before the console
+    // editor (which would eat Up/Down/Enter) and before the game.
+    if (nativeui::Active()) {
+        if (m == WM_KEYDOWN) {
+            switch (wp) {
+            case VK_UP: ctx::NativeMove(-1); return 0;
+            case VK_DOWN: ctx::NativeMove(1); return 0;
+            case VK_RETURN: ctx::NativeChoose(ctx::NativeSelected()); return 0;
+            case VK_ESCAPE: nativeui::Close(); return 0;
+            }
+        }
+        if (m == WM_KEYUP && (wp == VK_UP || wp == VK_DOWN || wp == VK_RETURN || wp == VK_ESCAPE)) return 0;
+    }
     if (m == WM_KEYDOWN && ConsoleVisible()) {
         uint8_t* con = ConObj();
         bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
