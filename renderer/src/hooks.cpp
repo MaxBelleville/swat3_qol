@@ -845,7 +845,25 @@ static void ChordReconcile() {
             continue;
         }
         g_pendZeroTick[idx] = 0;
-        if (ci >= 0) ChordClearAction(name, "plain key captured in Keyboard Mapping");
+        if (ci >= 0) {
+            Config::Chord& ch = g_cfg.chords[ci];
+            int enc = ChordEncCode(ch);
+            bool dup = ch.modVk && ch.proxyVk &&
+                       (cur == ch.keyVk || cur == enc || cur == (enc & 0xff)) &&
+                       now - g_lastChordSetTick < 3000;
+            if (dup) {
+                // the engine's own capture completed for the same key right after QoL's
+                // takeover (its UI keys are polled, not only message-driven): keep the chord
+                codes[idx] = ch.proxyVk;
+                g_snapCodes[idx] = ch.proxyVk;
+                ChordApplyBinds();
+                Log("chords: re-asserted proxy %d for %s after duplicate capture of %d", ch.proxyVk, name, cur);
+                continue;
+            }
+            char why[80];
+            _snprintf(why, sizeof(why), "plain key %d captured in Keyboard Mapping", cur);
+            ChordClearAction(name, why);
+        }
         g_snapCodes[idx] = cur;
     }
 }
