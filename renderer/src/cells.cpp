@@ -169,13 +169,16 @@ bool LoadCurrent() {
     ClearAll();
     MEMORY_BASIC_INFORMATION mbi;
     uint8_t* addr = nullptr;
+    size_t scanned = 0;
+    DWORD t0 = GetTickCount();
     while (VirtualQuery(addr, &mbi, sizeof(mbi))) {
         uint8_t* b = (uint8_t*)mbi.BaseAddress;
         size_t sz = mbi.RegionSize;
         const DWORD prot = mbi.Protect;
         bool readable = mbi.State == MEM_COMMIT && !(prot & (PAGE_NOACCESS | PAGE_GUARD)) &&
                         (prot & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY));
-        if (readable && mbi.Type != MEM_IMAGE && sz >= (1u << 20) && sz <= (64u << 20)) {
+        if (readable && mbi.Type != MEM_IMAGE && sz >= (1u << 20) && sz <= (512u << 20)) {
+            scanned += sz;
             for (size_t i = 0; i + 0x18 <= sz; i += 4) {
                 const uint32_t* q = (const uint32_t*)(b + i);
                 if (q[0] != 0x4d43534eu) continue;   // 'NCSM'
@@ -196,7 +199,7 @@ bool LoadCurrent() {
         }
         addr = b + sz;
     }
-    Log("cells: no loaded scene image found in memory");
+    Log("cells: no loaded scene image found in memory (%u MB scanned in %u ms)", (unsigned)(scanned >> 20), (unsigned)(GetTickCount() - t0));
     return false;
 }
 
