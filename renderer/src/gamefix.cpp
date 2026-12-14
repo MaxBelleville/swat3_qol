@@ -713,6 +713,34 @@ static void PatchResetChords() {
     Log("chord reset: reset-to-defaults notifies QoL (chords dropped)");
 }
 
+// ---- bucket index guard: codes must stay VK-sized ----------------------------------------
+// FUN_00422a20(configObj, code, bucket, str) computes cfgObj+0x834+(bucket*256+code)*4 and
+// set-texts that bucket entry. A code >= 256 (e.g. an encoded chord value that reached
+// codes[]) writes far past the 512-entry table and corrupts the config object - later bucket
+// walks then crash. Reject out-of-range codes at the choke point.
+static void PatchBucketGuard() {
+    uint8_t* at = (uint8_t*)0x422a20;
+    static const uint8_t expect[9] = {0x8b, 0x44, 0x24, 0x0c, 0x8b, 0x54, 0x24, 0x08, 0x8b};
+    if (!Bytes(0x422a20, expect, 9)) { Log("bucket guard: this swat.exe build is not recognised - left unchanged"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("bucket guard: code cave allocation failed"); return; }
+    uint8_t code[48];
+    int n = 0;
+    code[n++] = 0x8b; code[n++] = 0x44; code[n++] = 0x24; code[n++] = 0x04;   // mov eax,[esp+4] (code)
+    code[n++] = 0x3d; *(int32_t*)(code + n) = 0xff; n += 4;                  // cmp eax,0xff
+    code[n++] = 0x76; code[n++] = 0x03;                                      // jbe ok
+    code[n++] = 0xc2; code[n++] = 0x0c; code[n++] = 0x00;                    // ret 0xc (drop the write)
+    code[n++] = 0x8b; code[n++] = 0x44; code[n++] = 0x24; code[n++] = 0x0c;   // ok: replicated prologue
+    code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x08;
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 8) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[9] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(0x422a20, expect, patch, 9)) { Log("bucket guard: patch failed"); return; }
+    Log("bucket guard: key codes outside 0..255 are ignored by the config bucket writer");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -721,6 +749,7 @@ void GameFixInstall() {
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
     PatchKeybindDisplay();
+    PatchBucketGuard();
     PatchResetChords();
     PatchCfgSave();
     PatchPromptMsg();

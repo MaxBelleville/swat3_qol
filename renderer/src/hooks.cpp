@@ -530,6 +530,9 @@ static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild
     uint8_t* km = ChordKeymapObj();
     static const uint8_t expect[4] = {0x6a, 0xff, 0x68, 0xd0};   // push -1; push handler (SEH prologue)
     if (!km || !Readable((void*)0x4401e0, 4) || memcmp((void*)0x4401e0, expect, 4)) return;
+    int* codes = (int*)(km + 0x2c);   // the rebuild indexes bucket arrays by code: keep them VK-sized
+    for (int i = 0; i < 65; i++)
+        if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s) before bucket rebuild", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
     typedef void(__thiscall * ApplyFn)(void*);
     (*(ApplyFn)0x4401e0)(km);
 }
