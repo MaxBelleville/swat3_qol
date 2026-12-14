@@ -511,13 +511,20 @@ static int ChordActionIndex(const char* name) {
 // The stock default key for an action: the mapkey registration "btn +<action>" looked up in
 // the script table (exactly what reset-to-defaults does). The keymap screen keeps restoring
 // this code for the action it is handling, so a write of this value is an artifact, not input.
+// Cached: the lookup walks the engine bucket table, which must not be called mid-churn.
 static int ChordDefaultCode(int idx) {
+    static int cache[65];
+    static bool init;
+    if (!init) { init = true; for (int i = 0; i < 65; i++) cache[i] = -2; }
+    if (idx < 0 || idx >= 65) return -1;
+    if (cache[idx] != -2) return cache[idx];
     const char* an = ChordActionName(idx);
-    if (!an[0]) return -1;
+    if (!an[0]) return cache[idx] = -1;
     char s[48];
     _snprintf(s, sizeof(s), "btn +%s", an);
     typedef int(__cdecl * LookupFn)(const char*, int);
-    return ((LookupFn)0x422a50)(s, 1);
+    cache[idx] = ((LookupFn)0x422a50)(s, 1);
+    return cache[idx];
 }
 static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild config buckets from codes[]
     uint8_t* km = ChordKeymapObj();
@@ -785,6 +792,14 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
 // every code and re-applies pcontrol.con defaults, so QoL chords must go too - they own their
 // action's code slot and would otherwise re-assert their proxies over the reset.
 extern "C" void HooksResetChords() {
+    // Sanitize first: a code >= 256 in codes[] makes the engine's reset index past its
+    // 256-entry bucket arrays (FUN_00422a20(code,...)) and corrupt memory.
+    uint8_t* km0 = ChordKeymapObj();
+    if (km0) {
+        int* cs = (int*)(km0 + 0x2c);
+        for (int i = 0; i < 65; i++)
+            if (cs[i] < 0 || cs[i] > 255) { Log("chords: clamping invalid code %d (%s)", cs[i], ChordActionName(i)); cs[i] = cs[i] & 0xff; }
+    }
     if (!g_cfg.chordCount) return;
     Log("chords: keymap reset to defaults - dropping %d chords", g_cfg.chordCount);
     g_cfg.chordCount = 0;
@@ -815,6 +830,10 @@ static void ChordReconcile() {
     int* codes = (int*)(km + 0x2c);
     DWORD now = GetTickCount();
     bool menu = !InMissionSession();
+    // codes[] must stay VK-sized: encoded chord codes (>=256) loaded from swat.cfg would be
+    // used as bucket indices by the engine and corrupt its tables (crash in FUN_00422a50).
+    for (int i = 0; i < 65; i++)
+        if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s)", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
     // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
     // can assign a proxy to whichever action they name): put the snapshot back before the
     // change tracking below would accept it as a legit capture.
