@@ -314,17 +314,6 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 
 #undef TOGGLE_CMD
 
-// Item 5: pop the native QoL settings screen (loose SWATDATA\ConFiles\qolpanel.con,
-// shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
-// file exactly as a typed console command would. Values are then read from live config and
-// written into the panel's state labels through the game's set-text path.
-static int __fastcall CmdQolPanel(void* self, void*, const char*) {
-    if (!g_trampoline) { Say(self, "qolpanel: console execute trampoline unavailable"); return 1; }
-    ((ConExecuteFn)g_trampoline)(self, "run qolpanel.con");
-    QolPromptRefreshValues();
-    return 1;
-}
-
 void ConsoleExecCmd(const char* line) {
     if (!g_trampoline || !g_lastConsole || !line) return;
     ((ConExecuteFn)g_trampoline)(g_lastConsole, line);
@@ -551,8 +540,6 @@ static CmdEntry kOurs[] = {
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},
     {"qol_wonunreliable", (void*)CmdWonUnreliable, "toggle distrust-WON-server flag for multiplayer (on|off)"},
     {"qol_nop2p", (void*)CmdNoP2P, "toggle no peer-to-peer flag for multiplayer (on|off)"},
-    {"qolpanel", (void*)CmdQolPanel, "open the native QoL settings screen"},
-    {"qoltest", (void*)CmdQolPanel, "alias for qolpanel"},
 };
 
 static bool WriteMem(uintptr_t at, const void* bytes, size_t n) {

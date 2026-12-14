@@ -297,7 +297,6 @@ static void QolPromptClick(int vx, int vy) {
         if (!strncmp(nm, "qolcmd_", 7)) {
             Log("qolprompt: click -> %s (vx=%d vy=%d)", nm + 7, vx, vy);
             ConsoleExecCmd(nm + 7);
-            QolPromptRefreshValues();
             return;
         }
         if (!strncmp(nm, "qolclose", 8)) {
@@ -306,47 +305,6 @@ static void QolPromptClick(int vx, int vy) {
             return;
         }
     }
-}
-// Live values: panel rows are named qolcmd_<command> / qolval_<command>; the state label
-// is rewritten through the game's generic set-text (0x460fa0, already cave-hooked for the
-// keymap display, passthrough for everything else).
-void QolPromptRefreshValues() {
-    uint8_t* top = QolTopPrompt();
-    if (!top || !QolPromptOursTop()) return;
-    uint8_t** earr = *(uint8_t***)(top + 0x34);
-    int ecnt = *(int*)(top + 0x38);
-    if (!earr || ecnt < 0 || ecnt > 128 || !Readable(earr, 4)) return;
-    static const struct { const char* cmd; int* val; } kRows[] = {
-        {"qol_teamyield", &g_qol.teamYield},
-        {"qol_yielddoors", &g_qol.teamYieldDoorways},
-        {"qol_nametags", &g_qol.tagsOn},
-        {"qol_tagstates", &g_qol.tagsStates},
-        {"qol_tagnonofficers", &g_qol.tagsNonOfficers},
-        {"qol_quickrestrain", &g_qol.qcOn},
-        {"qol_reports", &g_qol.contextReports},
-        {"qol_dynamicstack", &g_qol.dynamicStack},
-        {"qol_openatteam", &g_qol.openAtTeam},
-        {"qol_smoothui", &g_cfg.smoothUI},
-        {"qol_ao", &g_cfg.ambientOcclusion},
-        {"qol_flashlight", &g_cfg.flashlightFix},
-        {"qol_movie", &g_cfg.movieFix},
-    };
-    typedef void(__thiscall* SetTextFn)(void*, const char*);
-    int n = 0;
-    for (int j = 0; j < ecnt; j++) {
-        uint8_t* el = earr[j];
-        if (!el || !Readable(el, 0x70)) continue;
-        const char* nm = QolElemName(el);
-        if (!nm || strncmp(nm, "qolval_", 7)) continue;
-        const char* cmd = nm + 7;
-        for (auto& row : kRows)
-            if (!strcmp(cmd, row.cmd)) {
-                (*(SetTextFn)0x460fa0)(el, *row.val ? "ON" : "OFF");
-                n++;
-                break;
-            }
-    }
-    Log("qolpanel: %d elements, %d state labels refreshed", ecnt, n);
 }
 
 // The game's console scrolls with PgUp/PgDn; the visibility flag is the same

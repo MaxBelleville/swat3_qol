@@ -640,19 +640,19 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Class token in the prompt header (`Options`, `DebriefPrompt`, `EPrompt`, ...) selects the C++
   screen handler; `EPrompt` is the generic popup class (stock popups + editor screens). A QoL
   screen on EPrompt with script-driven buttons needs no exe handler.
-- Prototype `renderer/dist/qoltest.con` (deployed loose to game dir + loose `SWATDATA\ConFiles\`):
-  EPrompt screen (op_background, baz_15pt_white literals, textbuttons running
-  `console(qol_teamyield)`, `console(screenshot)`, `(popprompts 1)`), launched via QoL console
-  command `qoltest` (executes `run qoltest.con`). **Verified rendering** (user screenshot): title +
-  all buttons draw correctly in mission and menu contexts. Superseded by `qolpanel.con` (below).
-- Native QoL settings panel `renderer/dist/qolpanel.con` (launched with `qolpanel`, `qoltest` kept
-  as an alias): 800x600 EPrompt, two columns of toggles. **Element names carry the behaviour**:
-  row buttons are named `qolcmd_<command>` and QoL executes the name minus the `qolcmd_` prefix on
-  click; state labels are named `qolval_<command>` and are rewritten to ON/OFF from live config
-  through the generic set-text `0x460fa0` (already cave-hooked for the keymap display). Close
-  row is `qolclose` -> `popprompts 1`; ESC does the same while the panel is top.
+- Prototype `qoltest.con` (800x600 EPrompt, baz_15pt_white literals, textbuttons running
+  `console(qol_teamyield)`, `console(screenshot)`, `(popprompts 1)`) rendered correctly in mission
+  and menu contexts, proving the `.con` grammar and scaling. **Parked**: native `.con` screens are
+  a long-term polish option (biggest lift; the overlay command menu already works), so neither
+  `qoltest.con` nor the later `qolpanel.con` is shipped; their launcher commands were removed.
+  The click-synthesis primitive stays in `hooks.cpp` for future prototypes.
+- Native-screen experiments (facts only): a settings panel named its rows `qolcmd_<command>` /
+  `qolval_<command>` to drive clicks through element names and ON/OFF labels through the generic
+  set-text `0x460fa0`. Buttons did not dispatch reliably (element-name offset for button elements
+  was not verified) and a console-popped prompt layered over the stock Options screen instead of
+  replacing it - both need work before any native screen ships.
   `run <file>` resolves from the **game root** (a copy only in `SWATDATA\ConFiles` gives
-  "file not found"); deploy qolpanel.con next to swat.exe.
+  "file not found"); a deployed `.con` must sit next to swat.exe.
 - Launch/parse mechanics (RE): console `run <file>` executes the file **line-by-line as console
   commands** (`FUN_00422aa0` -> execute per line, `#` comments skipped). `prompt <line>` calls the
   factory `FUN_00527140`: sscanf 10x`%s` (needs >=8 tokens), rect = `SetRect(tok3,tok4,tok5,tok6)`
