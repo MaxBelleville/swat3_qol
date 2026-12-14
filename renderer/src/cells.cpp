@@ -391,12 +391,18 @@ static bool VoteMissionFromMemory(int* bestCount) {
                     int ch = p[7];
                     if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
                     if (ch >= 'a' && ch <= 'y') {
-                        // texture path (missione\...), zip member path (mission/missione.scn)
-                        // or archive name (MissionE.zip) - all name the running mission
-                        if (p[8] == '\\' ||
-                            (p[8] == '/' && !_strnicmp((const char*)p + 9, "mission", 7)) ||
-                            (p[8] == '.' && !_strnicmp((const char*)p + 9, "zip", 3)))
+                        // texture path (missione\...), excluding the "Missions\" folder, or
+                        // archive name (MissionE.zip)
+                        if (p[8] == '\\' && !(ch == 's' && !_strnicmp((const char*)p + 8, "\\mission", 8)))
                             votes[ch - 'a']++;
+                        else if (p[8] == '.' && !_strnicmp((const char*)p + 9, "zip", 3))
+                            votes[ch - 'a']++;
+                    }
+                    // zip member path: mission/missione.scn
+                    if (p[7] == '/' && !_strnicmp((const char*)p + 8, "mission", 7)) {
+                        int mc = p[15];
+                        if (mc >= 'A' && mc <= 'Z') mc += 'a' - 'A';
+                        if (mc >= 'a' && mc <= 'y') votes[mc - 'a']++;
                     }
                 }
                 i++;
