@@ -52,18 +52,18 @@ static void WriteCon() {
     _snprintf(path, sizeof(path), "%sqolmenu.con", g_dir);
     FILE* f = fopen(path, "w");
     if (!f) { Log("qolmenu: cannot write %s", path); return; }
-    fprintf(f, "prompt EPrompt qolmenu op_background 0 0 %d %d 0\n", vw, vh);
-    int tx = vw / 6, tw = vw * 2 / 3, ty = vh / 14, th = vh / 14;
+    fprintf(f, "prompt EPrompt qolmenu properties 0 0 %d %d 0\n", vw, vh);
+    int tx = vw / 4, tw = vw / 2, ty = vh / 14, th = vh / 14;
     fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolmenu_title %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (COMMAND MENU) 0 0 2 0)\"\n",
             tx, ty, tx + tw, ty + th, tx, ty, tx + tw, ty + th);
     int top = vh / 4, span = vh / 2, rh = span / kRows, h = rh - 3;
-    int bx = vw / 5, bw = vw * 3 / 5;
+    int bx = vw / 4, bw = vw / 2;
     for (int i = 0; i < kRows; i++) {
         int y = top + i * rh;
-        fprintf(f, "promptctrl \"button 6 %d %d %d %d ((qolcmd_slot_%d %d %d %d %d 0 0 0 blankbtn 1 3 0 1)%d 0 0 (0) (0) () (Chirp) (Rollover))\"\n",
-                bx, y, bx + bw, y + h, i, bx, y, bx + bw, y + h, 3000 + i);
-        fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolslot_%d %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (SLOT %d) 0 2 0)\"\n",
-                bx + 8, y + 2, bx + bw - 8, y + h - 2, i, bx + 8, y + 2, bx + bw - 8, y + h - 2, i + 1);
+        // No button graphic: a stretched stock button texture shows a seam, and EPrompt's
+        // click scripts never fire on console-popped prompts. QoL hit-tests this text rect.
+        fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolcmd_slot_%d %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (SLOT %d) 0 2 0)\"\n",
+                bx, y, bx + bw, y + h, i, bx, y, bx + bw, y + h, i + 1);
     }
     int cy = top + span + vh / 24;
     fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolmenu_hint %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (UP/DOWN SELECT, ENTER ACTIVATE, ESC CLOSE) 0 2 0)\"\n",
@@ -75,7 +75,7 @@ static void WriteCon() {
 bool Active() { return g_active && TopPrompt() != nullptr; }
 
 void Open() {
-    if (!InMissionSession()) { Log("qolmenu: mission only (menus keep their 800x600 frame)"); return; }
+    if (!InMissionSession() || !ctx::InGame()) { Log("qolmenu: mission only (menus keep their 800x600 frame)"); return; }
     if (g_active) return;
     WriteCon();
     ctx::NativeOpen();
@@ -122,8 +122,8 @@ void Frame() {
         uint8_t* el = ea[j];
         if (!el || !Readable(el, 0x70)) continue;
         const char* nm = NameOf(el);
-        if (!nm || strncmp(nm, "qolslot_", 8)) continue;
-        int row = atoi(nm + 8);
+        if (!nm || strncmp(nm, "qolcmd_slot_", 12)) continue;
+        int row = atoi(nm + 12);
         if (row < 0 || row >= kRows) continue;
         const char* label = ctx::NativeLabel(row);
         bool sel = row == ctx::NativeSelected();
