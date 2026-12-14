@@ -33,9 +33,9 @@ struct BspNode { int16_t plane; int8_t area; uint8_t material; int16_t node1, no
 struct BspPlane { float a, b, c, d; };
 static Vec<BspNode> g_nodes;
 static Vec<BspPlane> g_planes;
-static int g_nodeBase[512], g_nodeCount[512];
-static int g_planeBase[512];
-static int g_cellBase[512], g_cellCount[512];
+static int g_nodeBase[4096], g_nodeCount[4096];
+static int g_planeBase[4096];
+static int g_cellBase[4096], g_cellCount[4096];
 static int g_maxSolid;
 
 static const uint8_t* g_buf;
@@ -83,7 +83,7 @@ static bool ParseSolid(int solidIdx, uint32_t* solidLen) {
     uint32_t n_surfs = h[6], n_cells = h[7], n_names = h[8];
     if (n_surfs > 65536 || n_cells > 4096 || n_nodes > 0x100000 || n_verts > 0x400000 ||
         n_uvpos > 0x400000 || n_faceidx > 0x400000 || n_planes > 0x100000 || n_names > 65536) return false;
-    if (solidIdx < 0 || solidIdx >= 512) return false;
+    if (solidIdx < 0 || solidIdx >= 4096) return false;
     g_maxSolid = solidIdx + 1;
     for (uint32_t i = 0; i < n_surfs; i++) {
         uint8_t surf[72];
