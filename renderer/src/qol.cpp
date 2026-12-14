@@ -318,6 +318,7 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     static int occOn = IniInt("Audio", "Occlusion", 1);
     static int occPct = IniInt("Audio", "OcclusionPercent", 35);
     if (!occOn || !a) return 1.f;
+    if (!HudSeenRecently()) return 1.f;   // not in a mission yet: session data may be in flux while loading
     const char* namePtr = (const char*)(uintptr_t)a[0];
     if (!namePtr || (uintptr_t)namePtr < 0x100000 || !Readable(namePtr, 1)) return 1.f;
     const Vec<tags::CharView>* cs0 = tags::Chars(nullptr);
@@ -342,7 +343,8 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     float from[3] = { *(float*)(me->c + 0x1c), *(float*)(me->c + 0x20) + me->eye, *(float*)(me->c + 0x24) };
     float to[3] = { *(float*)(talker->c + 0x1c), *(float*)(talker->c + 0x20) + talker->eye * 0.6f, *(float*)(talker->c + 0x24) };
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
-    if (dx * dx + dy * dy + dz * dz < 60.f * 60.f) return 1.f;
+    float d2 = dx * dx + dy * dy + dz * dz;
+    if (!(d2 >= 60.f * 60.f && d2 < 5000.f * 5000.f)) return 1.f;   // too close, or garbage coords (NaN/inf/huge)
     return TraceBlocked(from, to, me->c) ? occPct / 100.f : 1.f;
 }
 
@@ -370,23 +372,48 @@ static float CallSpeechOrig(void* thiz, const uint32_t* a) {
     return result;
 }
 
-// Wrapper behind the 0x603320 hook: muted speech never reaches the game (returns 0 gain,
-// preserving the old menu-chatter mute); otherwise the game's own gain is scaled.
-extern "C" float __cdecl QoLSpeechWrap(void* thiz, uint32_t* a) {
+// Dispatch behind the 0x603320 hook. Returns 0 = muted (stub returns 0 gain without calling
+// the game, preserving the old menu-chatter mute), 1 = normal (stub jumps into the game body
+// exactly as the pre-occlusion mute hook did), 2 = occluded (*out = game gain * factor, with
+// the game routine invoked through the thunk). Keeping the common path on the proven
+// jump-into-body trick avoids the thunk for all unoccluded lines.
+extern "C" int __cdecl QoLSpeechDispatch(void* thiz, uint32_t* a, float* out) {
     float f = QoLSpeechFactor(thiz, a);
-    if (f == 0.f) return 0.f;
-    float r = CallSpeechOrig(thiz, a);
-    return r * f;
+    if (f == 0.f) { *out = 0.f; return 0; }
+    if (f == 1.f) return 1;
+    *out = CallSpeechOrig(thiz, a) * f;
+    LogV(1, "speech occlusion: direct voice scaled x%.2f", f);
+    return 2;
 }
 
 extern "C" void QolSpeechStub();
 asm(".text\n"
     ".globl _QolSpeechStub\n"
     "_QolSpeechStub:\n"
-    "  lea 4(%esp), %eax\n"
-    "  push %eax\n"
-    "  push %ecx\n"
-    "  call _QoLSpeechWrap\n"
+    "  push %ecx\n"                    // save this at [S-4]
+    "  sub $4, %esp\n"                 // result slot at [S-8]
+    "  push %esp\n"                    // arg3: &result
+    "  lea 16(%esp), %eax\n"           // &a0 (esp=S-12 here)
+    "  push %eax\n"                    // arg2: args
+    "  push 12(%esp)\n"                // arg1: saved this (esp=S-16 here)
+    "  call _QoLSpeechDispatch\n"
+    "  add $12, %esp\n"                // esp=S-8: result slot on top
+    "  mov %eax, %edx\n"
+    "  mov 4(%esp), %ecx\n"            // restore this
+    "  test %edx, %edx\n"
+    "  jz 1f\n"                        // muted
+    "  cmp $2, %edx\n"
+    "  je 2f\n"                        // occluded: result in slot
+    "  add $8, %esp\n"                 // normal: esp=S, jump into the game body (old trick)
+    "  sub $0xa8, %esp\n"
+    "  push $0x603326\n"
+    "  ret\n"
+    "1:\n"
+    "  fldz\n"
+    "  add $8, %esp\n"
+    "  ret $0x24\n"
+    "2:\n"
+    "  flds (%esp)\n"
     "  add $8, %esp\n"
     "  ret $0x24\n");
 
