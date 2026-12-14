@@ -790,12 +790,40 @@ static void ChordReconcile() {
     int* codes = (int*)(km + 0x2c);
     DWORD now = GetTickCount();
     bool menu = !InMissionSession();
+    // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
+    // can assign a proxy to whichever action they name): put the snapshot back before the
+    // change tracking below would accept it as a legit capture.
+    for (int idx = 0; idx < 65; idx++) {
+        const char* nm = ChordActionName(idx);
+        if (!nm[0] || ChordForAction(nm) >= 0) continue;
+        int cur = codes[idx];
+        if (!cur || cur == g_snapCodes[idx]) continue;
+        bool proxy = false;
+        for (int i = 0; i < g_cfg.chordCount; i++) if (g_cfg.chords[i].proxyVk == cur) { proxy = true; break; }
+        if (!proxy) continue;
+        codes[idx] = g_snapCodes[idx];
+        ChordApplyBinds();
+        Log("chords: restored %s bind %d (proxy %d belongs to another chord)", nm, g_snapCodes[idx], cur);
+    }
     for (int idx = 0; idx < 65; idx++) {
         int cur = codes[idx];
         if (cur == g_snapCodes[idx]) continue;
         const char* name = ChordActionName(idx);
         if (!name[0]) { g_snapCodes[idx] = cur; continue; }
         int ci = ChordForAction(name);
+        if (ci >= 0) {
+            // a chord owns its action's code slot: any external write (engine capture, cfg or
+            // bucket reload) is an artifact, so keep the proxy instead of dropping the chord
+            Config::Chord& ch = g_cfg.chords[ci];
+            if (ch.proxyVk && cur != ch.proxyVk) {
+                codes[idx] = ch.proxyVk;
+                g_snapCodes[idx] = ch.proxyVk;
+                ChordApplyBinds();
+                Log("chords: kept %s on proxy %d (engine wrote %d)", name, ch.proxyVk, cur);
+                continue;
+            }
+            if (cur == ch.proxyVk) { g_snapCodes[idx] = cur; continue; }
+        }
         if (!menu) {
             // capture only happens in menus; in a mission just track (reassert proxy below)
             if (ci >= 0 && g_cfg.chords[ci].proxyVk && cur != g_cfg.chords[ci].proxyVk) {
@@ -948,7 +976,7 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         const Config::Chord& ch = g_cfg.chords[i];
         if (!ch.proxyVk) continue;
         const char* kn = ChordGameKeyName(ch.proxyVk);
-        if (kn && !_stricmp(kn, orig)) {
+        if (kn && orig[0] && !_stricmp(kn, orig)) {
             static bool logged;
             const char* r = combo(ch);
             if (!logged) { logged = true; Log("chords: keymap label via proxy-name fallback -> %s (orig '%s')", r, orig); }
