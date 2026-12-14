@@ -12,11 +12,14 @@
 
 namespace nativeui {
 
+static const int kRows = 10;
+
 static bool g_active;
 static int g_tick;
 static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
-
-static const int kRows = 10;
+// The engine's set-text keeps the POINTER, not a copy (a stack buffer crashed the renderer on
+// the next draw), so each row's text lives here for as long as the element can reference it.
+static char g_rowText[kRows][80];
 
 static uint8_t* TopPrompt() {
     uint8_t* eng = QolEngine();
@@ -85,6 +88,7 @@ void Open() {
     g_active = true;
     g_tick = 0;
     g_lostTick = 0;
+    memset(g_rowText, 0, sizeof(g_rowText));   // fresh prompt: force every label to be written
     Log("qolmenu: opened native command menu");
 }
 
@@ -117,8 +121,7 @@ void Frame() {
     if (!ea || ec < 0 || ec > 128 || !Readable(ea, 4)) return;
     typedef void(__thiscall * SetTextFn)(void*, const char*);
     SetTextFn setText = (SetTextFn)0x460fa0;
-    char buf[80];
-    int n = 0;
+    int n = 0, found = 0;
     for (int j = 0; j < ec; j++) {
         uint8_t* el = ea[j];
         if (!el || !Readable(el, 0x70)) continue;
@@ -126,14 +129,23 @@ void Frame() {
         if (!nm || strncmp(nm, "qolcmd_slot_", 12)) continue;
         int row = atoi(nm + 12);
         if (row < 0 || row >= kRows) continue;
+        found++;
         const char* label = ctx::NativeLabel(row);
         bool sel = row == ctx::NativeSelected();
-        _snprintf(buf, sizeof(buf), "%s%s%s", sel ? "> " : "  ", label && *label ? label : "-", ctx::NativeAvail(row) ? "" : " (n/a)");
-        setText(el, buf);
-        n++;
+        char nb[80];
+        _snprintf(nb, sizeof(nb), "%s%s%s", sel ? "> " : "  ", label && *label ? label : "-", ctx::NativeAvail(row) ? "" : " (n/a)");
+        if (strcmp(g_rowText[row], nb)) {           // only on change: set-text churns the renderer
+            strncpy(g_rowText[row], nb, sizeof(g_rowText[row]) - 1);
+            setText(el, g_rowText[row]);            // persistent buffer (engine keeps the pointer)
+            n++;
+        }
     }
-    static bool logged;
-    if (!logged) { logged = true; Log("qolmenu: refreshed %d of %d row labels", n, kRows); }}
+    static int lastFound = -1, lastN = -1;
+    if (found != lastFound || n != lastN) {
+        lastFound = found; lastN = n;
+        Log("qolmenu: %d of %d rows found, %d labels updated", found, kRows, n);
+    }
+}
 
 bool Click(int vx, int vy) {
     uint8_t* top = TopPrompt();
