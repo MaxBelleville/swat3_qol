@@ -167,8 +167,16 @@ static bool ParseImage() {
         g_cur = offset;
         uint32_t len = 0;
         ok = ParseSolid((int)i, &len);
+        if (!ok) {
+            Log("cells: solid %u failed at %d (start %d, file %d, n_solids %u, base %u)",
+                i, g_cur, offset, g_len, n_solids, base);
+            return false;
+        }
         if (i < n_solids - 1) {
-            if (!ok || len == 0 || offset + (int)len <= offset || offset + (int)len > g_len) { ok = false; break; }
+            if (len == 0 || offset + (int)len <= offset || offset + (int)len > g_len) {
+                Log("cells: solid %u bad length %u at %d", i, len, offset);
+                return false;
+            }
             offset += (int)len;
         }
     }
