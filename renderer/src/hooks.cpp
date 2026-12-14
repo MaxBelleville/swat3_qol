@@ -508,6 +508,17 @@ static int ChordActionIndex(const char* name) {
     for (int i = 0; i < 65; i++) if (!_stricmp(ChordActionName(i), name)) return i;
     return -1;
 }
+// The stock default key for an action: the mapkey registration "btn +<action>" looked up in
+// the script table (exactly what reset-to-defaults does). The keymap screen keeps restoring
+// this code for the action it is handling, so a write of this value is an artifact, not input.
+static int ChordDefaultCode(int idx) {
+    const char* an = ChordActionName(idx);
+    if (!an[0]) return -1;
+    char s[48];
+    _snprintf(s, sizeof(s), "btn +%s", an);
+    typedef int(__cdecl * LookupFn)(const char*, int);
+    return ((LookupFn)0x422a50)(s, 1);
+}
 static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild config buckets from codes[]
     uint8_t* km = ChordKeymapObj();
     static const uint8_t expect[4] = {0x6a, 0xff, 0x68, 0xd0};   // push -1; push handler (SEH prologue)
@@ -542,6 +553,7 @@ static int ChordAllocProxy() {
 }
 
 static int g_snapCodes[65];
+static int g_plainOwned[65];   // action -> modifier we bound as a plain key (the screen keeps restoring the default)
 static void* g_lostMsgElem;   // capture-message element last set to a victim action label ("X is no longer mapped.")
 static bool g_snapInit = false;
 static DWORD g_pendModTick[65];   // codes[idx] changed to a modifier VK: awaiting a possible chord key
@@ -647,6 +659,7 @@ static void ChordSetAction(const char* action, int mod, int key) {
     int idx = ChordActionIndex(action);
     uint8_t* km = ChordKeymapObj();
     if (idx >= 0 && km && ch.proxyVk) {
+        g_plainOwned[idx] = 0;
         int* codes = (int*)(km + 0x2c);
         codes[idx] = ch.proxyVk;
         if (g_snapInit) g_snapCodes[idx] = ch.proxyVk;
@@ -776,6 +789,7 @@ extern "C" void HooksResetChords() {
     Log("chords: keymap reset to defaults - dropping %d chords", g_cfg.chordCount);
     g_cfg.chordCount = 0;
     memset(g_cfg.chords, 0, sizeof(g_cfg.chords));
+    memset(g_plainOwned, 0, sizeof(g_plainOwned));
     ChordRewriteCfg();
 }
 
@@ -823,18 +837,28 @@ static void ChordReconcile() {
         if (!name[0]) { g_snapCodes[idx] = cur; continue; }
         int ci = ChordForAction(name);
         if (ci >= 0) {
-            // a chord owns its action's code slot: any external write (engine capture, cfg or
-            // bucket reload) is an artifact, so keep the proxy instead of dropping the chord
+            // a chord owns its action's code slot: the screen keeps restoring the stock
+            // default for it, which is an artifact - keep the proxy instead of dropping it
             Config::Chord& ch = g_cfg.chords[ci];
-            if (ch.proxyVk && cur != ch.proxyVk) {
+            int defc = ChordDefaultCode(idx);
+            if (ch.proxyVk && cur != ch.proxyVk && cur == defc) {
                 codes[idx] = ch.proxyVk;
                 g_snapCodes[idx] = ch.proxyVk;
                 ChordApplyBinds();
-                Log("chords: kept %s on proxy %d (engine wrote %d)", name, ch.proxyVk, cur);
+                Log("chords: kept %s on proxy %d (engine wrote default %d)", name, ch.proxyVk, cur);
                 continue;
             }
             if (cur == ch.proxyVk) { g_snapCodes[idx] = cur; continue; }
         }
+        if (g_plainOwned[idx] && cur == ChordDefaultCode(idx)) {
+            // same writer, but the action's binding is our plain modifier: put it back
+            codes[idx] = g_plainOwned[idx];
+            g_snapCodes[idx] = g_plainOwned[idx];
+            ChordApplyBinds();
+            Log("chords: kept %s on %s (engine wrote default %d)", name, CapModName(g_plainOwned[idx]), cur);
+            continue;
+        }
+        g_plainOwned[idx] = 0;   // any other change is deliberate: stop owning the slot
         if (!menu) {
             // capture only happens in menus; in a mission just track (reassert proxy below)
             if (ci >= 0 && g_cfg.chords[ci].proxyVk && cur != g_cfg.chords[ci].proxyVk) {
@@ -1130,6 +1154,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                 }
                 codes[idx] = mod;
                 if (g_snapInit) g_snapCodes[idx] = mod;
+                g_plainOwned[idx] = mod;
                 ChordApplyBinds();
                 *(int*)(cap + 0x7c) = -1;
                 Log("chords: capture %s = %s (plain key)", CapModName(mod), an);

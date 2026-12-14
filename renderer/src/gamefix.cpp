@@ -690,22 +690,26 @@ static void PatchPromptMsg() {
 extern "C" void HooksResetChords();
 static void PatchResetChords() {
     uint8_t* at = (uint8_t*)0x4400a0;
-    if (!Bytes(0x4400a0, (const uint8_t*)"\x6a\xff\x68", 3)) { Log("chord reset: this swat.exe build is not recognised - left unchanged"); return; }
+    static const uint8_t expect[6] = {0x64, 0xa1, 0x00, 0x00, 0x00, 0x00};   // mov eax, fs:[0] (SEH setup comes first)
+    if (!Bytes(0x4400a0, expect, 6)) { Log("chord reset: this swat.exe build is not recognised - left unchanged"); return; }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("chord reset: code cave allocation failed"); return; }
     uint8_t code[32];
     int n = 0;
-    code[n++] = 0x6a; code[n++] = 0xff;                       // push -1 (replicated)
-    code[n++] = 0x68; *(int32_t*)(code + n) = *(int32_t*)(at + 2); n += 4;   // push <original SEH handler>
-    code[n++] = 0x51;                                       // push ecx (this - needed by the body)
+    memcpy(code + n, expect, 6); n += 6;                    // mov eax, fs:[0] (replicated)
+    code[n++] = 0x50;                                      // push eax
+    code[n++] = 0x51;                                      // push ecx (this - needed by the body)
+    code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;   // sub esp,4 (16-byte alignment for the C callee)
     code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&HooksResetChords - (uintptr_t)(cave + n + 4)); n += 4;
-    code[n++] = 0x59;                                       // pop ecx
-    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;   // continue after the replicated bytes
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;   // add esp,4
+    code[n++] = 0x59;                                      // pop ecx
+    code[n++] = 0x58;                                      // pop eax
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 6) - (uintptr_t)(cave + n + 4)); n += 4;
     memcpy(cave, code, n);
     FlushInstructionCache(GetCurrentProcess(), cave, n);
-    uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
+    uint8_t patch[6] = {0xe9, 0, 0, 0, 0, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x4400a0, at, patch, 7)) { Log("chord reset: patch failed"); return; }
+    if (!Patch(0x4400a0, expect, patch, 6)) { Log("chord reset: patch failed"); return; }
     Log("chord reset: reset-to-defaults notifies QoL (chords dropped)");
 }
 
