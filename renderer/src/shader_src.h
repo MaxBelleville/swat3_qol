@@ -206,7 +206,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
 float4 BloomBrightPS(FullOut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.65, 0.88, lum), 1.0);
+    return float4(c * smoothstep(0.50, 0.75, lum), 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
