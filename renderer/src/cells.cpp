@@ -366,7 +366,8 @@ static int g_autoIdx, g_autoCount;
 static char g_autoCand[64][64];
 static char g_voteName[16];
 
-static bool VoteMissionFromMemory() {
+static bool VoteMissionFromMemory(int* bestCount) {
+    *bestCount = 0;
     int votes[26] = {};
     size_t scanned = 0;
     DWORD t0 = GetTickCount();
@@ -403,6 +404,7 @@ static bool VoteMissionFromMemory() {
     tbl[0] = 0;
     for (int i = 0; i < 26 && o < 140; i++) if (votes[i]) o += _snprintf(tbl + o, sizeof(tbl) - o, "%c=%d ", 'a' + i, votes[i]);
     Log("cells: mission-name votes (%u MB in %u ms): %s", (unsigned)(scanned >> 20), (unsigned)(GetTickCount() - t0), tbl);
+    *bestCount = bestN;
     if (best < 0 || bestN < 5 || bestN < second * 2) return false;
     _snprintf(g_voteName, sizeof(g_voteName), "mission%c", 'a' + best);
     return true;
@@ -410,11 +412,20 @@ static bool VoteMissionFromMemory() {
 
 void RequestAuto() {
     if (g_auto) return;
-    if (VoteMissionFromMemory()) {
+    if (!InMissionSession() || !HudSeenRecently()) {
+        Log("cells: not in an active mission - run qol_cells inside a mission");
+        return;
+    }
+    int voteBest = 0;
+    if (VoteMissionFromMemory(&voteBest)) {
         char member[MAX_PATH];
         _snprintf(member, sizeof(member), "%s.scn", g_voteName);
         Log("cells: memory strings point at %s - loading it", g_voteName);
         if (LoadFromManager(member)) { OverlaySet(true); return; }
+    }
+    if (voteBest == 0) {
+        Log("cells: no mission asset names in memory - nothing to scan (run qol_cells inside a mission)");
+        return;
     }
     g_autoIdx = 0; g_autoCount = 0;
     auto add = [&](const char* n) {
