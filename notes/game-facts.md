@@ -759,3 +759,4 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   and sizes, so a still view costs one draw. Verified in-game: boxes line up with doorway and
   window openings. The game's own `screenshot` does NOT include QoL overlays (they are
   composited at Present, after the back buffer is grabbed) - use an external capture.
+- No-arg mission identification: the scene image is NOT retained in memory (128 MB scanned, no NCSM), and the startup mission-info pass does not open the running mission, so candidates are scanned per frame through the engine file manager (one scene per frame, stop at the first with >=3 matching entity origins; wrong scenes score 0). The file manager crashes on a rapid second open of the same member - never reopen a candidate, keep the accepted one loaded. Solid-count sanity caps must be generous: stock scenes have up to 66+ solids.
