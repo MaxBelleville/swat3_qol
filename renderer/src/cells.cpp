@@ -27,6 +27,17 @@ static Vec<float> g_origins;   // entity "origin" triples from the loaded scene 
 static bool g_loaded;
 static void* g_session;   // mission session the data was loaded in (overlay dies with it)
 
+// BSP data for the current-cell lookup: node_t (16 bytes) has the cell at +0xc and plane at +0,
+// plane_t is 4 floats, and plane == -1 marks a leaf. Per-solid bases keep indices meaningful.
+struct BspNode { int16_t plane; int8_t area; uint8_t material; int16_t node1, node2, nodep, cell, specialGeomIdx, visframe; };
+struct BspPlane { float a, b, c, d; };
+static Vec<BspNode> g_nodes;
+static Vec<BspPlane> g_planes;
+static int g_nodeBase[512], g_nodeCount[512];
+static int g_planeBase[512];
+static int g_cellBase[512], g_cellCount[512];
+static int g_maxSolid;
+
 static const uint8_t* g_buf;
 static int g_len, g_cur;
 
@@ -72,19 +83,34 @@ static bool ParseSolid(int solidIdx, uint32_t* solidLen) {
     uint32_t n_surfs = h[6], n_cells = h[7], n_names = h[8];
     if (n_surfs > 65536 || n_cells > 4096 || n_nodes > 0x100000 || n_verts > 0x400000 ||
         n_uvpos > 0x400000 || n_faceidx > 0x400000 || n_planes > 0x100000 || n_names > 65536) return false;
+    if (solidIdx < 0 || solidIdx >= 512) return false;
+    g_maxSolid = solidIdx + 1;
     for (uint32_t i = 0; i < n_surfs; i++) {
         uint8_t surf[72];
         if (!Read(surf, 72)) return false;
         uint16_t hasVC = *(uint16_t*)(surf + 60), flen = *(uint16_t*)(surf + 58);
         if (hasVC == 1 && !Skip((int)flen * 4)) return false;
     }
-    if (!Skip((int)n_nodes * 16)) return false;
-    if (!Skip((int)n_planes * 16)) return false;
+    g_nodeBase[solidIdx] = g_nodes.size();
+    g_nodeCount[solidIdx] = (int)n_nodes;
+    for (uint32_t i = 0; i < n_nodes; i++) {
+        BspNode nd;
+        if (!Read(&nd, 16)) return false;
+        g_nodes.push(nd);
+    }
+    g_planeBase[solidIdx] = g_planes.size();
+    for (uint32_t i = 0; i < n_planes; i++) {
+        BspPlane pl;
+        if (!Read(&pl, 16)) return false;
+        g_planes.push(pl);
+    }
     if (!Skip((int)n_verts * 12)) return false;
     if (!Skip((int)n_uvpos * 8)) return false;
     if (!Skip((int)n_faceidx * 4)) return false;
     if (!Skip((int)n_faceidx * 4)) return false;
     if (!Skip((int)n_surfs * 36)) return false;
+    g_cellBase[solidIdx] = g_cells.size();
+    g_cellCount[solidIdx] = (int)n_cells;
     for (uint32_t i = 0; i < n_cells; i++) {
         CellInfo ci = {};
         ci.solid = solidIdx;
@@ -176,6 +202,13 @@ static bool ParseImage() {
 
 static void ClearAll() {
     g_cells.clear(); g_portals.clear(); g_leaves.clear(); g_origins.clear();
+    g_nodes.clear(); g_planes.clear();
+    memset(g_nodeBase, 0, sizeof(g_nodeBase));
+    memset(g_nodeCount, 0, sizeof(g_nodeCount));
+    memset(g_planeBase, 0, sizeof(g_planeBase));
+    memset(g_cellBase, 0, sizeof(g_cellBase));
+    memset(g_cellCount, 0, sizeof(g_cellCount));
+    g_maxSolid = 0;
     g_loaded = false;
     g_session = nullptr;
 }
@@ -451,14 +484,26 @@ static int DrawBox(const float* mn, const float* mx, const float* M, float kx, f
 }
 
 // Which cell contains the camera: camera world position = -R^T * T (M is world->camera,
-// R[j][i] = M[3j+i] orthonormal, T = M[9..11]); then the cell BVH leaf boxes decide.
+// R[j][i] = M[3j+i] orthonormal, T = M[9..11]), then walk each solid's BSP from its root -
+// front of a plane goes to node1, back to node2, and a leaf (plane == -1) names its cell.
 static int CurrentCell(const float* M) {
     float cam[3];
     for (int i = 0; i < 3; i++) cam[i] = -(M[i] * M[9] + M[3 + i] * M[10] + M[6 + i] * M[11]);
-    for (int i = 0; i < g_leaves.size(); i++) {
-        const LeafBox& lb = g_leaves[i];
-        if (cam[0] >= lb.bb[0] && cam[0] <= lb.bb[3] && cam[1] >= lb.bb[1] && cam[1] <= lb.bb[4] &&
-            cam[2] >= lb.bb[2] && cam[2] <= lb.bb[5]) return lb.cell;
+    for (int s = 0; s < g_maxSolid; s++) {
+        if (g_cellCount[s] <= 0 || g_nodeCount[s] <= 0) continue;
+        int ni = 0;
+        for (int guard = 0; guard < 100000; guard++) {
+            if (ni < 0 || ni >= g_nodeCount[s]) break;
+            const BspNode& nd = g_nodes[g_nodeBase[s] + ni];
+            if (nd.plane == -1) {
+                int cell = g_cellBase[s] + nd.cell;
+                if (nd.cell >= 0 && nd.cell < g_cellCount[s] && cell < g_cells.size()) return cell;
+                break;
+            }
+            const BspPlane& pl = g_planes[g_planeBase[s] + nd.plane];
+            float prod = cam[0] * pl.a + cam[1] * pl.b + cam[2] * pl.c + pl.d;
+            ni = prod >= 0 ? nd.node1 : nd.node2;
+        }
     }
     return -1;
 }
