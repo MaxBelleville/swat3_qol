@@ -350,7 +350,7 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     float to[3] = { *(float*)(talker->c + 0x1c), *(float*)(talker->c + 0x20) + talker->eye * 0.6f, *(float*)(talker->c + 0x24) };
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
     float d2 = dx * dx + dy * dy + dz * dz;
-    if (d2 < 60.f * 60.f) { LogV(2, "speech factor: talker '%s' too close (%.0f) - no trace", talker->name, sqrtf(d2 < 0 ? 0 : d2)); return 1.f; }
+    if (d2 < 24.f * 24.f) { LogV(2, "speech factor: talker '%s' too close (%.0f) - no trace", talker->name, sqrtf(d2 < 0 ? 0 : d2)); return 1.f; }
     if (!(d2 < 5000.f * 5000.f)) { LogV(2, "speech factor: talker '%s' insane distance - no trace", talker->name); return 1.f; }   // NaN/inf/huge
     bool blocked = TraceBlocked(from, to, me->c);
     LogV(2, "speech occlusion: talker '%s' dist %.0f blocked=%d", talker->name, sqrtf(d2), blocked ? 1 : 0);
