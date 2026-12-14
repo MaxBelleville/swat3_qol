@@ -24,6 +24,7 @@ static Vec<CellInfo> g_cells;
 static Vec<PortalInfo> g_portals;
 static Vec<LeafBox> g_leaves;
 static bool g_loaded;
+static void* g_session;   // mission session the data was loaded in (overlay dies with it)
 
 static const uint8_t* g_buf;
 static int g_len, g_cur;
@@ -36,6 +37,15 @@ static bool Read(void* dst, int n) {
     return true;
 }
 static bool Skip(int n) { if (!Need(n)) return false; g_cur += n; return true; }
+
+// Mission session object (same source nametags uses: host at engine+0x4d4, client at +0x4d8).
+static void* CurrentSession() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x4e0)) return nullptr;
+    uint8_t* s = *(uint8_t**)(eng + 0x4d8);
+    if (!s) s = *(uint8_t**)(eng + 0x4d4);
+    return s;
+}
 
 static bool ParseCellData(int cell, int depth) {
     if (depth > 64) return false;
@@ -136,6 +146,7 @@ static bool ParseImage() {
 static void ClearAll() {
     g_cells.clear(); g_portals.clear(); g_leaves.clear();
     g_loaded = false;
+    g_session = nullptr;
 }
 
 bool Load(const char* path) {
@@ -155,7 +166,7 @@ bool Load(const char* path) {
     free(buf);
     g_buf = nullptr;
     if (!ok) { ClearAll(); Log("cells: parse failed in %s", path); return false; }
-    g_loaded = true;
+    g_loaded = true; g_session = CurrentSession();
     Log("cells: %s: %d cells, %d portals, %d leaf boxes", path, g_cells.size(), g_portals.size(), g_leaves.size());
     return true;
 }
@@ -199,7 +210,7 @@ bool LoadFromManager(const char* member) {
     bool ok = ParseImage();
     g_buf = nullptr;
     if (!ok) { ClearAll(); Log("cells: parse failed in %s (%d bytes)", member, total); return false; }
-    g_loaded = true;
+    g_loaded = true; g_session = CurrentSession();
     Log("cells: %s (engine file manager): %d cells, %d portals, %d leaf boxes", member, g_cells.size(), g_portals.size(), g_leaves.size());
     return true;
 }
@@ -233,7 +244,7 @@ bool LoadCurrent() {
                 bool ok = ParseImage();
                 g_buf = nullptr;
                 if (!ok) { Log("cells: loaded scene image did not parse - ignored"); continue; }
-                g_loaded = true;
+                g_loaded = true; g_session = CurrentSession();
                 Log("cells: current scene: %d cells, %d portals, %d leaf boxes", g_cells.size(), g_portals.size(), g_leaves.size());
                 return true;
             }
@@ -280,6 +291,15 @@ static void Line(int vw, int vh, int x0, int y0, int x1, int y1, uint32_t c) {
 
 void Frame() {
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
+    {   // scene data belongs to the mission it was loaded in: a new mission makes it stale
+        void* ses = CurrentSession();
+        if (g_session && ses && ses != g_session) {
+            Log("cells: mission changed - overlay off");
+            g_overlay = false;
+            ClearAll();
+            return;
+        }
+    }
     uint8_t* r = QolRenderer();
     if (!r || !Readable(r, 0x80)) return;
     uint8_t* mm = *(uint8_t**)(r + 0x7c);
@@ -291,6 +311,8 @@ void Frame() {
     be::GetVirtualMode(&vw, &vh);
     be::GetOutputSize(&ow, &oh);
     if (vw < 16 || vh < 16 || ow < 16 || oh < 16) return;
+    int hw = vw / 2, hh = vh / 2;   // half-res raster: it is stretched to the output anyway
+    if (hw < 8 || hh < 8) return;
     // The overlay quad is re-added every frame, but the rasterization + upload only when the
     // view changed (camera, projection or size) - a still camera costs one draw, no upload.
     static float lastM[12];
@@ -300,13 +322,13 @@ void Frame() {
     bool same = haveFrame && vw == lastVW && vh == lastVH && ow == lastOW && oh == lastOH &&
                 kx == lastP[0] && cx == lastP[1] && ky == lastP[2] && cy == lastP[3] &&
                 !memcmp(M, lastM, sizeof(lastM));
-    if (same) { if (lastRasterDrawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh, false); return; }
+    if (same) { if (lastRasterDrawn) OverlayImageTo(g_px.p, hw, hh, 0, 0, ow, oh, false); return; }
     memcpy(lastM, M, sizeof(lastM));
     lastP[0] = kx; lastP[1] = cx; lastP[2] = ky; lastP[3] = cy;
     lastVW = vw; lastVH = vh; lastOW = ow; lastOH = oh; haveFrame = true;
-    g_px.resize(vw * vh);
+    g_px.resize(hw * hh);
     if (!g_px.p) return;
-    memset(g_px.p, 0, sizeof(uint32_t) * vw * vh);
+    memset(g_px.p, 0, sizeof(uint32_t) * hw * hh);
     int drawn = 0;
     for (int i = 0; i < g_portals.size(); i++) {
         const PortalInfo& p = g_portals[i];
@@ -326,14 +348,14 @@ void Frame() {
             for (int bit = 0; bit < 3; bit++) {
                 int b = a ^ (1 << bit);
                 if (b < a || !ok[a] || !ok[b]) continue;
-                Line(vw, vh, sx[a], sy[a], sx[b], sy[b], col);
+                Line(hw, hh, sx[a] >> 1, sy[a] >> 1, sx[b] >> 1, sy[b] >> 1, col);
                 drawn++;
             }
     }
     lastRasterDrawn = drawn;
     static int lastDrawn = -1;
     if (drawn != lastDrawn) { lastDrawn = drawn; LogV(2, "cells: overlay drawing %d portal edges", drawn); }
-    if (drawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh, true);
+    if (drawn) OverlayImageTo(g_px.p, hw, hh, 0, 0, ow, oh, true);
 }
 
 } // namespace cells
