@@ -135,7 +135,7 @@ static bool ParseImage() {
     for (int i = 0; ok && i < 3; i++) ok = Read(&skip, 4);   // ents offset/length/version
     ok = ok && Read(&ents_off2, 4) && Read(&ents_size, 4);
     if (!ok || memcmp(magic, "NCSM", 4) || version != 269) return false;
-    if (n_solids == 0 || n_solids > 64 || base >= (uint32_t)g_len) return false;
+    if (n_solids == 0 || n_solids > 4096 || base >= (uint32_t)g_len) return false;
     int offset = (int)base;
     for (uint32_t i = 0; ok && i < n_solids; i++) {
         g_cur = offset;
@@ -267,7 +267,7 @@ bool LoadCurrent() {
                 if (q[1] != 269) continue;
                 uint32_t n_solids = *(const uint32_t*)(b + i + 0x10);
                 uint32_t base = *(const uint32_t*)(b + i + 0x14);
-                if (n_solids == 0 || n_solids > 64 || base < 0x98 || base >= sz - i) continue;
+                if (n_solids == 0 || n_solids > 4096 || base < 0x98 || base >= sz - i) continue;
                 Log("cells: loaded scene image at %p (%u bytes region tail, %u solids)", b + i, (unsigned)(sz - i), n_solids);
                 g_buf = b + i;
                 g_len = (int)(sz - i);
