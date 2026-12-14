@@ -110,29 +110,16 @@ static bool ParseSolid(int solidIdx, uint32_t* solidLen) {
     return true;
 }
 
-bool Load(const char* path) {
-    g_cells.clear(); g_portals.clear(); g_leaves.clear();
-    g_loaded = false;
-    FILE* f = fopen(path, "rb");
-    if (!f) { Log("cells: cannot open %s", path); return false; }
-    fseek(f, 0, SEEK_END);
-    long n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (n <= 0 || n > (64 << 20)) { fclose(f); Log("cells: %s has an unexpected size (%ld)", path, n); return false; }
-    uint8_t* buf = (uint8_t*)malloc(n);
-    size_t got = buf ? fread(buf, 1, (size_t)n, f) : 0;
-    fclose(f);
-    if (!buf || got != (size_t)n) { free(buf); Log("cells: read failed for %s", path); return false; }
-    g_buf = buf; g_len = (int)n; g_cur = 0;
+// Shared image parse: g_buf/g_len hold the complete .scn image (file contents or the loaded
+// scene already inflated by the engine). Fills the cell/portal/leaf lists.
+static bool ParseImage() {
+    g_cur = 0;
     char magic[4];
     uint32_t version = 0, datalen = 0, n_ents = 0, n_solids = 0, base = 0;
     bool ok = Read(magic, 4) && Read(&version, 4) && Read(&datalen, 4) && Read(&n_ents, 4) &&
               Read(&n_solids, 4) && Read(&base, 4);
-    if (!ok || memcmp(magic, "NCSM", 4) || version != 269) {
-        Log("cells: %s is not a SWAT 3 .scn (magic/version)", path);
-        ok = false;
-    }
-    if (ok && (n_solids == 0 || n_solids > 64 || base >= (uint32_t)g_len)) ok = false;
+    if (!ok || memcmp(magic, "NCSM", 4) || version != 269) return false;
+    if (n_solids == 0 || n_solids > 64 || base >= (uint32_t)g_len) return false;
     int offset = (int)base;
     for (uint32_t i = 0; ok && i < n_solids; i++) {
         g_cur = offset;
@@ -143,12 +130,74 @@ bool Load(const char* path) {
             offset += (int)len;
         }
     }
+    return ok;
+}
+
+static void ClearAll() {
+    g_cells.clear(); g_portals.clear(); g_leaves.clear();
+    g_loaded = false;
+}
+
+bool Load(const char* path) {
+    ClearAll();
+    FILE* f = fopen(path, "rb");
+    if (!f) { Log("cells: cannot open %s", path); return false; }
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    if (n <= 0 || n > (64 << 20)) { fclose(f); Log("cells: %s has an unexpected size (%ld)", path, n); return false; }
+    uint8_t* buf = (uint8_t*)malloc(n);
+    size_t got = buf ? fread(buf, 1, (size_t)n, f) : 0;
+    fclose(f);
+    if (!buf || got != (size_t)n) { free(buf); Log("cells: read failed for %s", path); return false; }
+    g_buf = buf; g_len = (int)n;
+    bool ok = ParseImage();
     free(buf);
     g_buf = nullptr;
-    if (!ok) { g_cells.clear(); g_portals.clear(); g_leaves.clear(); Log("cells: parse failed in %s", path); return false; }
+    if (!ok) { ClearAll(); Log("cells: parse failed in %s", path); return false; }
     g_loaded = true;
     Log("cells: %s: %d cells, %d portals, %d leaf boxes", path, g_cells.size(), g_portals.size(), g_leaves.size());
     return true;
+}
+
+// The current mission's scene without a file name: Scenes.res members are DEFLATE-compressed
+// and the mission name would still be needed, but the engine has already inflated and loaded
+// the scene - so look for the loaded image in our own memory (magic NCSM, version 269, sane
+// solid count and base offset) and parse it in place. Regions are filtered by size (a mission
+// scene is a few MB) and skipped if they are images, guarded or unreadable.
+bool LoadCurrent() {
+    ClearAll();
+    MEMORY_BASIC_INFORMATION mbi;
+    uint8_t* addr = nullptr;
+    while (VirtualQuery(addr, &mbi, sizeof(mbi))) {
+        uint8_t* b = (uint8_t*)mbi.BaseAddress;
+        size_t sz = mbi.RegionSize;
+        const DWORD prot = mbi.Protect;
+        bool readable = mbi.State == MEM_COMMIT && !(prot & (PAGE_NOACCESS | PAGE_GUARD)) &&
+                        (prot & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY));
+        if (readable && mbi.Type != MEM_IMAGE && sz >= (1u << 20) && sz <= (64u << 20)) {
+            for (size_t i = 0; i + 0x18 <= sz; i += 4) {
+                const uint32_t* q = (const uint32_t*)(b + i);
+                if (q[0] != 0x4d43534eu) continue;   // 'NCSM'
+                if (q[1] != 269) continue;
+                uint32_t n_solids = *(const uint32_t*)(b + i + 0x10);
+                uint32_t base = *(const uint32_t*)(b + i + 0x14);
+                if (n_solids == 0 || n_solids > 64 || base < 0x98 || base >= sz - i) continue;
+                Log("cells: loaded scene image at %p (%u bytes region tail, %u solids)", b + i, (unsigned)(sz - i), n_solids);
+                g_buf = b + i;
+                g_len = (int)(sz - i);
+                bool ok = ParseImage();
+                g_buf = nullptr;
+                if (!ok) { Log("cells: loaded scene image did not parse - ignored"); continue; }
+                g_loaded = true;
+                Log("cells: current scene: %d cells, %d portals, %d leaf boxes", g_cells.size(), g_portals.size(), g_leaves.size());
+                return true;
+            }
+        }
+        addr = b + sz;
+    }
+    Log("cells: no loaded scene image found in memory");
+    return false;
 }
 
 bool Loaded() { return g_loaded; }

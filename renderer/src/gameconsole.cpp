@@ -511,42 +511,50 @@ static int __fastcall CmdEntities(void* self, void*, const char* args) {
 static int __fastcall CmdCells(void* self, void*, const char* args) {
     const char* a = args;
     while (a && *a == ' ') a++;
+    bool showSummary = false;
     if (!a || !*a) {
-        if (!cells::Loaded()) { Say(self, "usage: qol_cells <file.scn>  (dump cells/portals of a loose scene)"); return 1; }
-        cells::OverlaySet(!cells::OverlayOn());
-        Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
-        return 1;
-    }
-    if (!_stricmp(a, "off")) {
+        if (cells::Loaded()) {
+            cells::OverlaySet(!cells::OverlayOn());
+            Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
+            return 1;
+        }
+        if (!cells::LoadCurrent()) { Say(self, "qol_cells: no loaded mission scene found (try qol_cells <file.scn>)"); return 1; }
+        cells::OverlaySet(true);
+        showSummary = true;
+    } else if (!_stricmp(a, "off")) {
         cells::OverlaySet(false);
         Say(self, "qol_cells: overlay off");
         return 1;
+    } else {
+        char path[MAX_PATH];
+        if (*a == '"') {
+            a++;
+            int i = 0;
+            while (a[i] && a[i] != '"' && i < MAX_PATH - 1) { path[i] = a[i]; i++; }
+            path[i] = 0;
+        } else lstrcpynA(path, a, MAX_PATH);
+        if (!cells::Load(path)) { Say(self, "qol_cells: could not parse %s (details in the log)", path); return 1; }
+        cells::OverlaySet(true);
+        showSummary = true;
     }
-    char path[MAX_PATH];
-    if (*a == '"') {
-        a++;
-        int i = 0;
-        while (a[i] && a[i] != '"' && i < MAX_PATH - 1) { path[i] = a[i]; i++; }
-        path[i] = 0;
-    } else lstrcpynA(path, a, MAX_PATH);
-    if (!cells::Load(path)) { Say(self, "qol_cells: could not parse %s (details in the log)", path); return 1; }
-    cells::OverlaySet(true);
-    Say(self, "qol_cells: %d cells, %d portals, %d leaf boxes", cells::CellCount(), cells::PortalCount(), cells::LeafCount());
-    int shown = 0;
-    for (int i = 0; i < cells::CellCount(); i++) {
-        const cells::CellInfo* c = cells::GetCell(i);
-        if (!c) continue;
-        if (shown++ >= 24) { Say(self, "  ..."); break; }
-        Say(self, "  cell[%d] %-16s solid=%d nodes=%d portals=%d occluders=%d sky=%s", i,
-            c->name[0] ? c->name : "(unnamed)", c->solid, c->nodes, c->portals, c->occluders, c->sky);
-    }
-    shown = 0;
-    for (int i = 0; i < cells::PortalCount(); i++) {
-        const cells::PortalInfo* p = cells::GetPortal(i);
-        if (!p) continue;
-        if (shown++ >= 40) { Say(self, "  ..."); break; }
-        Say(self, "  portal[%d] cell %d -> %d verts=%d bb %.0f,%.0f,%.0f .. %.0f,%.0f,%.0f", i, p->cell,
-            p->nextCell, p->nVerts, p->bb[0], p->bb[1], p->bb[2], p->bb[3], p->bb[4], p->bb[5]);
+    if (showSummary) {
+        Say(self, "qol_cells: %d cells, %d portals, %d leaf boxes", cells::CellCount(), cells::PortalCount(), cells::LeafCount());
+        int shown = 0;
+        for (int i = 0; i < cells::CellCount(); i++) {
+            const cells::CellInfo* c = cells::GetCell(i);
+            if (!c) continue;
+            if (shown++ >= 24) { Say(self, "  ..."); break; }
+            Say(self, "  cell[%d] %-16s solid=%d nodes=%d portals=%d occluders=%d sky=%s", i,
+                c->name[0] ? c->name : "(unnamed)", c->solid, c->nodes, c->portals, c->occluders, c->sky);
+        }
+        shown = 0;
+        for (int i = 0; i < cells::PortalCount(); i++) {
+            const cells::PortalInfo* p = cells::GetPortal(i);
+            if (!p) continue;
+            if (shown++ >= 40) { Say(self, "  ..."); break; }
+            Say(self, "  portal[%d] cell %d -> %d verts=%d bb %.0f,%.0f,%.0f .. %.0f,%.0f,%.0f", i, p->cell,
+                p->nextCell, p->nVerts, p->bb[0], p->bb[1], p->bb[2], p->bb[3], p->bb[4], p->bb[5]);
+        }
     }
     return 1;
 }
