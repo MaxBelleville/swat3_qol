@@ -845,11 +845,11 @@ extern "C" void HooksResetChords() {
         for (int i = 0; i < 65; i++)
             if (cs[i] < 0 || cs[i] > 255) { Log("chords: clamping invalid code %d (%s)", cs[i], ChordActionName(i)); cs[i] = cs[i] & 0xff; }
     }
+    memset(g_plainOwned, 0, sizeof(g_plainOwned));   // even with no chords: reset ends QoL ownership
     if (!g_cfg.chordCount) return;
     Log("chords: keymap reset to defaults - dropping %d chords", g_cfg.chordCount);
     g_cfg.chordCount = 0;
     memset(g_cfg.chords, 0, sizeof(g_cfg.chords));
-    memset(g_plainOwned, 0, sizeof(g_plainOwned));
     ChordRewriteCfg();
 }
 
@@ -1211,14 +1211,13 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                 int* codes = (int*)(km + 0x2c);
                 // one key, one action: the engine's set-bind would clear any other action
                 // bound to this modifier; we swallowed the key, so do it ourselves
+                char lastLost[64] = "";
                 for (int j = 0; j < 65; j++) {
                     if (j == idx || codes[j] != mod) continue;
                     codes[j] = 0;
                     if (g_snapInit) g_snapCodes[j] = 0;
                     Log("chords: cleared %s (was %s, now bound to %s)", ChordActionName(j), CapModName(mod), an);
-                    char msg[96];
-                    _snprintf(msg, sizeof(msg), "%s is no longer mapped.", ChordActionLabel(j));
-                    ChordPromptMessage(cap, msg);   // same yellow warning the engine's set-bind shows
+                    lstrcpynA(lastLost, ChordActionLabel(j), sizeof(lastLost));
                 }
                 codes[idx] = mod;
                 if (g_snapInit) g_snapCodes[idx] = mod;
@@ -1236,6 +1235,12 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                     _snprintf(cmd, sizeof(cmd), "popprompts 1; run %s.con", page);
                     cap = nullptr;   // the exec destroys the prompt
                     ConsoleExecCmd(cmd);
+                }
+                if (lastLost[0]) {
+                    // after the refresh: the reopened prompt has a fresh message element
+                    char msg[96];
+                    _snprintf(msg, sizeof(msg), "%s is no longer mapped.", lastLost);
+                    ChordPromptMessage(QolTopPrompt(), msg);   // same yellow warning the engine's set-bind shows
                 }
             }
         }
