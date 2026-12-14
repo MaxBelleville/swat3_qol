@@ -656,22 +656,26 @@ static void PatchPromptMsg() {
     }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("prompt msg hook: code cave allocation failed"); return; }
-    uint8_t code[38] = {
+    uint8_t code[41] = {
         0x53,                               // 0: push ebx (replicated)
         0x8b, 0x5c, 0x24, 0x08,             // 1: mov ebx,[esp+8] (replicated: msgId)
         0x56,                               // 5: push esi
         0x57,                               // 6: push edi
         0x55,                               // 7: push ebp
-        0xff, 0x74, 0x24, 0x18,             // 8: push dword [esp+0x18] (strObj)
-        0xff, 0x74, 0x24, 0x18,             // 12: push dword [esp+0x18] (msgId)
-        0x51,                               // 16: push ecx (prompt this)
-        0xe8, 0, 0, 0, 0,                   // 17: call QoLPromptMsg (rel32 below)
-        0x83, 0xc4, 0x0c,                   // 22: add esp,12
-        0x5d, 0x5f, 0x5e,                   // 25: pop ebp/edi/esi
-        0xe9, 0, 0, 0, 0};                  // 28: jmp 0x536fa5 (rel32 below)
+        0x51,                               // 8: push ecx (save this: cdecl helper would clobber it, original needs it)
+        0x83, 0xec, 0x0c,                   // 9: sub esp,12 (alignment padding)
+        0xff, 0x74, 0x24, 0x28,             // 12: push dword [esp+0x28] (strObj)
+        0xff, 0x74, 0x24, 0x28,             // 16: push dword [esp+0x28] (msgId)
+        0x51,                               // 20: push ecx (prompt this, arg)
+        0xe8, 0, 0, 0, 0,                   // 21: call QoLPromptMsg (rel32 below)
+        0x83, 0xc4, 0x0c,                   // 26: add esp,12 (args)
+        0x83, 0xc4, 0x0c,                   // 29: add esp,12 (padding)
+        0x59,                               // 32: pop ecx (this)
+        0x5d, 0x5f, 0x5e,                   // 33: pop ebp/edi/esi
+        0xe9, 0, 0, 0, 0};                  // 36: jmp 0x536fa5 (rel32 below)
     memcpy(cave, code, sizeof(code));
-    *(int32_t*)(cave + 18) = (int32_t)((uintptr_t)&QoLPromptMsg - (uintptr_t)(cave + 22));
-    *(int32_t*)(cave + 29) = (int32_t)(0x536fa5 - (uintptr_t)(cave + 33));
+    *(int32_t*)(cave + 22) = (int32_t)((uintptr_t)&QoLPromptMsg - (uintptr_t)(cave + 26));
+    *(int32_t*)(cave + 37) = (int32_t)(0x536fa5 - (uintptr_t)(cave + 41));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[5];
     patch[0] = 0xe9;
