@@ -118,6 +118,7 @@ struct CB {                                       // must match cbuffer Frame in
     float vp[4], fogColor[4], fogParams[4], tfactor[4];
     int s0[4], s0b[4], s1[4], s1b[4], misc[4];
     float flPos[4], flCol[4], flCam[4], flR[4], flU[4], flF[4], flProj[4];
+    float grade[4];
 };
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
@@ -1360,6 +1361,10 @@ void Present() {
         p.smp[1].filter = 1;
     }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
+    p.cb.grade[0] = g_cfg.gradeGamma;
+    p.cb.grade[1] = g_cfg.gradeLift;
+    p.cb.grade[2] = g_cfg.gradeGain;
+    p.cb.grade[3] = g_cfg.sharpenStrength / 100.f;
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;
     Apply(p);
     float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;

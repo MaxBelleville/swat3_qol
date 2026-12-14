@@ -34,6 +34,10 @@ struct Config {
     int lightmap32 = 0;                    // experimental: lightmap page texels written as 8888 (patched converter loop)
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
     int sharpen = 0;                       // CAS-lite sharpen on the final present at native scale (RenderScale=100)
+    int sharpenStrength = 35;             // sharpen strength in percent (low-res textures need more)
+    float gradeGamma = 1.f;               // present grade: gamma (1 = off)
+    float gradeLift = 0.f;                //             lift (added before gamma)
+    float gradeGain = 1.f;                //             gain (multiplied before lift)
     int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
     int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)

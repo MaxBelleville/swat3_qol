@@ -601,6 +601,38 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
         Say(self, "bloomview: %d (%s)", mode, mode == 1 ? "blurred bloom" : mode == 2 ? "bright pass" : mode == 3 ? "horizontal blur" : "off");
         return 1;
     }
+    {
+        struct { const char* name; float* field; float minv, maxv; } fopts[] = {
+            {"gamma", &g_cfg.gradeGamma, 0.2f, 3.f},
+            {"lift", &g_cfg.gradeLift, -0.5f, 0.5f},
+            {"gain", &g_cfg.gradeGain, 0.2f, 3.f},
+        };
+        for (auto& o : fopts)
+            if (!_stricmp(name, o.name)) {
+                const char* v = a;
+                while (v && *v == ' ') v++;
+                if (v && *v) {
+                    float f = (float)atof(v);
+                    if (f < o.minv) f = o.minv;
+                    if (f > o.maxv) f = o.maxv;
+                    *o.field = f;
+                }
+                Say(self, "%s: %.2f", o.name, *o.field);
+                return 1;
+            }
+        if (!_stricmp(name, "sharpenstrength")) {
+            const char* v = a;
+            while (v && *v == ' ') v++;
+            if (v && *v) {
+                int n = atoi(v);
+                if (n < 0) n = 0;
+                if (n > 200) n = 200;
+                g_cfg.sharpenStrength = n;
+            }
+            Say(self, "sharpen strength: %d%%", g_cfg.sharpenStrength);
+            return 1;
+        }
+    }
     for (auto& o : opts)
         if (!_stricmp(name, o.name)) {
             int v = ToggleArg(self, a, *o.field, o.name);

@@ -123,6 +123,13 @@ void ConfigLoad() {
     c.lightmap32 = IniInt("Display", "Lightmap32Bit", c.lightmap32);
     c.dither = IniInt("Display", "Dither", c.dither);
     c.sharpen = IniInt("Display", "Sharpen", c.sharpen);
+    c.sharpenStrength = IniInt("Display", "SharpenStrength", c.sharpenStrength);
+    {
+        char tb[32];
+        IniStr("Display", "GradeGamma", "1.0", tb, sizeof(tb)); c.gradeGamma = (float)atof(tb);
+        IniStr("Display", "GradeLift", "0.0", tb, sizeof(tb)); c.gradeLift = (float)atof(tb);
+        IniStr("Display", "GradeGain", "1.0", tb, sizeof(tb)); c.gradeGain = (float)atof(tb);
+    }
     c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
     c.vignette = IniInt("Display", "Vignette", c.vignette);
     c.fxaa = IniInt("Display", "Fxaa", c.fxaa);
