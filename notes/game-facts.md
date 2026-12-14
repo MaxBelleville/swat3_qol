@@ -660,6 +660,20 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   (parenthesised literals render the parens as text there; standalone text elements accept both).
   Probe method that cracked this: gated logging inside QoL's existing set-text cave
   (`QoLKeybindDisplay`) during `qoltest` - every setter call (dest/old/src) visible.
+- **Console-launched prompts are never input-active** (verified: plain `button` and `textbutton`
+  both draw/hover but clicks do nothing; ESC/TAB+ENTER dead in mission and menu). Stock screens
+  are opened by the menu driver, which does the input-activation step the console `run` path skips.
+  The prompt IS pushed and marked active for draw: `qoltest` EPrompt (vtable `0x663b04`) sits at
+  prompt-manager top (`eng+0x73c` -> stack array `+0x34`, count `+0x38`, name `+0x68`).
+- Prompt element storage (probe v4): element array descriptor at prompt `+0x34` (array ptr) and
+  `+0x38` (count); entries are elements with frame origin `+0x28/+0x2c`, design rect
+  `+0x60..+0x6c`. Runtime rects are **design + frame offset** `((vw-800)/2, (vh-600)/2)` -
+  e.g. design 300,200 at 1920x880 reads back 860,440.
+- Workaround implemented in QoL (`hooks.cpp`, commit afde487 + offset fix): while our prompt is
+  stack top, `HookProc` hit-tests `WM_LBUTTONDOWN` in frame space against the mapped design rects,
+  executes the button command through the console execute trampoline (`ConsoleExecCmd`), and
+  swallows the click (modal). `ESC` pops via `popprompts 1`. Verified working (log
+  `qolprompt: click -> qol_teamyield`; screen popped).
 
 ## Notes from testing in the real game
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is

@@ -275,6 +275,9 @@ static void QolPromptClick(int vx, int vy) {
     uint8_t** earr = *(uint8_t***)(top + 0x34);
     int ecnt = *(int*)(top + 0x38);
     if (!earr || ecnt < 0 || ecnt > 128 || !Readable(earr, 4)) return;
+    // Design-space rects (800x600). Runtime stores frame-space rects: design + (frame-800x600)/2.
+    int vw = 800, vh = 600; be::GetVirtualMode(&vw, &vh);
+    int ox = (vw - 800) / 2, oy = (vh - 600) / 2;
     static const struct { int l, t, r, b; const char* cmd; } kBtns[] = {
         {300, 200, 500, 232, "qol_teamyield"},
         {300, 270, 500, 302, "popprompts 1"},
@@ -288,8 +291,8 @@ static void QolPromptClick(int vx, int vy) {
         int fx = *(int*)(el + 0x28), fy = *(int*)(el + 0x2c);
         if (vx < fx || vy < fy || vx >= fx + (r - l) || vy >= fy + (b - t)) continue;
         for (auto& btn : kBtns)
-            if (btn.l == l && btn.t == t && btn.r == r && btn.b == b) {
-                Log("qolprompt: click -> %s", btn.cmd);
+            if (btn.l + ox == l && btn.t + oy == t && btn.r + ox == r && btn.b + oy == b) {
+                Log("qolprompt: click -> %s (vx=%d vy=%d)", btn.cmd, vx, vy);
                 ConsoleExecCmd(btn.cmd);
                 return;
             }
@@ -1104,9 +1107,11 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
         if (be::Ready()) lp = MapMouse(lp);
-        if ((m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) && QolPromptOursTop()) {
-            QolPromptClick((short)LOWORD(lp), (short)HIWORD(lp));
-            return 0;   // modal QoL prompt: swallow (no weapon fire behind the screen)
+        if (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) {
+            if (QolPromptOursTop()) {
+                QolPromptClick((short)LOWORD(lp), (short)HIWORD(lp));
+                return 0;   // modal QoL prompt: swallow (no weapon fire behind the screen)
+            }
         }
         break;
     case WM_MOUSEWHEEL:                                // screen coordinates
