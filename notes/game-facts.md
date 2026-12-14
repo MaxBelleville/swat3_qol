@@ -605,6 +605,28 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   features live there), and per-mission capture + relight + texture remastering in the
   Omniverse toolkit is months of artist work. Not viable for this project.
 
+## Menu screens: .con promptctrl vs MENU.DAT (2026-12-13)
+- Two layout systems. (1) `.con` text files (Swatdata.res `SWATDATA/ConFiles/`, 86 files):
+  `prompt <Class> <name> <bgTexture> <x> <y> <w> <h> <flags...>` + `promptctrl "<type> ..."`
+  element lines with absolute rects authored in an **800x600 design space** (popup headers like
+  `200 200 600 400` tile exactly into 800x600; debriefs header `0 0 640 480` yet elements reach
+  752x588). Element types seen in `edit_*_props.con` (the stock UI editor's property screens -
+  best grammar reference): button, text, edittext, container, sprite, progress, pulldownmenu,
+  togglebutton, semaphorebutton.
+- (2) `SWATDATA/Data/Global/MENU.DAT` (text, 32k lines): declarative MenuInfo tree
+  (Background/Buttons with X Loc/Y Loc) driving main menu / briefing / gear / education screens.
+- Runtime behaviour at MenuResolution=1920 (user screenshots): promptctrl elements are **scaled
+  from design space to fit the frame** (Options arrows at ~60% width, not the literal 31%) -
+  anchored top-left, height-fit scale. MENU.DAT screens render at **literal 800x600 size
+  centered** in the frame (Education panel spans ~28-71% width at 1920). Last Resort's 1920
+  packages exploit exactly this: `Options.con` differs from stock by one line (header
+  800x600 -> 1920x1080) plus 1920x1080 textures; layouts not re-authored.
+- Implication for native QoL `.con` screens (item 5): author once in 800x600 design space;
+  engine scales to any frame. MENU.DAT-style QoL screens would stay 1:1 centered (small).
+- Launch path note: screens are popped via prompt scripts (`popprompts`/`run *.con` bucket
+  commands, cf. Console.con `run pcontrol.con`) - a QoL bucket-command chord or console command
+  should be able to pop a QoL prompt without exe patches.
+
 ## Notes from testing in the real game
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
   already lying still (unless shot). Bodies froze in propped poses with sticky friction; joint limits
