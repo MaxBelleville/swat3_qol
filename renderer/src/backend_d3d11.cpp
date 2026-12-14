@@ -1349,9 +1349,9 @@ void Present() {
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
     p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
                     (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0) |
-                    (g_cfg.bloomView && BloomActive() ? 128 : 0);
+                    (g_cfg.bloomView && BloomActive() ? 128 : 0) | (g_cfg.bloomBrightView && BloomActive() ? 128 : 0);
     p.srv[0] = sceneSRV;
-    if (BloomActive()) { p.srv[1] = g_bBlurBSRV; p.smp[1].filter = 1; }
+    if (BloomActive()) { p.srv[1] = g_cfg.bloomBrightView ? g_bBrightSRV : g_bBlurBSRV; p.smp[1].filter = 1; }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;
     Apply(p);
