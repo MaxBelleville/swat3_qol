@@ -313,6 +313,11 @@ void NoteScene(const char* name) {
     LogV(1, "cells: mission loader opened scene '%s'", n);
 }
 
+template <class T> static void CopyVec(Vec<T>& dst, const Vec<T>& src) {
+    dst.resize(src.size());
+    if (src.size()) memcpy(dst.p, src.p, sizeof(T) * (size_t)src.size());
+}
+
 bool LoadByName() {
     // Candidate scene names: the ones the loader opened at startup plus every base mission
     // letter (Scenes.res holds missiona..missiony) - the startup pass does not necessarily
@@ -332,7 +337,9 @@ bool LoadByName() {
     if (nc == 0) { Log("cells: no candidate scene names"); return false; }
     const Vec<tags::DoorPoint>* ds = tags::Doors();
     const Vec<tags::EntityView>* es = tags::Entities(0, nullptr);
-    int best = -1, bestScore = -1, bestOrigins = 0, bestDoors = 0;
+    int bestScore = -1, bestOrigins = 0, bestDoors = 0;
+    Vec<CellInfo> bestCells; Vec<PortalInfo> bestPortals; Vec<LeafBox> bestLeaves; Vec<float> bestOriginData;
+    char bestName[64] = "";
     char member[MAX_PATH];
     for (int i = 0; i < nc; i++) {
         _snprintf(member, sizeof(member), "%s.scn", cand[i]);
@@ -354,13 +361,22 @@ bool LoadByName() {
         int score = originMatches * 1000 + doorMatches;
         Log("cells: candidate %s: es=%d origins=%d -> %d entity origins, %d doors matched", cand[i],
             es ? es->size() : -1, g_origins.size() / 3, originMatches, doorMatches);
-        if (score > bestScore) { bestScore = score; best = i; bestOrigins = originMatches; bestDoors = doorMatches; }
+        if (score > bestScore) {
+            bestScore = score; bestOrigins = originMatches; bestDoors = doorMatches;
+            lstrcpynA(bestName, cand[i], sizeof(bestName));
+            // keep this candidate's data: re-opening the same member crashes the engine
+            CopyVec(bestCells, g_cells); CopyVec(bestPortals, g_portals);
+            CopyVec(bestLeaves, g_leaves); CopyVec(bestOriginData, g_origins);
+        }
         if (originMatches >= 50) break;   // decisive: stop inflating other scenes
     }
-    if (best < 0) return false;
-    Log("cells: using scene %s (%d entity origins, %d doors matched)", cand[best], bestOrigins, bestDoors);
-    _snprintf(member, sizeof(member), "%s.scn", cand[best]);
-    return LoadFromManager(member);
+    if (!bestName[0]) return false;
+    Log("cells: using scene %s (%d entity origins, %d doors matched)", bestName, bestOrigins, bestDoors);
+    CopyVec(g_cells, bestCells); CopyVec(g_portals, bestPortals);
+    CopyVec(g_leaves, bestLeaves); CopyVec(g_origins, bestOriginData);
+    g_loaded = true;
+    g_session = CurrentSession();
+    return true;
 }
 
 // ---- live overlay -------------------------------------------------------------------------
