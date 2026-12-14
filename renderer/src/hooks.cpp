@@ -769,7 +769,7 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         // suppress now, replace with our confirmation at restore time. Legit plain-capture
         // conflicts (no capture pending) pass through untouched.
         bool pend = ChordCapturePending();
-        if (pend) { if (!g_lostMsgElem) g_lostMsgElem = elem; return ""; }
+        if (pend) { g_lostMsgElem = elem; return ""; }   // persistent message elem: overwrite any scratch recording
         return orig;
     }
     static char buf[32];
