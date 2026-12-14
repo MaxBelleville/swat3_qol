@@ -303,7 +303,9 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
     ((TraceFn)fn)(res, (float*)from, (float*)to, ignore, 0x10088, 0);
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
     float want = sqrtf(dx * dx + dy * dy + dz * dz);
-    return res[4] < want - 12.f;
+    bool blocked = res[4] < want - 12.f;
+    LogV(2, "speech trace: res4=%.1f want=%.1f blocked=%d", res[4], want, blocked ? 1 : 0);
+    return blocked;
 }
 
 // Speech occlusion factor for the 0x603320 wrapper: 0 when muted (existing menu-chatter
@@ -318,14 +320,14 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     static int occOn = IniInt("Audio", "Occlusion", 1);
     static int occPct = IniInt("Audio", "OcclusionPercent", 35);
     if (!occOn || !a) return 1.f;
-    if (!HudSeenRecently()) return 1.f;   // not in a mission yet: session data may be in flux while loading
+    if (!HudSeenRecently()) { LogV(2, "speech factor: HUD stale - treating as not in mission"); return 1.f; }   // session data may be in flux while loading
     const char* namePtr = (const char*)(uintptr_t)a[0];
     if (!namePtr || (uintptr_t)namePtr < 0x100000 || !Readable(namePtr, 1)) return 1.f;
     const Vec<tags::CharView>* cs0 = tags::Chars(nullptr);
     if (!cs0) return 1.f;
     const tags::CharView* me = nullptr; float best = 1e9f;
     for (auto& v : *cs0) if (v.kind == 1 && v.dist < best) { best = v.dist; me = &v; }
-    if (!me || best > 150 || !Readable(me->c, 0x28)) return 1.f;
+    if (!me || best > 150 || !Readable(me->c, 0x28)) { LogV(2, "speech factor: no player char (nearest officer dist %.0f)", best); return 1.f; }
     const tags::CharView* talker = nullptr;
     uint8_t* cand = (uint8_t*)(uintptr_t)namePtr - 0xb44;
     for (auto& v : *cs0) if ((uint8_t*)v.c == cand) { talker = &v; break; }
@@ -341,13 +343,15 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
             if (!logged) { strncpy(seen[nseen & 7], talk, 39); nseen++; LogV(2, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk); }
             break;
         }
+        if (!talker) LogV(2, "speech factor: talker '%s' is not a scanned char (radio line?)", talk);
     }
     if (!talker || talker->c == me->c || !Readable(talker->c, 0x28)) return 1.f;
     float from[3] = { *(float*)(me->c + 0x1c), *(float*)(me->c + 0x20) + me->eye, *(float*)(me->c + 0x24) };
     float to[3] = { *(float*)(talker->c + 0x1c), *(float*)(talker->c + 0x20) + talker->eye * 0.6f, *(float*)(talker->c + 0x24) };
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
     float d2 = dx * dx + dy * dy + dz * dz;
-    if (!(d2 >= 60.f * 60.f && d2 < 5000.f * 5000.f)) return 1.f;   // too close, or garbage coords (NaN/inf/huge)
+    if (d2 < 60.f * 60.f) { LogV(2, "speech factor: talker '%s' too close (%.0f) - no trace", talker->name, sqrtf(d2 < 0 ? 0 : d2)); return 1.f; }
+    if (!(d2 < 5000.f * 5000.f)) { LogV(2, "speech factor: talker '%s' insane distance - no trace", talker->name); return 1.f; }   // NaN/inf/huge
     bool blocked = TraceBlocked(from, to, me->c);
     LogV(2, "speech occlusion: talker '%s' dist %.0f blocked=%d", talker->name, sqrtf(d2), blocked ? 1 : 0);
     return blocked ? occPct / 100.f : 1.f;
