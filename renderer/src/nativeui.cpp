@@ -20,6 +20,7 @@ static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, p
 // .con text elements: the engine's set-text (0x460fa0) frees element+0 first, which is the
 // VTABLE on promptctrl-created elements - calling it crashed the renderer.
 static char g_rowText[kRows][80];
+static bool g_closeConsole;   // pop the console next frame so keys drive the open command menu
 
 static uint8_t* TopPrompt() {
     uint8_t* eng = QolEngine();
@@ -87,6 +88,7 @@ void Open() {
     ConsoleExecCmd("run qolmenu.con");
     g_active = true;
     g_lostTick = 0;
+    g_closeConsole = true;   // done from Frame(): toggling console state mid-execute is unsafe
     memset(g_rowText, 0, sizeof(g_rowText));   // fresh prompt: force every label to be written
     Log("qolmenu: opened native command menu");
 }
@@ -104,6 +106,15 @@ void Toggle() { if (g_active) Close(); else Open(); }
 
 void Frame() {
     if (!g_active) return;
+    if (g_closeConsole) {   // leave the console: keys then go to the open command menu
+        g_closeConsole = false;
+        uint8_t* eng = QolEngine();
+        if (eng && Readable(eng, 0x4c0)) {
+            uint8_t* sub = *(uint8_t**)(eng + 0x4bc);
+            if (sub && Readable(sub, 0x28) && *(void**)(sub + 0x24))
+                ((void(__thiscall*)(void*))0x4063e0)(eng);
+        }
+    }
     if (!ctx::NativeActive()) {
         // The game's menu state can briefly disappear when the console closes or a frame has
         // no HUD. Give it a moment to come back before treating it as a real close.
