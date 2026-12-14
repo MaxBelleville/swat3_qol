@@ -1309,6 +1309,9 @@ static void ResizeIfNeeded() {
 // One fullscreen scene pass into rtv (VSFullUV triangle + custom PS, AO-style direct Draw;
 // Draw()/BindGeometry would reset the pixel shader to PSMain)
 static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h) {
+    // Unbind the previous target first: the source is usually that target's texture, and
+    // D3D11 would silently unbind the SRV if it were still bound as an RTV.
+    g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
     Pipe p; Pipe2D(p, nullptr, false, false, true);
     p.srv[0] = src;
     Apply(p);
