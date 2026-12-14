@@ -577,7 +577,7 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
 static int __fastcall CmdPost(void* self, void*, const char* args) {
     struct { const char* name; int* field; } opts[] = {
         {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
-        {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"bloom", &g_cfg.bloom},
+        {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"smaa", &g_cfg.smaa}, {"bloom", &g_cfg.bloom},
         {"tonemap", &g_cfg.toneMap},
     };
     char name[24] = "";
@@ -640,9 +640,9 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
             int v = ToggleArg(self, a, *o.field, o.name);
             if (v >= 0) *o.field = v;
             Say(self, "%s: %s", o.name, *o.field ? "on" : "off");
-            if (!_stricmp(name, "fxaa") || !_stricmp(name, "bloom") || !_stricmp(name, "bloomview"))
+            if (!_stricmp(name, "fxaa") || !_stricmp(name, "smaa") || !_stricmp(name, "bloom") || !_stricmp(name, "bloomview"))
                 Say(self, "%s: engine active = %d (needs to have been on at startup for its shaders)", o.name,
-                    !_stricmp(name, "fxaa") ? (be::FxaaActiveNow() ? 1 : 0) : (be::BloomActiveNow() ? 1 : 0));
+                    !_stricmp(name, "fxaa") ? (be::FxaaActiveNow() ? 1 : 0) : !_stricmp(name, "smaa") ? (be::SmaaActiveNow() ? 1 : 0) : (be::BloomActiveNow() ? 1 : 0));
             return 1;
         }
     Say(self, "qol_post: unknown effect '%s'", name);

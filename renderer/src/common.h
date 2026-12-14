@@ -43,6 +43,7 @@ struct Config {
     int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
     int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
+    int smaa = 0;                         // SMAA 1x instead of FXAA (needs the area/search LUTs; native scale only)
     int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
     int bloomView = 0;                     // debug: 1 = blurred bloom, 2 = bright pass, 3 = horizontal blur (needs Bloom=1)
     // Modifier chords: storage is swat.cfg encoded lines (modIndex*256+keyVk, 1=Shift 2=Ctrl

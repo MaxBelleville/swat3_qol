@@ -12,6 +12,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "shader_src.h"
+#include "smaa_luts.h"
 #include "shader_blob.h"
 
 namespace be {
@@ -76,12 +77,21 @@ static ID3D11Texture2D* g_fxTex;
 static ID3D11RenderTargetView* g_fxRTV;
 static ID3D11ShaderResourceView* g_fxSRV;
 static int g_bloomW, g_bloomH;
+// SMAA (Tier 2 antialiasing): edge and blending-weight intermediates at render resolution,
+// the area/search lookup tables, and one constant buffer with the inverse viewport size.
+static ID3D11PixelShader *g_psSmaaEdge, *g_psSmaaBlend, *g_psSmaaNeighbor;
+static ID3D11Texture2D *g_smaaEdgeTex, *g_smaaWeightTex, *g_smaaAreaTex, *g_smaaSearchTex;
+static ID3D11RenderTargetView *g_smaaEdgeRTV, *g_smaaWeightRTV;
+static ID3D11ShaderResourceView *g_smaaEdgeSRV, *g_smaaWeightSRV, *g_smaaAreaSRV, *g_smaaSearchSRV;
+static ID3D11Buffer* g_smaaCB;
 static bool g_fxActive = false;   // in-mission only (set per BeginScene from frontend); Tier1/2 effects gate on this
 void SetEffectsActive(bool on) { g_fxActive = on; }
 static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_vsTier2 && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
 static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
+static bool SmaaActive() { return g_fxActive && g_cfg.smaa && g_vsTier2 && g_psSmaaEdge && g_psSmaaBlend && g_psSmaaNeighbor && g_smaaEdgeRTV && g_smaaWeightRTV && g_smaaAreaSRV && g_smaaSearchSRV && g_fxRTV && g_cfg.renderScale >= 100; }
 bool BloomActiveNow() { return BloomActive(); }
-bool FxaaActiveNow() { return FxaaActive(); }static ID3D11Buffer* g_aoCB;
+bool FxaaActiveNow() { return FxaaActive(); }
+bool SmaaActiveNow() { return SmaaActive(); }static ID3D11Buffer* g_aoCB;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
@@ -620,6 +630,16 @@ static void ReleaseTargets() {
     if (g_bBlurBRTV) { g_bBlurBRTV->Release(); g_bBlurBRTV = nullptr; }
     if (g_bBlurBTex) { g_bBlurBTex->Release(); g_bBlurBTex = nullptr; }
     if (g_staging) { g_staging->Release(); g_staging = nullptr; }
+    if (g_smaaEdgeSRV) { g_smaaEdgeSRV->Release(); g_smaaEdgeSRV = nullptr; }
+    if (g_smaaEdgeRTV) { g_smaaEdgeRTV->Release(); g_smaaEdgeRTV = nullptr; }
+    if (g_smaaEdgeTex) { g_smaaEdgeTex->Release(); g_smaaEdgeTex = nullptr; }
+    if (g_smaaWeightSRV) { g_smaaWeightSRV->Release(); g_smaaWeightSRV = nullptr; }
+    if (g_smaaWeightRTV) { g_smaaWeightRTV->Release(); g_smaaWeightRTV = nullptr; }
+    if (g_smaaWeightTex) { g_smaaWeightTex->Release(); g_smaaWeightTex = nullptr; }
+    if (g_smaaAreaSRV) { g_smaaAreaSRV->Release(); g_smaaAreaSRV = nullptr; }
+    if (g_smaaAreaTex) { g_smaaAreaTex->Release(); g_smaaAreaTex = nullptr; }
+    if (g_smaaSearchSRV) { g_smaaSearchSRV->Release(); g_smaaSearchSRV = nullptr; }
+    if (g_smaaSearchTex) { g_smaaSearchTex->Release(); g_smaaSearchTex = nullptr; }
     ID3D11View** views[4] = {(ID3D11View**)&g_linRTV, (ID3D11View**)&g_linSRV, (ID3D11View**)&g_aoRTV, (ID3D11View**)&g_aoSRV};
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
     if (g_lin) { g_lin->Release(); g_lin = nullptr; }
@@ -720,6 +740,34 @@ static bool CreateTargets() {
     if (g_cfg.fxaa && g_psFxaa && g_cfg.renderScale >= 100) {
         if (!MakeRT(g_rtW, g_rtH, &g_fxTex, &g_fxRTV, &g_fxSRV)) Log("fxaa render target failed - FXAA off");
     }
+    if (g_cfg.smaa && g_psSmaaEdge && g_psSmaaBlend && g_psSmaaNeighbor) {
+        D3D11_TEXTURE2D_DESC s = {};
+        s.Width = g_rtW; s.Height = g_rtH; s.MipLevels = 1; s.ArraySize = 1; s.SampleDesc.Count = 1;
+        s.Usage = D3D11_USAGE_DEFAULT; s.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+        s.Format = DXGI_FORMAT_R8G8_UNORM;
+        bool ok = SUCCEEDED(g_dev->CreateTexture2D(&s, nullptr, &g_smaaEdgeTex)) &&
+                  SUCCEEDED(g_dev->CreateRenderTargetView(g_smaaEdgeTex, nullptr, &g_smaaEdgeRTV)) &&
+                  SUCCEEDED(g_dev->CreateShaderResourceView(g_smaaEdgeTex, nullptr, &g_smaaEdgeSRV)) &&
+                  SUCCEEDED(g_dev->CreateTexture2D(&s, nullptr, &g_smaaWeightTex)) &&
+                  SUCCEEDED(g_dev->CreateRenderTargetView(g_smaaWeightTex, nullptr, &g_smaaWeightRTV)) &&
+                  SUCCEEDED(g_dev->CreateShaderResourceView(g_smaaWeightTex, nullptr, &g_smaaWeightSRV));
+        if (!ok) Log("smaa render targets failed - SMAA off");
+        D3D11_TEXTURE2D_DESC a = {};
+        a.Width = 160; a.Height = 560; a.MipLevels = 1; a.ArraySize = 1; a.SampleDesc.Count = 1;
+        a.Format = DXGI_FORMAT_R8G8_UNORM; a.Usage = D3D11_USAGE_IMMUTABLE; a.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        D3D11_SUBRESOURCE_DATA ad = {areaTexBytes, 160 * 2, 0};
+        if (FAILED(g_dev->CreateTexture2D(&a, &ad, &g_smaaAreaTex)) ||
+            FAILED(g_dev->CreateShaderResourceView(g_smaaAreaTex, nullptr, &g_smaaAreaSRV))) Log("smaa area texture failed");
+        D3D11_TEXTURE2D_DESC se = a;
+        se.Width = 64; se.Height = 16; se.Format = DXGI_FORMAT_R8_UNORM;
+        D3D11_SUBRESOURCE_DATA sd = {searchTexBytes, 64, 0};
+        if (FAILED(g_dev->CreateTexture2D(&se, &sd, &g_smaaSearchTex)) ||
+            FAILED(g_dev->CreateShaderResourceView(g_smaaSearchTex, nullptr, &g_smaaSearchSRV))) Log("smaa search texture failed");
+        if (!g_smaaCB) {
+            D3D11_BUFFER_DESC cbd = {16, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
+            if (FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_smaaCB))) Log("smaa constant buffer failed");
+        }
+    }
     if (g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV) {
         g_bloomW = (g_rtW + 1) / 2; g_bloomH = (g_rtH + 1) / 2;
         if (g_bloomW < 1) g_bloomW = 1; if (g_bloomH < 1) g_bloomH = 1;
@@ -812,6 +860,22 @@ static bool LoadShaders() {
                         FAILED(g_dev->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &g_vsTier2))) {
                         Log("tier2 VSFullUV failed: %s", e2 ? (const char*)e2->GetBufferPointer() : "");
                         g_vsTier2 = nullptr;
+                    }
+                    if (b) b->Release();
+                    if (e2) e2->Release();
+                }
+            }
+            if (g_compiled && g_cfg.smaa) {
+                struct S2E { const char* entry; ID3D11PixelShader** out; };
+                S2E se[] = {{"PSEdge", &g_psSmaaEdge}, {"PSBlend", &g_psSmaaBlend}, {"PSNeighbor", &g_psSmaaNeighbor}};
+                for (auto& e : se) {
+                    ID3DBlob* b = nullptr; ID3DBlob* e2 = nullptr;
+                    if (FAILED(compile(kSMAASrc, sizeof(kSMAASrc) - 1, "swat3d11_smaa", nullptr, nullptr, e.entry, "ps_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &b, &e2))) {
+                        Log("smaa shader %s failed: %s", e.entry, e2 ? (const char*)e2->GetBufferPointer() : "");
+                        *e.out = nullptr;
+                    } else if (FAILED(g_dev->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, e.out))) {
+                        Log("smaa shader %s create failed", e.entry);
+                        *e.out = nullptr;
                     }
                     if (b) b->Release();
                     if (e2) e2->Release();
@@ -1334,9 +1398,38 @@ void Present() {
     LOCKED;
     if (!g_ready || !g_bbRTV) return;
     Resolve();
-    // Tier 2 scene passes (before present/UI composite): FXAA at native, then bloom chain
+    // Tier 2 scene passes (before present/UI composite): SMAA or FXAA at native, then bloom chain
     ID3D11ShaderResourceView* sceneSRV = g_rtSRV;
-    if (FxaaActive()) { RunPass(g_psFxaa, g_fxRTV, g_rtSRV, g_rtW, g_rtH); sceneSRV = g_fxSRV; }
+    if (SmaaActive()) {
+        float rt[4] = {1.f / g_rtW, 1.f / g_rtH, (float)g_rtW, (float)g_rtH};
+        g_ctx->UpdateSubresource(g_smaaCB, 0, nullptr, rt, 0, 0);
+        D3D11_VIEWPORT sv = {0, 0, (float)g_rtW, (float)g_rtH, 0, 1};
+        g_ctx->RSSetViewports(1, &sv);
+        g_ctx->IASetInputLayout(nullptr);
+        g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        g_ctx->VSSetShader(g_vsTier2, nullptr, 0);
+        g_ctx->PSSetConstantBuffers(0, 1, &g_smaaCB);
+        static ID3D11BlendState* plainAA = nullptr;
+        if (!plainAA) { D3D11_BLEND_DESC bd = {}; bd.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL; g_dev->CreateBlendState(&bd, &plainAA); }
+        g_ctx->OMSetBlendState(plainAA, nullptr, 0xffffffff);
+        ID3D11ShaderResourceView* none3[3] = {};
+        struct SPass { ID3D11PixelShader* ps; ID3D11RenderTargetView* rtv; ID3D11ShaderResourceView* srv[3]; int n; };
+        SPass passes[3] = {
+            {g_psSmaaEdge, g_smaaEdgeRTV, {g_rtSRV, nullptr, nullptr}, 1},
+            {g_psSmaaBlend, g_smaaWeightRTV, {g_smaaEdgeSRV, g_smaaAreaSRV, g_smaaSearchSRV}, 3},
+            {g_psSmaaNeighbor, g_fxRTV, {g_rtSRV, g_smaaWeightSRV, nullptr}, 2},
+        };
+        for (auto& ps : passes) {
+            g_ctx->OMSetRenderTargets(0, nullptr, nullptr);   // no RTV/SRV conflict: source may be the previous target
+            g_ctx->PSSetShaderResources(0, 3, none3);
+            g_ctx->PSSetShader(ps.ps, nullptr, 0);
+            g_ctx->PSSetShaderResources(0, ps.n, ps.srv);
+            g_ctx->OMSetRenderTargets(1, &ps.rtv, nullptr);
+            g_ctx->Draw(3, 0);
+        }
+        g_ctx->PSSetShaderResources(0, 3, none3);
+        sceneSRV = g_fxSRV;
+    } else if (FxaaActive()) { RunPass(g_psFxaa, g_fxRTV, g_rtSRV, g_rtW, g_rtH); sceneSRV = g_fxSRV; }
     if (BloomActive()) {
         RunPass(g_psBright, g_bBrightRTV, sceneSRV, g_bloomW, g_bloomH);
         RunPass(g_psBlurH, g_bBlurARTV, g_bBrightSRV, g_bloomW, g_bloomH);

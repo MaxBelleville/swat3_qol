@@ -135,6 +135,7 @@ void ConfigLoad() {
     c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
     c.vignette = IniInt("Display", "Vignette", c.vignette);
     c.fxaa = IniInt("Display", "Fxaa", c.fxaa);
+    c.smaa = IniInt("Display", "Smaa", c.smaa);
     c.bloom = IniInt("Display", "Bloom", c.bloom);
     c.bloomView = IniInt("Display", "BloomView", c.bloomView);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
