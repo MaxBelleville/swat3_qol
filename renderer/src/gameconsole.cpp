@@ -525,6 +525,10 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
         cells::OverlaySet(false);
         Say(self, "qol_cells: overlay off");
         return 1;
+    } else if (!_stricmp(a, "all") || !_stricmp(a, "near")) {
+        cells::OverlaySetAll(!_stricmp(a, "all"));
+        Say(self, "qol_cells: showing %s portals", cells::OverlayAll() ? "all" : "current-cell");
+        return 1;
     } else {
         char path[MAX_PATH];
         if (*a == '"') {

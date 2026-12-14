@@ -64,6 +64,7 @@ static bool ParseCellData(int cell, int depth) {
     float bb[6];
     uint16_t nch = 0, nsurf = 0;
     if (!Read(bb, 24) || !Read(&nch, 2) || !Read(&nsurf, 2)) return false;
+    if (depth == 0 && cell >= 0 && cell < g_cells.size()) memcpy(g_cells[cell].bb, bb, sizeof(bb));   // cell extent
     if (!Skip((int)nsurf * 2)) return false;
     if (nch == 0) {
         LeafBox lb = {};
@@ -463,10 +464,20 @@ static void AutoStep() {
 // Renders the loaded portal boxes as 3D wireframe into a virtual-resolution ARGB buffer and
 // stretches it over the output. Uses the same camera matrix/projection as nametags.
 static bool g_overlay;
+static bool g_allPortals;   // show every portal instead of only the current cell's neighbourhood
 static Vec<uint32_t> g_px;
 
 void OverlaySet(bool on) { g_overlay = on; }
 bool OverlayOn() { return g_overlay; }
+void OverlaySetAll(bool on) { g_allPortals = on; }
+bool OverlayAll() { return g_allPortals; }
+
+// Distinct colour per cell so neighbouring cells are told apart at a glance.
+static uint32_t CellColor(int cell) {
+    static const uint32_t pal[8] = {0xff00ff00, 0xffff8000, 0xff00ffff, 0xffff00ff,
+                                   0xffffff00, 0xff8f8fff, 0xff40c0ff, 0xffff4040};
+    return pal[((cell % 8) + 8) % 8];
+}
 
 static void Line(int vw, int vh, int x0, int y0, int x1, int y1, uint32_t c) {
     int dx = x1 - x0, dy = y1 - y0;
@@ -583,6 +594,31 @@ static int CurrentCell(const float* cam) {
     return -1;
 }
 
+// Fallback when the BSP walk lands outside/solid: cell root bounding boxes decide - the
+// smallest box containing the point, else the nearest box. (Leaf boxes bound surface
+// clusters, not room volume, which is why they were a poor fallback.)
+static int CellByBounds(const float* cam, bool* inside) {
+    int best = -1, nearIdx = -1;
+    float bestVol = 1e30f, bestD = 1e30f;
+    for (int i = 0; i < g_cells.size(); i++) {
+        const CellInfo& c = g_cells[i];
+        if (!(c.bb[3] > c.bb[0] && c.bb[4] > c.bb[1] && c.bb[5] > c.bb[2])) continue;
+        bool in = cam[0] >= c.bb[0] && cam[0] <= c.bb[3] && cam[1] >= c.bb[1] && cam[1] <= c.bb[4] &&
+                  cam[2] >= c.bb[2] && cam[2] <= c.bb[5];
+        float vol = (c.bb[3] - c.bb[0]) * (c.bb[4] - c.bb[1]) * (c.bb[5] - c.bb[2]);
+        if (in && vol < bestVol) { bestVol = vol; best = i; }
+        float d2 = 0;
+        for (int j = 0; j < 3; j++) {
+            float v = cam[j], lo = c.bb[j], hi = c.bb[j + 3];
+            float dd = v < lo ? lo - v : v > hi ? v - hi : 0.f;
+            d2 += dd * dd;
+        }
+        if (d2 < bestD) { bestD = d2; nearIdx = i; }
+    }
+    *inside = best >= 0;
+    return best >= 0 ? best : nearIdx;
+}
+
 void Frame() {
     AutoStep();   // background scene identification (one candidate per frame)
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
@@ -620,19 +656,10 @@ void Frame() {
     bool nearest = false;
     if (CameraWorldPos(M, cam)) {
         curCell = CurrentCell(cam);
-        if (curCell < 0) {   // BSP landed outside/solid: name the closest leaf's cell instead
-            float best = 1e30f;
-            for (int i = 0; i < g_leaves.size(); i++) {
-                const LeafBox& lb = g_leaves[i];
-                float d2 = 0;
-                for (int j = 0; j < 3; j++) {
-                    float v = cam[j];
-                    float lo = lb.bb[j], hi = lb.bb[j + 3];
-                    float d = v < lo ? lo - v : v > hi ? v - hi : 0.f;
-                    d2 += d * d;
-                }
-                if (d2 < best) { best = d2; curCell = lb.cell; nearest = true; }
-            }
+        if (curCell < 0) {   // BSP landed outside/solid: fall back to the cell bounds
+            bool inside = false;
+            curCell = CellByBounds(cam, &inside);
+            nearest = curCell >= 0 && !inside;
         }
     }
     {
@@ -672,13 +699,11 @@ void Frame() {
         const PortalInfo& p = g_portals[i];
         if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;   // sky portal: empty box
         float mn[3] = {p.bb[0], p.bb[1], p.bb[2]}, mx[3] = {p.bb[3], p.bb[4], p.bb[5]};
-        // Only the current cell's own portals and the ones leading into it stay bright; the
-        // rest of a big map is dimmed so the picture stays readable.
+        // Only the current cell's own portals and the ones leading into it are drawn by
+        // default; `qol_cells all` shows the whole map.
         bool related = curCell < 0 || p.cell == curCell || p.nextCell == curCell;
-        uint32_t col;
-        if (related) col = p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff;   // green = linked portal
-        else col = 0x50202020;                                        // dim grey
-        drawn += DrawBox(mn, mx, M, kx, cx, ky, cy, hw, hh, col);
+        if (!g_allPortals && !related) continue;
+        drawn += DrawBox(mn, mx, M, kx, cx, ky, cy, hw, hh, CellColor(p.cell));
     }
     // The current cell's own leaf boxes (cyan), capped so a huge cell stays readable.
     if (curCell >= 0) {

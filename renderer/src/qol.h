@@ -92,7 +92,7 @@ const Vec<EntityView>* Entities(int radius, const char* classFilter);   // nearb
 
 // ---- cells and portals from a loose .scn (cells.cpp, item 4) -------------------------------
 namespace cells {
-struct CellInfo { int solid; char name[33]; char sky[33]; int nodes, portals, occluders; };
+struct CellInfo { int solid; char name[33]; char sky[33]; int nodes, portals, occluders; float bb[6]; };
 struct PortalInfo { int cell; int nextCell; int nVerts; float bb[6]; };
 struct LeafBox { int cell; float bb[6]; };
 bool Load(const char* path);              // parse a loose .scn; false = not a SWAT 3 scene or malformed
@@ -104,6 +104,8 @@ int PortalCount(); const PortalInfo* GetPortal(int i);
 int LeafCount(); const LeafBox* GetLeaf(int i);
 void OverlaySet(bool on);                // draw the loaded portals in the live view
 bool OverlayOn();
+void OverlaySetAll(bool on);              // true = every portal, false = current cell's neighbourhood
+bool OverlayAll();
 void Frame();                            // per frame: project + draw the overlay
 void NoteScene(const char* name);        // mission loader opened this scene (recorded for no-arg loading)
 void RequestAuto();                      // start the per-frame scan for the running mission's scene
