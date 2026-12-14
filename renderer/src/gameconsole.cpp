@@ -316,9 +316,8 @@ static int __fastcall CmdQolTest(void* self, void*, const char*) {
     char buf[40] = "";
     if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
     Log("console: qoltest probe: class buffer before='%s'", buf);
-    if (Readable((void*)0x6c0d28, 64)) strcpy((char*)0x6c0d28, "EPrompt");
     QoLProbeSetterOn(1);
-    ((ConExecuteFn)g_trampoline)(self, "prompt EPrompt qoltest op_background 0 0 800 600 0");
+    ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
     int n = QoLProbeSetterOn(0);
     if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
     Log("console: qoltest probe: class buffer after='%s' (setter calls logged: %d)", buf, n);
