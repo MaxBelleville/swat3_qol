@@ -295,8 +295,8 @@ const LeafBox* GetLeaf(int i) { return i >= 0 && i < g_leaves.size() ? &g_leaves
 // ---- current mission scene name -----------------------------------------------------------
 // Recorded by the gamefix cave at the mission loader (FUN_00428540): the info struct's scene
 // name (+0x18) is transient, so copy it while the engine is opening the scene. The startup
-// mission-info pass validates several scenes, so all names are kept and LoadByName picks the
-// one whose portals contain the runtime doorways.
+// mission-info pass validates several scenes and does not necessarily include the running
+// mission, so the auto scan below also tries every base mission letter.
 static char g_sceneNames[32][64];
 static int g_sceneCount;
 
@@ -313,70 +313,59 @@ void NoteScene(const char* name) {
     LogV(1, "cells: mission loader opened scene '%s'", n);
 }
 
-template <class T> static void CopyVec(Vec<T>& dst, const Vec<T>& src) {
-    dst.resize(src.size());
-    if (src.size()) memcpy(dst.p, src.p, sizeof(T) * (size_t)src.size());
-}
+// Auto identification: try one candidate scene per frame and accept the first whose entity
+// origins coincide with the live entity positions (a wrong scene scores 0 in practice). One
+// open per member, and the accepted scene is already loaded when we stop - the file manager
+// does not survive rapid reopens of the same member.
+static bool g_auto;
+static int g_autoIdx, g_autoCount;
+static char g_autoCand[64][64];
+static Vec<CellInfo> g_autoCells;
 
-bool LoadByName() {
-    // Candidate scene names: the ones the loader opened at startup plus every base mission
-    // letter (Scenes.res holds missiona..missiony) - the startup pass does not necessarily
-    // open the running mission.
-    char cand[64][64];
-    int nc = 0;
+void RequestAuto() {
+    if (g_auto) return;
+    g_autoIdx = 0; g_autoCount = 0;
     auto add = [&](const char* n) {
-        for (int i = 0; i < nc; i++) if (!strcmp(cand[i], n)) return;
-        if (nc < 64) lstrcpynA(cand[nc++], n, sizeof(cand[0]));
+        for (int i = 0; i < g_autoCount; i++) if (!strcmp(g_autoCand[i], n)) return;
+        if (g_autoCount < 64) lstrcpynA(g_autoCand[g_autoCount++], n, sizeof(g_autoCand[0]));
     };
     for (int i = 0; i < g_sceneCount; i++) add(g_sceneNames[i]);
-    for (char ch = 'a'; ch <= 'y'; ch++) {
-        char n[16];
-        _snprintf(n, sizeof(n), "mission%c", ch);
-        add(n);
-    }
-    if (nc == 0) { Log("cells: no candidate scene names"); return false; }
-    const Vec<tags::DoorPoint>* ds = tags::Doors();
-    const Vec<tags::EntityView>* es = tags::Entities(0, nullptr);
-    int bestScore = -1, bestOrigins = 0, bestDoors = 0;
-    Vec<CellInfo> bestCells; Vec<PortalInfo> bestPortals; Vec<LeafBox> bestLeaves; Vec<float> bestOriginData;
-    char bestName[64] = "";
+    for (char ch = 'a'; ch <= 'y'; ch++) { char n[16]; _snprintf(n, sizeof(n), "mission%c", ch); add(n); }
+    g_auto = g_autoCount > 0;
+    Log("cells: scanning %d candidate scenes for the running mission", g_autoCount);
+}
+
+static void AutoStep() {
+    if (!g_auto) return;
+    void* ses = CurrentSession();
+    if (g_session && ses && ses != g_session) { g_auto = false; Log("cells: mission changed - scan stopped"); return; }
+    if (g_autoIdx >= g_autoCount) { g_auto = false; Log("cells: no candidate scene matched the running mission"); return; }
+    const char* nm = g_autoCand[g_autoIdx++];
     char member[MAX_PATH];
-    for (int i = 0; i < nc; i++) {
-        _snprintf(member, sizeof(member), "%s.scn", cand[i]);
-        if (!LoadFromManager(member)) continue;
-        int originMatches = 0;
-        if (es && g_origins.size()) {
-            for (auto& e : *es)
-                for (int k = 0; k < g_origins.size(); k += 3) {
-                    float dx = e.pos[0] - g_origins[k], dy = e.pos[1] - g_origins[k + 1], dz = e.pos[2] - g_origins[k + 2];
-                    if (dx * dx + dy * dy + dz * dz <= 4.f) { originMatches++; break; }
-                }
-        }
-        int doorMatches = 0;
-        if (ds) for (auto& d : *ds)
-            for (auto& p : g_portals) {
-                if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;
-                if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { doorMatches++; break; }
+    _snprintf(member, sizeof(member), "%s.scn", nm);
+    if (!LoadFromManager(member)) return;
+    const Vec<tags::EntityView>* es = tags::Entities(0, nullptr);
+    int originMatches = 0;
+    if (es && g_origins.size()) {
+        for (auto& e : *es)
+            for (int k = 0; k < g_origins.size(); k += 3) {
+                float dx = e.pos[0] - g_origins[k], dy = e.pos[1] - g_origins[k + 1], dz = e.pos[2] - g_origins[k + 2];
+                if (dx * dx + dy * dy + dz * dz <= 4.f) { originMatches++; break; }
             }
-        int score = originMatches * 1000 + doorMatches;
-        Log("cells: candidate %s: es=%d origins=%d -> %d entity origins, %d doors matched", cand[i],
-            es ? es->size() : -1, g_origins.size() / 3, originMatches, doorMatches);
-        if (score > bestScore) {
-            bestScore = score; bestOrigins = originMatches; bestDoors = doorMatches;
-            lstrcpynA(bestName, cand[i], sizeof(bestName));
-            // keep this candidate's data: re-opening the same member crashes the engine
-            CopyVec(bestCells, g_cells); CopyVec(bestPortals, g_portals);
-            CopyVec(bestLeaves, g_leaves); CopyVec(bestOriginData, g_origins);
-        }
-        if (originMatches >= 50) break;   // decisive: stop inflating other scenes
     }
-    if (!bestName[0]) return false;
-    Log("cells: using scene %s (%d entity origins, %d doors matched)", bestName, bestOrigins, bestDoors);
-    CopyVec(g_cells, bestCells); CopyVec(g_portals, bestPortals);
-    CopyVec(g_leaves, bestLeaves); CopyVec(g_origins, bestOriginData);
-    g_loaded = true;
-    g_session = CurrentSession();
-    return true;
+    int doorMatches = 0;
+    const Vec<tags::DoorPoint>* ds = tags::Doors();
+    if (ds) for (auto& d : *ds)
+        for (auto& p : g_portals) {
+            if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;
+            if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { doorMatches++; break; }
+        }
+    Log("cells: candidate %s: %d entity origins, %d doors matched", nm, originMatches, doorMatches);
+    if (originMatches >= 3) {
+        g_auto = false;
+        OverlaySet(true);
+        Log("cells: using scene %s (%d entity origins, %d doors matched)", nm, originMatches, doorMatches);
+    }
 }
 
 // ---- live overlay -------------------------------------------------------------------------
@@ -424,6 +413,7 @@ static bool Clip2D(int* x0, int* y0, int* x1, int* y1, int w, int h) {
 }
 
 void Frame() {
+    AutoStep();   // background scene identification (one candidate per frame)
     if (!g_overlay || !g_loaded || !g_portals.size()) return;
     void* ses = CurrentSession();
     if (!ses) return;   // menus / mission end: never draw the world overlay

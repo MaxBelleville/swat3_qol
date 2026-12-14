@@ -106,7 +106,7 @@ void OverlaySet(bool on);                // draw the loaded portals in the live 
 bool OverlayOn();
 void Frame();                            // per frame: project + draw the overlay
 void NoteScene(const char* name);        // mission loader opened this scene (recorded for no-arg loading)
-bool LoadByName();                       // load the recorded current-mission scene through the engine file manager
+void RequestAuto();                      // start the per-frame scan for the running mission's scene
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------

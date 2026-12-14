@@ -513,14 +513,14 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
     while (a && *a == ' ') a++;
     bool showSummary = false;
     if (!a || !*a) {
-        if (cells::Loaded()) {
-            cells::OverlaySet(!cells::OverlayOn());
-            Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
+        if (!cells::Loaded()) {
+            cells::RequestAuto();
+            Say(self, "qol_cells: scanning candidate scenes for the running mission - overlay turns on when found (qol_cells off cancels the overlay)");
             return 1;
         }
-        if (!cells::LoadByName() && !cells::LoadCurrent()) { Say(self, "qol_cells: no mission scene found (try qol_cells <file.scn>)"); return 1; }
-        cells::OverlaySet(true);
-        showSummary = true;
+        cells::OverlaySet(!cells::OverlayOn());
+        Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
+        return 1;
     } else if (!_stricmp(a, "off")) {
         cells::OverlaySet(false);
         Say(self, "qol_cells: overlay off");
