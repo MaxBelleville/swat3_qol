@@ -823,14 +823,16 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
     }
 }
 
-// The prompt's yellow message line (prompt+0x84) is fed through its message dispatcher with
-// id 0x186a4 and a string pointer - same call the engine's set-bind makes for its
-// "X is no longer mapped." warning.
+// The prompt's yellow message line is the string field at prompt+0x84, drawn by its draw
+// handler. Set it exactly like the engine does internally: the generic set-text routine with
+// the field's address as the "element" (this is also what the QoL prompt-message cave does
+// when it clears the false alarm). The string must persist - set-text keeps the pointer.
 static void ChordPromptMessage(uint8_t* prompt, const char* text) {
     if (!prompt || !text || !Readable(prompt, 0x88)) return;
-    char* p = (char*)text;
-    typedef void(__thiscall * MsgFn)(void*, int, void*, int);
-    ((MsgFn)0x536fa0)(prompt, 0x186a4, &p, 4);
+    static char buf[128];
+    lstrcpynA(buf, text, sizeof(buf));
+    typedef void(__thiscall * SetTextFn)(void*, const char*);
+    ((SetTextFn)0x460fa0)(prompt + 0x84, buf);
 }
 
 // Called from the gamefix cave at FUN_004400a0 (keymap Reset to Defaults): the reset zeroes
