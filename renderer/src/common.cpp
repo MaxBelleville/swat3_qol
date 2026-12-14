@@ -127,6 +127,7 @@ void ConfigLoad() {
     c.vignette = IniInt("Display", "Vignette", c.vignette);
     c.fxaa = IniInt("Display", "Fxaa", c.fxaa);
     c.bloom = IniInt("Display", "Bloom", c.bloom);
+    c.bloomView = IniInt("Display", "BloomView", c.bloomView);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);

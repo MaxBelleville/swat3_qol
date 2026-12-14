@@ -80,7 +80,8 @@ static bool g_fxActive = false;   // in-mission only (set per BeginScene from fr
 void SetEffectsActive(bool on) { g_fxActive = on; }
 static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_vsTier2 && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
 static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
-static ID3D11Buffer* g_aoCB;
+bool BloomActiveNow() { return BloomActive(); }
+bool FxaaActiveNow() { return FxaaActive(); }static ID3D11Buffer* g_aoCB;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
@@ -1347,7 +1348,8 @@ void Present() {
     // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
     p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
-                    (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0);
+                    (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0) |
+                    (g_cfg.bloomView && BloomActive() ? 128 : 0);
     p.srv[0] = sceneSRV;
     if (BloomActive()) { p.srv[1] = g_bBlurBSRV; p.smp[1].filter = 1; }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;

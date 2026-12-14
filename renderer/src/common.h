@@ -38,6 +38,7 @@ struct Config {
     int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
     int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
+    int bloomView = 0;                     // debug: show only the bloom contribution (needs Bloom=1)
     // Modifier chords: storage is swat.cfg encoded lines (modIndex*256+keyVk, 1=Shift 2=Ctrl
     // 3=Alt) REPLACING the action's plain line, plus legacy [Chords] ini entries merged at
     // parse. The engine ignores codes >= 256, so QoL (hooks.cpp) patches the engine's bind

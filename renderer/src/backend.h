@@ -30,6 +30,8 @@ void TexDestroy(Tex* t);
 // Direct3D 6 state
 void SetRenderState6(uint32_t state, uint32_t value);
 void SetTextureStageState6(uint32_t stage, uint32_t type, uint32_t value);
+bool BloomActiveNow();                 // bloom is enabled and its shaders/targets exist
+bool FxaaActiveNow();                  // fxaa is enabled and its shader exists
 void SetTexture(uint32_t stage, Tex* t, bool keyed);           // keyed: texture uses its colour key
 void SetViewport(int x, int y, int w, int h, float minZ, float maxZ);
 void Clear(uint32_t count, const D3DRECT* rects, uint32_t flags, uint32_t color, float z, uint32_t stencil);

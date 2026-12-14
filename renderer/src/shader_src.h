@@ -380,6 +380,7 @@ PSOut PSMain(VSOut i) {
         float2 vc = c0 - 0.5;
         cur.rgb *= saturate(1.0 - 0.12 * dot(vc, vc) * 2.0);
     }
+    if (g_misc.z & 128) cur.rgb = saturate(g_t1.Sample(g_smp1, c0).rgb * 4.0);   // bloom-only debug view
 
     // final-present ordered dither (misc.z bit 2; present quad and movie overlays):
     // breaks up the 5/6-bit quantization bands visible in dark gradients
