@@ -197,17 +197,19 @@ void ConfigParseChords() {
             fclose(f);
         }
     }
-    auto addChord = [&](int mod, int kv, const char* act, const char* how) {
-        // one chord per action, one action per modifier+key (first wins)
+    auto addChord = [&](int mod, int kv, const char* act, const char* how, const char* cmd = nullptr) {
+        // one chord per action, one action per modifier+key (first wins); cmd chords have no action
         for (int k = 0; k < c.chordCount; k++) {
-            if (!_stricmp(c.chords[k].action, act)) { Log("chords: %s ignored for %s (already has a chord) - %s", how, act, act); return; }
-            if (c.chords[k].modVk == mod && c.chords[k].keyVk == kv) { Log("chords: %s ignored (combo already bound to %s)", how, c.chords[k].action); return; }
+            if (!cmd && act[0] && !_stricmp(c.chords[k].action, act)) { Log("chords: %s ignored for %s (already has a chord) - %s", how, act, act); return; }
+            if (c.chords[k].modVk == mod && c.chords[k].keyVk == kv) { Log("chords: %s ignored (combo already bound to %s)", how, c.chords[k].action[0] ? c.chords[k].action : c.chords[k].command); return; }
         }
         if (c.chordCount >= 16) { Log("chords: %s ignored (table full)", how); return; }
         Config::Chord& ch = c.chords[c.chordCount++];
         ch.modVk = mod; ch.keyVk = kv; ch.proxyVk = 0;   // proxy assigned by hooks.cpp at engine sync
-        strncpy(ch.action, act, 31); ch.action[31] = 0;
-        Log("chords: %s+%d = %s (%s)", mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : "Alt", kv, act, how);
+        ch.combo[0] = 0; ch.command[0] = 0;
+        if (cmd) strncpy(ch.command, cmd, sizeof(ch.command) - 1);
+        else { strncpy(ch.action, act, 31); ch.action[31] = 0; }
+        Log("chords: %s+%d = %s (%s)", mod == VK_SHIFT ? "Shift" : mod == VK_CONTROL ? "Ctrl" : "Alt", kv, cmd ? cmd : act, how);
     };
     // primary storage: cfg-encoded lines (code >= 256), replacing the plain line
     for (int j = 0; j < bindN; j++) {
@@ -227,7 +229,7 @@ void ConfigParseChords() {
         if (!*ln || *ln == ';') continue;
         const char* eq = strchr(ln, '=');
         if (!eq) continue;
-        char spec[48], act[32];
+        char spec[48], act[160];
         _snprintf(spec, sizeof(spec), "%.*s", (int)(eq - ln), ln);
         _snprintf(act, sizeof(act), "%s", eq + 1);
         int mod = 0; const char* key = spec;
@@ -237,6 +239,12 @@ void ConfigParseChords() {
         else continue;
         int kv = keyVkOf(key);
         if (!kv) { Log("chords: %s=%s unknown key - skipped", spec, act); continue; }
+        if (!_strnicmp(act, "cmd:", 4)) {
+            const char* cmd = act + 4;
+            while (*cmd == ' ') cmd++;
+            if (*cmd) addChord(mod, kv, "", "ini [Chords] cmd", cmd);
+            continue;
+        }
         addChord(mod, kv, act, "ini [Chords]");
     }
 }

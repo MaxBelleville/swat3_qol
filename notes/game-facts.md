@@ -409,7 +409,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   encoded lines directly (plain capture removes them). Display: a cave on
   FUN_00460fa0 substitutes the combo for keymap_btn_key_<action> elements.
   Quick Restrain follows a chord-bound usegeneric via the proxy press
-  (offered to callbacks before synthesis). Grey/green keymap fill
+  (offered to callbacks before synthesis). Bucket-command chords:
+  `[Chords]` ini entries `Shift+F1=cmd:<command>` allocate a proxy like action
+  chords but hold no codes[] entry - QoL writes the literal command into
+  bucket1[proxy] via FUN_00422a20 (config setter, __thiscall(cfgObj, code,
+  bucket, str)) and re-asserts it each poll (dispatch executes bucket strings
+  as script commands, so `;` sequences and QoL console commands work; bucket0
+  release = ""). Grey/green keymap fill
   (root-caused by bisect + runtime trace): the display cave's elem+8
   match substituted the background element's texture name
   ("keymap_default") with the combo, breaking texture lookup (missing-

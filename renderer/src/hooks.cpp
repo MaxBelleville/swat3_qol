@@ -526,7 +526,7 @@ static bool ChordRewriteCfg() {
         p += ln;
     }
     for (int i = 0; i < g_cfg.chordCount; i++)
-        if (!inserted[i]) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", ChordEncCode(g_cfg.chords[i]), g_cfg.chords[i].action);
+        if (!inserted[i] && !g_cfg.chords[i].command[0]) o += (size_t)_snprintf(out + o, sizeof(out) - o, "%d=%s\r\n", ChordEncCode(g_cfg.chords[i]), g_cfg.chords[i].action);
     out[o] = 0;
     if (o == n && !memcmp(out, buf, n)) return true;
     char bak[MAX_PATH]; _snprintf(bak, sizeof(bak), "%sswat.cfg.bak", g_dir); bak[MAX_PATH - 1] = 0;
@@ -602,6 +602,22 @@ static void ChordClearAction(const char* action, const char* why) {
 
 static bool ChordEngineReady() { return ChordKeymapObj() && ChordActionTable(); }
 
+// Bucket-command chords: no codes[] entry; the proxy key's config bucket holds the literal
+// script command (executed by the script engine on dispatch, like pcontrol "btn +reload").
+// FUN_00422a20 __thiscall(configObj, code, bucket, str) sets bucket string; bucket0 = release.
+static void ChordSetBucketCmd(Config::Chord& ch) {
+    if (!ch.proxyVk || !ch.command[0]) return;
+    static const uint8_t expect[4] = {0x8b, 0x44, 0x24, 0x0c};   // mov eax,[esp+0xc] (prologue)
+    if (!Readable((void*)0x422a20, 4) || memcmp((void*)0x422a20, expect, 4)) return;
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x4c0)) return;
+    uint8_t* cfgObj = *(uint8_t**)(eng + 0x4bc);
+    if (!cfgObj || !Readable(cfgObj, 0x834)) return;
+    typedef void(__thiscall * SetBucketFn)(void*, int, int, const char*);
+    (*(SetBucketFn)0x422a20)(cfgObj, ch.proxyVk, 1, ch.command);
+    (*(SetBucketFn)0x422a20)(cfgObj, ch.proxyVk, 0, "");
+}
+
 static void ChordSyncInitial() {
     ConfigParseChords();
     if (!ChordEngineReady()) return;
@@ -610,6 +626,14 @@ static void ChordSyncInitial() {
     bool changed = false;
     for (int i = 0; i < g_cfg.chordCount; i++) {
         Config::Chord& ch = g_cfg.chords[i];
+        if (ch.command[0]) {   // bucket-command chord: proxy + bucket string only, no codes[] entry
+            if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
+            if (!ch.proxyVk) { Log("chords: no spare proxy key for cmd:%s - chord inactive", ch.command); continue; }
+            ChordPatchKeyName(ch);
+            ChordSetBucketCmd(ch);
+            Log("chords: active %s+%d = cmd:%s (engine proxy key %d)", CapModName(ch.modVk), ch.keyVk, ch.command, ch.proxyVk);
+            continue;
+        }
         int idx = ChordActionIndex(ch.action);
         if (idx < 0) { Log("chords: action %s not in the engine keymap table - chord inactive", ch.action); continue; }
         if (!ch.proxyVk) ch.proxyVk = ChordAllocProxy();
@@ -661,6 +685,21 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
 static void ChordReconcile() {
     if (!g_snapInit) { ChordSyncInitial(); return; }
     if (!ChordEngineReady()) return;
+    {   // re-assert bucket-command strings (game applies/reloads may have overwritten them)
+        uint8_t* eng = QolEngine();
+        uint8_t* cfgObj = eng && Readable(eng, 0x4c0) ? *(uint8_t**)(eng + 0x4bc) : nullptr;
+        if (cfgObj && Readable(cfgObj, 0x834)) {
+            for (int i = 0; i < g_cfg.chordCount; i++) {
+                Config::Chord& ch = g_cfg.chords[i];
+                if (!ch.command[0] || !ch.proxyVk) continue;
+                const char* cur = *(const char**)(cfgObj + 0x834 + (256 + ch.proxyVk) * 4);
+                if (!cur || !Readable(cur, 2) || strcmp(cur, ch.command)) {
+                    ChordSetBucketCmd(ch);
+                    LogV(1, "chords: re-asserted bucket command for proxy %d", ch.proxyVk);
+                }
+            }
+        }
+    }
     uint8_t* km = ChordKeymapObj();
     int* codes = (int*)(km + 0x2c);
     DWORD now = GetTickCount();

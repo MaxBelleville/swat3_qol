@@ -42,7 +42,7 @@ struct Config {
     // 3=Alt) REPLACING the action's plain line, plus legacy [Chords] ini entries merged at
     // parse. The engine ignores codes >= 256, so QoL (hooks.cpp) patches the engine's bind
     // for the action to a spare proxy key code and synthesizes that on chord press.
-    struct Chord { int modVk, keyVk, proxyVk; char action[32]; char combo[32]; };   // combo = "Shift+E" (patched into game's key-name table for proxyVk)
+    struct Chord { int modVk, keyVk, proxyVk; char action[32]; char combo[32]; char command[128]; };   // combo = "Shift+E" (patched into game's key-name table for proxyVk); command non-empty = bucket-command chord (no action/codes entry)
     Chord chords[16];
     int chordCount = 0;
     // [Game]
