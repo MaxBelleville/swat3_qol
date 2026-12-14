@@ -884,7 +884,6 @@ static void ChordReconcile() {
     // used as bucket indices by the engine and corrupt its tables (crash in FUN_00422a50).
     for (int i = 0; i < 65; i++)
         if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s)", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
-    ChordRepairBuckets();
     // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
     // can assign a proxy to whichever action they name): put the snapshot back before the
     // change tracking below would accept it as a legit capture.
