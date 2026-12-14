@@ -172,23 +172,26 @@ float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     return float4(saturate(col), bilin.a);
 }
 
-// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against the 4-neighbour
-// average, clamped to the cross neighbourhood min/max (no ringing halos).
+// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against a 2-ring
+// neighbourhood (weights sum to 1), clamped to the neighbourhood range widened a little
+// (the tight clamp cancelled most of the effect on magnified, bilinear-smoothed textures).
 float4 SharpenSample(Texture2D t, float2 uv) {
     float tw, th;
     t.GetDimensions(tw, th);
     int2 c = int2(uv * float2(tw, th));
+    int2 lim = int2(tw, th) - 1;
     float4 ctr = t.Load(int3(c, 0));
     float3 avg = 0.0;
     float3 mn = ctr.rgb, mx = ctr.rgb;
-    [unroll] for (int k = 0; k < 4; k++) {
-        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : int2(0, -1);
-        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), int2(tw, th) - 1), 0)).rgb;
-        avg += tap;
+    [unroll] for (int k = 0; k < 8; k++) {
+        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : (k == 3) ? int2(0, -1) :
+                 (k == 4) ? int2(2, 0) : (k == 5) ? int2(-2, 0) : (k == 6) ? int2(0, 2) : int2(0, -2);
+        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), lim), 0)).rgb;
+        avg += tap * (k < 4 ? 0.15 : 0.10);
         mn = min(mn, tap); mx = max(mx, tap);
     }
-    avg /= 4.0;
-    float3 col = clamp(ctr.rgb + (g_grade.w > 0 ? g_grade.w : 0.35) * (ctr.rgb - avg), mn, mx);
+    float k = g_grade.w > 0 ? g_grade.w : 0.35;
+    float3 col = clamp(ctr.rgb + k * (ctr.rgb - avg), mn - 0.04, mx + 0.04);
     return float4(saturate(col), ctr.a);
 }
 
