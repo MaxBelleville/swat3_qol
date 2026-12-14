@@ -626,6 +626,23 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Launch path note: screens are popped via prompt scripts (`popprompts`/`run *.con` bucket
   commands, cf. Console.con `run pcontrol.con`) - a QoL bucket-command chord or console command
   should be able to pop a QoL prompt without exe patches.
+- promptctrl grammar (from stock files; `edit_*_props.con` are the editor's own EPrompt screens
+  and the best reference): `promptctrl "<type> <layer> <x> <y> (...)"`. button:
+  `button L X Y ((name x1 y1 x2 y2 r g b texture 1 3 0 1)ID 0 0 (clickScript) (rollScript) () (sound) (rolloverScript))`
+  - click slot is SCRIPT TEXT (`(run keymap_move.con)`, `(popprompts 1)`); `(0)` = none (C++
+  screen class handles by numeric ID). text: `text L X Y ((name rect r g b 1 1 0 1)Font CONTENT ...)`
+  - CONTENT is `(#MenuStringRef)`, `($scriptVar)`, or a parenthesised literal `(Font:)`. Fonts are
+  texture names (`baz_15pt_white`, `Hel_11pt_blue`, `Baz_15pt_Lt_BLUE_Prompt`). sprite:
+  `sprite L X Y (name rect 0 0 0 texture 0 1 0 1)`. textbutton composites button+text with
+  trailing `Font Font Font`. edittext binds `#inVar`/`#outVar` (maxlen). semaphorebutton binds a
+  `#var` toggle. Script mini-language in slots: `console(cmd)`, `controls(all commit)`,
+  `popprompts N`, `run file.con`, `;` sequences. Close idiom: `(popprompts 1)`.
+- Class token in the prompt header (`Options`, `DebriefPrompt`, `EPrompt`, ...) selects the C++
+  screen handler; `EPrompt` is the generic popup class (stock popups + editor screens). A QoL
+  screen on EPrompt with script-driven buttons needs no exe handler.
+- Prototype `renderer/dist/qoltest.con` (deployed loose to game dir): EPrompt screen (op_background,
+  baz_15pt_white literals, textbuttons running `console(qol_teamyield)`, `console(screenshot)`,
+  `(popprompts 1)`), launched in-mission via console `run qoltest.con`. Pending user test.
 
 ## Notes from testing in the real game
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
