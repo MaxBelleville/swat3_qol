@@ -14,6 +14,7 @@ namespace nativeui {
 
 static bool g_active;
 static int g_tick;
+static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
 
 static const int kRows = 10;
 
@@ -82,12 +83,14 @@ void Open() {
     ConsoleExecCmd("run qolmenu.con");
     g_active = true;
     g_tick = 0;
+    g_lostTick = 0;
     Log("qolmenu: opened native command menu");
 }
 
 void Close() {
     if (!g_active) return;
     g_active = false;
+    g_lostTick = 0;
     ConsoleExecCmd("popprompts 1");
     ctx::NativeClose();
     Log("qolmenu: closed");
@@ -97,7 +100,14 @@ void Toggle() { if (g_active) Close(); else Open(); }
 
 void Frame() {
     if (!g_active) return;
-    if (!ctx::NativeActive()) { Close(); return; }
+    if (!ctx::NativeActive()) {
+        // The game's menu state can briefly disappear when the console closes or a frame has
+        // no HUD. Give it a moment to come back before treating it as a real close.
+        if (!g_lostTick) g_lostTick = GetTickCount();
+        if (GetTickCount() - g_lostTick > 800) Close();
+        return;
+    }
+    g_lostTick = 0;
     if (!TopPrompt()) { g_active = false; ctx::NativeClose(); return; }
     if (++g_tick % 6) return;   // labels change only when the game menu changes; 10 Hz is plenty
     uint8_t* top = TopPrompt();

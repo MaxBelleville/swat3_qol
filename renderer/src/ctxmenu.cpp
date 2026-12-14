@@ -371,8 +371,8 @@ const char* NativeLabel(int row) { return row >= 0 && row < g_items.size() ? g_i
 bool NativeAvail(int row) { return row >= 0 && row < g_items.size() && g_items[row].avail; }
 
 void FrameEnd(bool) {
-    if (!g_fresh) {                    // no HUD this frame (menus, loading, paused): nothing of ours shows
-        if (g_menu) { g_menu = nullptr; g_open = false; g_teamMode = false; g_step = 0; Hide(); }
+    if (!g_fresh) {                    // no HUD this frame (console overlay/pause): keep a native screen's state
+        if (g_menu && !g_native) { g_menu = nullptr; g_open = false; g_teamMode = false; g_step = 0; Hide(); }
         return;
     }
     g_fresh = false;
@@ -414,7 +414,7 @@ static void Move(int d) {
 }
 
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
-    if (!InGame()) {
+    if (!InGame() && !g_native) {
         if (g_open) { g_open = false; g_teamMode = false; g_step = 0; g_native = false; Hide(); }
         return false;
     }
