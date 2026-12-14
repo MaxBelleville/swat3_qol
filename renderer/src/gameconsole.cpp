@@ -313,8 +313,13 @@ static int __fastcall CmdQolTest(void* self, void*, const char*) {
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
     char buf[40] = "";
     if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
-    Log("console: qoltest -> run qoltest.con (prompt-class buffer 0x6c0d28='%s')", buf);
-    ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
+    Log("console: qoltest probe: class buffer before='%s'", buf);
+    // The prompt factory (0x527140) falls back to this buffer when its local class-string
+    // copy is null; preset it so the class compare selects EPrompt regardless.
+    if (Readable((void*)0x6c0d28, 64)) strcpy((char*)0x6c0d28, "EPrompt");
+    ((ConExecuteFn)g_trampoline)(self, "prompt EPrompt qoltest op_background 0 0 800 600 0");
+    if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
+    Log("console: qoltest probe: class buffer after='%s'", buf);
     return 1;
 }
 
