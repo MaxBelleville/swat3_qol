@@ -309,17 +309,64 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 // Item 5 prototype: pop the native QoL .con test screen (loose SWATDATA\ConFiles\qoltest.con,
 // shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
 // file exactly as a typed console command would.
+static volatile int g_probeSetter;
+static int g_probeCount;
+extern "C" void __cdecl QoLProbeSetter(void* dest, const char* src) {   // BISECT-DIAG (remove after)
+    if (!g_probeSetter || g_probeCount >= 60) return;
+    g_probeCount++;
+    char s[56] = "", o[56] = "";
+    if (src) { int i = 0; while (i < 55 && Readable(src + i, 1) && src[i] >= 0x20 && src[i] < 0x7f) { s[i] = src[i]; i++; } s[i] = 0; }
+    const char* old = (dest && Readable(dest, 4)) ? *(const char**)dest : nullptr;
+    if (old) { int i = 0; while (i < 55 && Readable(old + i, 1) && old[i] >= 0x20 && old[i] < 0x7f) { o[i] = old[i]; i++; } o[i] = 0; }
+    Log("promptprobe: setter dest=%p old='%s' src='%s'", dest, o, s);
+}
+extern "C" void QoLSetterTramp();
+asm(".text\n"
+    ".globl _QoLSetterTramp\n"
+    "_QoLSetterTramp:\n"
+    "  push %ecx\n"                    // arg2 candidate: dest saved at [S0-4]
+    "  push 8(%esp)\n"                 // src ([S0+4])
+    "  push 4(%esp)\n"                 // dest (saved)
+    "  call _QoLProbeSetter\n"
+    "  add $12, %esp\n"                // esp=S0
+    "  mov -4(%esp), %ecx\n"           // dest (helper clobbered ecx)
+    "  push %ebx\n"                    // stolen prologue (8 bytes)
+    "  mov %ecx, %ebx\n"
+    "  push %esi\n"
+    "  mov 0xc(%esp), %esi\n"
+    "  mov $0x460fa8, %eax\n"
+    "  jmp *%eax\n");
+
+static void InstallSetterProbe() {   // BISECT-DIAG
+    static bool done;
+    if (done) return;
+    done = true;
+    const uint8_t want[8] = {0x53, 0x8b, 0xd9, 0x56, 0x8b, 0x74, 0x24, 0x0c};
+    if (!Readable((void*)0x460fa0, 8) || memcmp((void*)0x460fa0, want, 8)) {
+        Log("promptprobe: setter prologue not recognised - probe off");
+        return;
+    }
+    uint8_t patch[8] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+    int32_t rel = (int32_t)((uintptr_t)&QoLSetterTramp - (0x460fa0 + 5));
+    memcpy(patch + 1, &rel, 4);
+    if (WriteMem(0x460fa0, patch, 8)) Log("promptprobe: string-setter probe installed (diag)");
+}
+
 static int __fastcall CmdQolTest(void* self, void*, const char*) {
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
+    InstallSetterProbe();
     char buf[40] = "";
     if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
     Log("console: qoltest probe: class buffer before='%s'", buf);
     // The prompt factory (0x527140) falls back to this buffer when its local class-string
     // copy is null; preset it so the class compare selects EPrompt regardless.
     if (Readable((void*)0x6c0d28, 64)) strcpy((char*)0x6c0d28, "EPrompt");
+    g_probeCount = 0;
+    g_probeSetter = 1;
     ((ConExecuteFn)g_trampoline)(self, "prompt EPrompt qoltest op_background 0 0 800 600 0");
+    g_probeSetter = 0;
     if (Readable((void*)0x6c0d28, 32)) { memcpy(buf, (void*)0x6c0d28, 32); buf[32] = 0; }
-    Log("console: qoltest probe: class buffer after='%s'", buf);
+    Log("console: qoltest probe: class buffer after='%s' (setter calls logged: %d)", buf, g_probeCount);
     return 1;
 }
 
