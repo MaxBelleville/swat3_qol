@@ -481,6 +481,21 @@ static int __fastcall CmdDump(void* self, void*, const char*) {
     return 1;
 }
 
+static int __fastcall CmdEntities(void* self, void*, const char* args) {
+    int radius = args && *args ? atoi(args) : 1500;
+    if (radius < 0) radius = 0;
+    const Vec<tags::EntityView>* es = tags::Entities(radius);
+    if (!es) { Say(self, "qol_entities: not in a mission"); return 1; }
+    Say(self, "qol_entities: %d nearby%s, nearest first", es->size(), radius ? " (filtered by distance)" : "");
+    int shown = 0;
+    for (auto& e : *es) {
+        if (shown++ >= 60) { Say(self, "  ..."); break; }
+        Say(self, "  %5.0f  %-20s %-40s %.0f,%.0f,%.0f", e.dist, e.name[0] ? e.name : "(unnamed)",
+            e.cls[0] ? e.cls : "(no class)", e.pos[0], e.pos[1], e.pos[2]);
+    }
+    return 1;
+}
+
 struct CmdEntry {
     const char* name;
     void* func;
@@ -542,6 +557,7 @@ static CmdEntry kOurs[] = {
     {"qol_scrapelightmaps", (void*)CmdScrapeLightmaps, "strip lightmap section from a loose .scn (SCNEdit-style), so blmaps can rebuild"},
     {"qol_pos", (void*)CmdPos, "print player position"},
     {"qol_dump", (void*)CmdDump, "list mission characters (name, kind, role, state, distance)"},
+    {"qol_entities", (void*)CmdEntities, "list nearby mission entities with class and distance, e.g. qol_entities 800 (0 = all)"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
     {"qol_noai", (void*)CmdNoAI, "toggle AI movement/reaction off (on|off) - like -noai"},
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},

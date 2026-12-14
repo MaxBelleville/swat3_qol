@@ -2,6 +2,7 @@
 // list and put into camera space with the game's own view matrix and projection.
 #include "qol.h"
 #include <math.h>
+#include <stdio.h>
 
 namespace tags {
 
@@ -84,6 +85,64 @@ static bool Scan() {
 }
 
 const Vec<DoorPoint>* Doors() { return &g_doors; }
+
+// Nearby mission entities for qol_entities: same session list as the character scan. The
+// class chain comes from the metadata virtual isClass uses (vtable+4 returns a descriptor
+// {name, ?, base}); position is the shared entity origin at +0x1c.
+static Vec<EntityView> g_ents;
+const Vec<EntityView>* Entities(int radius) {
+    g_ents.clear();
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x4e0)) return nullptr;
+    uint8_t* s = *(uint8_t**)(eng + 0x4d8);
+    int wrapOff, cntOff;
+    if (s) { wrapOff = 0x4040; cntOff = 0x8040; }
+    else { s = *(uint8_t**)(eng + 0x4d4); wrapOff = 0x409c; cntOff = 0x809c; }
+    if (!s || !Readable(s, cntOff + 4)) return nullptr;
+    int n = *(int*)(s + cntOff);
+    if (n < 1 || n > 0x1000) return nullptr;
+    uint8_t* r = QolRenderer();
+    if (!r || !Readable(r, 0x80)) return nullptr;
+    uint8_t* mm = *(uint8_t**)(r + 0x7c);
+    if (!mm || !Readable(mm, 0x5c)) return nullptr;
+    const float* M = (const float*)(mm + 0x2c);
+    if (IsClassFn() == 1) return nullptr;
+    uint8_t** wr = (uint8_t**)(s + wrapOff);
+    for (int i = 0; i < n; i++) {
+        uint8_t* w = wr[i];
+        if (!w || !Readable(w, 0x38)) continue;
+        uint8_t* c = *(uint8_t**)(w + 0x34);
+        if (!c || !Readable(c, 0x30)) continue;
+        EntityView v = {};
+        memcpy(v.name, w + 0x12, 32); v.name[32] = 0;
+        uint8_t* d = nullptr;
+        uint8_t** vt = *(uint8_t***)c;
+        if (vt && Readable(vt, 8) && vt[1] && Readable((void*)vt[1], 4)) {
+            typedef uint8_t* (__thiscall * MetaFn)(void*);
+            d = ((MetaFn)vt[1])(c);
+        }
+        int o = 0;
+        for (int lvl = 0; d && lvl < 4 && Readable(d, 12); lvl++) {
+            const char* cn = *(const char**)(d);
+            if (cn && Readable(cn, 2)) o += _snprintf(v.cls + o, sizeof(v.cls) - o, "%s%s", o ? " -> " : "", cn);
+            d = *(uint8_t**)(d + 8);
+        }
+        float x = *(float*)(c + 0x1c), y = *(float*)(c + 0x20), z = *(float*)(c + 0x24);
+        v.pos[0] = x; v.pos[1] = y; v.pos[2] = z;
+        float yy = y + 40;
+        float cx = M[0] * x + M[3] * yy + M[6] * z + M[9];
+        float cy = M[1] * x + M[4] * yy + M[7] * z + M[10];
+        float cz = M[2] * x + M[5] * yy + M[8] * z + M[11];
+        v.dist = sqrtf(cx * cx + cy * cy + cz * cz);
+        if (radius > 0 && v.dist > radius) continue;
+        g_ents.push(v);
+    }
+    for (int i = 1; i < g_ents.size(); i++)
+        for (int j = i; j > 0 && g_ents[j - 1].dist > g_ents[j].dist; j--) {
+            EntityView t = g_ents[j]; g_ents[j] = g_ents[j - 1]; g_ents[j - 1] = t;
+        }
+    return &g_ents;
+}
 
 const Vec<CharView>* Chars(Projection* proj) {
     if (!g_scanned) { g_scanned = true; g_valid = Scan(); }

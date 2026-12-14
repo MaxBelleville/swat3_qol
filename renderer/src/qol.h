@@ -80,6 +80,13 @@ struct DoorPoint { float x, z; };
 const Vec<DoorPoint>* Doors();                  // doorway centres (XZ) for the current mission
 void NewFrame();
 void Draw();                             // names of officers in view
+struct EntityView {                      // one mission entity, for qol_entities
+    char name[33];
+    char cls[96];                        // class chain, most derived first
+    float pos[3];
+    float dist;                          // from the camera
+};
+const Vec<EntityView>* Entities(int radius);   // nearby entities sorted by distance (radius <= 0 = all)
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------
