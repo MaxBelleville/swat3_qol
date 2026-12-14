@@ -129,6 +129,8 @@ void ConfigLoad() {
         IniStr("Display", "GradeGamma", "1.0", tb, sizeof(tb)); c.gradeGamma = (float)atof(tb);
         IniStr("Display", "GradeLift", "0.0", tb, sizeof(tb)); c.gradeLift = (float)atof(tb);
         IniStr("Display", "GradeGain", "1.0", tb, sizeof(tb)); c.gradeGain = (float)atof(tb);
+        IniStr("Display", "Exposure", "1.0", tb, sizeof(tb)); c.exposure = (float)atof(tb);
+        c.toneMap = IniInt("Display", "ToneMap", c.toneMap);
     }
     c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
     c.vignette = IniInt("Display", "Vignette", c.vignette);

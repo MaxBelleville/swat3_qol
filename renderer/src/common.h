@@ -38,6 +38,8 @@ struct Config {
     float gradeGamma = 1.f;               // present grade: gamma (1 = off)
     float gradeLift = 0.f;                //             lift (added before gamma)
     float gradeGain = 1.f;                //             gain (multiplied before lift)
+    float exposure = 1.f;                 // present exposure (multiplied in before the tone curve)
+    int toneMap = 0;                     // 1 = filmic (ACES) tone curve on the present (fake HDR)
     int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
     int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)

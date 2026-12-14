@@ -578,6 +578,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     struct { const char* name; int* field; } opts[] = {
         {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
         {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"bloom", &g_cfg.bloom},
+        {"tonemap", &g_cfg.toneMap},
     };
     char name[24] = "";
     const char* a = args;
@@ -588,7 +589,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     if (!name[0]) {
         Say(self, "qol_post [dither|sharpen|grade|vignette|fxaa|bloom] [on|off] | bloomview [0-3] - current:");
         for (auto& o : opts) Say(self, "  %-8s %s", o.name, *o.field ? "on" : "off");
-        Say(self, "  bloomview %d (1 blurred, 2 bright pass, 3 horizontal blur)", g_cfg.bloomView);
+        Say(self, "  bloomview %d (1 blurred, 2 bright pass, 3 horizontal blur), exposure %.2f", g_cfg.bloomView, g_cfg.exposure);
         return 1;
     }
     if (!_stricmp(name, "bloomview")) {
@@ -606,6 +607,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
             {"gamma", &g_cfg.gradeGamma, 0.2f, 3.f},
             {"lift", &g_cfg.gradeLift, -0.5f, 0.5f},
             {"gain", &g_cfg.gradeGain, 0.2f, 3.f},
+            {"exposure", &g_cfg.exposure, 0.2f, 4.f},
         };
         for (auto& o : fopts)
             if (!_stricmp(name, o.name)) {

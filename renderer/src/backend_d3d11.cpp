@@ -119,6 +119,7 @@ struct CB {                                       // must match cbuffer Frame in
     int s0[4], s0b[4], s1[4], s1b[4], misc[4];
     float flPos[4], flCol[4], flCam[4], flR[4], flU[4], flF[4], flProj[4];
     float grade[4];
+    float tone[4];
 };
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
@@ -1365,6 +1366,9 @@ void Present() {
     p.cb.grade[1] = g_cfg.gradeLift;
     p.cb.grade[2] = g_cfg.gradeGain;
     p.cb.grade[3] = g_cfg.sharpenStrength / 100.f;
+    p.cb.tone[0] = g_cfg.exposure;
+    p.cb.tone[1] = g_cfg.toneMap ? 1.f : 0.f;
+    if (g_cfg.toneMap || g_cfg.exposure != 1.f) p.cb.misc[2] |= 256;
     {
         static int lastMisc = -1; static float lastGrade[4];
         if (p.cb.misc[2] != lastMisc || memcmp(p.cb.grade, lastGrade, sizeof(lastGrade))) {

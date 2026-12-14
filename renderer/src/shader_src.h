@@ -19,6 +19,7 @@ cbuffer Frame : register(b0) {
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
     float4 g_flProj;     // focal x, y, centre x, y in game pixels
     float4 g_grade;      // present grade: gamma, lift, gain, sharpen strength
+    float4 g_tone;       // present tone: exposure, filmic curve on (0/1), -, -
 };
 Texture2D    g_t0 : register(t0);
 Texture2D    g_t1 : register(t1);
@@ -260,6 +261,11 @@ float4 FxaaPS(FullOut i) : SV_Target {
     return float4(saturate(clamp(res, mn3, mx3)), 1.0);
 }
 
+// Filmic tone curve (ACES approximation) for the fake-HDR present.
+float3 ACESFilm(float3 x) {
+    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
+}
+
 PSOut PSMain(VSOut i) {
     float2 c0 = i.uv0;
     if (g_s0b.z == 1) c0 = i.uv1;
@@ -386,6 +392,11 @@ PSOut PSMain(VSOut i) {
         // gentle vignette: 0.88 at the corners, 0.97 at the edge midpoints (was 0.65)
         float2 vc = c0 - 0.5;
         cur.rgb *= saturate(1.0 - 0.12 * dot(vc, vc) * 2.0);
+    }
+    if (g_misc.z & 256) {   // fake HDR: exposure + optional filmic curve (present only)
+        float3 x = cur.rgb * g_tone.x;
+        if (g_tone.y != 0.0) x = ACESFilm(x);
+        cur.rgb = saturate(x);
     }
     if (g_misc.z & 128) cur.rgb = saturate(g_t1.Sample(g_smp1, c0).rgb * 4.0);   // bloom-only debug view
 
