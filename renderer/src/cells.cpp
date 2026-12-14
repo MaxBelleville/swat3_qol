@@ -682,6 +682,7 @@ void Frame() {
     int curCell = -1;
     bool nearest = false;
     if (CameraWorldPos(M, cam)) {
+        cam[1] += 1.0f;   // nudge up: a camera exactly on a floor plane can otherwise resolve to the cell below
         curCell = CurrentCell(cam);
         if (curCell < 0) {   // BSP landed outside/solid: fall back to the cell bounds
             bool inside = false;
