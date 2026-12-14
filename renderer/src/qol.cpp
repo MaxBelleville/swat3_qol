@@ -335,7 +335,10 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
         talk[i] = 0;
         if (i >= 2) for (auto& v : *cs0) if (v.name[0] && !strcmp(v.name, talk)) {
             talker = &v;
-            LogV(1, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk);
+            static char seen[8][40]; static int nseen;   // log each talker once (name match is the norm)
+            bool logged = false;
+            for (int k = 0; k < nseen; k++) if (!strcmp(seen[k], talk)) logged = true;
+            if (!logged) { strncpy(seen[nseen & 7], talk, 39); nseen++; LogV(1, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk); }
             break;
         }
     }
@@ -345,7 +348,9 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
     float d2 = dx * dx + dy * dy + dz * dz;
     if (!(d2 >= 60.f * 60.f && d2 < 5000.f * 5000.f)) return 1.f;   // too close, or garbage coords (NaN/inf/huge)
-    return TraceBlocked(from, to, me->c) ? occPct / 100.f : 1.f;
+    bool blocked = TraceBlocked(from, to, me->c);
+    LogV(2, "speech occlusion: talker '%s' dist %.0f blocked=%d", talker->name, sqrtf(d2), blocked ? 1 : 0);
+    return blocked ? occPct / 100.f : 1.f;
 }
 
 // Call the game's speech routine (0x603320: thiscall, 9 stack args, callee-cleaned,
