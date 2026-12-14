@@ -366,7 +366,7 @@ static float CallSpeechOrig(void* thiz, const uint32_t* a) {
         "fstps %0\n"
         : "=m"(result)
         : "r"(thiz), "r"(a), "r"(fn)
-        : "ecx", "eax", "edx", "memory", "cc");
+        : "ecx", "eax", "edx", "xmm0", "xmm1", "memory", "cc");
     return result;
 }
 
