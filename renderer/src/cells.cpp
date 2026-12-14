@@ -541,25 +541,29 @@ static int DrawBox(const float* mn, const float* mx, const float* M, float kx, f
     return drawn;
 }
 
-// Which cell contains the camera. The camera's world position is -A^-1 * t where A is the
-// view matrix's 3x3 (rows M0,M3,M6 / M1,M4,M7 / M2,M5,M8) and t = M9..11 - A is NOT a pure
-// rotation (rows are scaled camera axes), so invert it properly. Then walk each solid's BSP
-// from its root: front of a plane goes to node1, back to node2, and a leaf (plane == -1)
-// names its cell (+0xc).
-static int CurrentCell(const float* M) {
+// Camera world position: -A^-1 * t where A is the view matrix's 3x3 (rows M0,M3,M6 /
+// M1,M4,M7 / M2,M5,M8) and t = M9..11 - A is NOT a pure rotation (rows are scaled camera
+// axes), so invert it properly.
+static bool CameraWorldPos(const float* M, float* cam) {
     const float a00 = M[0], a01 = M[3], a02 = M[6];
     const float a10 = M[1], a11 = M[4], a12 = M[7];
     const float a20 = M[2], a21 = M[5], a22 = M[8];
     const float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
-    if (det > -1e-12f && det < 1e-12f) return -1;
+    if (det > -1e-12f && det < 1e-12f) return false;
     const float inv = 1.0f / det;
     const float i00 = (a11 * a22 - a12 * a21) * inv, i01 = (a02 * a21 - a01 * a22) * inv, i02 = (a01 * a12 - a02 * a11) * inv;
     const float i10 = (a12 * a20 - a10 * a22) * inv, i11 = (a00 * a22 - a02 * a20) * inv, i12 = (a02 * a10 - a00 * a12) * inv;
     const float i20 = (a10 * a21 - a11 * a20) * inv, i21 = (a01 * a20 - a00 * a21) * inv, i22 = (a00 * a11 - a01 * a10) * inv;
     const float t0 = M[9], t1 = M[10], t2 = M[11];
-    const float cam[3] = {-(i00 * t0 + i01 * t1 + i02 * t2),
-                          -(i10 * t0 + i11 * t1 + i12 * t2),
-                          -(i20 * t0 + i21 * t1 + i22 * t2)};
+    cam[0] = -(i00 * t0 + i01 * t1 + i02 * t2);
+    cam[1] = -(i10 * t0 + i11 * t1 + i12 * t2);
+    cam[2] = -(i20 * t0 + i21 * t1 + i22 * t2);
+    return true;
+}
+
+// Which cell contains the camera: walk each solid's BSP from its root - front of a plane
+// goes to node1, back to node2, and a leaf (plane == -1) names its cell (+0xc).
+static int CurrentCell(const float* cam) {
     for (int s = 0; s < g_maxSolid; s++) {
         if (g_cellCount[s] <= 0 || g_nodeCount[s] <= 0) continue;
         int ni = 0;
@@ -611,16 +615,41 @@ void Frame() {
     if (hw < 8 || hh < 8) return;
     // Current cell: named every frame (the overlay buffer is only redrawn when the view
     // changes, but this text is a separate overlay quad).
-    int curCell = CurrentCell(M);
-    if (curCell >= 0) {
-        const CellInfo* c = GetCell(curCell);
-        char nm[80];
-        _snprintf(nm, sizeof(nm), "cell %d: %s", curCell, c && c->name[0] ? c->name : "?");
+    float cam[3];
+    int curCell = -1;
+    bool nearest = false;
+    if (CameraWorldPos(M, cam)) {
+        curCell = CurrentCell(cam);
+        if (curCell < 0) {   // BSP landed outside/solid: name the closest leaf's cell instead
+            float best = 1e30f;
+            for (int i = 0; i < g_leaves.size(); i++) {
+                const LeafBox& lb = g_leaves[i];
+                float d2 = 0;
+                for (int j = 0; j < 3; j++) {
+                    float v = cam[j];
+                    float lo = lb.bb[j], hi = lb.bb[j + 3];
+                    float d = v < lo ? lo - v : v > hi ? v - hi : 0.f;
+                    d2 += d * d;
+                }
+                if (d2 < best) { best = d2; curCell = lb.cell; nearest = true; }
+            }
+        }
+    }
+    {
+        const CellInfo* c = curCell >= 0 ? GetCell(curCell) : nullptr;
+        char nm[96];
+        if (c) _snprintf(nm, sizeof(nm), "cell %d: %s%s", curCell, c->name[0] ? c->name : "?", nearest ? " (nearest)" : "");
+        else _snprintf(nm, sizeof(nm), "cell ?  cam %.0f %.0f %.0f", cam[0], cam[1], cam[2]);
         int x, y;
         VirtToOut(vw / 2.0, 14, &x, &y);
         int fh = oh / 50;
         if (fh < 12) fh = 12;
         OverlayText(nm, 0x00ffff, fh, x, y, 1);
+        static int lastNamed = -2;
+        if (curCell != lastNamed) {
+            lastNamed = curCell;
+            LogV(1, "cells: current cell %d%s at %.0f %.0f %.0f", curCell, nearest ? " (nearest)" : "", cam[0], cam[1], cam[2]);
+        }
     }
     // The overlay quad is re-added every frame, but the rasterization + upload only when the
     // view changed (camera, projection or size) - a still camera costs one draw, no upload.
