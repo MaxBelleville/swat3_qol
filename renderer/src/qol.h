@@ -86,7 +86,7 @@ struct EntityView {                      // one mission entity, for qol_entities
     float pos[3];
     float dist;                          // from the camera
 };
-const Vec<EntityView>* Entities(int radius);   // nearby entities sorted by distance (radius <= 0 = all)
+const Vec<EntityView>* Entities(int radius, const char* classFilter);   // nearby entities sorted by distance (radius <= 0 = all; filter = class substring)
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------

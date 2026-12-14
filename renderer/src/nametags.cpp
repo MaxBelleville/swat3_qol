@@ -90,7 +90,12 @@ const Vec<DoorPoint>* Doors() { return &g_doors; }
 // class chain comes from the metadata virtual isClass uses (vtable+4 returns a descriptor
 // {name, ?, base}); position is the shared entity origin at +0x1c.
 static Vec<EntityView> g_ents;
-const Vec<EntityView>* Entities(int radius) {
+static void LowerCopy(char* dst, const char* src, int n) {
+    int i = 0;
+    for (; src[i] && i < n - 1; i++) dst[i] = (src[i] >= 'A' && src[i] <= 'Z') ? src[i] + 32 : src[i];
+    dst[i] = 0;
+}
+const Vec<EntityView>* Entities(int radius, const char* classFilter) {
     g_ents.clear();
     uint8_t* eng = QolEngine();
     if (!eng || !Readable(eng, 0x4e0)) return nullptr;
@@ -135,6 +140,12 @@ const Vec<EntityView>* Entities(int radius) {
         float cz = M[2] * x + M[5] * yy + M[8] * z + M[11];
         v.dist = sqrtf(cx * cx + cy * cy + cz * cz);
         if (radius > 0 && v.dist > radius) continue;
+        if (classFilter && classFilter[0]) {
+            char cf[96], ff[64];
+            LowerCopy(cf, v.cls, sizeof(cf));
+            LowerCopy(ff, classFilter, sizeof(ff));
+            if (!strstr(cf, ff)) continue;
+        }
         g_ents.push(v);
     }
     for (int i = 1; i < g_ents.size(); i++)

@@ -482,11 +482,23 @@ static int __fastcall CmdDump(void* self, void*, const char*) {
 }
 
 static int __fastcall CmdEntities(void* self, void*, const char* args) {
-    int radius = args && *args ? atoi(args) : 1500;
-    if (radius < 0) radius = 0;
-    const Vec<tags::EntityView>* es = tags::Entities(radius);
+    int radius = 1500;
+    char filter[64] = "";
+    while (args && *args) {
+        while (*args == ' ' || *args == '\t') args++;
+        if (!*args) break;
+        const char* st = args;
+        while (*args && *args != ' ' && *args != '\t') args++;
+        int len = (int)(args - st);
+        bool digits = len > 0;
+        for (int i = 0; i < len; i++) if (st[i] < '0' || st[i] > '9') digits = false;
+        if (digits) { radius = atoi(st); if (radius < 0) radius = 0; }
+        else if (len < (int)sizeof(filter)) { memcpy(filter, st, len); filter[len] = 0; }
+    }
+    const Vec<tags::EntityView>* es = tags::Entities(radius, filter);
     if (!es) { Say(self, "qol_entities: not in a mission"); return 1; }
-    Say(self, "qol_entities: %d nearby%s, nearest first", es->size(), radius ? " (filtered by distance)" : "");
+    Say(self, "qol_entities: %d nearby%s%s, nearest first", es->size(),
+        radius ? " (distance-filtered)" : "", filter[0] ? filter : "");
     int shown = 0;
     for (auto& e : *es) {
         if (shown++ >= 60) { Say(self, "  ..."); break; }
@@ -557,7 +569,7 @@ static CmdEntry kOurs[] = {
     {"qol_scrapelightmaps", (void*)CmdScrapeLightmaps, "strip lightmap section from a loose .scn (SCNEdit-style), so blmaps can rebuild"},
     {"qol_pos", (void*)CmdPos, "print player position"},
     {"qol_dump", (void*)CmdDump, "list mission characters (name, kind, role, state, distance)"},
-    {"qol_entities", (void*)CmdEntities, "list nearby mission entities with class and distance, e.g. qol_entities 800 (0 = all)"},
+    {"qol_entities", (void*)CmdEntities, "list nearby mission entities with class and distance, e.g. qol_entities door 800 (radius default 1500, 0 = all)"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
     {"qol_noai", (void*)CmdNoAI, "toggle AI movement/reaction off (on|off) - like -noai"},
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},
