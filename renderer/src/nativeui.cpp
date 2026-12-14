@@ -17,8 +17,9 @@ static const int kRows = 10;
 static bool g_active;
 static int g_tick;
 static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
-// The engine's set-text keeps the POINTER, not a copy (a stack buffer crashed the renderer on
-// the next draw), so each row's text lives here for as long as the element can reference it.
+// Row labels are drawn by QoL on top of the native prompt (OverlayText), not written into the
+// .con text elements: the engine's set-text (0x460fa0) frees element+0 first, which is the
+// VTABLE on promptctrl-created elements - calling it crashed the renderer.
 static char g_rowText[kRows][80];
 
 static uint8_t* TopPrompt() {
@@ -114,14 +115,18 @@ void Frame() {
     }
     g_lostTick = 0;
     if (!TopPrompt()) { g_active = false; ctx::NativeClose(); return; }
-    if (++g_tick % 6) return;   // labels change only when the game menu changes; 10 Hz is plenty
+    // No throttle: the labels are overlay text, redrawn every frame (the string is only
+    // rebuilt when the menu state actually changes).
     uint8_t* top = TopPrompt();
     uint8_t** ea = *(uint8_t***)(top + 0x34);
     int ec = *(int*)(top + 0x38);
     if (!ea || ec < 0 || ec > 128 || !Readable(ea, 4)) return;
     typedef void(__thiscall * SetTextFn)(void*, const char*);
-    SetTextFn setText = (SetTextFn)0x460fa0;
+    (void)sizeof(SetTextFn);   // native text mutation is off the table (see g_rowText comment)
     int n = 0, found = 0;
+    int vw = 800, vh = 600, ow = 800, oh = 600;
+    be::GetVirtualMode(&vw, &vh);
+    be::GetOutputSize(&ow, &oh);
     for (int j = 0; j < ec; j++) {
         uint8_t* el = ea[j];
         if (!el || !Readable(el, 0x70)) continue;
@@ -130,15 +135,18 @@ void Frame() {
         int row = atoi(nm + 12);
         if (row < 0 || row >= kRows) continue;
         found++;
+        int l = *(int*)(el + 0x60), t = *(int*)(el + 0x64), r = *(int*)(el + 0x68), b = *(int*)(el + 0x6c);
+        if (r <= l || b <= t) continue;
         const char* label = ctx::NativeLabel(row);
         bool sel = row == ctx::NativeSelected();
         char nb[80];
         _snprintf(nb, sizeof(nb), "%s%s%s", sel ? "> " : "  ", label && *label ? label : "-", ctx::NativeAvail(row) ? "" : " (n/a)");
-        if (strcmp(g_rowText[row], nb)) {           // only on change: set-text churns the renderer
-            strncpy(g_rowText[row], nb, sizeof(g_rowText[row]) - 1);
-            setText(el, g_rowText[row]);            // persistent buffer (engine keeps the pointer)
-            n++;
-        }
+        if (strcmp(g_rowText[row], nb)) { strncpy(g_rowText[row], nb, sizeof(g_rowText[row]) - 1); n++; }
+        int ox, oy;
+        VirtToOut((l + r) / 2.0, (t + b) / 2.0, &ox, &oy);
+        int fh = vh > 0 ? (b - t) * oh / vh : 14;
+        if (fh < 12) fh = 12;
+        OverlayText(g_rowText[row], sel ? 0x00ffff : 0xffffff, fh, ox, oy, 1);
     }
     static int lastFound = -1, lastN = -1;
     if (found != lastFound || n != lastN) {
