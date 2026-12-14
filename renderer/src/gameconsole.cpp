@@ -126,6 +126,8 @@ static int __fastcall ConExecuteHook(void* self, void*, const char* line) {
         size_t tn = TokLen(p), n = tn < sizeof(tok) - 1 ? tn : sizeof(tok) - 1;
         memcpy(tok, p, n);
         tok[n] = 0;
+        if (!_stricmp(tok, "qol_teamyield") || !_stricmp(tok, "screenshot") || !_stricmp(tok, "popprompts"))
+            Log("console: exec '%s'", line);   // item 5 prototype: clicks reaching execute?
         if (!InMission())
             for (auto m : kMissionOnly)
                 if (!_stricmp(tok, m)) {
