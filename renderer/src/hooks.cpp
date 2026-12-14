@@ -504,6 +504,14 @@ static const char* ChordActionName(int idx) {
     const char* name = *(const char**)(desc + 8);
     return name && Readable(name, 2) ? name : (const char*)0x6c0d28;   // game's empty-string literal
 }
+static const char* ChordActionLabel(int idx) {   // display label (localized name) for messages
+    uint8_t* tab = ChordActionTable();
+    if (!tab || idx < 0 || idx >= 65) return "";
+    uint8_t* desc = *(uint8_t**)(tab + idx * 4);
+    if (!desc || !Readable(desc, 16)) return "";
+    const char* label = *(const char**)(desc + 12);
+    return label && Readable(label, 2) ? label : ChordActionName(idx);
+}
 static int ChordActionIndex(const char* name) {
     for (int i = 0; i < 65; i++) if (!_stricmp(ChordActionName(i), name)) return i;
     return -1;
@@ -753,6 +761,9 @@ static void ChordSyncInitial() {
     if (!ChordEngineReady()) return;
     uint8_t* km = ChordKeymapObj();
     int* codes = (int*)(km + 0x2c);
+    // Cache stock defaults NOW: only pcontrol's plain buckets exist at this point, so the
+    // "btn +<action>" lookup returns the real default. Later the proxy buckets would win it.
+    for (int i = 0; i < 65; i++) ChordDefaultCode(i);
     bool changed = false;
     for (int i = 0; i < g_cfg.chordCount; i++) {
         Config::Chord& ch = g_cfg.chords[i];
@@ -810,6 +821,16 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         }
         g_lostMsgElem = nullptr;
     }
+}
+
+// The prompt's yellow message line (prompt+0x84) is fed through its message dispatcher with
+// id 0x186a4 and a string pointer - same call the engine's set-bind makes for its
+// "X is no longer mapped." warning.
+static void ChordPromptMessage(uint8_t* prompt, const char* text) {
+    if (!prompt || !text || !Readable(prompt, 0x88)) return;
+    char* p = (char*)text;
+    typedef void(__thiscall * MsgFn)(void*, int, void*, int);
+    ((MsgFn)0x536fa0)(prompt, 0x186a4, &p, 4);
 }
 
 // Called from the gamefix cave at FUN_004400a0 (keymap Reset to Defaults): the reset zeroes
@@ -1195,6 +1216,9 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                     codes[j] = 0;
                     if (g_snapInit) g_snapCodes[j] = 0;
                     Log("chords: cleared %s (was %s, now bound to %s)", ChordActionName(j), CapModName(mod), an);
+                    char msg[96];
+                    _snprintf(msg, sizeof(msg), "%s is no longer mapped.", ChordActionLabel(j));
+                    ChordPromptMessage(cap, msg);   // same yellow warning the engine's set-bind shows
                 }
                 codes[idx] = mod;
                 if (g_snapInit) g_snapCodes[idx] = mod;
