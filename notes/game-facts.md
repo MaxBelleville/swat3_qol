@@ -653,6 +653,18 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   replacing it - both need work before any native screen ships.
   `run <file>` resolves from the **game root** (a copy only in `SWATDATA\ConFiles` gives
   "file not found"); a deployed `.con` must sit next to swat.exe.
+- Current working prototype `qolmenu` (mission only): a native EPrompt (op_background, title +
+  hint promptctrls) plus QoL-drawn row labels and QoL-dispatched input.
+  - Row rects are derived from the title element's runtime origin (`origin = title fx,fy -
+    design 200,30`) + design constants (rows at x 100..700, y 100 + i*40, h 37), so they follow
+    whatever offset the engine chose for the 800x600 design.
+  - Row labels are overlay text (`OverlayText`), never native text mutation.
+  - Up/Down/Enter/Esc are intercepted in HookProc while the prompt is stack top and forwarded
+    to the command-menu state (NativeMove/NativeChoose/Close); manual input cancels the
+    automated report walk. Clicks are hit-tested against the row rects.
+  - Verified runtime: labels track selection/submenus, clicks and keys both activate rows,
+    Esc closes, repeated opens stable. The game's own command menu provides the keyboard
+    semantics; the prompt is a display layer.
 - Launch/parse mechanics (RE): console `run <file>` executes the file **line-by-line as console
   commands** (`FUN_00422aa0` -> execute per line, `#` comments skipped). `prompt <line>` calls the
   factory `FUN_00527140`: sscanf 10x`%s` (needs >=8 tokens), rect = `SetRect(tok3,tok4,tok5,tok6)`

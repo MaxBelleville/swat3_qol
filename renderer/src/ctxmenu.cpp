@@ -144,7 +144,7 @@ static bool IsTeamName(const char* s) { for (auto n : kTeamNames) if (!lstrcmpiA
 static void RunSteps() {
     if (!g_step) return;
     int cur = CurMenu();
-    if (++g_frames >= 6) { Log("menu step %d timed out", g_step); g_step = 0; return; }
+    if (++g_frames >= 6) { if (!g_native) Log("menu step %d timed out", g_step); g_step = 0; return; }
     switch (g_step) {
     case 1:
         if (cur != 1) break;

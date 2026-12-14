@@ -1040,10 +1040,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     // Native .con command menu is modal: it owns its navigation keys before the console
     // editor (which would eat Up/Down/Enter) and before the game.
-    if (m == WM_KEYDOWN && nativeui::Opened()) {   // BISECT-DIAG (remove after)
-        Log("qolmenu key: wp=%d top=%d", (int)wp, nativeui::Active() ? 1 : 0);
-    }
-    if (nativeui::Active()) {
+    if (m == WM_KEYDOWN && nativeui::Active()) {
         if (m == WM_KEYDOWN) {
             switch (wp) {
             case VK_UP: ctx::NativeMove(-1); return 0;
