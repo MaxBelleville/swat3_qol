@@ -551,6 +551,17 @@ void OverlayImage(const uint32_t* px, int w, int h, int x, int y) {
     if (tex) be::OverlayAdd(tex, x, y, w, h);
 }
 
+void OverlayImageTo(const uint32_t* px, int tw2, int th2, int dx, int dy, int dw, int dh) {
+    static be::Tex* tex; static int cw, ch;
+    if (!tex || cw != tw2 || ch != th2) {
+        if (tex) be::TexDestroy(tex);
+        tex = be::TexCreate(tw2, th2, false); cw = tw2; ch = th2;
+        if (!px) return;
+    }
+    if (px && tex) be::TexUpload(tex, px, tw2 * 4);
+    if (tex) be::OverlayAdd(tex, dx, dy, dw, dh);   // destination size: the backend stretches
+}
+
 // ---- per frame ----------------------------------------------------------------------------
 static void OnPresent() {
     bool hud = g_hudFrame;
@@ -560,6 +571,7 @@ static void OnPresent() {
     if (hud) tags::Draw();
     ctx::FrameEnd(hud);
     nativeui::Frame();
+    cells::Frame();
     if (hud) qc::Update();
 }
 

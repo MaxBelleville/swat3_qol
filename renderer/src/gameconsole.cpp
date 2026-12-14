@@ -511,7 +511,17 @@ static int __fastcall CmdEntities(void* self, void*, const char* args) {
 static int __fastcall CmdCells(void* self, void*, const char* args) {
     const char* a = args;
     while (a && *a == ' ') a++;
-    if (!a || !*a) { Say(self, "usage: qol_cells <file.scn>  (dump cells/portals of a loose scene)"); return 1; }
+    if (!a || !*a) {
+        if (!cells::Loaded()) { Say(self, "usage: qol_cells <file.scn>  (dump cells/portals of a loose scene)"); return 1; }
+        cells::OverlaySet(!cells::OverlayOn());
+        Say(self, "qol_cells: overlay %s", cells::OverlayOn() ? "on" : "off");
+        return 1;
+    }
+    if (!_stricmp(a, "off")) {
+        cells::OverlaySet(false);
+        Say(self, "qol_cells: overlay off");
+        return 1;
+    }
     char path[MAX_PATH];
     if (*a == '"') {
         a++;
@@ -520,6 +530,7 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
         path[i] = 0;
     } else lstrcpynA(path, a, MAX_PATH);
     if (!cells::Load(path)) { Say(self, "qol_cells: could not parse %s (details in the log)", path); return 1; }
+    cells::OverlaySet(true);
     Say(self, "qol_cells: %d cells, %d portals, %d leaf boxes", cells::CellCount(), cells::PortalCount(), cells::LeafCount());
     int shown = 0;
     for (int i = 0; i < cells::CellCount(); i++) {

@@ -159,4 +159,74 @@ const PortalInfo* GetPortal(int i) { return i >= 0 && i < g_portals.size() ? &g_
 int LeafCount() { return g_leaves.size(); }
 const LeafBox* GetLeaf(int i) { return i >= 0 && i < g_leaves.size() ? &g_leaves[i] : nullptr; }
 
+// ---- live overlay -------------------------------------------------------------------------
+// Renders the loaded portal boxes as 3D wireframe into a virtual-resolution ARGB buffer and
+// stretches it over the output. Uses the same camera matrix/projection as nametags.
+static bool g_overlay;
+static Vec<uint32_t> g_px;
+
+void OverlaySet(bool on) { g_overlay = on; }
+bool OverlayOn() { return g_overlay; }
+
+static void Line(int vw, int vh, int x0, int y0, int x1, int y1, uint32_t c) {
+    int dx = x1 - x0, dy = y1 - y0;
+    int adx = dx < 0 ? -dx : dx, ady = dy < 0 ? -dy : dy;
+    int sx = dx < 0 ? -1 : 1, sy = dy < 0 ? -1 : 1;
+    int err = adx - ady;
+    for (int guard = 0; guard < 20000; guard++) {
+        if (x0 >= 0 && x0 < vw && y0 >= 0 && y0 < vh) {
+            g_px[y0 * vw + x0] = c;
+            if (x0 + 1 < vw) g_px[y0 * vw + x0 + 1] = c;
+        }
+        if (x0 == x1 && y0 == y1) break;
+        int e2 = 2 * err;
+        if (e2 > -ady) { err -= ady; x0 += sx; }
+        if (e2 < adx) { err += adx; y0 += sy; }
+    }
+}
+
+void Frame() {
+    if (!g_overlay || !g_loaded || !g_portals.size()) return;
+    uint8_t* r = QolRenderer();
+    if (!r || !Readable(r, 0x80)) return;
+    uint8_t* mm = *(uint8_t**)(r + 0x7c);
+    if (!mm || !Readable(mm, 0x5c)) return;
+    const float* M = (const float*)(mm + 0x2c);
+    float kx = *(float*)(r + 0x4c), cx = *(float*)(r + 0x44);
+    float ky = *(float*)(r + 0x50), cy = *(float*)(r + 0x48);
+    int vw = 800, vh = 600, ow = 800, oh = 600;
+    be::GetVirtualMode(&vw, &vh);
+    be::GetOutputSize(&ow, &oh);
+    if (vw < 16 || vh < 16 || ow < 16 || oh < 16) return;
+    g_px.resize(vw * vh);
+    if (!g_px.p) return;
+    memset(g_px.p, 0, sizeof(uint32_t) * vw * vh);
+    int drawn = 0;
+    for (int i = 0; i < g_portals.size(); i++) {
+        const PortalInfo& p = g_portals[i];
+        if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;   // sky portal: empty box
+        float mn[3] = {p.bb[0], p.bb[1], p.bb[2]}, mx[3] = {p.bb[3], p.bb[4], p.bb[5]};
+        int sx[8], sy[8], ok[8];
+        for (int k = 0; k < 8; k++) {
+            float x = (k & 1) ? mx[0] : mn[0], y = (k & 2) ? mx[1] : mn[1], z = (k & 4) ? mx[2] : mn[2];
+            float X = M[0] * x + M[3] * y + M[6] * z + M[9];
+            float Y = M[1] * x + M[4] * y + M[7] * z + M[10];
+            float Z = M[2] * x + M[5] * y + M[8] * z + M[11];
+            ok[k] = Z > 8;
+            if (ok[k]) { sx[k] = (int)(X * kx / Z + cx); sy[k] = (int)(cy - Y * ky / Z); }
+        }
+        uint32_t col = p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff;   // green = linked portal
+        for (int a = 0; a < 8; a++)
+            for (int bit = 0; bit < 3; bit++) {
+                int b = a ^ (1 << bit);
+                if (b < a || !ok[a] || !ok[b]) continue;
+                Line(vw, vh, sx[a], sy[a], sx[b], sy[b], col);
+                drawn++;
+            }
+    }
+    static int lastDrawn = -1;
+    if (drawn != lastDrawn) { lastDrawn = drawn; Log("cells: overlay drawing %d portal edges", drawn); }
+    if (drawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh);
+}
+
 } // namespace cells

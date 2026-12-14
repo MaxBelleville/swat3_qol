@@ -38,6 +38,7 @@ bool InMissionSession();                            // single-player/host or cli
 // align: 0 = centre the text on x, bottom at y; 1 = centre on x and y
 void OverlayText(const char* text, COLORREF color, int heightPx, int x, int y, int align);
 void OverlayImage(const uint32_t* premulArgb, int w, int h, int x, int y);   // drawn this frame only
+void OverlayImageTo(const uint32_t* premulArgb, int tw, int th, int dx, int dy, int dw, int dh);   // source texture stretched to the dest rect
 // Map game (virtual) pixels to output pixels
 void VirtToOut(double vx, double vy, int* ox, int* oy);
 
@@ -99,6 +100,9 @@ bool Loaded();
 int CellCount(); const CellInfo* GetCell(int i);
 int PortalCount(); const PortalInfo* GetPortal(int i);
 int LeafCount(); const LeafBox* GetLeaf(int i);
+void OverlaySet(bool on);                // draw the loaded portals in the live view
+bool OverlayOn();
+void Frame();                            // per frame: project + draw the overlay
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------
