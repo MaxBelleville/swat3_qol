@@ -285,11 +285,31 @@ static void InstallHudPatch() {
 static volatile DWORD g_muteUntil;
 void SpeechMute(int ms) { g_muteUntil = ms > 0 ? GetTickCount() + ms : 0; }
 extern "C" int __cdecl QolSpeechMuted() { DWORD u = g_muteUntil; return u && (int)(u - GetTickCount()) > 0; }
+extern "C" void __cdecl QolSpeechProbe(void* thiz, uint32_t* a) {   // BISECT-DIAG: occlusion arg identification (remove after)
+    static int n;
+    if (!a || n >= 60) return;
+    n++;
+    char s0[28] = "", s1[28] = "", s2[28] = "";
+    const char* ss[3] = {s0, s1, s2};
+    for (int k = 0; k < 3; k++) {
+        const char* p = (const char*)(uintptr_t)a[k];
+        if (p && Readable(p, 8)) { int i = 0; while (i < 27 && Readable(p + i, 1) && p[i] >= 0x20 && p[i] < 0x7f) { ss[k][i] = p[i]; i++; } ss[k][i] = 0; if (i < 3) ss[k][0] = 0; }
+    }
+    float f[9];
+    for (int i = 0; i < 9; i++) memcpy(&f[i], &a[i], 4);
+    Log("speechprobe%d this=%p a=%08x %08x %08x %08x %08x %08x %08x %08x %08x f=%.2f %.2f %.2f %.2f %.2f %.2f str='%s' '%s' '%s'",
+        n, thiz, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], f[0], f[1], f[2], f[3], f[4], f[5], s0, s1, s2);
+}
 extern "C" void QolSpeechStub();
 asm(".text\n"
     ".globl _QolSpeechStub\n"
     "_QolSpeechStub:\n"
     "  push %ecx\n"
+    "  lea 8(%esp), %eax\n"
+    "  push %eax\n"
+    "  push %ecx\n"
+    "  call _QolSpeechProbe\n"
+    "  add $8, %esp\n"
     "  call _QolSpeechMuted\n"
     "  pop %ecx\n"
     "  test %eax, %eax\n"
