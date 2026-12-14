@@ -478,6 +478,7 @@ static int ChordAllocProxy() {
 }
 
 static int g_snapCodes[65];
+static void* g_lostMsgElem;   // capture-message element last set to a victim action label ("X is no longer mapped.")
 static bool g_snapInit = false;
 static DWORD g_pendModTick[65];   // codes[idx] changed to a modifier VK: awaiting a possible chord key
 static DWORD g_pendZeroTick[65];  // codes[idx] dropped to 0: defer snapshot update (possible capture victim)
@@ -641,6 +642,20 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         }
     }
     if (restored) ChordApplyBinds();
+    if (restored && g_lostMsgElem) {
+        // replace the false "X is no longer mapped." message with our own confirmation
+        const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
+        if (cur && Readable(cur, 16) && strstr(cur, "no longer mapped")) {
+            int ci2 = ChordForAction(ChordActionName(excludeIdx));
+            static char msg[96];
+            if (ci2 >= 0 && g_cfg.chords[ci2].combo[0]) _snprintf(msg, sizeof(msg), "%s = %s (QoL chord)", g_cfg.chords[ci2].combo, ChordActionName(excludeIdx));
+            else _snprintf(msg, sizeof(msg), "QoL chord restored (%s)", ChordActionName(excludeIdx));
+            typedef void(__thiscall * SetTextFn)(void*, const char*);
+            (*(SetTextFn)0x460fa0)(g_lostMsgElem, msg);   // through the cave (passthrough for this text)
+            Log("chords: replaced 'no longer mapped' message with '%s'", msg);
+        }
+        g_lostMsgElem = nullptr;
+    }
 }
 
 static void ChordReconcile() {
@@ -764,6 +779,19 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             const char* r = combo(ch);
             if (!logged) { logged = true; Log("chords: keymap label via proxy-name fallback -> %s (orig '%s')", r, orig); }
             return r;
+        }
+    }
+    {   // capture-conflict message: game sets victim action's label on the message element
+        // (then appends " is no longer mapped."). Remember the element so ChordRestoreVictims
+        // can replace the false alarm with our own confirmation when it restores the victim.
+        uint8_t* tab = ChordActionTable();
+        if (tab) {
+            for (int i = 0; i < 65; i++) {
+                uint8_t* desc = *(uint8_t**)(tab + i * 4);
+                if (!desc || !Readable(desc, 16)) continue;
+                const char* label = *(const char**)(desc + 12);
+                if (label && Readable(label, 2) && !_stricmp(label, orig)) { g_lostMsgElem = elem; break; }
+            }
         }
     }
     return orig;
