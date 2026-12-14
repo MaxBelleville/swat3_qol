@@ -578,7 +578,6 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     struct { const char* name; int* field; } opts[] = {
         {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
         {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"bloom", &g_cfg.bloom},
-        {"bloomview", &g_cfg.bloomView}, {"bloombright", &g_cfg.bloomBrightView},
     };
     char name[24] = "";
     const char* a = args;
@@ -587,8 +586,19 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     while (a && *a && *a != ' ' && n < (int)sizeof(name) - 1) name[n++] = *a++;
     name[n] = 0;
     if (!name[0]) {
-        Say(self, "qol_post [dither|sharpen|grade|vignette|fxaa|bloom] [on|off] - current:");
+        Say(self, "qol_post [dither|sharpen|grade|vignette|fxaa|bloom] [on|off] | bloomview [0-3] - current:");
         for (auto& o : opts) Say(self, "  %-8s %s", o.name, *o.field ? "on" : "off");
+        Say(self, "  bloomview %d (1 blurred, 2 bright pass, 3 horizontal blur)", g_cfg.bloomView);
+        return 1;
+    }
+    if (!_stricmp(name, "bloomview")) {
+        const char* v = a;
+        while (v && *v == ' ') v++;
+        int mode = (v && *v >= '0' && *v <= '9') ? atoi(v) : (g_cfg.bloomView ? 0 : 1);
+        if (mode < 0) mode = 0;
+        if (mode > 3) mode = 3;
+        g_cfg.bloomView = mode;
+        Say(self, "bloomview: %d (%s)", mode, mode == 1 ? "blurred bloom" : mode == 2 ? "bright pass" : mode == 3 ? "horizontal blur" : "off");
         return 1;
     }
     for (auto& o : opts)
