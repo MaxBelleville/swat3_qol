@@ -526,6 +526,23 @@ static int ChordDefaultCode(int idx) {
     cache[idx] = ((LookupFn)0x422a50)(s, 1);
     return cache[idx];
 }
+// The config object holds two 256-entry bucket arrays of script strings at +0x834 (release)
+// and +0xa34 (press). The engine walks them comparing every entry as a C string, so one entry
+// holding a non-pointer value (seen: 0x100) crashes the walk. Such an entry can never be a
+// legitimate string: log it (the index identifies the writer) and null it - null is the
+// engine's own "empty" representation.
+static void ChordRepairBuckets() {
+    uint8_t* eng = QolEngine();
+    if (!eng || !Readable(eng, 0x4c0)) return;
+    uint8_t* cfgObj = *(uint8_t**)(eng + 0x4bc);
+    if (!cfgObj || !Readable(cfgObj, 0x834 + 512 * 4)) return;
+    char** b = (char**)(cfgObj + 0x834);
+    for (int i = 0; i < 512; i++) {
+        char* p = b[i];
+        if (p && !Readable(p, 1)) { Log("chords: repaired bucket[%d] = %p (not a string)", i, p); b[i] = nullptr; }
+    }
+}
+
 static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild config buckets from codes[]
     uint8_t* km = ChordKeymapObj();
     static const uint8_t expect[4] = {0x6a, 0xff, 0x68, 0xd0};   // push -1; push handler (SEH prologue)
@@ -533,6 +550,7 @@ static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild
     int* codes = (int*)(km + 0x2c);   // the rebuild indexes bucket arrays by code: keep them VK-sized
     for (int i = 0; i < 65; i++)
         if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s) before bucket rebuild", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
+    ChordRepairBuckets();
     typedef void(__thiscall * ApplyFn)(void*);
     (*(ApplyFn)0x4401e0)(km);
 }
@@ -837,6 +855,7 @@ static void ChordReconcile() {
     // used as bucket indices by the engine and corrupt its tables (crash in FUN_00422a50).
     for (int i = 0; i < 65; i++)
         if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s)", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
+    ChordRepairBuckets();
     // Actions whose bind was stolen by another chord's proxy key (the engine's bucket scripts
     // can assign a proxy to whichever action they name): put the snapshot back before the
     // change tracking below would accept it as a legit capture.
