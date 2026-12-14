@@ -837,6 +837,20 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
     return orig;
 }
 
+// Prompt-message cave helper (gamefix PatchPromptMsg on FUN_00536fa0): the capture handler
+// dispatches the built "X is no longer mapped." string here (msg 0x186a4) for the prompt to
+// copy into its message element (prompt+0x84). Mid-chord-capture that message is a false
+// alarm (victim restored by reconcile): record the persistent element and neuter the string.
+extern "C" void QoLPromptMsg(void* thisObj, int msgId, void* strObj) {
+    if (msgId != 0x186a4 || !strObj || !Readable(strObj, 4)) return;
+    const char* t = *(const char**)strObj;
+    if (!t || !Readable(t, 16) || !strstr(t, "no longer mapped")) return;
+    if (!ChordCapturePending()) return;
+    g_lostMsgElem = (uint8_t*)thisObj + 0x84;
+    *(const char**)strObj = "";
+    Log("chords: suppressed 'no longer mapped' prompt message");
+}
+
 // Called by the gamefix cave after the engine's cfg save (FUN_004420e0) returns: the engine
 // just rewrote swat.cfg from codes[] (plain/proxy codes), so put the encoded chord lines back.
 extern "C" void QoLAfterCfgSave() {

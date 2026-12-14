@@ -566,6 +566,7 @@ void GameFixApplyTextureLimit() { PatchTextureLimit(); }
 // elements that have a [Chords] entry; everything else passes through untouched.
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig);
 extern "C" void QoLAfterCfgSave();
+extern "C" void QoLPromptMsg(void* thisObj, int msgId, void* strObj);
 static void PatchKeybindDisplay() {
     static const uint8_t origPrologue[5] = {0x53, 0x8b, 0xd9, 0x56, 0x8b};   // push ebx; mov ebx,ecx; push esi; mov esi,...
     if (!Bytes(0x460fa0, origPrologue, 5)) {
@@ -642,6 +643,43 @@ static void PatchCfgSave() {
     Log("cfg save hook: encoded chord lines are re-asserted after every engine cfg save (QoL)");
 }
 
+// ---- prompt-message hook: suppress false "X is no longer mapped." on chord captures --------
+// FUN_00536fa0 (promptctrl message dispatch, __thiscall ecx=prompt, args msgId/strObj/size)
+// is cave-hooked: QoLPromptMsg (hooks.cpp) records the persistent message element
+// (prompt+0x84) and neuters the string when a chord-capture conflict is pending, so the
+// false alarm never displays; ChordRestoreVictims later replaces it with our confirmation.
+static void PatchPromptMsg() {
+    static const uint8_t origPrologue[5] = {0x53, 0x8b, 0x5c, 0x24, 0x08};   // push ebx; mov ebx,[esp+8] (msgId)
+    if (!Bytes(0x536fa0, origPrologue, 5)) {
+        Log("prompt msg hook: this swat.exe build is not recognised - left unchanged");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("prompt msg hook: code cave allocation failed"); return; }
+    uint8_t code[38] = {
+        0x53,                               // 0: push ebx (replicated)
+        0x8b, 0x5c, 0x24, 0x08,             // 1: mov ebx,[esp+8] (replicated: msgId)
+        0x56,                               // 5: push esi
+        0x57,                               // 6: push edi
+        0x55,                               // 7: push ebp
+        0xff, 0x74, 0x24, 0x18,             // 8: push dword [esp+0x18] (strObj)
+        0xff, 0x74, 0x24, 0x18,             // 12: push dword [esp+0x18] (msgId)
+        0x51,                               // 16: push ecx (prompt this)
+        0xe8, 0, 0, 0, 0,                   // 17: call QoLPromptMsg (rel32 below)
+        0x83, 0xc4, 0x0c,                   // 22: add esp,12
+        0x5d, 0x5f, 0x5e,                   // 25: pop ebp/edi/esi
+        0xe9, 0, 0, 0, 0};                  // 28: jmp 0x536fa5 (rel32 below)
+    memcpy(cave, code, sizeof(code));
+    *(int32_t*)(cave + 18) = (int32_t)((uintptr_t)&QoLPromptMsg - (uintptr_t)(cave + 22));
+    *(int32_t*)(cave + 29) = (int32_t)(0x536fa5 - (uintptr_t)(cave + 33));
+    FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
+    uint8_t patch[5];
+    patch[0] = 0xe9;
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x536fa0 + 5));
+    if (!Patch(0x536fa0, origPrologue, patch, 5)) { Log("prompt msg hook: patch failed"); return; }
+    Log("prompt msg hook: false 'no longer mapped' capture messages are suppressed (QoL)");
+}
+
 void GameFixInstall() {
     static bool done = false;
     if (done) return;
@@ -651,6 +689,7 @@ void GameFixInstall() {
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
     PatchKeybindDisplay();
     PatchCfgSave();
+    PatchPromptMsg();
     if (!g_cfg.gameFixes) { Log("game adjustments off"); return; }
     PatchTextureLimit();
     PatchDrawDistance();
