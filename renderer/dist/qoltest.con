@@ -1,5 +1,5 @@
 prompt EPrompt qoltest op_background 0 0 800 600 0
 promptctrl "text 6 200 80 ((qoltest_title 200 80 600 110 0 0 0 0 1 1 0 1)baz_15pt_white (QOL TEST SCREEN - ITEM 5 PROTOTYPE) 0 0 2 0)"
-promptctrl "textbutton 6 300 200 (((qoltest_btn1 300 200 500 232 255 255 255 blankbtn 1 2 0 1)100000 0 (console(qol_teamyield)) (0))((qoltest_btn1t 300 200 500 232 0 0 0 0 1 1 0 1)baz_15pt_white (TOGGLE TEAMYIELD) 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
-promptctrl "textbutton 6 300 260 (((qoltest_btn2 300 260 500 292 255 255 255 blankbtn 1 2 0 1)100001 0 (console(screenshot)) (0))((qoltest_btn2t 300 260 500 292 0 0 0 0 1 1 0 1)baz_15pt_white (TAKE SCREENSHOT) 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
-promptctrl "textbutton 6 300 320 (((qoltest_close 300 320 500 352 255 255 255 blankbtn 1 2 0 1)100002 0 (popprompts 1) (0))((qoltest_closet 300 320 500 352 0 0 0 0 1 1 0 1)baz_15pt_white (CLOSE) 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
+promptctrl "textbutton 6 300 200 (((qoltest_btn1 300 200 500 232 255 255 255 blankbtn 1 2 0 1)100000 0 (popprompts 1) (0))((qoltest_btn1t 300 200 500 232 255 0 255 0 1 1 0 1)baz_15pt_white TOGGLE 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
+promptctrl "textbutton 6 300 260 (((qoltest_btn2 300 260 500 292 255 255 255 blankbtn 1 2 0 1)100001 0 (console(qol_teamyield)) (0))((qoltest_btn2t 300 260 500 292 255 0 255 0 1 1 0 1)baz_15pt_white SHOT 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
+promptctrl "textbutton 6 300 320 (((qoltest_close 300 320 500 352 255 255 255 blankbtn 1 2 0 1)100002 0 (console(screenshot)) (0))((qoltest_closet 300 320 500 352 0 0 0 0 1 1 0 1)baz_15pt_white (CLOSE) 0 2 0)baz_15pt_white baz_15pt_white baz_15pt_white)"
