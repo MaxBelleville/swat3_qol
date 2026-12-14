@@ -651,6 +651,8 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   click; state labels are named `qolval_<command>` and are rewritten to ON/OFF from live config
   through the generic set-text `0x460fa0` (already cave-hooked for the keymap display). Close
   row is `qolclose` -> `popprompts 1`; ESC does the same while the panel is top.
+  `run <file>` resolves from the **game root** (a copy only in `SWATDATA\ConFiles` gives
+  "file not found"); deploy qolpanel.con next to swat.exe.
 - Launch/parse mechanics (RE): console `run <file>` executes the file **line-by-line as console
   commands** (`FUN_00422aa0` -> execute per line, `#` comments skipped). `prompt <line>` calls the
   factory `FUN_00527140`: sscanf 10x`%s` (needs >=8 tokens), rect = `SetRect(tok3,tok4,tok5,tok6)`
