@@ -647,7 +647,7 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         // replace the false "X is no longer mapped." message with our own confirmation
         const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
         Log("chords: lost-msg elem=%p cur='%s'", g_lostMsgElem, cur && Readable(cur, 64) ? cur : "?");
-        if (cur && Readable(cur, 16) && strstr(cur, "no longer mapped")) {
+        if (cur && Readable(cur, 16) && (strstr(cur, "no longer mapped") || !cur[0])) {
             int ci2 = ChordForAction(ChordActionName(excludeIdx));
             static char msg[96];
             if (ci2 >= 0 && g_cfg.chords[ci2].combo[0]) _snprintf(msg, sizeof(msg), "%s = %s (QoL chord)", g_cfg.chords[ci2].combo, ChordActionName(excludeIdx));
@@ -738,8 +738,28 @@ static const char* ChordGameKeyName(int code) {   // display name table at engin
     const char* name = *(const char**)(desc + 12);
     return name && Readable(name, 2) ? name : nullptr;
 }
+static bool ChordCapturePending() {   // a capture-completion conflict is in flight (mod code written or victim zeroed vs snapshot)
+    if (!g_snapInit) return false;
+    uint8_t* km = ChordKeymapObj();
+    if (!km) return false;
+    int* codesNow = (int*)(km + 0x2c);
+    for (int i = 0; i < 65; i++) {
+        int s = g_snapCodes[i];
+        bool snapMod = s == VK_SHIFT || s == VK_CONTROL || s == VK_MENU;
+        if ((codesNow[i] == VK_SHIFT || codesNow[i] == VK_CONTROL || codesNow[i] == VK_MENU) && codesNow[i] != s) return true;
+        if (snapMod && codesNow[i] == 0) return true;
+    }
+    return false;
+}
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
     if (!elem || !orig || !g_cfg.chordCount) return orig;
+    if (strstr(orig, "no longer mapped")) {
+        // false alarm from a chord capture's conflict-clear (victim is restored by reconcile):
+        // suppress now, replace with our confirmation at restore time. Legit plain-capture
+        // conflicts (no capture pending) pass through untouched.
+        if (ChordCapturePending()) { if (!g_lostMsgElem) g_lostMsgElem = elem; return ""; }
+        return orig;
+    }
     static char buf[32];
     auto combo = [&](const Config::Chord& ch) -> const char* {
         char kn[16];
@@ -781,34 +801,17 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             return r;
         }
     }
-    {   // capture-conflict message: game sets victim action's label on the message element
-        // (then appends " is no longer mapped."). Remember that element (only while a
-        // modifier-code change is pending in the snapshot diff, i.e. mid-capture) so
-        // ChordRestoreVictims can replace the false alarm when it restores the victim.
-        bool modChangePending = false;
-        if (g_snapInit) {
-            uint8_t* km = ChordKeymapObj();
-            if (km) {
-                int* codesNow = (int*)(km + 0x2c);
+    {   // capture-conflict message (label-first variant): game sets victim action's label on
+        // the message element (then appends " is no longer mapped."). Remember that element
+        // while a capture conflict is pending so ChordRestoreVictims can replace the text.
+        if (ChordCapturePending()) {
+            uint8_t* tab = ChordActionTable();
+            if (tab) {
                 for (int i = 0; i < 65; i++) {
-                    int s = g_snapCodes[i];
-                    bool snapMod = s == VK_SHIFT || s == VK_CONTROL || s == VK_MENU;
-                    // captured code not written yet at cave time, but a victim cleared to 0 is visible
-                    if ((codesNow[i] == VK_SHIFT || codesNow[i] == VK_CONTROL || codesNow[i] == VK_MENU) && codesNow[i] != s) { modChangePending = true; break; }
-                    if (snapMod && codesNow[i] == 0) { modChangePending = true; break; }
-                }
-            }
-        }
-        uint8_t* tab = ChordActionTable();
-        if (tab) {
-            for (int i = 0; i < 65; i++) {
-                uint8_t* desc = *(uint8_t**)(tab + i * 4);
-                if (!desc || !Readable(desc, 16)) continue;
-                const char* label = *(const char**)(desc + 12);
-                if (label && Readable(label, 2) && !_stricmp(label, orig)) {
-                    Log("chords: lost-msg label match elem=%p orig='%s' pending=%d snapInit=%d", elem, orig, (int)modChangePending, (int)g_snapInit);   // BISECT-DIAG
-                    if (modChangePending && !g_lostMsgElem) g_lostMsgElem = elem;
-                    break;
+                    uint8_t* desc = *(uint8_t**)(tab + i * 4);
+                    if (!desc || !Readable(desc, 16)) continue;
+                    const char* label = *(const char**)(desc + 12);
+                    if (label && Readable(label, 2) && !_stricmp(label, orig)) { if (!g_lostMsgElem) g_lostMsgElem = elem; break; }
                 }
             }
         }
