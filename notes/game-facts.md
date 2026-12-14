@@ -742,3 +742,20 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   doorway centre at Char+0x1c (duplicated at +0x44), matching .scn origin/origin2 midpoints;
   no orientation/width fields exist on the door object or its linked solid (+0xd8) - QoL uses
   radial push from the centre and lets engine collision slide officers along jambs.
+
+## Modder/QA tools (item 4)
+- `qol_entities [class] [radius]`: mission entity dump. Entity wrapper from the session list
+  (same as nametags): name at wrapper+0x12, object at +0x34, origin at object+0x1c. Class chain
+  via the metadata virtual isClass uses (`vtable+4` -> descriptor `{name, ?, base}`, base at +8).
+- `qol_cells <file.scn>`: bounds-checked cells/portals parse of a loose .scn following the
+  SCNEdit reference layout (header `datalen,n_ents,n_solids,base_solid_offset`, per-solid
+  section order, cell record, portal record, recursive cell BVH). Validated by reproducing the
+  parser offline on the game sample.scn: 24 solids consumed exactly to the entity offset,
+  5 cells, 19 portals, 733 leaf boxes.
+- Live overlay: portal bounding boxes projected with the game camera matrix and projection
+  (same as nametags) into a virtual-resolution ARGB buffer, stretched over the output
+  (`OverlayImageTo`). Green = linked portal, orange = terminal; sky portals have an empty
+  sentinel box and are skipped. Raster/upload is cached against the camera matrix, projection
+  and sizes, so a still view costs one draw. Verified in-game: boxes line up with doorway and
+  window openings. The game's own `screenshot` does NOT include QoL overlays (they are
+  composited at Present, after the back buffer is grabbed) - use an external capture.
