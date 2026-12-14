@@ -45,6 +45,29 @@ static bool Scan() {
     if (IsClassFn() == 1) return false;
     IsClass isClass = (IsClass)IsClassFn();
     uint8_t** wr = (uint8_t**)(s + wrapOff);
+    {   // BISECT-DIAG: door entity probe (remove after doorway-yield design)
+        static bool probed;
+        if (!probed) {
+            probed = true;
+            int doors = 0;
+            for (int i = 0; i < n; i++) {
+                uint8_t* w = wr[i];
+                if (!w || !Readable(w, 0x38)) continue;
+                uint8_t* c = *(uint8_t**)(w + 0x34);
+                if (!c || !Readable(c, 0x100)) continue;
+                if (isClass(c, "Door") && doors < 40) {
+                    char nm[33]; memcpy(nm, w + 0x12, 32); nm[32] = 0;
+                    Log("doorprobe[%d] name='%s' vt=%p f1c=%.1f %.1f %.1f f28=%.1f %.1f %.1f f40=%08x %08x f4c=%08x",
+                        i, nm, *(void**)c,
+                        *(float*)(c + 0x1c), *(float*)(c + 0x20), *(float*)(c + 0x24),
+                        *(float*)(c + 0x28), *(float*)(c + 0x2c), *(float*)(c + 0x30),
+                        (uint32_t)*(uint8_t**)(c + 0x40), (uint32_t)*(uint8_t**)(c + 0x44), (uint32_t)*(uint8_t**)(c + 0x4c));
+                    doors++;
+                }
+            }
+            Log("doorprobe: %d Door entities (first %d logged)", doors, doors < 40 ? doors : 40);
+        }
+    }
     for (int i = 0; i < n; i++) {
         uint8_t* w = wr[i];
         if (!w || !Readable(w, 0x38)) continue;
