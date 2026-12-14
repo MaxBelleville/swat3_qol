@@ -644,7 +644,13 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   EPrompt screen (op_background, baz_15pt_white literals, textbuttons running
   `console(qol_teamyield)`, `console(screenshot)`, `(popprompts 1)`), launched via QoL console
   command `qoltest` (executes `run qoltest.con`). **Verified rendering** (user screenshot): title +
-  all buttons draw correctly in mission and menu contexts.
+  all buttons draw correctly in mission and menu contexts. Superseded by `qolpanel.con` (below).
+- Native QoL settings panel `renderer/dist/qolpanel.con` (launched with `qolpanel`, `qoltest` kept
+  as an alias): 800x600 EPrompt, two columns of toggles. **Element names carry the behaviour**:
+  row buttons are named `qolcmd_<command>` and QoL executes the name minus the `qolcmd_` prefix on
+  click; state labels are named `qolval_<command>` and are rewritten to ON/OFF from live config
+  through the generic set-text `0x460fa0` (already cave-hooked for the keymap display). Close
+  row is `qolclose` -> `popprompts 1`; ESC does the same while the panel is top.
 - Launch/parse mechanics (RE): console `run <file>` executes the file **line-by-line as console
   commands** (`FUN_00422aa0` -> execute per line, `#` comments skipped). `prompt <line>` calls the
   factory `FUN_00527140`: sscanf 10x`%s` (needs >=8 tokens), rect = `SetRect(tok3,tok4,tok5,tok6)`

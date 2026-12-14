@@ -37,4 +37,4 @@ promptctrl "button 6 420 380 740 422 ((qolcmd_qol_yielddoors 420 380 740 422 0 0
 promptctrl "text 6 435 388 660 414 ((qolpanel_lbl_qol_yielddoors 435 388 660 414 0 0 0 0 1 1 0 1)baz_15pt_white (YIELD DOORWAYS) 0 2 0)"
 promptctrl "text 6 665 388 730 414 ((qolval_qol_yielddoors 665 388 730 414 0 0 0 0 1 1 0 1)baz_15pt_white (?) 0 2 0)"
 promptctrl "button 6 300 500 500 540 ((qolclose 300 500 500 540 0 0 0 blankbtn 1 3 0 1)2299 0 0 (console(popprompts 1)) (0) () (Chirp) (Rollover))"
-promptctrl "text 6 300 506 500 536 ((qolpanel_closet 300 506 500 536 0 0 0 0 1 1 0 1)baz_15pt_white (CLOSE (ESC)) 0 2 0)"
+promptctrl "text 6 300 506 500 536 ((qolpanel_closet 300 506 500 536 0 0 0 0 1 1 0 1)baz_15pt_white (CLOSE) 0 2 0)"
