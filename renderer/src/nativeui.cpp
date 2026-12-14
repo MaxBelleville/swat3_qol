@@ -15,7 +15,6 @@ namespace nativeui {
 static const int kRows = 10;
 
 static bool g_active;
-static int g_tick;
 static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
 // Row labels are drawn by QoL on top of the native prompt (OverlayText), not written into the
 // .con text elements: the engine's set-text (0x460fa0) frees element+0 first, which is the
@@ -87,7 +86,6 @@ void Open() {
     if (!ctx::NativeActive()) return;
     ConsoleExecCmd("run qolmenu.con");
     g_active = true;
-    g_tick = 0;
     g_lostTick = 0;
     memset(g_rowText, 0, sizeof(g_rowText));   // fresh prompt: force every label to be written
     Log("qolmenu: opened native command menu");
@@ -121,10 +119,7 @@ void Frame() {
     uint8_t** ea = *(uint8_t***)(top + 0x34);
     int ec = *(int*)(top + 0x38);
     if (!ea || ec < 0 || ec > 128 || !Readable(ea, 4)) return;
-    typedef void(__thiscall * SetTextFn)(void*, const char*);
-    (void)sizeof(SetTextFn);   // native text mutation is off the table (see g_rowText comment)
-    int n = 0, found = 0;
-    int vw = 800, vh = 600, ow = 800, oh = 600;
+    int n = 0, found = 0;    int vw = 800, vh = 600, ow = 800, oh = 600;
     be::GetVirtualMode(&vw, &vh);
     be::GetOutputSize(&ow, &oh);
     for (int j = 0; j < ec; j++) {

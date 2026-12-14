@@ -684,6 +684,7 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   `op_background` resolves in mission at 800x600; `Chat_background` (1920x1080 in Last
   Resort's 03.res) does not resolve in mission.
 - Element name string for `promptctrl`-created elements is at element `+0x8c` (probe-verified:
+- set-text `FUN_00460fa0` frees `element+0` before copying the new string. Promptctrl-created elements keep their VTABLE at +0, so calling it on the array element corrupts the heap (crash in the D3D11 driver on the next draw). The parse body only calls it on an inner text object. Safe way to show dynamic labels: draw them with QoL overlay text at the element frame rects.
   `elem+8c -> 'qolcmd_slot_0'`); keymap `txt` elements carry theirs at `+4` (with a leading
   `#`). Frame-space geometry for a design (100,140)-(700,177) row at 1920x1080: origin
   660,380, rect 660,380,1260,417.
