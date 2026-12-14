@@ -38,7 +38,7 @@ bool InMissionSession();                            // single-player/host or cli
 // align: 0 = centre the text on x, bottom at y; 1 = centre on x and y
 void OverlayText(const char* text, COLORREF color, int heightPx, int x, int y, int align);
 void OverlayImage(const uint32_t* premulArgb, int w, int h, int x, int y);   // drawn this frame only
-void OverlayImageTo(const uint32_t* premulArgb, int tw, int th, int dx, int dy, int dw, int dh);   // source texture stretched to the dest rect
+void OverlayImageTo(const uint32_t* premulArgb, int tw, int th, int dx, int dy, int dw, int dh, bool upload = true);   // source texture stretched to the dest rect
 // Map game (virtual) pixels to output pixels
 void VirtToOut(double vx, double vy, int* ox, int* oy);
 

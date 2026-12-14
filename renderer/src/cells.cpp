@@ -198,6 +198,19 @@ void Frame() {
     be::GetVirtualMode(&vw, &vh);
     be::GetOutputSize(&ow, &oh);
     if (vw < 16 || vh < 16 || ow < 16 || oh < 16) return;
+    // The overlay quad is re-added every frame, but the rasterization + upload only when the
+    // view changed (camera, projection or size) - a still camera costs one draw, no upload.
+    static float lastM[12];
+    static float lastP[4];
+    static int lastVW, lastVH, lastOW, lastOH, lastRasterDrawn;
+    static bool haveFrame;
+    bool same = haveFrame && vw == lastVW && vh == lastVH && ow == lastOW && oh == lastOH &&
+                kx == lastP[0] && cx == lastP[1] && ky == lastP[2] && cy == lastP[3] &&
+                !memcmp(M, lastM, sizeof(lastM));
+    if (same) { if (lastRasterDrawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh, false); return; }
+    memcpy(lastM, M, sizeof(lastM));
+    lastP[0] = kx; lastP[1] = cx; lastP[2] = ky; lastP[3] = cy;
+    lastVW = vw; lastVH = vh; lastOW = ow; lastOH = oh; haveFrame = true;
     g_px.resize(vw * vh);
     if (!g_px.p) return;
     memset(g_px.p, 0, sizeof(uint32_t) * vw * vh);
@@ -224,9 +237,10 @@ void Frame() {
                 drawn++;
             }
     }
+    lastRasterDrawn = drawn;
     static int lastDrawn = -1;
-    if (drawn != lastDrawn) { lastDrawn = drawn; Log("cells: overlay drawing %d portal edges", drawn); }
-    if (drawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh);
+    if (drawn != lastDrawn) { lastDrawn = drawn; LogV(2, "cells: overlay drawing %d portal edges", drawn); }
+    if (drawn) OverlayImageTo(g_px.p, vw, vh, 0, 0, ow, oh, true);
 }
 
 } // namespace cells
