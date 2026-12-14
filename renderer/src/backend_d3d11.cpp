@@ -1365,6 +1365,15 @@ void Present() {
     p.cb.grade[1] = g_cfg.gradeLift;
     p.cb.grade[2] = g_cfg.gradeGain;
     p.cb.grade[3] = g_cfg.sharpenStrength / 100.f;
+    {
+        static int lastMisc = -1; static float lastGrade[4];
+        if (p.cb.misc[2] != lastMisc || memcmp(p.cb.grade, lastGrade, sizeof(lastGrade))) {
+            lastMisc = p.cb.misc[2];
+            memcpy(lastGrade, p.cb.grade, sizeof(lastGrade));
+            Log("present: bits %x (sharpen %d), grade gamma %.2f lift %.2f gain %.2f sharpen %.2f",
+                p.cb.misc[2], (p.cb.misc[2] & 8) ? 1 : 0, lastGrade[0], lastGrade[1], lastGrade[2], lastGrade[3]);
+        }
+    }
     p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;
     Apply(p);
     float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;
