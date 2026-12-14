@@ -35,9 +35,11 @@ static uint8_t* TopPrompt() {
 // Element names: text elements carry the name at +4 (the keymap cave relies on it); buttons
 // may differ, so scan a short prefix for our "qol" names.
 static const char* NameOf(uint8_t* el) {
-    for (int off = 4; off <= 0x20; off += 4) {
+    for (int off = 4; off <= 0x80; off += 4) {
         const char* s = *(const char**)(el + off);
-        if (!s || !Readable(s, 3)) continue;
+        if (!s || !Readable(s, 4)) continue;
+        if (*s == '#') s++;                 // keymap names are stored with a leading '#'
+        if (!Readable(s, 3)) continue;
         if (!strncmp(s, "qol", 3)) return s;
     }
     return nullptr;
@@ -52,7 +54,10 @@ static void WriteCon() {
     _snprintf(path, sizeof(path), "%sqolmenu.con", g_dir);
     FILE* f = fopen(path, "w");
     if (!f) { Log("qolmenu: cannot write %s", path); return; }
-    fprintf(f, "prompt EPrompt qolmenu properties 0 0 %d %d 0\n", vw, vh);
+    // Design size comes from the background texture's dimensions (FUN_0054ba00 looks the
+    // background up and uses its size), not from the header numbers. Use Last Resort's
+    // 1920x1080 art so the screen is authored in the full mission frame.
+    fprintf(f, "prompt EPrompt qolmenu Chat_background 0 0 %d %d 0\n", vw, vh);
     int tx = vw / 4, tw = vw / 2, ty = vh / 14, th = vh / 14;
     fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolmenu_title %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (COMMAND MENU) 0 0 2 0)\"\n",
             tx, ty, tx + tw, ty + th, tx, ty, tx + tw, ty + th);

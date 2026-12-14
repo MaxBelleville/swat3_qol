@@ -862,6 +862,17 @@ static bool ChordCapturePending() {   // a capture-completion conflict is in fli
 }
 extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
     if (!elem || !orig || !g_cfg.chordCount) return orig;
+    if (!strncmp(orig, "SLOT ", 5)) {   // BISECT-DIAG: find our row element's name slot
+        static bool nameLogged;
+        if (!nameLogged) {
+            nameLogged = true;
+            for (int off = 0; off < 0x40; off += 4) {
+                const char* s = *(const char**)((uint8_t*)elem + off);
+                if (s && Readable(s, 4) && s[0] >= 0x20 && s[0] < 0x7f)
+                    Log("qolmenu name probe: elem+%02x -> '%s'", off, s);
+            }
+        }
+    }
     if (strstr(orig, "no longer mapped")) {
         // false alarm from a chord capture's conflict-clear (victim is restored by reconcile):
         // suppress now, replace with our confirmation at restore time. Legit plain-capture
