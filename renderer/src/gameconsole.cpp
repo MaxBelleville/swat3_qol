@@ -311,9 +311,37 @@ TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
 // Item 5 prototype: pop the native QoL .con test screen (loose SWATDATA\ConFiles\qoltest.con,
 // shipped from renderer/dist). Goes through the game's own execute so `run` resolves the
 // file exactly as a typed console command would.
-static int __fastcall CmdQolTest(void* self, void*, const char*) {
+static int __fastcall CmdQolTest(void* self, void*, const char*) {   // BISECT-DIAG probe (remove after)
     if (!g_trampoline) { Say(self, "qoltest: console execute trampoline unavailable"); return 1; }
     ((ConExecuteFn)g_trampoline)(self, "run qoltest.con");
+    auto BStr = [](const char* p, char* out, int cap) {
+        out[0] = 0;
+        if (!p) return;
+        int i = 0;
+        while (i < cap - 1 && Readable(p + i, 1) && p[i] >= 0x20 && p[i] < 0x7f) { out[i] = p[i]; i++; }
+        out[i] = 0;
+    };
+    uint8_t* eng = QolEngine();
+    uint8_t* mgr = (eng && Readable(eng, 0x740)) ? *(uint8_t**)(eng + 0x73c) : nullptr;
+    if (!mgr || !Readable(mgr, 0x3c)) { Log("promptprobe: no prompt manager"); return 1; }
+    int cnt = *(int*)(mgr + 0x38);
+    uint8_t** arr = *(uint8_t***)(mgr + 0x34);
+    Log("promptprobe: stack count=%d", cnt);
+    if (cnt < 1 || cnt > 64 || !arr || !Readable(arr, 4)) return 1;
+    uint8_t* top = arr[cnt - 1];
+    if (!top || !Readable(top, 0x80)) return 1;
+    char nm[40]; BStr(*(const char**)top, nm, sizeof(nm));
+    Log("promptprobe: top prompt='%s' +0x24=%d +0x28=%d +0x2c=%d head=%p", nm,
+        *(int*)(top + 0x24), *(int*)(top + 0x28), *(int*)(top + 0x2c), *(void**)(top + 0x70));
+    uint8_t* el = *(uint8_t**)(top + 0x70);
+    for (int i = 0; el && i < 16 && Readable(el, 0x70); i++) {
+        char en[40]; BStr(*(const char**)el, en, sizeof(en));
+        Log("promptprobe: elem[%d] '%s' fx=%d fy=%d rect=%d,%d,%d,%d next=%p", i, en,
+            *(int*)(el + 0x28), *(int*)(el + 0x2c),
+            *(int*)(el + 0x60), *(int*)(el + 0x64), *(int*)(el + 0x68), *(int*)(el + 0x6c),
+            *(void**)(el + 0x38));
+        el = *(uint8_t**)(el + 0x38);
+    }
     return 1;
 }
 
