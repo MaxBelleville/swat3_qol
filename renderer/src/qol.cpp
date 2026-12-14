@@ -434,6 +434,8 @@ void QolInstall() {
     q.tagsOn = IniInt("Nametags", "Show", 1);
     q.tagsMaxDist = IniInt("Nametags", "MaxDistance", 1500);
     q.tagsTextSize = IniInt("Nametags", "TextSize", 0);
+    q.tagsStates = IniInt("Nametags", "States", 1);
+    q.tagsNonOfficers = IniInt("Nametags", "NonOfficers", 0);
     q.qcOn = IniInt("QuickRestrain", "Enabled", 1);
     q.teamYield = IniInt("TeamYield", "Enabled", 0);
     q.qcReach = IniInt("QuickRestrain", "Reach", 80);

@@ -75,7 +75,7 @@ const Vec<CharView>* Chars(Projection* proj) {
     return &g_chars;
 }
 
-struct Tag { int x, y; COLORREF color; char text[33]; float dist; };
+struct Tag { int x, y; COLORREF color; char text[48]; float dist; };
 
 void Draw() {
     if (!g_qol.tagsOn) return;
@@ -86,7 +86,7 @@ void Draw() {
     float maxD = g_qol.tagsMaxDist > 0 ? (float)g_qol.tagsMaxDist : 1e9f;
     Vec<Tag> list;
     for (auto& v : *cs) {
-        if (v.kind != 1 || !v.name[0]) continue;
+        if ((v.kind != 1 && !g_qol.tagsNonOfficers) || !v.name[0]) continue;
         float z = v.head[2];
         if (z < 8) continue;
         float d = sqrtf(v.head[0] * v.head[0] + v.head[1] * v.head[1] + z * z);
@@ -96,8 +96,23 @@ void Draw() {
         Tag t = {};
         t.x = (int)sx; t.y = (int)sy; t.dist = d;
         int r = v.role;
-        t.color = (r == 1 || r == 2 || r == 6 || r == 7) ? 0x3c3ceb : (r == 3 || r == 4 || r == 8 || r == 9) ? 0xff8250 : 0xebebeb;
-        for (int i = 0; i < 32 && v.name[i]; i++) t.text[i] = (char)toupper((unsigned char)v.name[i]);
+        if (v.kind == 1) t.color = (r == 1 || r == 2 || r == 6 || r == 7) ? 0x3c3ceb : (r == 3 || r == 4 || r == 8 || r == 9) ? 0xff8250 : 0xebebeb;
+        else if (v.kind == 3) t.color = 0x0000ff;   // suspect: red
+        else t.color = 0x00c800;                    // hostage/civilian: green
+        int n = 0;
+        for (int i = 0; i < 32 && v.name[i] && n < (int)sizeof(t.text) - 1; i++) t.text[n++] = (char)toupper((unsigned char)v.name[i]);
+        if (g_qol.tagsStates) {
+            // char+0xdf0 condition: 0 standing, 1 complying, 2 secured, 3 down, 4 dead, 5 hiding
+            const char* suf = nullptr;
+            if (v.kind == 1) { if (v.state == 3) suf = " [DOWN]"; else if (v.state == 4) suf = " [DEAD]"; }
+            else if (v.state == 1) suf = " [COMPLYING]";
+            else if (v.state == 2) suf = " [SECURED]";
+            else if (v.state == 3) suf = " [DOWN]";
+            else if (v.state == 4) suf = " [DEAD]";
+            else if (v.state == 5) suf = " [HIDING]";
+            if (suf) for (int i = 0; suf[i] && n < (int)sizeof(t.text) - 1; i++) t.text[n++] = suf[i];
+        }
+        t.text[n] = 0;
         list.push(t);
     }
     // far ones first so near names are drawn on top

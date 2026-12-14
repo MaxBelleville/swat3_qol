@@ -11,6 +11,8 @@ struct QolConfig {
     int menuKey = 2, cycleKey = 5, elementKey = 0, redKey = 0, blueKey = 0;
     int openAtTeam = 1, contextReports = 1, dynamicStack = 1, menuSize = 70;
     int tagsOn = 1, tagsMaxDist = 1500, tagsTextSize = 0;
+    int tagsStates = 1;      // [Nametags] States: append condition suffix ([DOWN]/[COMPLYING]/...)
+    int tagsNonOfficers = 0; // [Nametags] NonOfficers: also tag suspects/hostages/civilians
     int qcOn = 1, qcReach = 80;
     int teamYield = 0;   // officers step aside when the player walks toward them
 };
