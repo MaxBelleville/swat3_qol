@@ -45,7 +45,7 @@ static bool Scan() {
     if (IsClassFn() == 1) return false;
     IsClass isClass = (IsClass)IsClassFn();
     uint8_t** wr = (uint8_t**)(s + wrapOff);
-    {   // BISECT-DIAG: door entity probe 2 - full float dump for orientation/width fields (remove after)
+    {   // BISECT-DIAG: door entity probe 3 - door tail + linked solid object (remove after)
         static bool probed;
         if (!probed) {
             probed = true;
@@ -58,15 +58,27 @@ static bool Scan() {
                 if (!isClass(c, "Door")) continue;
                 char nm[33]; memcpy(nm, w + 0x12, 32); nm[32] = 0;
                 if (strcmp(nm, "door9") && strcmp(nm, "door5a") && dumped) continue;
-                Log("doorprobe2[%d] name='%s':", i, nm);
-                for (int off = 0x1c; off < 0x100; off += 4) {
+                Log("doorprobe3[%d] name='%s' tail:", i, nm);
+                for (int off = 0x100; off < 0x240; off += 4) {
+                    if (!Readable(c + off, 4)) break;
                     uint32_t u = *(uint32_t*)(c + off);
                     float f; memcpy(&f, &u, 4);
-                    if (f != 0.f && f > -400.f && f < 400.f) LogV(1, "  +%02x f=%.3f u=%08x", off, f, u);
+                    if ((f > 0.001f && f < 400.f) || (f < -0.001f && f > -400.f) || (u > 0 && u < 100000))
+                        LogV(1, "  tail +%02x f=%.3f u=%08x (%d)", off, f, u, (int)u);
+                }
+                uint8_t* sol = *(uint8_t**)(c + 0xd8);
+                LogV(1, "doorprobe3 solid=%p vt=%p", sol, sol && Readable(sol, 4) ? *(void**)sol : nullptr);
+                if (sol && Readable(sol, 0x120)) {
+                    for (int off = 0; off < 0x120; off += 4) {
+                        uint32_t u = *(uint32_t*)(sol + off);
+                        float f; memcpy(&f, &u, 4);
+                        if ((f > 0.001f && f < 400.f) || (f < -0.001f && f > -400.f) || (u > 0 && u < 100000))
+                            LogV(1, "  sol +%02x f=%.3f u=%08x (%d)", off, f, u, (int)u);
+                    }
                 }
                 dumped++;
             }
-            Log("doorprobe2: dumped %d doors", dumped);
+            Log("doorprobe3: dumped %d doors", dumped);
         }
     }
     for (int i = 0; i < n; i++) {
