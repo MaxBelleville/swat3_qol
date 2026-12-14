@@ -642,6 +642,7 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         }
     }
     if (restored) ChordApplyBinds();
+    if (restored && !g_lostMsgElem) Log("chords: restored but lost-msg elem not recorded");   // BISECT-DIAG
     if (restored && g_lostMsgElem) {
         // replace the false "X is no longer mapped." message with our own confirmation
         const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
@@ -799,12 +800,16 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             }
         }
         uint8_t* tab = ChordActionTable();
-        if (modChangePending && tab) {
+        if (tab) {
             for (int i = 0; i < 65; i++) {
                 uint8_t* desc = *(uint8_t**)(tab + i * 4);
                 if (!desc || !Readable(desc, 16)) continue;
                 const char* label = *(const char**)(desc + 12);
-                if (label && Readable(label, 2) && !_stricmp(label, orig)) { if (!g_lostMsgElem) g_lostMsgElem = elem; break; }
+                if (label && Readable(label, 2) && !_stricmp(label, orig)) {
+                    Log("chords: lost-msg label match elem=%p orig='%s' pending=%d snapInit=%d", elem, orig, (int)modChangePending, (int)g_snapInit);   // BISECT-DIAG
+                    if (modChangePending && !g_lostMsgElem) g_lostMsgElem = elem;
+                    break;
+                }
             }
         }
     }
