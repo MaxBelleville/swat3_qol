@@ -4,6 +4,49 @@ Addresses are for the GOG 1.x `swat.exe`. The Last Resort exe (`swat.exe` in Mar
 point) and the original exe (`swat_original.exe`, what Marvin plays) are the same build: 86 bytes differ,
 none at any hook site below. Image base 0x400000, MSVC 6, no packer. See also `renderer-re-notes.md`.
 
+## Engine lineage & external references (interviews/postmortem, 2026-12)
+Sources: Game Developer postmortem "Postmortem: Sierra's SWAT3 Close Quarters Battle"
+(Jim Napier, lead programmer - graphics engine + networking) and the SWAT3 developer
+interviews (Tammy Dargan design, Cyrus Kanga art, Evan Buehler sound, John Anderson
+programming, Rod Fung producing; via swatlastresort.site / Toc Code 4).
+- **Descended from Gabriel Knight 3's engine.** Anderson: "The core of the engine was
+  initially developed for Gabriel Knight 3. It was worked over quite a bit and had a lot
+  of additional features added to make the 'g' engine that we used for SWAT3."
+  Napier: most code from scratch over 18 months (animation, art import, client/server,
+  AI, most of graphics); a Quake-based prototype was evaluated and discarded.
+- **Unofficial GK3 engine remake (closest RE reference):**
+  https://github.com/kromenak/gengine - clean-room reimplementation that parses/runs
+  GK3 data (BRN bundles), incl. the "Sheep" scripting language (developer console `~`,
+  Sheep API in its wiki). SWAT3's `.con` prompt/config/script layer (promptctrl elements,
+  `btn +<action>` buckets, `popprompts`/`run *.con`) is the evolved descendant of that
+  GK3 prompt/script system - start there for promptctrl class/state naming when stuck.
+- **Levels were built in Worldcraft** (the Half-Life editor of the era; modified entity
+  system for lights/doors/characters) and imported by Sierra tools into the game's own
+  **cells & portals** renderer format (`.scn`). GoldSrc wiki
+  (https://developer.valvesoftware.com/wiki/GoldSrc - currently bot-walled) documents
+  the Worldcraft/BSP side only; the shipped renderer/client-server/AI are Sierra's own,
+  not GoldSrc. id's Quake source (https://github.com/id-Software/Quake) is likewise only
+  a period FPS-architecture reference (BSP leaves, client/server ideas), not code lineage -
+  the discarded prototype is the only Quake connection.
+- **Animation:** custom skeletal system (Max/Character Studio exporters, mocap, frame
+  events, blend-transition table). Napier notes RAD's Granny looks very similar;
+  if animation formats ever matter, https://github.com/arves100/opengr2 is an open-source
+  Granny2 (.gr2) parser (low/high-level API) - a format reference, not SWAT3's own format.
+- **AI (Anderson):** "Cube Celled Map" spatial representation + helper nodes for cover/
+  pathing (not pure waypoint graphs); officers are order/role-based with override
+  reactions (comply/shoot/cover), suspects/hostages use a fuzzy FSM (aggression/stress/
+  situation selects state); pathfinder is re-entrant/time-sliced per frame. Explains why
+  TeamYield sideways nudges are absorbed by replanning and why direct secure-routine calls
+  (quick restrain) work cleanly.
+- **Scripting posture:** shipped SWAT3 scripting is the limited `.con` prompt + `mapkey`
+  bucket system over a hardcoded core (an open scripting system was future work).
+  Dargan: ~90% of schedule went to the engine; Elite Edition rewrote code to be more
+  mod-friendly - consistent with the small CQB-vs-TGE exe differences catalogued below.
+- **Process artefacts worth remembering:** rushed hardcoded UI (single-code binds,
+  first-keydown capture) is a schedule product, not a design; concurrent engine/art
+  development caused repeated level rework (valid door angles, hall widths, path nodes
+  finalized late) - expect odd constraints baked into `.scn` entity data.
+
 ## Last Resort exe vs original exe (the 86 bytes)
 | Address | Original | Last Resort |
 |---|---|---|
