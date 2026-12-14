@@ -354,77 +354,84 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     if (!(d2 < 5000.f * 5000.f)) { LogV(2, "speech factor: talker '%s' insane distance - no trace", talker->name); return 1.f; }   // NaN/inf/huge
     bool blocked = TraceBlocked(from, to, me->c);
     LogV(2, "speech occlusion: talker '%s' dist %.0f blocked=%d", talker->name, sqrtf(d2), blocked ? 1 : 0);
-    return blocked ? occPct / 100.f : 1.f;
+    if (!blocked) return 1.f;
+    float f = occPct / 100.f;
+    if (f != 1.f) LogV(1, "speech occlusion: direct voice scaled x%.2f (%s)", f, talker->name);
+    return f;
 }
 
-// Call the game's speech routine (0x603320: thiscall, 9 stack args, callee-cleaned,
-// float gain in ST0) with the captured arguments.
-static float CallSpeechOrig(void* thiz, const uint32_t* a) {
-    float result = 0.f;
-    void* fn = (void*)0x603320;
-    asm volatile(
-        "movl %1, %%ecx\n"
-        "pushl 32(%2)\n"
-        "pushl 28(%2)\n"
-        "pushl 24(%2)\n"
-        "pushl 20(%2)\n"
-        "pushl 16(%2)\n"
-        "pushl 12(%2)\n"
-        "pushl 8(%2)\n"
-        "pushl 4(%2)\n"
-        "pushl (%2)\n"
-        "call *%3\n"
-        "fstps %0\n"
-        : "=m"(result)
-        : "r"(thiz), "r"(a), "r"(fn)
-        : "ecx", "eax", "edx", "xmm0", "xmm1", "memory", "cc");
-    return result;
-}
+// Occluded-call state for the trampoline stub below. Kept in QoL globals (not on the
+// stack - the game body's callees stack below its frame and would overwrite stack
+// slots): one slot per nesting depth, claimed by QoLSpeechPrep, released by the
+// continuation. Single-threaded game, speech cannot nest absurdly; depth >= 16
+// degrades to the normal path.
+extern "C" float g_spFactor[16] = {};
+extern "C" void* g_spCaller[16] = {};
+extern "C" int g_spDepth = 0;
 
-// Dispatch behind the 0x603320 hook. Returns 0 = muted (stub returns 0 gain without calling
-// the game, preserving the old menu-chatter mute), 1 = normal (stub jumps into the game body
-// exactly as the pre-occlusion mute hook did), 2 = occluded (*out = game gain * factor, with
-// the game routine invoked through the thunk). Keeping the common path on the proven
-// jump-into-body trick avoids the thunk for all unoccluded lines.
-extern "C" int __cdecl QoLSpeechDispatch(void* thiz, uint32_t* a, float* out) {
+// Decide the path for one speech call and, when occluded, claim a depth slot.
+extern "C" float __cdecl QoLSpeechPrep(void* thiz, uint32_t* a, void* callerRet) {
     float f = QoLSpeechFactor(thiz, a);
-    if (f == 0.f) { *out = 0.f; return 0; }
-    if (f == 1.f) return 1;
-    *out = CallSpeechOrig(thiz, a) * f;
-    LogV(1, "speech occlusion: direct voice scaled x%.2f", f);
-    return 2;
+    if (f == 0.f || f == 1.f) return f;
+    int d = g_spDepth;
+    if (d >= 16) return 1.f;
+    g_spFactor[d] = f;
+    g_spCaller[d] = callerRet;
+    g_spDepth = d + 1;
+    return f;
 }
 
+// Stub behind the 0x603320 hook (trampoline design; entry esp=S, [S]=caller return,
+// args at S+4.., ecx=this). Paths:
+//  - muted (factor 0.0): return 0 gain without calling the game (old menu-chatter mute).
+//  - normal (factor 1.0): jump into the game body at +6 exactly as the pre-occlusion hook did.
+//  - occluded: swap [S] to the continuation and jump to the body entry; on its ret the
+//    continuation multiplies ST0 (the gain) by the factor in place and jumps to the real
+//    caller. The body runs with stock entry conditions and any x87 state it leaves is
+//    passed through untouched, unlike calling through a thunk. (A thunk build crashed
+//    after repeated occluded lines - fault in unknown module - hence this design.)
 extern "C" void QolSpeechStub();
 asm(".text\n"
     ".globl _QolSpeechStub\n"
     "_QolSpeechStub:\n"
     "  push %ecx\n"                    // save this at [S-4]
-    "  sub $4, %esp\n"                 // result slot at [S-8]
-    "  push %esp\n"                    // arg3: &result
-    "  lea 16(%esp), %eax\n"           // &a0 (esp=S-12 here)
+    "  push 4(%esp)\n"                 // arg3: caller return ([S]) (esp=S-8 here)
+    "  lea 12(%esp), %eax\n"           // &a0 = S+4 (esp=S-12 here)
     "  push %eax\n"                    // arg2: args
-    "  push 12(%esp)\n"                // arg1: saved this (esp=S-16 here)
-    "  call _QoLSpeechDispatch\n"
-    "  add $12, %esp\n"                // esp=S-8: result slot on top
-    "  mov %eax, %edx\n"
-    "  mov 4(%esp), %ecx\n"            // restore this
-    "  test %edx, %edx\n"
-    "  jz 1f\n"                        // muted
-    "  cmp $2, %edx\n"
-    "  je 2f\n"                        // occluded: result in slot
-    "  add $8, %esp\n"                 // normal: esp=S, jump into the game body (old trick)
-    "  sub $0xa8, %esp\n"
-    "  push $0x603326\n"
-    "  ret\n"
-    "1:\n"
+    "  push 8(%esp)\n"                 // arg1: saved this (esp=S-16 here)
+    "  call _QoLSpeechPrep\n"
+    "  add $12, %esp\n"                // esp=S-4
+    "  sub $4, %esp\n"                 // esp=S-8: factor temp slot on top
+    "  fstps (%esp)\n"
+    "  mov (%esp), %eax\n"
+    "  test %eax, %eax\n"              // 0.0f?
+    "  jz QoLSpeechMute\n"
+    "  cmp $0x3f800000, %eax\n"        // 1.0f?
+    "  je QoLSpeechNormal\n"
+    "  movl $QoLSpeechCont, 8(%esp)\n" // [S] = continuation (esp=S-8 here)
+    "  mov 4(%esp), %ecx\n"            // this
+    "  add $8, %esp\n"                 // esp=S
+    "  mov $0x603320, %eax\n"
+    "  jmp *%eax\n"
+    "QoLSpeechMute:\n"
     "  fldz\n"
     "  add $8, %esp\n"
     "  ret $0x24\n"
-    "2:\n"
-    "  flds (%esp)\n"
-    "  add $8, %esp\n"
-    "  ret $0x24\n");
+    "QoLSpeechNormal:\n"
+    "  mov 4(%esp), %ecx\n"            // this
+    "  add $8, %esp\n"                 // esp=S: jump into the game body (old trick)
+    "  sub $0xa8, %esp\n"
+    "  push $0x603326\n"
+    "  ret\n"
+    "QoLSpeechCont:\n"                 // esp=S+40 here, ST0 = game gain
+    "  mov _g_spDepth, %ecx\n"
+    "  dec %ecx\n"
+    "  mov %ecx, _g_spDepth\n"
+    "  lea _g_spFactor, %eax\n"
+    "  fmuls (%eax,%ecx,4)\n"
+    "  lea _g_spCaller, %eax\n"
+    "  mov (%eax,%ecx,4), %ecx\n"
+    "  jmp *%ecx\n");
 
 static void InstallSpeechMute() {
     const uintptr_t at = 0x603320;
