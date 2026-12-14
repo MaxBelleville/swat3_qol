@@ -354,17 +354,67 @@ void NoteScene(const char* name) {
     LogV(1, "cells: mission loader opened scene '%s'", n);
 }
 
-// Auto identification: try one candidate scene per frame and accept the first whose entity
-// origins coincide with the live entity positions (a wrong scene scores 0 in practice). One
-// open per member, and the accepted scene is already loaded when we stop - the file manager
-// does not survive rapid reopens of the same member.
+// Auto identification. Primary: the loaded mission's own asset names ("missionw\decals\...")
+// are numerous in memory and unique to the running mission, so vote over all readable
+// non-image regions for "mission<letter>\". Fallback: per-frame candidate scan matching scene
+// entity origins against live entity positions (weak: the runtime entity list is a small,
+// dynamic subset). One open per member either way - the file manager does not survive rapid
+// reopens of the same member.
 static bool g_auto;
 static int g_autoIdx, g_autoCount;
 static char g_autoCand[64][64];
-static Vec<CellInfo> g_autoCells;
+static char g_voteName[16];
+
+static bool VoteMissionFromMemory() {
+    int votes[26] = {};
+    size_t scanned = 0;
+    DWORD t0 = GetTickCount();
+    MEMORY_BASIC_INFORMATION mbi;
+    uint8_t* addr = nullptr;
+    while (VirtualQuery(addr, &mbi, sizeof(mbi))) {
+        uint8_t* b = (uint8_t*)mbi.BaseAddress;
+        size_t sz = mbi.RegionSize;
+        const DWORD prot = mbi.Protect;
+        bool readable = mbi.State == MEM_COMMIT && !(prot & (PAGE_NOACCESS | PAGE_GUARD)) &&
+                        (prot & (PAGE_READONLY | PAGE_READWRITE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_WRITECOPY | PAGE_EXECUTE_WRITECOPY));
+        if (readable && mbi.Type != MEM_IMAGE && sz >= 0x10000) {
+            scanned += sz;
+            for (size_t i = 0; i + 9 <= sz; ) {
+                const uint8_t* p = (const uint8_t*)memchr(b + i, 'm', sz - i - 8);
+                if (!p) break;
+                i = (size_t)(p - b);
+                if (!memcmp(p, "mission", 7)) {
+                    int ch = p[7];
+                    if (ch >= 'a' && ch <= 'y' && p[8] == '\\') votes[ch - 'a']++;
+                }
+                i++;
+            }
+        }
+        addr = b + sz;
+    }
+    int best = -1, bestN = 0, second = 0;
+    for (int i = 0; i < 26; i++) {
+        if (votes[i] > bestN) { second = bestN; bestN = votes[i]; best = i; }
+        else if (votes[i] > second) second = votes[i];
+    }
+    char tbl[160];
+    int o = 0;
+    tbl[0] = 0;
+    for (int i = 0; i < 26 && o < 140; i++) if (votes[i]) o += _snprintf(tbl + o, sizeof(tbl) - o, "%c=%d ", 'a' + i, votes[i]);
+    Log("cells: mission-name votes (%u MB in %u ms): %s", (unsigned)(scanned >> 20), (unsigned)(GetTickCount() - t0), tbl);
+    if (best < 0 || bestN < 5 || bestN < second * 2) return false;
+    _snprintf(g_voteName, sizeof(g_voteName), "mission%c", 'a' + best);
+    return true;
+}
 
 void RequestAuto() {
     if (g_auto) return;
+    if (VoteMissionFromMemory()) {
+        char member[MAX_PATH];
+        _snprintf(member, sizeof(member), "%s.scn", g_voteName);
+        Log("cells: memory strings point at %s - loading it", g_voteName);
+        if (LoadFromManager(member)) { OverlaySet(true); return; }
+    }
     g_autoIdx = 0; g_autoCount = 0;
     auto add = [&](const char* n) {
         for (int i = 0; i < g_autoCount; i++) if (!strcmp(g_autoCand[i], n)) return;
