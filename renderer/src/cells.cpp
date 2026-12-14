@@ -383,11 +383,21 @@ static bool VoteMissionFromMemory(int* bestCount) {
             scanned += sz;
             for (size_t i = 0; i + 9 <= sz; ) {
                 const uint8_t* p = (const uint8_t*)memchr(b + i, 'm', sz - i - 8);
+                const uint8_t* q = (const uint8_t*)memchr(b + i, 'M', sz - i - 8);
+                if (!p || (q && q < p)) p = q;
                 if (!p) break;
                 i = (size_t)(p - b);
-                if (!memcmp(p, "mission", 7)) {
+                if (!_strnicmp((const char*)p, "mission", 7)) {
                     int ch = p[7];
-                    if (ch >= 'a' && ch <= 'y' && p[8] == '\\') votes[ch - 'a']++;
+                    if (ch >= 'A' && ch <= 'Z') ch += 'a' - 'A';
+                    if (ch >= 'a' && ch <= 'y') {
+                        // texture path (missione\...), zip member path (mission/missione.scn)
+                        // or archive name (MissionE.zip) - all name the running mission
+                        if (p[8] == '\\' ||
+                            (p[8] == '/' && !_strnicmp((const char*)p + 9, "mission", 7)) ||
+                            (p[8] == '.' && !_strnicmp((const char*)p + 9, "zip", 3)))
+                            votes[ch - 'a']++;
+                    }
                 }
                 i++;
             }
