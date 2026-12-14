@@ -326,21 +326,28 @@ static int __fastcall CmdQolTest(void* self, void*, const char*) {   // BISECT-D
     if (!mgr || !Readable(mgr, 0x3c)) { Log("promptprobe: no prompt manager"); return 1; }
     int cnt = *(int*)(mgr + 0x38);
     uint8_t** arr = *(uint8_t***)(mgr + 0x34);
-    Log("promptprobe: stack count=%d", cnt);
+    Log("promptprobe: stack count=%d mgr=%p", cnt, mgr);
     if (cnt < 1 || cnt > 64 || !arr || !Readable(arr, 4)) return 1;
-    uint8_t* top = arr[cnt - 1];
-    if (!top || !Readable(top, 0x80)) return 1;
-    char nm[40]; BStr(*(const char**)top, nm, sizeof(nm));
-    Log("promptprobe: top prompt='%s' +0x24=%d +0x28=%d +0x2c=%d head=%p", nm,
-        *(int*)(top + 0x24), *(int*)(top + 0x28), *(int*)(top + 0x2c), *(void**)(top + 0x70));
-    uint8_t* el = *(uint8_t**)(top + 0x70);
-    for (int i = 0; el && i < 16 && Readable(el, 0x70); i++) {
-        char en[40]; BStr(*(const char**)el, en, sizeof(en));
-        Log("promptprobe: elem[%d] '%s' fx=%d fy=%d rect=%d,%d,%d,%d next=%p", i, en,
-            *(int*)(el + 0x28), *(int*)(el + 0x2c),
-            *(int*)(el + 0x60), *(int*)(el + 0x64), *(int*)(el + 0x68), *(int*)(el + 0x6c),
-            *(void**)(el + 0x38));
-        el = *(uint8_t**)(el + 0x38);
+    char sbuf[48];
+    for (int i = 0; i < cnt; i++) {
+        uint8_t* o = arr[i];
+        if (!o || !Readable(o, 0x90)) continue;
+        Log("promptprobe: stack[%d] obj=%p vtable=%p +0x24=%d", i, o, *(void**)o, *(int*)(o + 0x24));
+        if (*(void**)o == (void*)0x663b04) {   // our EPrompt: scan slots for strings + element parent-links
+            for (int off = 0; off < 0x90; off += 4) {
+                uint32_t v = *(uint32_t*)(o + off);
+                if (v < 0x10000) continue;
+                BStr((const char*)(uintptr_t)v, sbuf, sizeof(sbuf));
+                if (sbuf[0] && sbuf[1] && sbuf[2]) Log("promptprobe:   slot+%02x -> '%s'", off, sbuf);
+                uint8_t* cand = (uint8_t*)(uintptr_t)v;
+                if (Readable(cand, 0x38) && *(uint8_t**)(cand + 0x34) == o) {
+                    char en[40]; BStr(*(const char**)cand, en, sizeof(en));
+                    Log("promptprobe:   elemvia slot+%02x el=%p name0='%s' +0x28=%d,%d rect=%d,%d,%d,%d", off, cand, en,
+                        *(int*)(cand + 0x28), *(int*)(cand + 0x2c),
+                        *(int*)(cand + 0x60), *(int*)(cand + 0x64), *(int*)(cand + 0x68), *(int*)(cand + 0x6c));
+                }
+            }
+        }
     }
     return 1;
 }
