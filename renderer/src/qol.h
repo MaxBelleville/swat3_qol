@@ -96,6 +96,7 @@ struct CellInfo { int solid; char name[33]; char sky[33]; int nodes, portals, oc
 struct PortalInfo { int cell; int nextCell; int nVerts; float bb[6]; };
 struct LeafBox { int cell; float bb[6]; };
 bool Load(const char* path);              // parse a loose .scn; false = not a SWAT 3 scene or malformed
+bool LoadFromManager(const char* member); // open a scene by name through the engine file manager (e.g. missionb.scn from Scenes.res)
 bool LoadCurrent();                      // find the loaded current-mission scene image in memory and parse it
 bool Loaded();
 int CellCount(); const CellInfo* GetCell(int i);

@@ -160,11 +160,52 @@ bool Load(const char* path) {
     return true;
 }
 
-// The current mission's scene without a file name: Scenes.res members are DEFLATE-compressed
-// and the mission name would still be needed, but the engine has already inflated and loaded
-// the scene - so look for the loaded image in our own memory (magic NCSM, version 269, sane
-// solid count and base offset) and parse it in place. Regions are filtered by size (a mission
-// scene is a few MB) and skipped if they are images, guarded or unreadable.
+// Open a scene by name through the engine's own file manager (the same path the mission
+// loader uses: FUN_00428540 opens "<scene>.<ext>" via manager vtable+4, reads with vtable+0x14
+// and closes with vtable[0](1)). The manager resolves Scenes.res members and inflates them,
+// so no zip/inflate code is needed here. PTR_DAT_006b0448+4 holds the manager object.
+bool LoadFromManager(const char* member) {
+    ClearAll();
+    uint8_t* fm = *(uint8_t**)0x6b0448;
+    if (!fm || !Readable(fm, 8)) { Log("cells: file manager not available"); return false; }
+    uint8_t* mgr = *(uint8_t**)(fm + 4);
+    if (!mgr || !Readable(mgr, 4)) { Log("cells: file manager object missing"); return false; }
+    void** vt = *(void***)mgr;
+    if (!vt || !Readable(vt, 0x18)) { Log("cells: file manager vtable missing"); return false; }
+    typedef void* (__thiscall * OpenFn)(void*, const char*);
+    void* stream = ((OpenFn)vt[1])(mgr, member);
+    if (!stream) { Log("cells: engine could not open %s", member); return false; }
+    void** svt = *(void***)stream;
+    if (!svt || !Readable(svt, 0x18)) { Log("cells: stream vtable missing"); return false; }
+    typedef int (__thiscall * ReadFn)(void*, void*, int);
+    typedef void (__thiscall * CloseFn)(void*, int);
+    static uint8_t* buf; static int cap;
+    int total = 0;
+    for (;;) {
+        if (total + 0x10000 > cap) {
+            int nc = cap ? cap * 2 : (1 << 20);
+            if (nc > (64 << 20)) break;
+            uint8_t* nb = (uint8_t*)realloc(buf, nc);
+            if (!nb) break;
+            buf = nb; cap = nc;
+        }
+        int got = ((ReadFn)svt[5])(stream, buf + total, cap - total);
+        if (got <= 0) break;
+        total += got;
+    }
+    ((CloseFn)svt[0])(stream, 1);
+    if (total < 0x98) { Log("cells: %s read only %d bytes", member, total); return false; }
+    g_buf = buf; g_len = total;
+    bool ok = ParseImage();
+    g_buf = nullptr;
+    if (!ok) { ClearAll(); Log("cells: parse failed in %s (%d bytes)", member, total); return false; }
+    g_loaded = true;
+    Log("cells: %s (engine file manager): %d cells, %d portals, %d leaf boxes", member, g_cells.size(), g_portals.size(), g_leaves.size());
+    return true;
+}
+// Fallback: the current mission's scene without a file name - look for the loaded image in
+// our own memory (magic NCSM, version 269, sane solid count and base offset) and parse it in
+// place. Regions are filtered by size and skipped if they are images, guarded or unreadable.
 bool LoadCurrent() {
     ClearAll();
     MEMORY_BASIC_INFORMATION mbi;

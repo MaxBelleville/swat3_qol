@@ -533,7 +533,17 @@ static int __fastcall CmdCells(void* self, void*, const char* args) {
             while (a[i] && a[i] != '"' && i < MAX_PATH - 1) { path[i] = a[i]; i++; }
             path[i] = 0;
         } else lstrcpynA(path, a, MAX_PATH);
-        if (!cells::Load(path)) { Say(self, "qol_cells: could not parse %s (details in the log)", path); return 1; }
+        bool ok = cells::Load(path);
+        if (!ok) {
+            // not a loose file: try it as a scene member name through the engine's file manager
+            // (Scenes.res members like missionb.scn resolve and inflate there)
+            char member[MAX_PATH];
+            lstrcpynA(member, path, MAX_PATH);
+            for (char* q = member; *q; q++) if (*q >= 'A' && *q <= 'Z') *q += 'a' - 'A';
+            if (!strchr(member, '.')) lstrcatA(member, ".scn");
+            ok = cells::LoadFromManager(member);
+            if (!ok) { Say(self, "qol_cells: could not read %s (loose file or engine member)", path); return 1; }
+        }
         cells::OverlaySet(true);
         showSummary = true;
     }
