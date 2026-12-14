@@ -15,6 +15,7 @@ namespace nativeui {
 static bool g_active;
 static int g_tick;
 static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
+static bool g_probed;      // one-shot structure dump per open (BISECT-DIAG, remove after)
 
 static const int kRows = 10;
 
@@ -48,21 +49,17 @@ static const char* NameOf(uint8_t* el) {
 static void WriteCon() {
     int vw = 1920, vh = 1080;
     be::GetVirtualMode(&vw, &vh);
-    if (vw < 800) vw = 800;
-    if (vh < 600) vh = 600;
     char path[MAX_PATH];
     _snprintf(path, sizeof(path), "%sqolmenu.con", g_dir);
     FILE* f = fopen(path, "w");
     if (!f) { Log("qolmenu: cannot write %s", path); return; }
-    // Design size comes from the background texture's dimensions (FUN_0054ba00 looks the
-    // background up and uses its size), not from the header numbers. Use Last Resort's
-    // 1920x1080 art so the screen is authored in the full mission frame.
-    fprintf(f, "prompt EPrompt qolmenu Chat_background 0 0 %d %d 0\n", vw, vh);
-    int tx = vw / 4, tw = vw / 2, ty = vh / 14, th = vh / 14;
-    fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolmenu_title %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (COMMAND MENU) 0 0 2 0)\"\n",
-            tx, ty, tx + tw, ty + th, tx, ty, tx + tw, ty + th);
-    int top = vh / 4, span = vh / 2, rh = span / kRows, h = rh - 3;
-    int bx = vw / 4, bw = vw / 2;
+    // The prompt's design size is the BACKGROUND TEXTURE's size (FUN_0054ba00 centres the
+    // texture on screen and every element is placed relative to that origin) - the header
+    // corner numbers only matter when the lookup fails. op_background is the stock 800x600
+    // plate and is known to resolve in mission, so author in exactly that space.
+    fprintf(f, "prompt EPrompt qolmenu op_background 0 0 800 600 0\n");
+    fprintf(f, "promptctrl \"text 6 200 30 600 64 ((qolmenu_title 200 30 600 64 0 0 0 0 1 1 0 1)baz_15pt_white (COMMAND MENU) 0 0 2 0)\"\n");
+    int top = 100, rh = 40, h = 37, bx = 100, bw = 600;
     for (int i = 0; i < kRows; i++) {
         int y = top + i * rh;
         // No button graphic: a stretched stock button texture shows a seam, and EPrompt's
@@ -70,11 +67,9 @@ static void WriteCon() {
         fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolcmd_slot_%d %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (SLOT %d) 0 2 0)\"\n",
                 bx, y, bx + bw, y + h, i, bx, y, bx + bw, y + h, i + 1);
     }
-    int cy = top + span + vh / 24;
-    fprintf(f, "promptctrl \"text 6 %d %d %d %d ((qolmenu_hint %d %d %d %d 0 0 0 0 1 1 0 1)baz_15pt_white (UP/DOWN SELECT, ENTER ACTIVATE, ESC CLOSE) 0 2 0)\"\n",
-            bx, cy, bx + bw, cy + vh / 20, bx, cy, bx + bw, cy + vh / 20);
+    fprintf(f, "promptctrl \"text 6 100 520 700 550 ((qolmenu_hint 100 520 700 550 0 0 0 0 1 1 0 1)baz_15pt_white (UP/DOWN SELECT, ENTER ACTIVATE, ESC CLOSE) 0 2 0)\"\n");
     fclose(f);
-    Log("qolmenu: authored %dx%d, %d rows", vw, vh, kRows);
+    Log("qolmenu: authored 800x600 design (op_background), frame %dx%d, %d rows", vw, vh, kRows);
 }
 
 bool Active() { return g_active && TopPrompt() != nullptr; }
@@ -89,6 +84,7 @@ void Open() {
     g_active = true;
     g_tick = 0;
     g_lostTick = 0;
+    g_probed = false;
     Log("qolmenu: opened native command menu");
 }
 
@@ -119,6 +115,26 @@ void Frame() {
     uint8_t** ea = *(uint8_t***)(top + 0x34);
     int ec = *(int*)(top + 0x38);
     if (!ea || ec < 0 || ec > 128 || !Readable(ea, 4)) return;
+    if (!g_probed) {   // BISECT-DIAG: where do element names live, and what geometry do rows get?
+        g_probed = true;
+        Log("qolmenu probe: prompt top=%p +0x24=%d +0x28=%d +0x2c=%d ecnt=%d", top,
+            *(int*)(top + 0x24), *(int*)(top + 0x28), *(int*)(top + 0x2c), ec);
+        for (int j = 0; j < ec && j < 3; j++) {
+            uint8_t* el = ea[j];
+            if (!el || !Readable(el, 0x90)) continue;
+            Log("qolmenu probe: elem[%d] %p vt=%p fx=%d fy=%d rect=%d,%d,%d,%d", j, el, *(void**)el,
+                *(int*)(el + 0x28), *(int*)(el + 0x2c), *(int*)(el + 0x60), *(int*)(el + 0x64),
+                *(int*)(el + 0x68), *(int*)(el + 0x6c));
+            for (int off = 0; off < 0x90; off += 4) {
+                const char* s = *(const char**)(el + off);
+                if (!s || (uintptr_t)s < 0x10000 || !Readable(s, 3)) continue;
+                char t[40]; int i = 0;
+                while (i < 39 && Readable(s + i, 1) && s[i] >= 0x20 && s[i] < 0x7f) { t[i] = s[i]; i++; }
+                t[i] = 0;
+                if (i >= 2) Log("qolmenu probe:   elem[%d]+%02x -> '%s'", j, off, t);
+            }
+        }
+    }
     typedef void(__thiscall * SetTextFn)(void*, const char*);
     SetTextFn setText = (SetTextFn)0x460fa0;
     char buf[80];

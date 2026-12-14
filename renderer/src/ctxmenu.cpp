@@ -114,7 +114,7 @@ static void ReadItems() {
 
 static void Close(bool pressBack) {
     g_open = false; g_teamMode = false;
-    if (g_step >= 3 && g_step <= 5) g_step = 0;
+    g_step = 0; g_frames = 0;   // any in-flight step (e.g. report walk) dies with the menu, else it times out later
     if (pressBack) { SpeechMute(250); Press(0x35); }
     Hide();
 }
