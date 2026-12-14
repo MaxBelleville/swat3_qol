@@ -290,7 +290,7 @@ extern "C" void __cdecl QolSpeechProbe(void* thiz, uint32_t* a) {   // BISECT-DI
     if (!a || n >= 60) return;
     n++;
     char s0[28] = "", s1[28] = "", s2[28] = "";
-    const char* ss[3] = {s0, s1, s2};
+    char* ss[3] = {s0, s1, s2};
     for (int k = 0; k < 3; k++) {
         const char* p = (const char*)(uintptr_t)a[k];
         if (p && Readable(p, 8)) { int i = 0; while (i < 27 && Readable(p + i, 1) && p[i] >= 0x20 && p[i] < 0x7f) { ss[k][i] = p[i]; i++; } ss[k][i] = 0; if (i < 3) ss[k][0] = 0; }
