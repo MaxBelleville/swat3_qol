@@ -333,21 +333,36 @@ static int __fastcall CmdQolTest(void* self, void*, const char*) {   // BISECT-D
         uint8_t* o = arr[i];
         if (!o || !Readable(o, 0x90)) continue;
         Log("promptprobe: stack[%d] obj=%p vtable=%p +0x24=%d", i, o, *(void**)o, *(int*)(o + 0x24));
-        if (*(void**)o == (void*)0x663b04) {   // our EPrompt: element array at +4 (count +8)
-            uint8_t** earr = *(uint8_t***)(o + 4);
-            int ecnt = *(int*)(o + 8);
-            Log("promptprobe:   element array=%p count=%d", earr, ecnt);
-            if (earr && ecnt >= 0 && ecnt <= 64 && Readable(earr, 4)) for (int j = 0; j < ecnt; j++) {
-                uint8_t* el = earr[j];
-                if (!el || !Readable(el, 0xf0)) continue;
-                Log("promptprobe:   elem[%d] %p vt=%p +0x24=%d fx=%d fy=%d rect=%d,%d,%d,%d", j, el, *(void**)el,
-                    *(int*)(el + 0x24), *(int*)(el + 0x28), *(int*)(el + 0x2c),
-                    *(int*)(el + 0x60), *(int*)(el + 0x64), *(int*)(el + 0x68), *(int*)(el + 0x6c));
-                for (int off = 0; off < 0xf0; off += 4) {
-                    uint32_t v = *(uint32_t*)(el + off);
-                    if (v < 0x10000) continue;
-                    BStr((const char*)(uintptr_t)v, sbuf, sizeof(sbuf));
-                    if (sbuf[0] && sbuf[1] && sbuf[2]) Log("promptprobe:     slot+%02x -> '%s'", off, sbuf);
+        if (*(void**)o == (void*)0x663b04) {   // our EPrompt: scan slots as list-head or array
+            for (int off = 0; off < 0x90; off += 4) {
+                uint32_t v = *(uint32_t*)(o + off);
+                if (v < 0x10000) continue;
+                uint8_t* cand = (uint8_t*)(uintptr_t)v;
+                // as element-list head: cand is an element, walk +0x38 next-links
+                if (Readable(cand, 0x38) && *(uint8_t**)(cand + 0x34) == o) {
+                    Log("promptprobe:   slot+%02x list-head el=%p vt=%p fx=%d fy=%d rect=%d,%d,%d,%d", off, cand, *(void**)cand,
+                        *(int*)(cand + 0x28), *(int*)(cand + 0x2c), *(int*)(cand + 0x60), *(int*)(cand + 0x64),
+                        *(int*)(cand + 0x68), *(int*)(cand + 0x6c));
+                    uint8_t* el = cand;
+                    for (int j = 0; el && j < 20 && Readable(el, 0x70); j++) {
+                        char en[40] = "";
+                        for (int eo = 0; eo < 0x70; eo += 4) {
+                            uint32_t ev = *(uint32_t*)(el + eo);
+                            if (ev < 0x10000) continue;
+                            BStr((const char*)(uintptr_t)ev, sbuf, sizeof(sbuf));
+                            if (sbuf[0] && sbuf[1] && sbuf[2] && strstr(sbuf, "qoltest")) { strncpy(en, sbuf, 39); break; }
+                        }
+                        Log("promptprobe:     elem[%d] %p name='%s' fx=%d fy=%d rect=%d,%d,%d,%d", j, el, en,
+                            *(int*)(el + 0x28), *(int*)(el + 0x2c), *(int*)(el + 0x60), *(int*)(el + 0x64),
+                            *(int*)(el + 0x68), *(int*)(el + 0x6c));
+                        el = *(uint8_t**)(el + 0x38);
+                    }
+                }
+                // as array: cand[0] is an element parent-linked to this prompt
+                if (Readable(cand, 4)) {
+                    uint8_t* first = *(uint8_t**)cand;
+                    if (first && first != cand && Readable(first, 0x38) && *(uint8_t**)(first + 0x34) == o)
+                        Log("promptprobe:   slot+%02x array-head arr=%p first=%p", off, cand, first);
                 }
             }
         }
