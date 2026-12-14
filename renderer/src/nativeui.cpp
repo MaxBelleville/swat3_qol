@@ -15,7 +15,6 @@ namespace nativeui {
 static bool g_active;
 static int g_tick;
 static DWORD g_lostTick;   // tolerate brief HUD-less frames (console closing, pauses)
-static bool g_probed;      // one-shot structure dump per open (BISECT-DIAG, remove after)
 
 static const int kRows = 10;
 
@@ -33,11 +32,13 @@ static uint8_t* TopPrompt() {
     return nm && Readable(nm, 8) && !strncmp(nm, "qolmenu", 7) ? top : nullptr;
 }
 
-// Element names: text elements carry the name at +4 (the keymap cave relies on it); buttons
-// may differ, so scan a short prefix for our "qol" names.
+// Element names: probe-verified at +0x8c for promptctrl-created elements (the keymap txt
+// elements used +4 instead), so check +0x8c first and keep a short scan as fallback.
 static const char* NameOf(uint8_t* el) {
+    const char* s = *(const char**)(el + 0x8c);
+    if (s && Readable(s, 3) && !strncmp(s, "qol", 3)) return s;
     for (int off = 4; off <= 0x80; off += 4) {
-        const char* s = *(const char**)(el + off);
+        s = *(const char**)(el + off);
         if (!s || !Readable(s, 4)) continue;
         if (*s == '#') s++;                 // keymap names are stored with a leading '#'
         if (!Readable(s, 3)) continue;
@@ -84,7 +85,6 @@ void Open() {
     g_active = true;
     g_tick = 0;
     g_lostTick = 0;
-    g_probed = false;
     Log("qolmenu: opened native command menu");
 }
 
@@ -115,26 +115,6 @@ void Frame() {
     uint8_t** ea = *(uint8_t***)(top + 0x34);
     int ec = *(int*)(top + 0x38);
     if (!ea || ec < 0 || ec > 128 || !Readable(ea, 4)) return;
-    if (!g_probed) {   // BISECT-DIAG: where do element names live, and what geometry do rows get?
-        g_probed = true;
-        Log("qolmenu probe: prompt top=%p +0x24=%d +0x28=%d +0x2c=%d ecnt=%d", top,
-            *(int*)(top + 0x24), *(int*)(top + 0x28), *(int*)(top + 0x2c), ec);
-        for (int j = 0; j < ec && j < 3; j++) {
-            uint8_t* el = ea[j];
-            if (!el || !Readable(el, 0x90)) continue;
-            Log("qolmenu probe: elem[%d] %p vt=%p fx=%d fy=%d rect=%d,%d,%d,%d", j, el, *(void**)el,
-                *(int*)(el + 0x28), *(int*)(el + 0x2c), *(int*)(el + 0x60), *(int*)(el + 0x64),
-                *(int*)(el + 0x68), *(int*)(el + 0x6c));
-            for (int off = 0; off < 0x90; off += 4) {
-                const char* s = *(const char**)(el + off);
-                if (!s || (uintptr_t)s < 0x10000 || !Readable(s, 3)) continue;
-                char t[40]; int i = 0;
-                while (i < 39 && Readable(s + i, 1) && s[i] >= 0x20 && s[i] < 0x7f) { t[i] = s[i]; i++; }
-                t[i] = 0;
-                if (i >= 2) Log("qolmenu probe:   elem[%d]+%02x -> '%s'", j, off, t);
-            }
-        }
-    }
     typedef void(__thiscall * SetTextFn)(void*, const char*);
     SetTextFn setText = (SetTextFn)0x460fa0;
     char buf[80];
@@ -153,8 +133,7 @@ void Frame() {
         n++;
     }
     static bool logged;
-    if (!logged) { logged = true; Log("qolmenu: refreshed %d of %d row labels", n, kRows); }
-}
+    if (!logged) { logged = true; Log("qolmenu: refreshed %d of %d row labels", n, kRows); }}
 
 bool Click(int vx, int vy) {
     uint8_t* top = TopPrompt();

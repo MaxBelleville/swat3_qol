@@ -677,6 +677,16 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   `+0x38` (count); entries are elements with frame origin `+0x28/+0x2c`, design rect
   `+0x60..+0x6c`. Runtime rects are **design + frame offset** `((vw-800)/2, (vh-600)/2)` -
   e.g. design 300,200 at 1920x880 reads back 860,440.
+- Prompt design space comes from the **background texture's dimensions**, not the header
+  corner tokens: `FUN_0054ba00` looks the background up, reads its size and centres it
+  (`origin = (frame - texSize) / 2`); the header rect only matters if the lookup fails (and a
+  failed lookup leaves the fallback size uninitialized - black plate, scattered rows).
+  `op_background` resolves in mission at 800x600; `Chat_background` (1920x1080 in Last
+  Resort's 03.res) does not resolve in mission.
+- Element name string for `promptctrl`-created elements is at element `+0x8c` (probe-verified:
+  `elem+8c -> 'qolcmd_slot_0'`); keymap `txt` elements carry theirs at `+4` (with a leading
+  `#`). Frame-space geometry for a design (100,140)-(700,177) row at 1920x1080: origin
+  660,380, rect 660,380,1260,417.
 - Workaround implemented in QoL (`hooks.cpp`, commit afde487 + offset fix): while our prompt is
   stack top, `HookProc` hit-tests `WM_LBUTTONDOWN` in frame space against the mapped design rects,
   executes the button command through the console execute trampoline (`ConsoleExecCmd`), and
