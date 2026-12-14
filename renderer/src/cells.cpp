@@ -23,6 +23,7 @@ namespace cells {
 static Vec<CellInfo> g_cells;
 static Vec<PortalInfo> g_portals;
 static Vec<LeafBox> g_leaves;
+static Vec<float> g_origins;   // entity "origin" triples from the loaded scene (flat x,y,z)
 static bool g_loaded;
 static void* g_session;   // mission session the data was loaded in (overlay dies with it)
 
@@ -124,10 +125,15 @@ static bool ParseSolid(int solidIdx, uint32_t* solidLen) {
 // scene already inflated by the engine). Fills the cell/portal/leaf lists.
 static bool ParseImage() {
     g_cur = 0;
+    g_origins.clear();
     char magic[4];
-    uint32_t version = 0, datalen = 0, n_ents = 0, n_solids = 0, base = 0;
+    uint32_t version = 0, datalen = 0, n_ents = 0, n_solids = 0, base = 0, skip = 0;
+    uint32_t ents_off2 = 0, ents_size = 0;
     bool ok = Read(magic, 4) && Read(&version, 4) && Read(&datalen, 4) && Read(&n_ents, 4) &&
               Read(&n_solids, 4) && Read(&base, 4);
+    for (int i = 0; ok && i < 4; i++) ok = Read(&skip, 4);   // solid lengths, planes offset
+    for (int i = 0; ok && i < 3; i++) ok = Read(&skip, 4);   // ents offset/length/version
+    ok = ok && Read(&ents_off2, 4) && Read(&ents_size, 4);
     if (!ok || memcmp(magic, "NCSM", 4) || version != 269) return false;
     if (n_solids == 0 || n_solids > 64 || base >= (uint32_t)g_len) return false;
     int offset = (int)base;
@@ -140,11 +146,36 @@ static bool ParseImage() {
             offset += (int)len;
         }
     }
+    // entity key/value strings: collect "origin" triples (used to identify which scene a
+    // running mission uses). A malformed entity section never fails the scene itself.
+    if (ok && ents_off2 && ents_size && ents_off2 < (uint32_t)g_len) {
+        g_cur = (int)ents_off2;
+        bool eok = true;
+        for (uint32_t e = 0; e < n_ents && eok; e++) {
+            uint32_t nf = 0, sref = 0;
+            eok = Read(&nf, 4) && Read(&sref, 4);
+            if (!eok || nf > 256) break;
+            for (uint32_t k = 0; k < nf && eok; k++) {
+                uint16_t kl = 0, vl = 0;
+                eok = Read(&kl, 2) && Read(&vl, 2);
+                if (!eok || kl > 512 || vl > 512) break;
+                char key[513], val[513];
+                eok = Read(key, kl) && Read(val, vl);
+                if (!eok) break;
+                key[kl] = 0; val[vl] = 0;
+                if (!_stricmp(key, "origin")) {
+                    float x = 0, y = 0, z = 0;
+                    if (sscanf(val, "%f %f %f", &x, &y, &z) == 3) { g_origins.push(x); g_origins.push(y); g_origins.push(z); }
+                }
+            }
+        }
+        if (!eok) g_origins.clear();
+    }
     return ok;
 }
 
 static void ClearAll() {
-    g_cells.clear(); g_portals.clear(); g_leaves.clear();
+    g_cells.clear(); g_portals.clear(); g_leaves.clear(); g_origins.clear();
     g_loaded = false;
     g_session = nullptr;
 }
@@ -289,24 +320,35 @@ bool LoadByName() {
         _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[0]);
         return LoadFromManager(member);
     }
-    // Several scenes were opened during startup: the running mission is the one whose portal
-    // boxes contain the live doorway positions (door centres come from the session scan).
+    // Several scenes were opened during startup: the running mission is the one whose
+    // entity origins coincide with the live entity positions (doors etc. from the session
+    // scan), with doorway/portal containment as a tie-breaker.
     const Vec<tags::DoorPoint>* ds = tags::Doors();
-    int best = -1, bestScore = -1;
+    const Vec<tags::EntityView>* es = tags::Entities(0, nullptr);
+    int best = -1, bestScore = -1, bestOrigins = 0, bestDoors = 0;
     for (int i = 0; i < g_sceneCount; i++) {
         _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[i]);
         if (!LoadFromManager(member)) continue;
-        int score = 0;
+        int originMatches = 0;
+        if (es && g_origins.size()) {
+            for (auto& e : *es)
+                for (int k = 0; k < g_origins.size(); k += 3) {
+                    float dx = e.pos[0] - g_origins[k], dy = e.pos[1] - g_origins[k + 1], dz = e.pos[2] - g_origins[k + 2];
+                    if (dx * dx + dy * dy + dz * dz <= 4.f) { originMatches++; break; }
+                }
+        }
+        int doorMatches = 0;
         if (ds) for (auto& d : *ds)
             for (auto& p : g_portals) {
                 if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;
-                if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { score++; break; }
+                if (d.x >= p.bb[0] - 40 && d.x <= p.bb[3] + 40 && d.z >= p.bb[2] - 40 && d.z <= p.bb[5] + 40) { doorMatches++; break; }
             }
-        Log("cells: candidate %s: %d doors matched", g_sceneNames[i], score);
-        if (score > bestScore) { bestScore = score; best = i; }
+        int score = originMatches * 1000 + doorMatches;
+        Log("cells: candidate %s: %d entity origins, %d doors matched", g_sceneNames[i], originMatches, doorMatches);
+        if (score > bestScore) { bestScore = score; best = i; bestOrigins = originMatches; bestDoors = doorMatches; }
     }
     if (best < 0) return false;
-    Log("cells: using scene %s (%d doors matched)", g_sceneNames[best], bestScore);
+    Log("cells: using scene %s (%d entity origins, %d doors matched)", g_sceneNames[best], bestOrigins, bestDoors);
     _snprintf(member, sizeof(member), "%s.scn", g_sceneNames[best]);
     return LoadFromManager(member);
 }
@@ -366,6 +408,11 @@ void Frame() {
         return;
     }
     if (!HudSeenRecently()) return;   // pause/debrief screens stop the HUD; keep data, skip drawing
+    {   // any prompt on the stack (pause menu, debrief, our own native screens) draws above us
+        uint8_t* eng = QolEngine();
+        uint8_t* mgr = eng && Readable(eng, 0x740) ? *(uint8_t**)(eng + 0x73c) : nullptr;
+        if (mgr && Readable(mgr, 0x3c) && *(int*)(mgr + 0x38) > 0) return;
+    }
     uint8_t* r = QolRenderer();
     if (!r || !Readable(r, 0x80)) return;
     uint8_t* mm = *(uint8_t**)(r + 0x7c);
