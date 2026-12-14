@@ -18,8 +18,6 @@ cbuffer Frame : register(b0) {
     float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
     float4 g_flProj;     // focal x, y, centre x, y in game pixels
-    float4 g_grade;      // present grade: gamma, lift, gain, sharpen strength
-    float4 g_tone;       // present tone: exposure, filmic curve on (0/1), -, -
 };
 Texture2D    g_t0 : register(t0);
 Texture2D    g_t1 : register(t1);
@@ -173,26 +171,23 @@ float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     return float4(saturate(col), bilin.a);
 }
 
-// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against a 2-ring
-// neighbourhood (weights sum to 1), clamped to the neighbourhood range widened a little
-// (the tight clamp cancelled most of the effect on magnified, bilinear-smoothed textures).
+// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against the 4-neighbour
+// average, clamped to the cross neighbourhood min/max (no ringing halos).
 float4 SharpenSample(Texture2D t, float2 uv) {
     float tw, th;
     t.GetDimensions(tw, th);
     int2 c = int2(uv * float2(tw, th));
-    int2 lim = int2(tw, th) - 1;
     float4 ctr = t.Load(int3(c, 0));
     float3 avg = 0.0;
     float3 mn = ctr.rgb, mx = ctr.rgb;
-    [unroll] for (int k = 0; k < 8; k++) {
-        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : (k == 3) ? int2(0, -1) :
-                 (k == 4) ? int2(2, 0) : (k == 5) ? int2(-2, 0) : (k == 6) ? int2(0, 2) : int2(0, -2);
-        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), lim), 0)).rgb;
-        avg += tap * (k < 4 ? 0.15 : 0.10);
+    [unroll] for (int k = 0; k < 4; k++) {
+        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : int2(0, -1);
+        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), int2(tw, th) - 1), 0)).rgb;
+        avg += tap;
         mn = min(mn, tap); mx = max(mx, tap);
     }
-    float k = g_grade.w > 0 ? g_grade.w : 0.35;
-    float3 col = clamp(ctr.rgb + k * (ctr.rgb - avg), mn - 0.04, mx + 0.04);
+    avg /= 4.0;
+    float3 col = clamp(ctr.rgb + 0.35 * (ctr.rgb - avg), mn, mx);
     return float4(saturate(col), ctr.a);
 }
 
@@ -211,7 +206,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
 float4 BloomBrightPS(FullOut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.35, 0.65, lum), 1.0);
+    return float4(c * smoothstep(0.50, 0.75, lum), 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
@@ -259,11 +254,6 @@ float4 FxaaPS(FullOut i) : SV_Target {
     float3 mn3 = min(ctr, min(min(nNW, nNE), min(nSW, nSE)));
     float3 mx3 = max(ctr, max(max(nNW, nNE), max(nSW, nSE)));
     return float4(saturate(clamp(res, mn3, mx3)), 1.0);
-}
-
-// Filmic tone curve (ACES approximation) for the fake-HDR present.
-float3 ACESFilm(float3 x) {
-    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
 }
 
 PSOut PSMain(VSOut i) {
@@ -379,9 +369,6 @@ PSOut PSMain(VSOut i) {
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
     if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.35);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
-        float3 g = cur.rgb * g_grade.z + g_grade.y;            // gain + lift
-        float gam = g_grade.x > 0.05 ? g_grade.x : 1.0;
-        cur.rgb = saturate(pow(saturate(g), gam));             // gamma (1 = off)
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));
         // mild contrast with a matching lift: never darker than the input
@@ -392,11 +379,6 @@ PSOut PSMain(VSOut i) {
         // gentle vignette: 0.88 at the corners, 0.97 at the edge midpoints (was 0.65)
         float2 vc = c0 - 0.5;
         cur.rgb *= saturate(1.0 - 0.12 * dot(vc, vc) * 2.0);
-    }
-    if (g_misc.z & 256) {   // fake HDR: exposure + optional filmic curve (present only)
-        float3 x = cur.rgb * g_tone.x;
-        if (g_tone.y != 0.0) x = ACESFilm(x);
-        cur.rgb = saturate(x);
     }
     if (g_misc.z & 128) cur.rgb = saturate(g_t1.Sample(g_smp1, c0).rgb * 4.0);   // bloom-only debug view
 
@@ -473,35 +455,51 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
     float rad = g_par.x;
     float rpx = min(rad * g_proj.x / d, g_par.z * 0.12);
     if (rpx < 2) return 1;
+    // hemisphere kernel around the normal, rotated per pixel; samples projected back to the
+    // screen and compared against the depth buffer (classic depth-reconstructed SSAO)
+    float3 up = abs(N.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
+    float3 T = normalize(cross(up, N));
+    float3 B = cross(N, T);
     float noise = frac(52.9829189 * frac(dot(sp.xy, float2(0.06711056, 0.00583715))));
     float sum = 0;
+    int valid = 0;
     const int K = 12;
     [unroll] for (int k = 0; k < K; k++) {
         float t = (k + 0.5) / K;
         float a = (k + noise) * 2.39996323 + noise * 6.2831853;
-        float2 q = c + float2(cos(a), sin(a)) * (sqrt(t) * rpx);
-        float dq = Lin(int2(q));
+        float z = sqrt(t);                   // toward the normal
+        float rr = sqrt(1 - t);
+        float3 dir = T * (cos(a) * rr) + B * (sin(a) * rr) + N * z;
+        float3 sp3 = P + dir * (rad * (0.25 + 0.75 * t));
+        if (sp3.z <= 0.5) continue;
+        float2 q = float2(sp3.x * g_proj.x / sp3.z + g_proj.z, g_proj.w - sp3.y * g_proj.y / sp3.z);
+        if (q.x < 0 || q.y < 0 || q.x >= g_par.z || q.y >= g_par.w) continue;
+        float dq = g_t0.Load(int3(int2(q), 0));
         if (dq <= 0.5) continue;
+        valid++;
         float3 v = ViewPos(floor(q) + 0.5, dq) - P;
         float vv = dot(v, v);
         float fall = saturate(1 - vv / (rad * rad));
         sum += fall * max(0, dot(v, N) * rsqrt(vv + 1e-4) - 0.1);
     }
-    return saturate(1 - g_par.y * 3.0 * sum / K);
+    if (valid == 0) return 1;                // no usable samples (all behind geometry / off screen)
+    return saturate(1 - g_par.y * 3.0 * sum / valid);
 }
 
-// Smooths the speckle of PSAO without spreading it across edges, then darkens the picture by it
+// Smooths the speckle of PSAO without spreading it across edges (gaussian-weighted,
+// depth-bilateral 5x5), then darkens the picture by it
 float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
     if (d <= 0.5) return 1;
     float sum = 0, wsum = 0;
-    [unroll] for (int y = -2; y <= 1; y++)
-        [unroll] for (int x = -2; x <= 1; x++) {
+    [unroll] for (int y = -2; y <= 2; y++)
+        [unroll] for (int x = -2; x <= 2; x++) {
             int2 q = ip + int2(x, y);
             q = clamp(q, int2(0, 0), int2(g_par.z - 1, g_par.w - 1));
             float dq = g_t1.Load(int3(q, 0));
-            float w = dq > 0.5 ? saturate(1 - abs(dq - d) / (0.05 * d + 1)) : 0;
+            float g = exp(-(x * x + y * y) / 4.0);
+            float w = dq > 0.5 ? g * saturate(1 - abs(dq - d) / (0.05 * d + 1)) : 0;
             sum += g_t0.Load(int3(q, 0)) * w;
             wsum += w;
         }
