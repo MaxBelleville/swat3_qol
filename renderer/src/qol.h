@@ -92,6 +92,7 @@ bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);
 // ---- native .con command menu (item 5) ------------------------------------------------------
 namespace nativeui {
 bool Active();                           // native .con command menu is up and modal
+bool Opened();                           // a native menu session was opened (even if not top now)
 void Toggle();                           // open/close (mission only)
 void Open();
 void Close();

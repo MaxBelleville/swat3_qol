@@ -101,6 +101,7 @@ static void WriteCon() {
 }
 
 bool Active() { return g_active && TopPrompt() != nullptr; }
+bool Opened() { return g_active; }
 
 void Open() {
     if (!InMissionSession() || !ctx::InGame()) { Log("qolmenu: mission only (menus keep their 800x600 frame)"); return; }

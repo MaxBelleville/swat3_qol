@@ -363,6 +363,7 @@ void NativeOpen() {
 void NativeClose() { g_native = false; if (g_open) Close(true); }
 void NativeChoose(int row) {
     if (!g_open || row < 0 || row >= g_items.size() || !g_items[row].avail) return;
+    g_step = 0; g_frames = 0;   // manual input cancels the automated report walk
     g_sel = row;
     Choose();
 }
@@ -370,11 +371,11 @@ int NativeSelected() { return g_sel; }
 int NativeCount() { return g_items.size(); }
 const char* NativeLabel(int row) { return row >= 0 && row < g_items.size() ? g_items[row].label : ""; }
 bool NativeAvail(int row) { return row >= 0 && row < g_items.size() && g_items[row].avail; }
-void NativeMove(int d) { if (g_open && !g_step) Move(d); }
+void NativeMove(int d) { if (!g_open) return; g_step = 0; g_frames = 0; Move(d); }
 
 void FrameEnd(bool) {
-    if (!g_fresh) {                    // no HUD this frame (console overlay/pause): keep a native screen's state
-        if (g_menu && !g_native) { g_menu = nullptr; g_open = false; g_teamMode = false; g_step = 0; Hide(); }
+    if (!g_fresh && !g_native) {    // no HUD this frame (menus, loading, paused): nothing of ours shows
+        if (g_menu) { g_menu = nullptr; g_open = false; g_teamMode = false; g_step = 0; Hide(); }
         return;
     }
     g_fresh = false;
