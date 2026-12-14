@@ -650,13 +650,9 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
         Log("chords: lost-msg elem=%p cur='%s'", g_lostMsgElem, cur && Readable(cur, 64) ? cur : "?");
         if (cur && Readable(cur, 16) && (strstr(cur, "no longer mapped") || !cur[0])) {
-            int ci2 = ChordForAction(ChordActionName(excludeIdx));
-            static char msg[96];
-            if (ci2 >= 0 && g_cfg.chords[ci2].combo[0]) _snprintf(msg, sizeof(msg), "%s = %s (QoL chord)", g_cfg.chords[ci2].combo, ChordActionName(excludeIdx));
-            else _snprintf(msg, sizeof(msg), "QoL chord restored (%s)", ChordActionName(excludeIdx));
             typedef void(__thiscall * SetTextFn)(void*, const char*);
-            (*(SetTextFn)0x460fa0)(g_lostMsgElem, msg);   // through the cave (passthrough for this text)
-            Log("chords: replaced 'no longer mapped' message with '%s'", msg);
+            (*(SetTextFn)0x460fa0)(g_lostMsgElem, "");   // through the cave (passthrough for empty text)
+            Log("chords: cleared false 'no longer mapped' message");
         }
         g_lostMsgElem = nullptr;
     }
