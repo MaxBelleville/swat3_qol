@@ -672,8 +672,13 @@ void Frame() {
         const PortalInfo& p = g_portals[i];
         if (!(p.bb[3] > p.bb[0] && p.bb[4] > p.bb[1] && p.bb[5] > p.bb[2])) continue;   // sky portal: empty box
         float mn[3] = {p.bb[0], p.bb[1], p.bb[2]}, mx[3] = {p.bb[3], p.bb[4], p.bb[5]};
-        drawn += DrawBox(mn, mx, M, kx, cx, ky, cy, hw, hh,
-                         p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff);   // green = linked portal
+        // Only the current cell's own portals and the ones leading into it stay bright; the
+        // rest of a big map is dimmed so the picture stays readable.
+        bool related = curCell < 0 || p.cell == curCell || p.nextCell == curCell;
+        uint32_t col;
+        if (related) col = p.nextCell >= 0 ? 0xff00ff00 : 0xff4080ff;   // green = linked portal
+        else col = 0x50202020;                                        // dim grey
+        drawn += DrawBox(mn, mx, M, kx, cx, ky, cy, hw, hh, col);
     }
     // The current cell's own leaf boxes (cyan), capped so a huge cell stays readable.
     if (curCell >= 0) {
