@@ -609,3 +609,28 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
   already lying still (unless shot). Bodies froze in propped poses with sticky friction; joint limits
   (hips, shoulders, neck, waist) were added in 0.4.
+
+## Speech / sound (2026-12-13)
+- All dialogue funnels through `FUN_00603320` (x87 float return = gain, `__thiscall`, 9 stack
+  args, callee-cleaned `ret $0x24`): arg0 = talker name string, arg1 = line noun, arg2 = mode
+  (STEALTH/DYNAMIC/ARMED/...), arg3 = small int, arg4 sometimes a Char*, rest flags/pointers.
+  It selects a line via `FUN_0042db30` and returns an attenuation from the session handler
+  (`FUN_0042e520` dispatches script msg 0x17). No position/volume args - positional falloff and
+  pan are applied downstream by the caller/sound layer, so the returned gain is the clean
+  choke point for QoL scaling.
+- Talker identification (runtime probe, missiona): suspect/hostage lines carry the talker's
+  own name string allocated inside their Char object (name field at Char+0xb44, so
+  Char = arg0-0xb44); team/radio lines use static strings (RED_TEAM, ELEMENT, PLAYER, REPORT)
+  with arg0 in .rdata or a reused heap buffer. QoL matches arg0-0xb44 against the scanned
+  session char list (falls back to entity-name string match) - radio never matches, so radio
+  stays unoccluded.
+- QoL occlusion (954787c): the speech-mute cave now wraps 0x603320 - muted (menu navigation)
+  returns 0 without calling the game; otherwise the game gain is multiplied by
+  `[Audio] OcclusionPercent` (default 35) when the world trace player->talker
+  (`FUN_0046f8b0`, hit dist in res[4], 1e8 = clear) is blocked. Trace-only, no portal/cell
+  graph needed; a full portal-graph attenuation (cells + func_portal links from the .scn)
+  remains possible later but the trace already answers "is there a wall".
+- Door runtime layout (for TeamYield doorway clearing): Door-class session entities carry the
+  doorway centre at Char+0x1c (duplicated at +0x44), matching .scn origin/origin2 midpoints;
+  no orientation/width fields exist on the door object or its linked solid (+0xd8) - QoL uses
+  radial push from the centre and lets engine collision slide officers along jambs.
