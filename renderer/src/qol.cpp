@@ -285,52 +285,121 @@ static void InstallHudPatch() {
 static volatile DWORD g_muteUntil;
 void SpeechMute(int ms) { g_muteUntil = ms > 0 ? GetTickCount() + ms : 0; }
 extern "C" int __cdecl QolSpeechMuted() { DWORD u = g_muteUntil; return u && (int)(u - GetTickCount()) > 0; }
-extern "C" void __cdecl QolSpeechProbe(void* thiz, uint32_t* a) {   // BISECT-DIAG: occlusion arg identification (remove after)
-    static int n;
-    if (!a || n >= 60) return;
-    n++;
-    char s0[28] = "", s1[28] = "", s2[28] = "";
-    char* ss[3] = {s0, s1, s2};
-    for (int k = 0; k < 3; k++) {
-        const char* p = (const char*)(uintptr_t)a[k];
-        if (p && Readable(p, 8)) { int i = 0; while (i < 27 && Readable(p + i, 1) && p[i] >= 0x20 && p[i] < 0x7f) { ss[k][i] = p[i]; i++; } ss[k][i] = 0; if (i < 3) ss[k][0] = 0; }
+
+// World trace (FUN_0046f8b0, same fn/verify as quickcuff LOS): result[4] = hit distance (1e8 = clear).
+static bool TraceBlocked(const float* from, const float* to, void* ignore) {
+    static uintptr_t fn = 0;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        uint8_t* t = TestAddr("SWAT3D9_TEST_TRACE");
+        if (t) fn = (uintptr_t)t;
+        else if (Readable((void*)0x46f8b0, 6) && !memcmp((void*)0x46f8b0, "\x81\xec\x88\x00\x00\x00", 6)) fn = 0x46f8b0;
     }
-    float f[9];
-    for (int i = 0; i < 9; i++) memcpy(&f[i], &a[i], 4);
-    Log("speechprobe%d this=%p a=%08x %08x %08x %08x %08x %08x %08x %08x %08x f=%.2f %.2f %.2f %.2f %.2f %.2f str='%s' '%s' '%s'",
-        n, thiz, a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], f[0], f[1], f[2], f[3], f[4], f[5], s0, s1, s2);
+    if (!fn) return false;
+    float res[16] = {};
+    res[4] = 1e8f;
+    typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
+    ((TraceFn)fn)(res, (float*)from, (float*)to, ignore, 0x10088, 0);
+    float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+    float want = sqrtf(dx * dx + dy * dy + dz * dz);
+    return res[4] < want - 12.f;
 }
+
+// Speech occlusion factor for the 0x603320 wrapper: 0 when muted (existing menu-chatter
+// mute), else [Audio] OcclusionPercent when a direct voice is walled off from the player,
+// else 1. The talker is a scanned Char: arg0 is the talker's name - its Char sits at
+// namePtr-0xb44 (the game's Char name field), or matches a scanned entity name. Team/radio
+// lines (static talker strings like RED_TEAM) match no Char and are never occluded -
+// radio bypasses walls by design.
+extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
+    (void)thiz;
+    if (QolSpeechMuted()) return 0.f;
+    static int occOn = IniInt("Audio", "Occlusion", 1);
+    static int occPct = IniInt("Audio", "OcclusionPercent", 35);
+    if (!occOn || !a) return 1.f;
+    const char* namePtr = (const char*)(uintptr_t)a[0];
+    if (!namePtr || (uintptr_t)namePtr < 0x100000 || !Readable(namePtr, 1)) return 1.f;
+    const Vec<tags::CharView>* cs0 = tags::Chars(nullptr);
+    if (!cs0) return 1.f;
+    const tags::CharView* me = nullptr; float best = 1e9f;
+    for (auto& v : *cs0) if (v.kind == 1 && v.dist < best) { best = v.dist; me = &v; }
+    if (!me || best > 150 || !Readable(me->c, 0x28)) return 1.f;
+    const tags::CharView* talker = nullptr;
+    uint8_t* cand = (uint8_t*)(uintptr_t)namePtr - 0xb44;
+    for (auto& v : *cs0) if ((uint8_t*)v.c == cand) { talker = &v; break; }
+    if (!talker) {
+        char talk[40]; int i = 0;
+        while (i < 39 && Readable(namePtr + i, 1)) { char ch = namePtr[i]; if (ch < 0x20 || ch >= 0x7f) break; talk[i++] = ch; }
+        talk[i] = 0;
+        if (i >= 2) for (auto& v : *cs0) if (v.name[0] && !strcmp(v.name, talk)) {
+            talker = &v;
+            LogV(1, "speech occlusion: talker '%s' matched by entity name (not +0xb44)", talk);
+            break;
+        }
+    }
+    if (!talker || talker->c == me->c || !Readable(talker->c, 0x28)) return 1.f;
+    float from[3] = { *(float*)(me->c + 0x1c), *(float*)(me->c + 0x20) + me->eye, *(float*)(me->c + 0x24) };
+    float to[3] = { *(float*)(talker->c + 0x1c), *(float*)(talker->c + 0x20) + talker->eye * 0.6f, *(float*)(talker->c + 0x24) };
+    float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+    if (dx * dx + dy * dy + dz * dz < 60.f * 60.f) return 1.f;
+    return TraceBlocked(from, to, me->c) ? occPct / 100.f : 1.f;
+}
+
+// Call the game's speech routine (0x603320: thiscall, 9 stack args, callee-cleaned,
+// float gain in ST0) with the captured arguments.
+static float CallSpeechOrig(void* thiz, const uint32_t* a) {
+    float result = 0.f;
+    void* fn = (void*)0x603320;
+    asm volatile(
+        "movl %1, %%ecx\n"
+        "pushl 32(%2)\n"
+        "pushl 28(%2)\n"
+        "pushl 24(%2)\n"
+        "pushl 20(%2)\n"
+        "pushl 16(%2)\n"
+        "pushl 12(%2)\n"
+        "pushl 8(%2)\n"
+        "pushl 4(%2)\n"
+        "pushl (%2)\n"
+        "call *%3\n"
+        "fstps %0\n"
+        : "=m"(result)
+        : "r"(thiz), "r"(a), "r"(fn)
+        : "ecx", "eax", "edx", "memory", "cc");
+    return result;
+}
+
+// Wrapper behind the 0x603320 hook: muted speech never reaches the game (returns 0 gain,
+// preserving the old menu-chatter mute); otherwise the game's own gain is scaled.
+extern "C" float __cdecl QoLSpeechWrap(void* thiz, uint32_t* a) {
+    float f = QoLSpeechFactor(thiz, a);
+    if (f == 0.f) return 0.f;
+    float r = CallSpeechOrig(thiz, a);
+    return r * f;
+}
+
 extern "C" void QolSpeechStub();
 asm(".text\n"
     ".globl _QolSpeechStub\n"
     "_QolSpeechStub:\n"
-    "  push %ecx\n"
-    "  lea 8(%esp), %eax\n"
+    "  lea 4(%esp), %eax\n"
     "  push %eax\n"
     "  push %ecx\n"
-    "  call _QolSpeechProbe\n"
+    "  call _QoLSpeechWrap\n"
     "  add $8, %esp\n"
-    "  call _QolSpeechMuted\n"
-    "  pop %ecx\n"
-    "  test %eax, %eax\n"
-    "  jnz 1f\n"
-    "  sub $0xa8, %esp\n"
-    "  push $0x603326\n"
-    "  ret\n"
-    "1:\n"
-    "  fldz\n"
     "  ret $0x24\n");
 
 static void InstallSpeechMute() {
     const uintptr_t at = 0x603320;
     if (TestAddr("SWAT3D9_TEST_SPEECH") || !Readable((void*)at, 6) || memcmp((void*)at, "\x81\xec\xa8\x00\x00\x00", 6)) {
-        Log("speech mute: this swat.exe build is not recognised - menu navigation stays audible");
+        Log("speech mute/occlusion: this swat.exe build is not recognised - menu navigation stays audible");
         return;
     }
     uint8_t jmp[6] = {0xe9, 0, 0, 0, 0, 0x90};
     int32_t rel = (int32_t)((uintptr_t)&QolSpeechStub - (at + 5));
     memcpy(jmp + 1, &rel, 4);
-    if (WriteCode(at, jmp, 6)) Log("speech mute installed");
+    if (WriteCode(at, jmp, 6)) Log("speech mute/occlusion installed");
 }
 
 // ---- overlay text and pictures ------------------------------------------------------------
