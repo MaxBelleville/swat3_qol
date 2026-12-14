@@ -520,10 +520,13 @@ static int ChordDefaultCode(int idx) {
     if (cache[idx] != -2) return cache[idx];
     const char* an = ChordActionName(idx);
     if (!an[0]) return cache[idx] = -1;
+    uint8_t* eng = QolEngine();
+    uint8_t* cfgObj = eng && Readable(eng, 0x4c0) ? *(uint8_t**)(eng + 0x4bc) : nullptr;
+    if (!cfgObj || !Readable(cfgObj, 0xc34)) return -1;
     char s[48];
     _snprintf(s, sizeof(s), "btn +%s", an);
-    typedef int(__cdecl * LookupFn)(const char*, int);
-    cache[idx] = ((LookupFn)0x422a50)(s, 1);
+    typedef int(__thiscall * LookupFn)(void*, const char*, int);   // thiscall: config object in ECX
+    cache[idx] = ((LookupFn)0x422a50)(cfgObj, s, 1);
     return cache[idx];
 }
 // The config object holds two 256-entry bucket arrays of script strings at +0x834 (release)
