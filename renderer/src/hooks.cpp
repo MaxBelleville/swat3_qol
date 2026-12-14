@@ -645,7 +645,6 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         }
     }
     if (restored) ChordApplyBinds();
-    if (restored && !g_lostMsgElem) Log("chords: restored but lost-msg elem not recorded");   // BISECT-DIAG
     if (restored && g_lostMsgElem) {
         // replace the false "X is no longer mapped." message with our own confirmation
         const char* cur = Readable(g_lostMsgElem, 4) ? *(const char**)g_lostMsgElem : nullptr;
@@ -770,7 +769,6 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
         // suppress now, replace with our confirmation at restore time. Legit plain-capture
         // conflicts (no capture pending) pass through untouched.
         bool pend = ChordCapturePending();
-        Log("chords: lost-msg full-sentence elem=%p pending=%d orig='%s'", elem, (int)pend, orig);   // BISECT-DIAG
         if (pend) { if (!g_lostMsgElem) g_lostMsgElem = elem; return ""; }
         return orig;
     }
@@ -815,19 +813,21 @@ extern "C" const char* QoLKeybindDisplay(void* elem, const char* orig) {
             return r;
         }
     }
-    {   // capture-conflict message (label-first variant): game sets victim action's label on
-        // the message element (then appends " is no longer mapped."). Remember that element
-        // while a capture conflict is pending so ChordRestoreVictims can replace the text.
-        if (ChordCapturePending()) {
+    {   // capture-conflict message (label-first variant): set-bind's conflict branch clears
+        // the victim's code to 0, then sets its label on the message element (appends follow).
+        // Record that element when the label's action is currently cleared (vs snapshot) so
+        // ChordRestoreVictims can replace the false alarm when it restores the victim.
+        if (g_snapInit) {
             uint8_t* tab = ChordActionTable();
-            if (tab) {
+            uint8_t* km = ChordKeymapObj();
+            if (tab && km) {
+                int* codesNow = (int*)(km + 0x2c);
                 for (int i = 0; i < 65; i++) {
                     uint8_t* desc = *(uint8_t**)(tab + i * 4);
                     if (!desc || !Readable(desc, 16)) continue;
                     const char* label = *(const char**)(desc + 12);
                     if (label && Readable(label, 2) && !_stricmp(label, orig)) {
-                        if (!_stricmp(orig, "HALF-STRENGTH THROW")) Log("chords: lost-msg label elem=%p pending=1", elem);   // BISECT-DIAG (pending guaranteed by outer if)
-                        if (!g_lostMsgElem) g_lostMsgElem = elem;
+                        if (codesNow[i] == 0 && g_snapCodes[i] != 0 && !g_lostMsgElem) g_lostMsgElem = elem;
                         break;
                     }
                 }
