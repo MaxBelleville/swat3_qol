@@ -31,7 +31,8 @@ SamplerState g_smp1 : register(s1);
 struct VSIn  { float4 pos : POSITION; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float3 ft : TEXCOORD4; };
 struct VSOut { float4 pos : SV_Position; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float lin : TEXCOORD2; float3 world : TEXCOORD3; float3 ft : TEXCOORD4; };
 // second output: distance from the camera (for ambient occlusion); written only by solid 3D drawing
-struct PSOut { float4 c : SV_Target0; float lin : SV_Target1; };
+// third output: distance of a large blended (translucent) surface, only when its target is bound
+struct PSOut { float4 c : SV_Target0; float lin : SV_Target1; float lin2 : SV_Target2; };
 
 // Vertices arrive in DirectX 6 screen space: x, y in pixels (pixel centres on integers), z the
 // depth value, w the reciprocal of the homogeneous w.
@@ -580,6 +581,7 @@ PSOut PSMain(VSOut i) {
     PSOut o;
     o.c = cur;
     o.lin = i.lin;
+    o.lin2 = g_lm.z > 0.5 ? i.lin : 0.0;   // large blended surface: its distance goes to the second buffer
     return o;
 }
 )HLSL";
@@ -594,6 +596,7 @@ cbuffer AO : register(b0) {
 };
 Texture2D<float> g_t0 : register(t0);
 Texture2D<float> g_t1 : register(t1);
+Texture2D<float> g_t2 : register(t2);
 
 float4 VSFull(uint id : SV_VertexID) : SV_Position {
     float2 uv = float2((id << 1) & 2, id & 2);
@@ -674,6 +677,8 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
         return float4(v, v, v, 1);
     }
     if (d <= 0.5) return 1;
+    float l2 = g_t2.Load(int3(ip, 0));
+    if (l2 > 0.5 && l2 < d - 16) return 1;   // behind a translucent surface: no AO there
     float sum = 0, wsum = 0;
     [unroll] for (int y = -2; y <= 2; y++)
         [unroll] for (int x = -2; x <= 2; x++) {
