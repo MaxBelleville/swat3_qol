@@ -613,6 +613,10 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
     float2 c = float2(ip) + 0.5;
     float3 P = ViewPos(c, d);
     float dl = Lin(ip + int2(-1, 0)), dr = Lin(ip + int2(1, 0)), du = Lin(ip + int2(0, -1)), dd = Lin(ip + int2(0, 1));
+    // A depth discontinuity on both sides of an axis means there is no surface to derive a
+    // normal from (silhouettes, glass edges): leave the pixel unoccluded instead of guessing.
+    if (abs(dl - d) > 0.25 * d && abs(dr - d) > 0.25 * d) return 1;
+    if (abs(du - d) > 0.25 * d && abs(dd - d) > 0.25 * d) return 1;
     // surface direction from the neighbour on the same surface (the nearer one in distance)
     float3 ex = (abs(dl - d) < abs(dr - d) && dl > 0.5) ? P - ViewPos(c + float2(-1, 0), dl) : ViewPos(c + float2(1, 0), dr) - P;
     float3 ey = (abs(du - d) < abs(dd - d) && du > 0.5) ? P - ViewPos(c + float2(0, -1), du) : ViewPos(c + float2(0, 1), dd) - P;
@@ -645,10 +649,13 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
         float dq = g_t0.Load(int3(int2(q), 0));
         if (dq <= 0.5) continue;
         valid++;
-        float3 v = ViewPos(floor(q) + 0.5, dq) - P;
-        float vv = dot(v, v);
-        float fall = saturate(1 - vv / (rad * rad));
-        sum += fall * max(0, dot(v, N) * rsqrt(vv + 1e-4) - 0.1);
+        // The sample occludes only if the surface there is NEARER than the sample point itself.
+        // (Counting any geometry within the radius over-darkens: a wall behind glass is not
+        // occluding the open space in front of it.) Bias grows with distance against precision.
+        if (dq > sp3.z - (0.5 + 0.02 * dq)) continue;
+        float3 Q = ViewPos(q, dq);
+        float vv = dot(Q - P, Q - P);
+        sum += saturate(1 - vv / (rad * rad));
     }
     if (valid == 0) return 1;                // no usable samples (all behind geometry / off screen)
     return saturate(1 - g_par.y * 3.0 * sum / valid);
