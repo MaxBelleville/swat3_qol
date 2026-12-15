@@ -580,7 +580,6 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
         {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"smaa", &g_cfg.smaa}, {"bloom", &g_cfg.bloom},
         {"tonemap", &g_cfg.toneMap}, {"sharpbilinear", &g_cfg.sharpBilinear},
         {"upscalekernel", &g_cfg.upscaleKernel}, {"sharptexture", &g_cfg.sharpTexture},
-        {"godrays", &g_cfg.godRays},
     };
     char name[24] = "";
     const char* a = args;
@@ -653,7 +652,6 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
         if (!_stricmp(name, o.name)) {
             int v = ToggleArg(self, a, *o.field, o.name);
             if (v >= 0) *o.field = v;
-            if (!_stricmp(name, "godrays")) be::GodRaysReset();   // sky centre depends on the mission view
             Say(self, "%s: %s", o.name, *o.field ? "on" : "off");
             if (!_stricmp(name, "fxaa") || !_stricmp(name, "smaa") || !_stricmp(name, "bloom") || !_stricmp(name, "bloomview"))
                 Say(self, "%s: engine active = %d (needs to have been on at startup for its shaders)", o.name,

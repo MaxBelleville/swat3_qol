@@ -57,9 +57,6 @@ void TraceState();
 // ambient occlusion (soft shading where surfaces meet), applied between the 3D world and the HUD
 void SetProjection(float fx, float fy, float cx, float cy);   // the game's projection, game pixels
 void ApplyAO();
-void ApplyGodRays();                   // bright+sky mask, radial blur toward the sky centre, added over the world
-void GodRaysReset();                   // recompute the sky centre on next use (mission change / toggle)
-void SetViewMatrix(const float* m12);   // world->camera 3x3 + translation (rows M0,M3,M6 / ...)
 
 // player flashlight, re-evaluated per pixel (pos/colour/range from the game's own light
 // object; camPos + basis9 = columns of the inverse view matrix + camera world position,

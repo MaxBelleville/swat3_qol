@@ -92,17 +92,8 @@ static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_p
 static bool SmaaActive() { return g_fxActive && g_cfg.smaa && g_vsTier2 && g_psSmaaEdge && g_psSmaaBlend && g_psSmaaNeighbor && g_smaaEdgeRTV && g_smaaWeightRTV && g_smaaAreaSRV && g_smaaSearchSRV && g_fxRTV && g_cfg.renderScale >= 100; }
 bool BloomActiveNow() { return BloomActive(); }
 bool FxaaActiveNow() { return FxaaActive(); }
-bool SmaaActiveNow() { return SmaaActive(); }static ID3D11Buffer* g_aoCB;
-// God rays: half-resolution bright/sky mask, then a radial blur added over the world.
-static ID3D11Texture2D *g_rayTex; static ID3D11RenderTargetView* g_rayRTV; static ID3D11ShaderResourceView* g_raySRV;
-static ID3D11PixelShader *g_psRayMask, *g_psRayBlur;
-static ID3D11VertexShader* g_vsRays;
-static ID3D11Buffer* g_rayCB;
-static bool g_rayOk; static int g_rayW, g_rayH;
-static bool g_rayCenterValid; static float g_rayCenter[2] = {0.5f, 0.3f};
-static float g_viewM[12]; static bool g_viewValid;     // world->camera for the current frame
-static float g_rayWorld[3];                            // sky direction in world space (unit)
-static bool g_rayWorldValid;
+bool SmaaActiveNow() { return SmaaActive(); }
+static ID3D11Buffer* g_aoCB;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
@@ -659,10 +650,6 @@ static void ReleaseTargets() {
     if (g_smaaAreaTex) { g_smaaAreaTex->Release(); g_smaaAreaTex = nullptr; }
     if (g_smaaSearchSRV) { g_smaaSearchSRV->Release(); g_smaaSearchSRV = nullptr; }
     if (g_smaaSearchTex) { g_smaaSearchTex->Release(); g_smaaSearchTex = nullptr; }
-    if (g_raySRV) { g_raySRV->Release(); g_raySRV = nullptr; }
-    if (g_rayRTV) { g_rayRTV->Release(); g_rayRTV = nullptr; }
-    if (g_rayTex) { g_rayTex->Release(); g_rayTex = nullptr; }
-    g_rayOk = false;
     ID3D11View** views[4] = {(ID3D11View**)&g_linRTV, (ID3D11View**)&g_linSRV, (ID3D11View**)&g_aoRTV, (ID3D11View**)&g_aoSRV};
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
     if (g_lin) { g_lin->Release(); g_lin = nullptr; }
@@ -688,7 +675,7 @@ static void ComputeMapping() {
 static void CreateAOTargets() {
     g_aoOk = false;
     g_depthOk = false;
-    if (!(g_cfg.ambientOcclusion || g_cfg.godRays) || !g_compiled) return;
+    if (!g_cfg.ambientOcclusion || !g_compiled) return;
     if (g_msaa > 1) { LogOnce("aomsaa", "depth effects: not available with MSAA on - off"); return; }
     D3D11_TEXTURE2D_DESC d = {};
     d.Width = g_rtW; d.Height = g_rtH; d.MipLevels = 1; d.ArraySize = 1; d.SampleDesc.Count = 1;
@@ -720,20 +707,6 @@ static bool MakeRT(int w, int h, ID3D11Texture2D** tex, ID3D11RenderTargetView**
     return ok;
 }
 
-// God-ray resources: a half-resolution RGBA8 mask target and its constant buffer.
-static void CreateRaysTargets() {
-    g_rayOk = false;
-    if (!g_cfg.godRays || !g_compiled || !g_psRayMask || !g_psRayBlur || !g_vsRays) return;
-    g_rayW = (g_rtW + 1) / 2; g_rayH = (g_rtH + 1) / 2;
-    if (g_rayW < 1) g_rayW = 1; if (g_rayH < 1) g_rayH = 1;
-    if (!MakeRT(g_rayW, g_rayH, &g_rayTex, &g_rayRTV, &g_raySRV)) { Log("god rays: render target failed - off"); return; }
-    if (!g_rayCB) {
-        D3D11_BUFFER_DESC cbd = {32, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
-        if (FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_rayCB))) { Log("god rays: constant buffer failed"); return; }
-    }
-    g_rayOk = true;
-}
-
 static bool CreateTargets() {
     ReleaseTargets();
     ComputeMapping();
@@ -760,7 +733,6 @@ static bool CreateTargets() {
     if (FAILED(hr)) { Log("depth buffer failed %08lx", hr); return false; }
     if (FAILED(g_dev->CreateDepthStencilView(g_ds, nullptr, &g_dsv))) { Log("depth view failed"); return false; }
     CreateAOTargets();
-    CreateRaysTargets();
     if (g_cfg.renderScale < 100) {   // UI target at output-fit size so HUD/menus stay readable under upscaling
         g_uiW = (int)floor(g_vw * g_fitScale + 0.5); g_uiH = (int)floor(g_vh * g_fitScale + 0.5);
         if (g_uiW < 1) g_uiW = 1; if (g_uiH < 1) g_uiH = 1;
@@ -920,30 +892,6 @@ static bool LoadShaders() {
                     }
                     if (b) b->Release();
                     if (e2) e2->Release();
-                }
-            }
-            if (g_compiled && g_cfg.godRays) {
-                ID3DBlob* b = nullptr; ID3DBlob* e2 = nullptr;
-                if (FAILED(compile(kRaysSrc, sizeof(kRaysSrc) - 1, "swat3d11_rays", nullptr, nullptr, "VSFullUV", "vs_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &b, &e2)) ||
-                    FAILED(g_dev->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), nullptr, &g_vsRays))) {
-                    Log("god rays VS failed: %s", e2 ? (const char*)e2->GetBufferPointer() : "");
-                    g_vsRays = nullptr;
-                }
-                if (b) b->Release();
-                if (e2) e2->Release();
-                const char* entry[2] = {"PSRayMask", "PSRayBlur"};
-                ID3D11PixelShader** out[2] = {&g_psRayMask, &g_psRayBlur};
-                for (int i = 0; i < 2; i++) {
-                    ID3DBlob* pb = nullptr; ID3DBlob* pe = nullptr;
-                    if (FAILED(compile(kRaysSrc, sizeof(kRaysSrc) - 1, "swat3d11_rays", nullptr, nullptr, entry[i], "ps_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &pb, &pe))) {
-                        Log("god rays shader %s failed: %s", entry[i], pe ? (const char*)pe->GetBufferPointer() : "");
-                        *out[i] = nullptr;
-                    } else if (FAILED(g_dev->CreatePixelShader(pb->GetBufferPointer(), pb->GetBufferSize(), nullptr, out[i]))) {
-                        Log("god rays shader %s create failed", entry[i]);
-                        *out[i] = nullptr;
-                    }
-                    if (pb) pb->Release();
-                    if (pe) pe->Release();
                 }
             }
         }
@@ -1677,147 +1625,6 @@ void ApplyAO() {
     }
 }
 
-// ---- god rays ------------------------------------------------------------------------------
-void GodRaysReset() { g_rayCenterValid = false; }
-void SetViewMatrix(const float* m12) { if (m12) { memcpy(g_viewM, m12, sizeof(g_viewM)); g_viewValid = true; } }
-
-static bool ViewInverse(float inv[3][3]) {
-    const float a00 = g_viewM[0], a01 = g_viewM[3], a02 = g_viewM[6];
-    const float a10 = g_viewM[1], a11 = g_viewM[4], a12 = g_viewM[7];
-    const float a20 = g_viewM[2], a21 = g_viewM[5], a22 = g_viewM[8];
-    float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
-    if (det > -1e-12f && det < 1e-12f) return false;
-    float id = 1.f / det;
-    inv[0][0] = (a11 * a22 - a12 * a21) * id; inv[0][1] = (a02 * a21 - a01 * a22) * id; inv[0][2] = (a01 * a12 - a02 * a11) * id;
-    inv[1][0] = (a12 * a20 - a10 * a22) * id; inv[1][1] = (a00 * a22 - a02 * a20) * id; inv[1][2] = (a02 * a10 - a00 * a12) * id;
-    inv[2][0] = (a10 * a21 - a11 * a20) * id; inv[2][1] = (a01 * a20 - a00 * a21) * id; inv[2][2] = (a00 * a11 - a01 * a10) * id;
-    return true;
-}
-
-// One-time per enable/mission: where is the sky on screen? Centre of the pixels whose camera
-// distance says "no geometry" (or very far). One readback of the distance buffer. The screen
-// point is immediately turned into a world direction so the rays stay anchored when turning.
-static void ComputeSkyCentre() {
-    g_rayCenterValid = true;
-    if (!g_depthOk || !g_lin) return;
-    D3D11_TEXTURE2D_DESC sd = {};
-    sd.Width = g_rtW; sd.Height = g_rtH; sd.MipLevels = 1; sd.ArraySize = 1; sd.SampleDesc.Count = 1;
-    sd.Format = DXGI_FORMAT_R32_FLOAT; sd.Usage = D3D11_USAGE_STAGING; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    ID3D11Texture2D* st = nullptr;
-    if (FAILED(g_dev->CreateTexture2D(&sd, nullptr, &st))) return;
-    g_ctx->CopyResource(st, g_lin);
-    D3D11_MAPPED_SUBRESOURCE m;
-    if (SUCCEEDED(g_ctx->Map(st, 0, D3D11_MAP_READ, 0, &m))) {
-        double sx = 0, sy = 0;
-        long n = 0;
-        for (UINT y = 0; y < (UINT)g_rtH; y += 4) {
-            const float* row = (const float*)((const uint8_t*)m.pData + (size_t)y * m.RowPitch);
-            for (UINT x = 0; x < (UINT)g_rtW; x += 4) {
-                float d = row[x];
-                if (d <= 0.5f || d > 2000.f) { sx += x; sy += y; n++; }
-            }
-        }
-        g_ctx->Unmap(st, 0);
-        if (n > 100) {
-            g_rayCenter[0] = (float)(sx / n / g_rtW);
-            g_rayCenter[1] = (float)(sy / n / g_rtH);
-            g_rayWorldValid = false;
-            float inv[3][3];
-            if (g_viewValid && g_proj[0] > 1 && g_proj[1] > 1 && ViewInverse(inv)) {
-                // screen point -> camera ray -> world direction
-                float cam[3] = {(g_rayCenter[0] * g_rtW - g_proj[2]) / g_proj[0],
-                                (g_proj[3] - g_rayCenter[1] * g_rtH) / g_proj[1], 1.f};
-                float w[3];
-                for (int j = 0; j < 3; j++) w[j] = inv[j][0] * cam[0] + inv[j][1] * cam[1] + inv[j][2] * cam[2];
-                float l = sqrtf(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
-                if (l > 1e-6f) { g_rayWorld[0] = w[0] / l; g_rayWorld[1] = w[1] / l; g_rayWorld[2] = w[2] / l; g_rayWorldValid = true; }
-            }
-        }
-        Log("god rays: sky centre %.2f %.2f (%ld far samples)%s", g_rayCenter[0], g_rayCenter[1], n, g_rayWorldValid ? " world-anchored" : "");
-    }
-    st->Release();
-}
-
-// After the 3D world is drawn (same point as the AO pass): bright+sky mask at half resolution,
-// then a radial blur toward the sky centre added over the picture. The HUD comes after, so it
-// never gets shafts.
-void ApplyGodRays() {
-    LOCKED;
-    if (!g_ready || !g_cfg.godRays) return;
-    static int logged;
-    if (!g_rayOk) { if (logged != 1) { logged = 1; Log("god rays: not ready (shaders/targets - GodRays must be on at startup)"); } return; }
-    if (!g_depthOk) { if (logged != 2) { logged = 2; Log("god rays: no depth buffer (MSAA off and compiled shaders needed)"); } return; }
-    if (!g_rayCenterValid) {
-        if (!g_aoDepth) return;   // nothing 3D drawn yet this frame: the depth buffer would read as all-sky
-        ComputeSkyCentre();
-    }
-    if (logged) { logged = 0; Log("god rays: running"); }
-    // Project the world-anchored sky direction with the current camera: the shafts follow the
-    // view instead of being pinned to one screen point.
-    float cu = g_rayCenter[0], cv = g_rayCenter[1];
-    if (g_rayWorldValid && g_viewValid) {
-        float X = g_viewM[0] * g_rayWorld[0] + g_viewM[3] * g_rayWorld[1] + g_viewM[6] * g_rayWorld[2];
-        float Y = g_viewM[1] * g_rayWorld[0] + g_viewM[4] * g_rayWorld[1] + g_viewM[7] * g_rayWorld[2];
-        float Z = g_viewM[2] * g_rayWorld[0] + g_viewM[5] * g_rayWorld[1] + g_viewM[8] * g_rayWorld[2];
-        if (Z <= 0.05f) return;   // looking away from the sky
-        if (g_proj[0] > 1 && g_proj[1] > 1) {
-            cu = (X * g_proj[0] / Z + g_proj[2]) / g_rtW;
-            cv = (g_proj[3] - Y * g_proj[1] / Z) / g_rtH;
-        }
-    }
-    float cb[8] = {cu, cv, g_cfg.raysThreshold / 100.f, g_cfg.raysIntensity / 100.f,
-                   g_cfg.raysDecay / 100.f, 0, (float)g_rtW, (float)g_rtH};   // depth size for the half-res mask
-    g_ctx->UpdateSubresource(g_rayCB, 0, nullptr, cb, 0, 0);
-    D3D11_VIEWPORT v = {0, 0, (float)g_rayW, (float)g_rayH, 0, 1};
-    g_ctx->RSSetViewports(1, &v);
-    RastKey rk = {D3DCULL_NONE, D3DFILL_SOLID, {0, 0}, 0};
-    g_ctx->RSSetState(GetRast(rk));
-    DepthKey dk = {0, 0, D3DCMP_ALWAYS, 0};
-    g_ctx->OMSetDepthStencilState(GetDepth(dk), 0);
-    g_ctx->IASetInputLayout(nullptr);
-    g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    g_ctx->VSSetShader(g_vsRays, nullptr, 0);
-    g_ctx->PSSetConstantBuffers(0, 1, &g_rayCB);
-    {   // linear clamp for reading the scene and the half-res mask (otherwise stale point/wrap)
-        Smp sk = {3, 3, 1, 1};
-        ID3D11SamplerState* smp = GetSampler(sk);
-        if (smp) g_ctx->PSSetSamplers(0, 1, &smp);
-    }
-    ID3D11ShaderResourceView* none[2] = {};
-    g_ctx->PSSetShaderResources(0, 2, none);
-    // 1: bright + sky mask
-    g_ctx->OMSetRenderTargets(1, &g_rayRTV, nullptr);
-    static ID3D11BlendState* plain = nullptr;
-    if (!plain) { D3D11_BLEND_DESC d = {}; d.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL; g_dev->CreateBlendState(&d, &plain); }
-    g_ctx->OMSetBlendState(plain, nullptr, 0xffffffff);
-    g_ctx->PSSetShader(g_psRayMask, nullptr, 0);
-    ID3D11ShaderResourceView* s0[2] = {g_rtSRV, g_linSRV};
-    g_ctx->PSSetShaderResources(0, 2, s0);
-    g_ctx->Draw(3, 0);
-    // 2: radial blur of the mask, added to the world
-    g_ctx->PSSetShaderResources(0, 2, none);
-    g_ctx->OMSetRenderTargets(1, &g_rtv, nullptr);
-    static ID3D11BlendState* add = nullptr;
-    if (!add) {
-        D3D11_BLEND_DESC d = {};
-        D3D11_RENDER_TARGET_BLEND_DESC& r = d.RenderTarget[0];
-        r.BlendEnable = TRUE; r.SrcBlend = D3D11_BLEND_ONE; r.DestBlend = D3D11_BLEND_ONE; r.BlendOp = D3D11_BLEND_OP_ADD;
-        r.SrcBlendAlpha = D3D11_BLEND_ZERO; r.DestBlendAlpha = D3D11_BLEND_ONE; r.BlendOpAlpha = D3D11_BLEND_OP_ADD;
-        r.RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-        g_dev->CreateBlendState(&d, &add);
-    }
-    g_ctx->OMSetBlendState(add, nullptr, 0xffffffff);
-    g_ctx->PSSetShader(g_psRayBlur, nullptr, 0);
-    {   // depth for the occlusion test along the ray
-        ID3D11ShaderResourceView* s1[2] = {g_raySRV, g_linSRV};
-        g_ctx->PSSetShaderResources(0, 2, s1);
-    }
-    g_ctx->Draw(3, 0);
-    g_ctx->PSSetShaderResources(0, 2, none);
-    g_cbValid = false;
-    g_rtDirty = true; g_gen++;
-    BindGameTarget();
-}
 
 void TraceState() {
     if (!Tracing()) return;

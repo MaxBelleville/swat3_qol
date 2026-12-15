@@ -119,10 +119,6 @@ void ConfigLoad() {
     c.aoRadius = IniInt("Display", "AORadius", c.aoRadius);
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniInt("Display", "AOViewOnly", 0);
-    c.godRays = IniInt("Display", "GodRays", c.godRays);
-    c.raysThreshold = IniInt("Display", "RaysThreshold", c.raysThreshold);
-    c.raysIntensity = IniInt("Display", "RaysIntensity", c.raysIntensity);
-    c.raysDecay = IniInt("Display", "RaysDecay", c.raysDecay);
     c.flashlightFix = IniInt("Display", "FlashlightFix", c.flashlightFix);
     c.flashlightView = IniInt("Display", "FlashlightView", c.flashlightView);
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
