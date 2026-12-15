@@ -319,8 +319,8 @@ extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     (void)thiz;
     if (!g_cfg.gameFixes || !g_cfg.gameplay) return 1.f;
     if (QolSpeechMuted()) return 0.f;
-    static int occOn = IniInt("Audio", "Occlusion", 1);
-    static int occPct = IniInt("Audio", "OcclusionPercent", 35);
+    static int occOn = IniIntL("Gameplay.Speech", "Occlusion", 1, "Audio");
+    static int occPct = IniIntL("Gameplay.Speech", "OcclusionPercent", 35, "Audio");
     if (!occOn || !a) return 1.f;
     if (!HudSeenRecently()) { LogV(2, "speech factor: HUD stale - treating as not in mission"); return 1.f; }   // session data may be in flux while loading
     const char* namePtr = (const char*)(uintptr_t)a[0];
@@ -592,7 +592,7 @@ static bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* r) {
 }
 
 static int KeySetting(const char* key, const char* def) {
-    char buf[64]; IniStr("Controls", key, def, buf, sizeof(buf));
+    char buf[64]; IniStrL("Overlays.CommandMenu", key, def, buf, sizeof(buf), "Controls");
     return ParseKey(buf);
 }
 
@@ -607,20 +607,20 @@ void QolInstall() {
     q.elementKey = KeySetting("TeamElementKey", "NONE");
     q.redKey = KeySetting("TeamRedKey", "NONE");
     q.blueKey = KeySetting("TeamBlueKey", "NONE");
-    q.openAtTeam = IniInt("Controls", "OpenAtSelectedTeam", 1);
-    q.contextReports = IniInt("Controls", "ContextReports", 1);
-    q.dynamicStack = IniInt("Controls", "DynamicStack", 1);
-    q.menuSize = IniInt("Controls", "MenuSize", 70);
+    q.openAtTeam = IniIntL("Overlays.CommandMenu", "OpenAtSelectedTeam", 1, "Controls");
+    q.contextReports = IniIntL("Overlays.CommandMenu", "ContextReports", 1, "Controls");
+    q.dynamicStack = IniIntL("Overlays.CommandMenu", "DynamicStack", 1, "Controls");
+    q.menuSize = IniIntL("Overlays.CommandMenu", "MenuSize", 70, "Controls");
     if (q.menuSize < 40) q.menuSize = 40; if (q.menuSize > 200) q.menuSize = 200;
-    q.tagsOn = IniInt("Nametags", "Show", 1);
-    q.tagsMaxDist = IniInt("Nametags", "MaxDistance", 1500);
-    q.tagsTextSize = IniInt("Nametags", "TextSize", 0);
-    q.tagsStates = IniInt("Nametags", "States", 1);
-    q.tagsNonOfficers = IniInt("Nametags", "NonOfficers", 0);
-    q.qcOn = IniInt("QuickRestrain", "Enabled", 1);
-    q.teamYield = IniInt("TeamYield", "Enabled", 0);
-    q.teamYieldDoorways = IniInt("TeamYield", "Doorways", 1);
-    q.qcReach = IniInt("QuickRestrain", "Reach", 80);
+    q.tagsOn = IniIntL("Overlays.Nametags", "Show", 1, "Nametags");
+    q.tagsMaxDist = IniIntL("Overlays.Nametags", "MaxDistance", 1500, "Nametags");
+    q.tagsTextSize = IniIntL("Overlays.Nametags", "TextSize", 0, "Nametags");
+    q.tagsStates = IniIntL("Overlays.Nametags", "States", 1, "Nametags");
+    q.tagsNonOfficers = IniIntL("Overlays.Nametags", "NonOfficers", 0, "Nametags");
+    q.qcOn = IniIntL("Gameplay.QuickRestrain", "Enabled", 1, "QuickRestrain");
+    q.teamYield = IniIntL("Gameplay.TeamYield", "Enabled", 0, "TeamYield");
+    q.teamYieldDoorways = IniIntL("Gameplay.TeamYield", "Doorways", 1, "TeamYield");
+    q.qcReach = IniIntL("Gameplay.QuickRestrain", "Reach", 80, "QuickRestrain");
     if (!g_cfg.overlays) q.tagsOn = 0;                                  // category gates (runtime settings above stay as configured)
     if (!g_cfg.gameplay) { q.qcOn = 0; q.teamYield = 0; }
     if (g_cfg.overlays || g_cfg.gameplay) InstallHudPatch();

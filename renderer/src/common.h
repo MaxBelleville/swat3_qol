@@ -95,6 +95,13 @@ void ConfigLoad();
 void ConfigParseChords();   // lazy [Chords] resolution (first keydown; fopen in DllMain crashed)
 int IniInt(const char* sec, const char* key, int def);
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n);
+// Ini readers with legacy-section fallback (settings were reorganized into category
+// sections; old ini files with the previous section names keep working). A null
+// legacy key means "same key name"; a null legacy section disables that fallback.
+int IniIntL(const char* sec, const char* key, int def, const char* legSec1 = nullptr, const char* legKey1 = nullptr,
+            const char* legSec2 = nullptr, const char* legKey2 = nullptr);
+void IniStrL(const char* sec, const char* key, const char* def, char* out, int n, const char* legSec1 = nullptr, const char* legKey1 = nullptr,
+             const char* legSec2 = nullptr, const char* legKey2 = nullptr);
 
 // ---- log ------------------------------------------------------------------------------------
 void LogInit();

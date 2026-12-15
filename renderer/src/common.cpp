@@ -83,14 +83,28 @@ int IniInt(const char* sec, const char* key, int def) {
     return atoi(buf);
 }
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n) {
-    char tmp[256];
-    GetPrivateProfileStringA(sec, key, "", tmp, sizeof(tmp), g_iniPath);
-    char* c = strchr(tmp, ';'); if (c) *c = 0;                       // trailing comment
-    int len = (int)strlen(tmp);
-    while (len && (tmp[len - 1] == ' ' || tmp[len - 1] == '\t')) tmp[--len] = 0;
-    const char* s = tmp; while (*s == ' ' || *s == '\t') s++;
-    if (!*s) s = def;
-    strncpy(out, s, n - 1); out[n - 1] = 0;
+    IniStrL(sec, key, def, out, n);
+}
+void IniStrL(const char* sec, const char* key, const char* def, char* out, int n, const char* legSec1, const char* legKey1, const char* legSec2, const char* legKey2) {
+    const char* secs[3] = {sec, legSec1, legSec2};
+    const char* keys[3] = {key, legKey1 ? legKey1 : key, legKey2 ? legKey2 : key};
+    for (int i = 0; i < 3; i++) {
+        if (!secs[i]) continue;
+        char tmp[256];
+        GetPrivateProfileStringA(secs[i], keys[i], "", tmp, sizeof(tmp), g_iniPath);
+        char* c = strchr(tmp, ';'); if (c) *c = 0;                       // trailing comment
+        int len = (int)strlen(tmp);
+        while (len && (tmp[len - 1] == ' ' || tmp[len - 1] == '\t')) tmp[--len] = 0;
+        const char* s = tmp; while (*s == ' ' || *s == '\t') s++;
+        if (*s) { strncpy(out, s, n - 1); out[n - 1] = 0; return; }
+    }
+    strncpy(out, def, n - 1); out[n - 1] = 0;
+}
+int IniIntL(const char* sec, const char* key, int def, const char* legSec1, const char* legKey1, const char* legSec2, const char* legKey2) {
+    char buf[64];
+    IniStrL(sec, key, "", buf, sizeof(buf), legSec1, legKey1, legSec2, legKey2);
+    if (!buf[0]) return def;
+    return atoi(buf);
 }
 
 void ConfigLoad() {
@@ -101,71 +115,71 @@ void ConfigLoad() {
     c.windowW = IniInt("Display", "WindowWidth", c.windowW);
     c.windowH = IniInt("Display", "WindowHeight", c.windowH);
     c.vsync = IniInt("Display", "VSync", c.vsync);
-    c.msaa = IniInt("Display", "MSAA", c.msaa);
-    c.anisotropy = IniInt("Display", "Anisotropy", c.anisotropy);
-    c.renderScale = IniInt("Display", "RenderScale", c.renderScale);
-    c.mipmaps = IniInt("Display", "Mipmaps", c.mipmaps);
-    c.upscaleKernel = IniInt("Display", "UpscaleKernel", c.upscaleKernel);
-    { char tb[32]; IniStr("Display", "MipBias", "0.0", tb, sizeof(tb)); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
-    c.fov = IniInt("Display", "FieldOfView", c.fov);
-    c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);
-    c.sharpBilinear = IniInt("Display", "SharpBilinear", c.sharpBilinear);
-    c.sharpTexture = IniInt("Display", "SharpTexture", c.sharpTexture);
-    c.sharpTextureStrength = IniInt("Display", "SharpTextureStrength", c.sharpTextureStrength);
-    c.lightmapSmooth = IniInt("Display", "LightmapSmooth", c.lightmapSmooth);
-    c.lightmapFilter = IniInt("Display", "LightmapFilter", c.lightmapFilter);
-    { char tb[32]; IniStr("Display", "LightmapBlur", "0", tb, sizeof(tb)); c.lightmapBlur = (float)atof(tb); if (c.lightmapBlur < 0.f) c.lightmapBlur = 0.f; if (c.lightmapBlur > 100.f) c.lightmapBlur = 100.f; }
-    { char tb[32]; IniStr("Display", "LightmapTonemap", "0", tb, sizeof(tb)); c.lightmapTonemap = (float)atof(tb); if (c.lightmapTonemap < 0.f) c.lightmapTonemap = 0.f; if (c.lightmapTonemap > 100.f) c.lightmapTonemap = 100.f; }
-    c.lightmapDeband = IniInt("Display", "LightmapDeband", c.lightmapDeband);
-    { char tb[32]; IniStr("Display", "SharpBilinearCap", "4.0", tb, sizeof(tb)); c.sharpBilinearCap = (float)atof(tb); if (c.sharpBilinearCap < 1.f) c.sharpBilinearCap = 1.f; if (c.sharpBilinearCap > 16.f) c.sharpBilinearCap = 16.f; }
-    c.ambientOcclusion = IniInt("Display", "AmbientOcclusion", c.ambientOcclusion);
-    c.aoStrength = IniInt("Display", "AOStrength", c.aoStrength);
+    c.msaa = IniIntL("PostEffects", "MSAA", c.msaa, "Display");
+    c.anisotropy = IniIntL("PostEffects", "Anisotropy", c.anisotropy, "Display");
+    c.renderScale = IniIntL("PostEffects", "RenderScale", c.renderScale, "Display");
+    c.mipmaps = IniIntL("PostEffects", "Mipmaps", c.mipmaps, "Display");
+    c.upscaleKernel = IniIntL("PostEffects", "UpscaleKernel", c.upscaleKernel, "Display");
+    { char tb[32]; IniStrL("PostEffects", "MipBias", "0.0", tb, sizeof(tb), "Display"); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
+    c.fov = IniIntL("Misc", "FieldOfView", c.fov, "Display");
+    c.smoothUI = IniIntL("PostEffects", "SmoothUI", c.smoothUI, "Display");
+    c.sharpBilinear = IniIntL("PostEffects", "SharpBilinear", c.sharpBilinear, "Display");
+    c.sharpTexture = IniIntL("PostEffects", "SharpTexture", c.sharpTexture, "Display");
+    c.sharpTextureStrength = IniIntL("PostEffects", "SharpTextureStrength", c.sharpTextureStrength, "Display");
+    c.lightmapSmooth = IniIntL("PostEffects", "LightmapSmooth", c.lightmapSmooth, "Display");
+    c.lightmapFilter = IniIntL("PostEffects", "LightmapFilter", c.lightmapFilter, "Display");
+    { char tb[32]; IniStrL("PostEffects", "LightmapBlur", "0", tb, sizeof(tb), "Display"); c.lightmapBlur = (float)atof(tb); if (c.lightmapBlur < 0.f) c.lightmapBlur = 0.f; if (c.lightmapBlur > 100.f) c.lightmapBlur = 100.f; }
+    { char tb[32]; IniStrL("PostEffects", "LightmapTonemap", "0", tb, sizeof(tb), "Display"); c.lightmapTonemap = (float)atof(tb); if (c.lightmapTonemap < 0.f) c.lightmapTonemap = 0.f; if (c.lightmapTonemap > 100.f) c.lightmapTonemap = 100.f; }
+    c.lightmapDeband = IniIntL("PostEffects", "LightmapDeband", c.lightmapDeband, "Display");
+    { char tb[32]; IniStrL("PostEffects", "SharpBilinearCap", "4.0", tb, sizeof(tb), "Display"); c.sharpBilinearCap = (float)atof(tb); if (c.sharpBilinearCap < 1.f) c.sharpBilinearCap = 1.f; if (c.sharpBilinearCap > 16.f) c.sharpBilinearCap = 16.f; }
+    c.ambientOcclusion = IniIntL("PostEffects", "AmbientOcclusion", c.ambientOcclusion, "Display", "AmbientOcclusion", "Audio");
+    c.aoStrength = IniIntL("PostEffects", "AOStrength", c.aoStrength, "Display", "AOStrength", "Audio");
     if (c.aoStrength < 0) c.aoStrength = 0; if (c.aoStrength > 300) c.aoStrength = 300;
-    c.aoRadius = IniInt("Display", "AORadius", c.aoRadius);
+    c.aoRadius = IniIntL("PostEffects", "AORadius", c.aoRadius, "Display", "AORadius", "Audio");
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
-    c.aoView = IniInt("Display", "AOViewOnly", 0);
-    c.aoTranslucentSkip = IniInt("Display", "AOTranslucentSkip", c.aoTranslucentSkip);
-    c.flashlightFix = IniInt("Display", "FlashlightFix", c.flashlightFix);
-    c.flashlightView = IniInt("Display", "FlashlightView", c.flashlightView);
+    c.aoView = IniIntL("PostEffects", "AOViewOnly", 0, "Display", "AOViewOnly", "Audio");
+    c.aoTranslucentSkip = IniIntL("PostEffects", "AOTranslucentSkip", c.aoTranslucentSkip, "Display", "AOTranslucentSkip", "Audio");
+    c.flashlightFix = IniIntL("PostEffects", "FlashlightFix", c.flashlightFix, "Display");
+    c.flashlightView = IniIntL("PostEffects", "FlashlightView", c.flashlightView, "Display");
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
-    c.loadingScreens = IniInt("Display", "LoadingScreens", c.loadingScreens);
-    c.surface32 = IniInt("Display", "Surface32Bit", c.surface32);
-    c.borderlessWork = IniInt("Display", "BorderlessWorkArea", c.borderlessWork);
-    c.texture32 = IniInt("Display", "Texture32Bit", c.texture32);
-    c.lightmap32 = IniInt("Display", "Lightmap32Bit", c.lightmap32);
-    c.dither = IniInt("Display", "Dither", c.dither);
-    c.sharpen = IniInt("Display", "Sharpen", c.sharpen);
-    c.sharpenStrength = IniInt("Display", "SharpenStrength", c.sharpenStrength);
+    c.loadingScreens = IniIntL("VisualPatches", "LoadingScreens", c.loadingScreens, "Display");
+    c.surface32 = IniIntL("VisualPatches", "Surface32Bit", c.surface32, "Display");
+    c.borderlessWork = IniIntL("VisualPatches", "BorderlessWorkArea", c.borderlessWork, "Display");
+    c.texture32 = IniIntL("VisualPatches", "Texture32Bit", c.texture32, "Display");
+    c.lightmap32 = IniIntL("VisualPatches", "Lightmap32Bit", c.lightmap32, "Display");
+    c.dither = IniIntL("PostEffects", "Dither", c.dither, "Display");
+    c.sharpen = IniIntL("PostEffects", "Sharpen", c.sharpen, "Display");
+    c.sharpenStrength = IniIntL("PostEffects", "SharpenStrength", c.sharpenStrength, "Display");
     {
         char tb[32];
-        IniStr("Display", "GradeGamma", "1.0", tb, sizeof(tb)); c.gradeGamma = (float)atof(tb);
-        IniStr("Display", "GradeLift", "0.0", tb, sizeof(tb)); c.gradeLift = (float)atof(tb);
-        IniStr("Display", "GradeGain", "1.0", tb, sizeof(tb)); c.gradeGain = (float)atof(tb);
-        IniStr("Display", "Exposure", "1.0", tb, sizeof(tb)); c.exposure = (float)atof(tb);
-        c.toneMap = IniInt("Display", "ToneMap", c.toneMap);
+        IniStrL("PostEffects", "GradeGamma", "1.0", tb, sizeof(tb), "Display"); c.gradeGamma = (float)atof(tb);
+        IniStrL("PostEffects", "GradeLift", "0.0", tb, sizeof(tb), "Display"); c.gradeLift = (float)atof(tb);
+        IniStrL("PostEffects", "GradeGain", "1.0", tb, sizeof(tb), "Display"); c.gradeGain = (float)atof(tb);
+        IniStrL("PostEffects", "Exposure", "1.0", tb, sizeof(tb), "Display"); c.exposure = (float)atof(tb);
+        c.toneMap = IniIntL("PostEffects", "ToneMap", c.toneMap, "Display");
     }
-    c.colorGrade = IniInt("Display", "ColorGrade", c.colorGrade);
-    c.vignette = IniInt("Display", "Vignette", c.vignette);
-    c.fxaa = IniInt("Display", "Fxaa", c.fxaa);
-    c.smaa = IniInt("Display", "Smaa", c.smaa);
-    c.bloom = IniInt("Display", "Bloom", c.bloom);
-    c.bloomView = IniInt("Display", "BloomView", c.bloomView);
+    c.colorGrade = IniIntL("PostEffects", "ColorGrade", c.colorGrade, "Display");
+    c.vignette = IniIntL("PostEffects", "Vignette", c.vignette, "Display");
+    c.fxaa = IniIntL("PostEffects", "Fxaa", c.fxaa, "Display");
+    c.smaa = IniIntL("PostEffects", "Smaa", c.smaa, "Display");
+    c.bloom = IniIntL("PostEffects", "Bloom", c.bloom, "Display");
+    c.bloomView = IniIntL("PostEffects", "BloomView", c.bloomView, "Display");
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
-    c.postEffects = IniInt("Game", "PostEffects", c.postEffects);
-    c.overlays = IniInt("Game", "Overlays", c.overlays);
-    c.gameplay = IniInt("Game", "Gameplay", c.gameplay);
-    c.visualPatches = IniInt("Game", "VisualPatches", c.visualPatches);
-    c.misc = IniInt("Game", "Misc", c.misc);
-    c.debug = IniInt("Game", "Debug", c.debug);
+    c.postEffects = IniIntL("PostEffects", "Enabled", c.postEffects, "Game", "PostEffects");
+    c.overlays = IniIntL("Overlays", "Enabled", c.overlays, "Game", "Overlays");
+    c.gameplay = IniIntL("Gameplay", "Enabled", c.gameplay, "Game", "Gameplay");
+    c.visualPatches = IniIntL("VisualPatches", "Enabled", c.visualPatches, "Game", "VisualPatches");
+    c.misc = IniIntL("Misc", "Enabled", c.misc, "Game", "Misc");
+    c.debug = IniIntL("Debug", "Enabled", c.debug, "Game", "Debug");
     if (IniInt("QoL", "Enabled", 1) == 0) c.gameFixes = 0;   // legacy master alias ([QoL] Enabled predates [Game] Enabled as master)
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
-    c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
-    IniStr("Game", "MissionResolution", "game", c.missionRes, sizeof(c.missionRes));
-    IniStr("Game", "MenuResolution", "game", c.menuRes, sizeof(c.menuRes));
-    c.skipIntro = IniInt("Game", "SkipIntro", c.skipIntro);
-    c.maxTexture = IniInt("Game", "MaxTextureSize", c.maxTexture);
-    c.drawDistance = IniInt("Game", "DrawDistance", c.drawDistance);
-    c.extraResolutions = IniInt("UI", "ExtraResolutions", c.extraResolutions);
+    c.allResolutions = IniIntL("VisualPatches", "InGameResolutions", c.allResolutions, "Game");
+    IniStrL("VisualPatches", "MissionResolution", "game", c.missionRes, sizeof(c.missionRes), "Game");
+    IniStrL("VisualPatches", "MenuResolution", "game", c.menuRes, sizeof(c.menuRes), "Game");
+    c.skipIntro = IniIntL("Misc", "SkipIntro", c.skipIntro, "Game");
+    c.maxTexture = IniIntL("Misc", "MaxTextureSize", c.maxTexture, "Game");
+    c.drawDistance = IniIntL("Misc", "DrawDistance", c.drawDistance, "Game");
+    c.extraResolutions = IniIntL("VisualPatches", "ExtraResolutions", c.extraResolutions, "UI");
     c.logLevel = IniInt("Debug", "LogLevel", c.logLevel);
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
     if (c.msaa != 0 && c.msaa != 2 && c.msaa != 4 && c.msaa != 8) c.msaa = 0;
@@ -289,7 +303,8 @@ void ConfigParseChords() {
     }
     // legacy: [Chords] ini entries, migrated into the same table (cfg-encoded wins per action)
     static char sec[8192];
-    DWORD sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), g_iniPath);
+    DWORD sn = GetPrivateProfileSectionA("Gameplay.Chords", sec, sizeof(sec), g_iniPath);
+    if (!sn) sn = GetPrivateProfileSectionA("Chords", sec, sizeof(sec), g_iniPath);   // legacy section name
     for (DWORD i = 0; i + 1 < sn; ) {
         const char* ln = sec + i;
         i += (DWORD)strlen(ln) + 1;
@@ -309,10 +324,10 @@ void ConfigParseChords() {
         if (!_strnicmp(act, "cmd:", 4)) {
             const char* cmd = act + 4;
             while (*cmd == ' ') cmd++;
-            if (*cmd) addChord(mod, kv, "", "ini [Chords] cmd", cmd);
+            if (*cmd) addChord(mod, kv, "", "ini [Gameplay.Chords] cmd", cmd);
             continue;
         }
-        addChord(mod, kv, act, "ini [Chords]");
+        addChord(mod, kv, act, "ini [Gameplay.Chords]");
     }
 }
 
