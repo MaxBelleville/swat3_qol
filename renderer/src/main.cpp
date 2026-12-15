@@ -98,6 +98,11 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         AddVectoredExceptionHandler(0, CrashFilter);
         SetUnhandledExceptionFilter(LastChanceFilter);
         QolMarker("dllmain: handlers installed");
+        {   // Last Resort mounting is global: the master switch off always unmounts it
+            // (vanilla means no mod mounts either), whatever [LastResort] says.
+            int lrMode = !g_cfg.gameFixes ? 0 : (g_cfg.visualPatches ? g_cfg.lastResort : -1);
+            if (lrMode >= 0) { ApplyLastResortMount(lrMode); QolMarker("dllmain: lastresort mount done"); }
+        }
         if (g_cfg.gameFixes) {
             GameFixEarly();
             QolMarker("dllmain: early fixes done");
