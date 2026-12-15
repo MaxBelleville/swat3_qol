@@ -25,6 +25,9 @@ static void PatchMenuResolution();
 
 // ---- early fixes (run at DLL load, before the game reads its command line or sets anything up) --
 void GameFixEarly() {
+    uint32_t esp0 = 0;
+    asm volatile("movl %%esp, %0" : "=r"(esp0));
+    uint32_t ra0 = esp0 ? *(uint32_t*)(uintptr_t)esp0 : 0;
     if (!g_cfg.gameFixes) { QolMarker("early: game fixes off"); return; }
     QolMarker("early: enter");
     // Menu resolution must land before engine init reads the fallback immediates
@@ -43,6 +46,13 @@ void GameFixEarly() {
     if (Patch(0x69525c, nullptr, &zero, 4)) Log("skip intro: on");
     else Log("skip intro: could not change the setting");
     QolMarker("early: intro patch done");
+    {   // stack sanity: the return address slot must be unchanged and ESP must come back
+        uint32_t esp1 = 0;
+        asm volatile("movl %%esp, %0" : "=r"(esp1));
+        char b[96];
+        _snprintf(b, sizeof(b), "early: stack esp %08x->%08x ret %08x now %08x", esp0, esp1, ra0, esp0 ? *(uint32_t*)(uintptr_t)esp0 : 0);
+        QolMarker(b);
+    }
 }
 
 // ---- texture size limit -------------------------------------------------------------------------
