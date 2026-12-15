@@ -113,6 +113,7 @@ struct Config {
     int argNoP2P = 0;           // -nop2p: global 0x6c0dd8 (like qol_nop2p)
     char argHost[64] = "";      // -host <map>: exec "start host <map>" at startup
     int argDeathmatch = 0;      // -deathmatch: eng+0x794 on mission entry
+    int argLR = 0;              // ScreenSize=lr/lastresort: follow the launcher's exe-variant tier
     int argSSW = 0, argSSH = 0; // ScreenSize resolved to pixels for the native display-size fields (0 = none)
     // [UI]
     int extraResolutions = 1;
@@ -128,6 +129,7 @@ void ConfigLoad();
 void ConfigParseChords();   // lazy [Chords] resolution (first keydown; fopen in DllMain crashed)
 int IniInt(const char* sec, const char* key, int def);
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n);
+int ExeVariantTier();   // running swat.exe's menu variant by marker byte at file offset 721: 800/1366/1920, 0 = original/no-menu, -1 = unreadable
 // Ini readers with legacy-section fallback (settings were reorganized into category
 // sections; old ini files with the previous section names keep working). A null
 // legacy key means "same key name"; a null legacy section disables that fallback.

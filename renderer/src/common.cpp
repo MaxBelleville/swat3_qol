@@ -107,6 +107,27 @@ int IniIntL(const char* sec, const char* key, int def, const char* legSec1, cons
     return atoi(buf);
 }
 
+// Which menu variant the running swat.exe is, by the marker byte at file offset 721
+// (the Last Resort launcher identifies its per-resolution exes the same way):
+// 1=800x600, 2=1366x768, 3=1920x1080 hacked exes; 15=no-hacked-menu exe; 0=plain original.
+int ExeVariantTier() {
+    static int cached = -2;
+    if (cached != -2) return cached;
+    cached = -1;
+    char path[MAX_PATH];
+    if (!GetModuleFileNameA(nullptr, path, MAX_PATH)) return cached;
+    FILE* f = fopen(path, "rb");
+    if (!f) return cached;
+    int v = -1;
+    if (fseek(f, 721, SEEK_SET) == 0) v = fgetc(f);
+    fclose(f);
+    if (v == 1) cached = 800;
+    else if (v == 2) cached = 1366;
+    else if (v == 3) cached = 1920;
+    else if (v == 0 || v == 15) cached = 0;
+    return cached;
+}
+
 void ConfigLoad() {
     Config& c = g_cfg;
     c.fullscreen = IniInt("Display", "Fullscreen", c.fullscreen);
@@ -271,6 +292,11 @@ void ConfigLoad() {
             // including its Last-Resort-aware game branch in PatchMenuResolution)
             strncpy(c.missionRes, "game", sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
             strncpy(c.menuRes, "game", sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;   // single knob: game overrides an explicit MenuResolution too (LR forcing suppressed in PatchMenuResolution)
+        } else if (!_stricmp(c.argScreenSize, "lr") || !_stricmp(c.argScreenSize, "lastresort")) {
+            c.argLR = 1;   // follow the launcher's exe-variant tier (marker byte), like the LR launcher itself
+            int vt = ExeVariantTier();
+            const char* tier = vt == 800 ? "800x600" : vt == 1366 ? "1366x768" : vt == 1920 ? "1920x1080" : "game";
+            strncpy(c.menuRes, tier, sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
         } else if (!_stricmp(c.argScreenSize, "desktop")) {
             c.argSSW = GetSystemMetrics(SM_CXSCREEN); c.argSSH = GetSystemMetrics(SM_CYSCREEN);
             if (!menuExplicit) strncpy(c.menuRes, menuTier(c.argSSW), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;

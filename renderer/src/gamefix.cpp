@@ -43,29 +43,10 @@ static char* TrimTok(char* s) {
     while (n && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '\r')) s[--n] = 0;
     return s;
 }
-// Which menu variant the running swat.exe is, by the marker byte at file offset 721
-// (the Last Resort launcher identifies its per-resolution exes the same way):
-// 1=800x600, 2=1366x768, 3=1920x1080 hacked exes; 15=no-hacked-menu exe; 0=plain original.
-static int ExeVariantTier() {
-    static int cached = -2;
-    if (cached != -2) return cached;
-    cached = -1;
-    char path[MAX_PATH];
-    if (!GetModuleFileNameA(nullptr, path, MAX_PATH)) return cached;
-    FILE* f = fopen(path, "rb");
-    if (!f) return cached;
-    int v = -1;
-    if (fseek(f, 721, SEEK_SET) == 0) v = fgetc(f);
-    fclose(f);
-    if (v == 1) cached = 800;
-    else if (v == 2) cached = 1366;
-    else if (v == 3) cached = 1920;
-    else if (v == 0 || v == 15) cached = 0;
-    return cached;
-}
 // The single res file for the effective menu tier: explicit QoL MenuResolution /
 // ScreenSize wins, then the exe variant marker, then the exe immediates.
 static const char* TierResFile() {
+    if (!_stricmp(g_cfg.argScreenSize, "game")) return "00.res";   // ScreenSize=game: original tier, whatever the exe variant
     if (!_stricmp(g_cfg.menuRes, "800x600") || g_cfg.argSSW == 800) return "01.res";
     if (!_stricmp(g_cfg.menuRes, "1366x768") || g_cfg.argSSW == 1366) return "02.res";
     if (!_stricmp(g_cfg.menuRes, "1920x1080") || g_cfg.argSSW == 1920) return "03.res";
@@ -564,8 +545,12 @@ static bool ReadCfgRes(int* w, int* h) {
 static void PatchMenuResolution() {
     const char* m = g_cfg.menuRes;
     int w = 0, h = 0;
+    bool ssGame = !_stricmp(g_cfg.argScreenSize, "game");
+    bool ssVanilla = ssGame || (g_cfg.argLR && ExeVariantTier() <= 0);   // plain game menus: vanilla immediates/name even on a variant exe
     if (!_stricmp(m, "game") || !m[0]) {
         Log("menu resolution: left to the game");
+        if (ssVanilla) { w = 800; h = 600; }   // fall through to forced apply (vanilla name override below)
+        else {
         // The engine sizes the main menu from swat.cfg res= but lays it out from the exe's
         // built-in immediates + menu file name, drawing sprites at their native size.
         // Mismatches break the layout (hi-res layouts/sprite textures overflowing an
@@ -581,7 +566,6 @@ static void PatchMenuResolution() {
         bool haveImm = Bytes(0x403490, "\xb8", 1) && Bytes(0x403495, "\xb9", 1);
         if (haveImm) { iw = *(uint32_t*)0x403491; ih = *(uint32_t*)0x403496; }
         bool known = (cw == 800 && ch == 600) || (cw == 1366 && ch == 768) || (cw == 1920 && ch == 1080);
-        bool ssGame = !_stricmp(g_cfg.argScreenSize, "game");   // explicit [Arguments] ScreenSize=game: plain game menus, no LR forcing/adopt
         int vt = ExeVariantTier();
         bool origExe = (vt <= 0);   // plain original / no-menu exe: QoL may drive the menu tier.
                                     // A hacked variant exe (800/1366/1920) already encodes the
@@ -607,6 +591,7 @@ static void PatchMenuResolution() {
             }
             return;
         }
+        }
     } else if (sscanf(m, "%dx%d", &w, &h) != 2 || !((w == 800 && h == 600) || (w == 1366 && h == 768) || (w == 1920 && h == 1080))) {
         Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", m);
         return;
@@ -617,7 +602,7 @@ static void PatchMenuResolution() {
     // Every hacked Last Resort variant exe loads "m3nu.dat" (byte-identical name in all
     // three; the engine scales its 1920-design layout to the immediates size). Mirror
     // that when the art is reachable; fall back to per-tier legacy names otherwise.
-    const char* dat = MenuArtAvailable(1920, 1080) ? "m3nu.dat" : (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
+    const char* dat = ssVanilla ? "menu.dat" : MenuArtAvailable(1920, 1080) ? "m3nu.dat" : (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
     const char* resEntry = (w == 800) ? "./LastResort/01.res" : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
     bool resExists = false;
     if (resEntry) {
