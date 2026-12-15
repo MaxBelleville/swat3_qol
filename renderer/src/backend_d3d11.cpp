@@ -41,7 +41,7 @@ static ID3D11ShaderResourceView* g_rtSRV;
 static ID3D11Texture2D* g_ds;
 static ID3D11DepthStencilView* g_dsv;
 static ID3D11Texture2D* g_staging;               // CPU read-back
-static ID3D11Texture2D* g_uiTex;                 // native-fit UI target (RenderScale<100 only): depth-off HUD/menu draws land here, composited in Present after the upscale
+static ID3D11Texture2D* g_uiTex;                 // native-fit UI target: depth-off HUD/menu draws land here, composited in Present after Tier2/grade - post effects stay scene-only
 static ID3D11RenderTargetView* g_uiRTV;
 static ID3D11ShaderResourceView* g_uiSRV;
 static int g_uiW, g_uiH;
@@ -514,12 +514,12 @@ static void BindGameTarget() {
     else g_ctx->OMSetRenderTargets(1, &g_rtv, g_dsv);
 }
 
-// Native-fit UI pass (RenderScale<100): depth-off draws (HUD, text, menus via Blit) go to
+// Native-fit UI pass: depth-off draws (HUD, text, menus via Blit) go to
 // the UI target at output-fit resolution and composite over the upscaled scene in Present,
 // so game UI stays readable while 3D renders small. cb.vp is in virtual units either way;
 // only the bound target + rasterizer viewport scale differ. The AO distance target stays
 // bound as slot 1 (UI draws write-mask it off via their blend state, as on the game RT).
-static bool UiActive() { return g_cfg.renderScale < 100 && g_uiRTV != nullptr; }
+static bool UiActive() { return g_uiRTV != nullptr; }
 static void BindUiTarget() {
     if (g_depthOk) {
         if (g_wantLin2) { ID3D11RenderTargetView* t[3] = {g_uiRTV, g_linRTV, g_lin2RTV}; g_ctx->OMSetRenderTargets(3, t, nullptr); }
@@ -803,7 +803,8 @@ static bool CreateTargets() {
     if (FAILED(hr)) { Log("depth buffer failed %08lx", hr); return false; }
     if (FAILED(g_dev->CreateDepthStencilView(g_ds, nullptr, &g_dsv))) { Log("depth view failed"); return false; }
     CreateAOTargets();
-    if (g_cfg.renderScale < 100) {   // UI target at output-fit size so HUD/menus stay readable under upscaling
+    {   // UI target at output-fit size so HUD/menus stay readable under upscaling - and
+        // scene-only post effects (Tier2/grade/tone) never touch them at any scale
         g_uiW = (int)floor(g_vw * g_fitScale + 0.5); g_uiH = (int)floor(g_vh * g_fitScale + 0.5);
         if (g_uiW < 1) g_uiW = 1; if (g_uiH < 1) g_uiH = 1;
         D3D11_TEXTURE2D_DESC u = {};
