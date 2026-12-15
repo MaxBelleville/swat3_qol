@@ -208,6 +208,15 @@ float4 DownsampleSample(Texture2D t, SamplerState s, float2 uv, float factor) {
     return float4(col, t.Sample(s, uv).a);
 }
 
+// Catmull-Rom weights over the 4 taps at offsets -1..2 (shared by SmoothSample/UpscaleSample).
+float CubicW(float t, int i) {
+    float t2 = t * t, t3 = t2 * t;
+    if (i == 0) return -0.5 * t3 + t2 - 0.5 * t;
+    if (i == 1) return 1.5 * t3 - 2.5 * t2 + 1.0;
+    if (i == 2) return -1.5 * t3 + 2.0 * t2 + 0.5 * t;
+    return 0.5 * t3 - 0.5 * t2;
+}
+
 // Bicubic (Catmull-Rom) upsample clamped to the surrounding 2x2 range: smoother lightmap
 // gradients than bilinear without ringing at shadow edges.
 float4 SmoothSample(Texture2D t, SamplerState s, float2 uv) {
@@ -233,13 +242,6 @@ float4 SmoothSample(Texture2D t, SamplerState s, float2 uv) {
 // FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
 // bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
 // plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
-float CubicW(float t, int i) {
-    float t2 = t * t, t3 = t2 * t;
-    if (i == 0) return -0.5 * t3 + t2 - 0.5 * t;
-    if (i == 1) return 1.5 * t3 - 2.5 * t2 + 1.0;
-    if (i == 2) return -1.5 * t3 + 2.0 * t2 + 0.5 * t;
-    return 0.5 * t3 - 0.5 * t2;
-}
 // Lanczos-2 window over the same 4 taps: sharper than Catmull-Rom, slightly more ringing
 // (the 2x2 clamp in UpscaleSample keeps it in check).
 float LanczosW(float t, int i) {
