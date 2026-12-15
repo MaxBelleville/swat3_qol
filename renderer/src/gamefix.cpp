@@ -543,15 +543,16 @@ static void PatchMenuResolution() {
         bool haveImm = Bytes(0x403490, "\xb8", 1) && Bytes(0x403495, "\xb9", 1);
         if (haveImm) { iw = *(uint32_t*)0x403491; ih = *(uint32_t*)0x403496; }
         bool known = (cw == 800 && ch == 600) || (cw == 1366 && ch == 768) || (cw == 1920 && ch == 1080);
+        bool ssGame = !_stricmp(g_cfg.argScreenSize, "game");   // explicit [Arguments] ScreenSize=game: plain game behaviour, no LR forcing
         if (haveImm && ((int)iw != cw || (int)ih != ch)) {
-            if (known && MenuArtAvailable(cw, ch)) {
+            if (known && !ssGame && MenuArtAvailable(cw, ch)) {
                 Log("menu resolution: adopting swat.cfg %dx%d (exe built-in is %ux%u, art reachable)", cw, ch, iw, ih);
                 w = cw; h = ch;   // fall through to the forced apply below
             } else {
                 if (PatchCfgRes((int)iw, (int)ih)) Log("menu resolution: swat.cfg res %dx%d restored to the exe's %ux%u (art not reachable)", cw, ch, iw, ih);
                 return;
             }
-        } else if (haveImm && iw == 800 && ih == 600 && MenuArtAvailable(1920, 1080)) {
+        } else if (haveImm && iw == 800 && ih == 600 && !ssGame && MenuArtAvailable(1920, 1080)) {
             Log("menu resolution: Last Resort art reachable - using 1920x1080 menus in game mode (hi-res sprites overflow an 800x600 frame)");
             w = 1920; h = 1080;   // fall through to the forced apply below
         } else {
