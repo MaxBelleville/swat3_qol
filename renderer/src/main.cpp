@@ -31,16 +31,36 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
         uintptr_t o; const char* m = ModuleOf(r->ExceptionAddress, &o);
         char exe[MAX_PATH]; GetModuleFileNameA(nullptr, exe, MAX_PATH);
         const char* en = strrchr(exe, '\\'); en = en ? en + 1 : exe;
-        if (_stricmp(m, "ddraw.dll") && _stricmp(m, en)) { LogOnce(_strdup(m), "note: exception %08lx inside %s (normally handled there)", code, m); return EXCEPTION_CONTINUE_SEARCH; }
+        if (_stricmp(m, "ddraw.dll") && _stricmp(m, en)) { Log("note: exception %08lx inside %s (normally handled there)", code, m); return EXCEPTION_CONTINUE_SEARCH; }
     }
     count++;
     uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
     Log("=== CRASH: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
-    if (r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && r->NumberParameters >= 2)
-        Log("    %s address %08lx", r->ExceptionInformation[0] ? "writing" : "reading", (unsigned long)r->ExceptionInformation[1]);
+    if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
+        const char* kind = r->ExceptionInformation[0] == 1 ? "writing" : r->ExceptionInformation[0] == 8 ? "executing" : "reading";
+        Log("    %s address %08lx", kind, (unsigned long)r->ExceptionInformation[1]);
+    }
     Log("    eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx ebp=%08lx esp=%08lx", c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
     uint32_t* sp = (uint32_t*)(uintptr_t)c->Esp;
     for (int i = 0; i < 48; i++) {
+        if (!Readable(sp + i, 4)) break;
+        uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)sp[i], &o);
+        if (m[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m, (unsigned long)o);
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+// Last chance: runs even when the game's own SEH swallowed the exception on the way.
+static LONG WINAPI LastChanceFilter(EXCEPTION_POINTERS* e) {
+    EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
+    uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
+    Log("=== UNHANDLED: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
+    if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
+        const char* kind = r->ExceptionInformation[0] == 1 ? "writing" : r->ExceptionInformation[0] == 8 ? "executing" : "reading";
+        Log("    %s address %08lx", kind, (unsigned long)r->ExceptionInformation[1]);
+    }
+    Log("    eip=%08lx eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx ebp=%08lx esp=%08lx", c->Eip, c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+    uint32_t* sp = (uint32_t*)(uintptr_t)c->Esp;
+    for (int i = 0; i < 60; i++) {
         if (!Readable(sp + i, 4)) break;
         uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)sp[i], &o);
         if (m[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m, (unsigned long)o);
@@ -54,6 +74,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         LogInit();
         ConfigLoad();
         AddVectoredExceptionHandler(0, CrashFilter);
+        SetUnhandledExceptionFilter(LastChanceFilter);
         GameFixEarly();
         ConsoleInstall();
     } else if (reason == DLL_PROCESS_DETACH) {
