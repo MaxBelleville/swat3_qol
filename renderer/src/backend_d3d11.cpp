@@ -100,6 +100,9 @@ static ID3D11VertexShader* g_vsRays;
 static ID3D11Buffer* g_rayCB;
 static bool g_rayOk; static int g_rayW, g_rayH;
 static bool g_rayCenterValid; static float g_rayCenter[2] = {0.5f, 0.3f};
+static float g_viewM[12]; static bool g_viewValid;     // world->camera for the current frame
+static float g_rayWorld[3];                            // sky direction in world space (unit)
+static bool g_rayWorldValid;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
@@ -1676,9 +1679,24 @@ void ApplyAO() {
 
 // ---- god rays ------------------------------------------------------------------------------
 void GodRaysReset() { g_rayCenterValid = false; }
+void SetViewMatrix(const float* m12) { if (m12) { memcpy(g_viewM, m12, sizeof(g_viewM)); g_viewValid = true; } }
+
+static bool ViewInverse(float inv[3][3]) {
+    const float a00 = g_viewM[0], a01 = g_viewM[3], a02 = g_viewM[6];
+    const float a10 = g_viewM[1], a11 = g_viewM[4], a12 = g_viewM[7];
+    const float a20 = g_viewM[2], a21 = g_viewM[5], a22 = g_viewM[8];
+    float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
+    if (det > -1e-12f && det < 1e-12f) return false;
+    float id = 1.f / det;
+    inv[0][0] = (a11 * a22 - a12 * a21) * id; inv[0][1] = (a02 * a21 - a01 * a22) * id; inv[0][2] = (a01 * a12 - a02 * a11) * id;
+    inv[1][0] = (a12 * a20 - a10 * a22) * id; inv[1][1] = (a00 * a22 - a02 * a20) * id; inv[1][2] = (a02 * a10 - a00 * a12) * id;
+    inv[2][0] = (a10 * a21 - a11 * a20) * id; inv[2][1] = (a01 * a20 - a00 * a21) * id; inv[2][2] = (a00 * a11 - a01 * a10) * id;
+    return true;
+}
 
 // One-time per enable/mission: where is the sky on screen? Centre of the pixels whose camera
-// distance says "no geometry" (or very far). One readback of the distance buffer.
+// distance says "no geometry" (or very far). One readback of the distance buffer. The screen
+// point is immediately turned into a world direction so the rays stay anchored when turning.
 static void ComputeSkyCentre() {
     g_rayCenterValid = true;
     if (!g_depthOk || !g_lin) return;
@@ -1703,8 +1721,19 @@ static void ComputeSkyCentre() {
         if (n > 100) {
             g_rayCenter[0] = (float)(sx / n / g_rtW);
             g_rayCenter[1] = (float)(sy / n / g_rtH);
+            g_rayWorldValid = false;
+            float inv[3][3];
+            if (g_viewValid && g_proj[0] > 1 && g_proj[1] > 1 && ViewInverse(inv)) {
+                // screen point -> camera ray -> world direction
+                float cam[3] = {(g_rayCenter[0] * g_rtW - g_proj[2]) / g_proj[0],
+                                (g_proj[3] - g_rayCenter[1] * g_rtH) / g_proj[1], 1.f};
+                float w[3];
+                for (int j = 0; j < 3; j++) w[j] = inv[j][0] * cam[0] + inv[j][1] * cam[1] + inv[j][2] * cam[2];
+                float l = sqrtf(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+                if (l > 1e-6f) { g_rayWorld[0] = w[0] / l; g_rayWorld[1] = w[1] / l; g_rayWorld[2] = w[2] / l; g_rayWorldValid = true; }
+            }
         }
-        Log("god rays: sky centre %.2f %.2f (%ld far samples)", g_rayCenter[0], g_rayCenter[1], n);
+        Log("god rays: sky centre %.2f %.2f (%ld far samples)%s", g_rayCenter[0], g_rayCenter[1], n, g_rayWorldValid ? " world-anchored" : "");
     }
     st->Release();
 }
@@ -1723,8 +1752,20 @@ void ApplyGodRays() {
         ComputeSkyCentre();
     }
     if (logged) { logged = 0; Log("god rays: running"); }
-    if (!g_rayCenterValid) ComputeSkyCentre();
-    float cb[8] = {g_rayCenter[0], g_rayCenter[1], g_cfg.raysThreshold / 100.f, g_cfg.raysIntensity / 100.f,
+    // Project the world-anchored sky direction with the current camera: the shafts follow the
+    // view instead of being pinned to one screen point.
+    float cu = g_rayCenter[0], cv = g_rayCenter[1];
+    if (g_rayWorldValid && g_viewValid) {
+        float X = g_viewM[0] * g_rayWorld[0] + g_viewM[3] * g_rayWorld[1] + g_viewM[6] * g_rayWorld[2];
+        float Y = g_viewM[1] * g_rayWorld[0] + g_viewM[4] * g_rayWorld[1] + g_viewM[7] * g_rayWorld[2];
+        float Z = g_viewM[2] * g_rayWorld[0] + g_viewM[5] * g_rayWorld[1] + g_viewM[8] * g_rayWorld[2];
+        if (Z <= 0.05f) return;   // looking away from the sky
+        if (g_proj[0] > 1 && g_proj[1] > 1) {
+            cu = (X * g_proj[0] / Z + g_proj[2]) / g_rtW;
+            cv = (g_proj[3] - Y * g_proj[1] / Z) / g_rtH;
+        }
+    }
+    float cb[8] = {cu, cv, g_cfg.raysThreshold / 100.f, g_cfg.raysIntensity / 100.f,
                    g_cfg.raysDecay / 100.f, 0, (float)g_rtW, (float)g_rtH};   // depth size for the half-res mask
     g_ctx->UpdateSubresource(g_rayCB, 0, nullptr, cb, 0, 0);
     D3D11_VIEWPORT v = {0, 0, (float)g_rayW, (float)g_rayH, 0, 1};
