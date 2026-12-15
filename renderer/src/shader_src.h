@@ -672,9 +672,10 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
 float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
-    if (g_par.y < 0) {   // debug view 2: distances - red = opaque, green = translucent front layer
+    if (g_par.y < 0) {   // debug view 2: distances - red = opaque, green = EFFECTIVE AO suppression
         float l2v = g_t2.Load(int3(ip, 0));
-        return float4(saturate(d / 1000.0), saturate(l2v / 1000.0), 0, 1);
+        float fade = (l2v > 0.5) ? saturate((d - l2v) / max(d * 0.3, 1.0)) : 0.0;
+        return float4(saturate(d / 1000.0), fade, 0, 1);
     }
     if (d <= 0.5) return 1;
     float l2 = g_t2.Load(int3(ip, 0));
