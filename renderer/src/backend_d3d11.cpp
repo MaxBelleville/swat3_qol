@@ -64,6 +64,7 @@ static void (*g_presentCb)();
 // ambient occlusion
 static bool g_compiled;                          // shaders compiled here (the built-in ones have no distance output)
 static bool g_aoOk;                              // everything for ambient occlusion is ready
+static bool g_depthOk;                           // the distance buffer exists (AO or god rays)
 static ID3D11Texture2D* g_lin; static ID3D11RenderTargetView* g_linRTV; static ID3D11ShaderResourceView* g_linSRV;
 static ID3D11Texture2D* g_aoT; static ID3D11RenderTargetView* g_aoRTV; static ID3D11ShaderResourceView* g_aoSRV;
 static ID3D11VertexShader* g_vsFull; static ID3D11PixelShader* g_psAO; static ID3D11PixelShader* g_psAOApply;
@@ -254,7 +255,7 @@ static void ApplyViewport(double x, double y, double w, double h) {
 }
 
 static void Apply(const Pipe& p) {
-    bool lin = g_aoOk && p.zenable && p.zwrite && !p.blend;
+    bool lin = g_depthOk && p.zenable && p.zwrite && !p.blend;
     if (lin) g_aoDepth = true;
     BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(p.uiAlpha ? 3 : (lin ? 2 : 0))};
     g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
@@ -455,7 +456,7 @@ static void BindGeometry() {
 }
 
 static void BindGameTarget() {
-    if (g_aoOk) { ID3D11RenderTargetView* t[2] = {g_rtv, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, g_dsv); }
+    if (g_depthOk) { ID3D11RenderTargetView* t[2] = {g_rtv, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, g_dsv); }
     else g_ctx->OMSetRenderTargets(1, &g_rtv, g_dsv);
 }
 
@@ -466,7 +467,7 @@ static void BindGameTarget() {
 // bound as slot 1 (UI draws write-mask it off via their blend state, as on the game RT).
 static bool UiActive() { return g_cfg.renderScale < 100 && g_uiRTV != nullptr; }
 static void BindUiTarget() {
-    if (g_aoOk) { ID3D11RenderTargetView* t[2] = {g_uiRTV, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, nullptr); }
+    if (g_depthOk) { ID3D11RenderTargetView* t[2] = {g_uiRTV, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, nullptr); }
     else g_ctx->OMSetRenderTargets(1, &g_uiRTV, nullptr);
 }
 static void ApplyViewportFit(double x, double y, double w, double h) {
@@ -663,7 +664,7 @@ static void ReleaseTargets() {
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
     if (g_lin) { g_lin->Release(); g_lin = nullptr; }
     if (g_aoT) { g_aoT->Release(); g_aoT = nullptr; }
-    g_aoOk = false;
+    g_aoOk = false; g_depthOk = false;
     RingRelease();
 }
 
@@ -683,19 +684,22 @@ static void ComputeMapping() {
 
 static void CreateAOTargets() {
     g_aoOk = false;
-    if (!g_cfg.ambientOcclusion || !g_compiled || !g_psAO) return;
-    if (g_msaa > 1) { LogOnce("aomsaa", "ambient occlusion: not available with MSAA on - off"); return; }
+    g_depthOk = false;
+    if (!(g_cfg.ambientOcclusion || g_cfg.godRays) || !g_compiled) return;
+    if (g_msaa > 1) { LogOnce("aomsaa", "depth effects: not available with MSAA on - off"); return; }
     D3D11_TEXTURE2D_DESC d = {};
     d.Width = g_rtW; d.Height = g_rtH; d.MipLevels = 1; d.ArraySize = 1; d.SampleDesc.Count = 1;
     d.Usage = D3D11_USAGE_DEFAULT; d.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
     d.Format = DXGI_FORMAT_R32_FLOAT;
     if (FAILED(g_dev->CreateTexture2D(&d, nullptr, &g_lin)) || FAILED(g_dev->CreateRenderTargetView(g_lin, nullptr, &g_linRTV)) ||
-        FAILED(g_dev->CreateShaderResourceView(g_lin, nullptr, &g_linSRV))) { Log("ambient occlusion: distance buffer failed - off"); return; }
+        FAILED(g_dev->CreateShaderResourceView(g_lin, nullptr, &g_linSRV))) { Log("depth effects: distance buffer failed - off"); return; }
+    float zero[4] = {0, 0, 0, 0};
+    g_ctx->ClearRenderTargetView(g_linRTV, zero);
+    g_depthOk = true;
+    if (!g_cfg.ambientOcclusion || !g_psAO) return;   // god rays need only the depth buffer
     d.Format = DXGI_FORMAT_R8_UNORM;
     if (FAILED(g_dev->CreateTexture2D(&d, nullptr, &g_aoT)) || FAILED(g_dev->CreateRenderTargetView(g_aoT, nullptr, &g_aoRTV)) ||
         FAILED(g_dev->CreateShaderResourceView(g_aoT, nullptr, &g_aoSRV))) { Log("ambient occlusion: buffer failed - off"); return; }
-    float zero[4] = {0, 0, 0, 0};
-    g_ctx->ClearRenderTargetView(g_linRTV, zero);
     g_aoOk = true;
 }
 
@@ -1281,7 +1285,7 @@ void Clear(uint32_t count, const D3DRECT* rects, uint32_t flags, uint32_t color,
             }
             UINT df = ((flags & D3DCLEAR_ZBUFFER) ? D3D11_CLEAR_DEPTH : 0) | ((flags & D3DCLEAR_STENCIL) ? D3D11_CLEAR_STENCIL : 0);
             if (df) g_ctx->ClearDepthStencilView(g_dsv, df, z < 0 ? 0 : z > 1 ? 1 : z, (UINT8)stencil);
-            if ((flags & D3DCLEAR_ZBUFFER) && g_aoOk) { float zero[4] = {0, 0, 0, 0}; g_ctx->ClearRenderTargetView(g_linRTV, zero); }
+            if ((flags & D3DCLEAR_ZBUFFER) && g_depthOk) { float zero[4] = {0, 0, 0, 0}; g_ctx->ClearRenderTargetView(g_linRTV, zero); }
             g_rtDirty = true; g_gen++;
         } else if (r.x2 > r.x1 && r.y2 > r.y1) ClearRect(r, flags, color, z);
     }
@@ -1677,7 +1681,7 @@ void GodRaysReset() { g_rayCenterValid = false; }
 // distance says "no geometry" (or very far). One readback of the distance buffer.
 static void ComputeSkyCentre() {
     g_rayCenterValid = true;
-    if (!g_aoOk || !g_lin) return;
+    if (!g_depthOk || !g_lin) return;
     D3D11_TEXTURE2D_DESC sd = {};
     sd.Width = g_rtW; sd.Height = g_rtH; sd.MipLevels = 1; sd.ArraySize = 1; sd.SampleDesc.Count = 1;
     sd.Format = DXGI_FORMAT_R32_FLOAT; sd.Usage = D3D11_USAGE_STAGING; sd.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
@@ -1710,10 +1714,14 @@ static void ComputeSkyCentre() {
 // never gets shafts.
 void ApplyGodRays() {
     LOCKED;
-    if (!g_ready || !g_rayOk || !g_cfg.godRays || !g_aoOk) return;
+    if (!g_ready || !g_cfg.godRays) return;
+    static int logged;
+    if (!g_rayOk) { if (logged != 1) { logged = 1; Log("god rays: not ready (shaders/targets - GodRays must be on at startup)"); } return; }
+    if (!g_depthOk) { if (logged != 2) { logged = 2; Log("god rays: no depth buffer (MSAA off and compiled shaders needed)"); } return; }
+    if (logged) { logged = 0; Log("god rays: running"); }
     if (!g_rayCenterValid) ComputeSkyCentre();
     float cb[8] = {g_rayCenter[0], g_rayCenter[1], g_cfg.raysThreshold / 100.f, g_cfg.raysIntensity / 100.f,
-                   g_cfg.raysDecay / 100.f, (float)g_rayW, (float)g_rayH, 0};
+                   g_cfg.raysDecay / 100.f, 0, (float)g_rtW, (float)g_rtH};   // depth size for the half-res mask
     g_ctx->UpdateSubresource(g_rayCB, 0, nullptr, cb, 0, 0);
     D3D11_VIEWPORT v = {0, 0, (float)g_rayW, (float)g_rayH, 0, 1};
     g_ctx->RSSetViewports(1, &v);

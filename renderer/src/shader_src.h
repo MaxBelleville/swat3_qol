@@ -2004,7 +2004,7 @@ float4 PSNeighbor(SO i) : SV_Target {
 static const char kRaysSrc[] = R"HLSL(
 cbuffer Rays : register(b0) {
     float4 g_par;    // centre x, y (0..1 screen), bright threshold, intensity
-    float4 g_par2;   // decay, inverse width, inverse height, unused
+    float4 g_par2;   // decay, -, depth width, depth height
 };
 Texture2D g_t0 : register(t0);
 Texture2D<float> g_t1 : register(t1);   // camera distance (only the mask pass binds it)
@@ -2025,7 +2025,8 @@ float4 PSRayMask(ROut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
     float m = smoothstep(g_par.z, g_par.z + 0.15, lum);
-    float d = g_t1.Load(int3(i.pos.xy, 0));
+    int2 dp = int2(i.uv * float2(g_par2.z, g_par2.w));   // depth is full resolution, we are half
+    float d = g_t1.Load(int3(dp, 0));
     float sky = (d <= 0.5 || d > 2000.0) ? 1.0 : 0.0;
     return float4(c * m * sky, 1.0);
 }
