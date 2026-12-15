@@ -579,7 +579,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
         {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
         {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"smaa", &g_cfg.smaa}, {"bloom", &g_cfg.bloom},
         {"tonemap", &g_cfg.toneMap}, {"sharpbilinear", &g_cfg.sharpBilinear},
-        {"upscalekernel", &g_cfg.upscaleKernel},
+        {"upscalekernel", &g_cfg.upscaleKernel}, {"sharptexture", &g_cfg.sharpTexture},
     };
     char name[24] = "";
     const char* a = args;
@@ -610,8 +610,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
             {"gain", &g_cfg.gradeGain, 0.2f, 3.f},
             {"exposure", &g_cfg.exposure, 0.2f, 4.f},
             {"sharpcap", &g_cfg.sharpBilinearCap, 1.f, 16.f},
-        };
-        for (auto& o : fopts)
+        };        for (auto& o : fopts)
             if (!_stricmp(name, o.name)) {
                 const char* v = a;
                 while (v && *v == ' ') v++;
@@ -624,6 +623,18 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
                 Say(self, "%s: %.2f", o.name, *o.field);
                 return 1;
             }
+        if (!_stricmp(name, "texstrength")) {
+            const char* v = a;
+            while (v && *v == ' ') v++;
+            if (v && *v) {
+                int n = atoi(v);
+                if (n < 0) n = 0;
+                if (n > 200) n = 200;
+                g_cfg.sharpTextureStrength = n;
+            }
+            Say(self, "texture sharpen strength: %d%%", g_cfg.sharpTextureStrength);
+            return 1;
+        }
         if (!_stricmp(name, "sharpenstrength")) {
             const char* v = a;
             while (v && *v == ' ') v++;

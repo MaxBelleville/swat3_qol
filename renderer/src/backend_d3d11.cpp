@@ -326,6 +326,7 @@ static void GamePipe(Pipe& p) {
     // lightmap itself and sharpening would make its shadow gradients blocky.
     bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
     c.tex[0] = (g_cfg.sharpBilinear && g.zenable && stage1Lightmap) ? g_cfg.sharpBilinearCap : 0.f;
+    c.tex[2] = (g_cfg.sharpTexture && g.zenable) ? g_cfg.sharpTextureStrength / 100.f : 0.f;
     c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
     c.flCol[0] = g_flCol[0]; c.flCol[1] = g_flCol[1]; c.flCol[2] = g_flCol[2];
     c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;

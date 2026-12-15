@@ -158,6 +158,25 @@ float4 SharpSample(Texture2D t, SamplerState s, float2 uv, float cap) {
     return t.Sample(s, (fl + f) / size);
 }
 
+// Texture-space unsharp for the game pass: only where the texture is magnified (pixels per
+// texel > 1 from derivatives), so HUD text and minified surfaces keep clean edges and there
+// is no halo around text like a final-image sharpen produces.
+float4 TexSharpen(Texture2D t, SamplerState s, float2 uv, float strength) {
+    float w, h;
+    t.GetDimensions(w, h);
+    float2 size = float2(w, h);
+    float2 texel = uv * size;
+    float2 pp = 1.0 / max(fwidth(texel), 1e-4);   // pixels per texel, per axis
+    float mag = max(pp.x, pp.y);
+    float4 ctr = t.Sample(s, uv);
+    float k = strength * saturate(mag - 1.0);     // fades in as magnification grows
+    if (k <= 0.001) return ctr;
+    float2 d = 1.0 / size;
+    float3 sum = t.Sample(s, uv + float2(d.x, 0)).rgb + t.Sample(s, uv - float2(d.x, 0)).rgb +
+                 t.Sample(s, uv + float2(0, d.y)).rgb + t.Sample(s, uv - float2(0, d.y)).rgb;
+    return float4(saturate(ctr.rgb + k * (ctr.rgb - sum * 0.25)), ctr.a);
+}
+
 // FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
 // bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
 // plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
@@ -297,7 +316,8 @@ PSOut PSMain(VSOut i) {
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
     float4 t0;
-    if (g_tex.x > 0) t0 = SharpSample(g_t0, g_smp0, c0, g_tex.x);
+    if (g_tex.z > 0) t0 = TexSharpen(g_t0, g_smp0, c0, g_tex.z);
+    else if (g_tex.x > 0) t0 = SharpSample(g_t0, g_smp0, c0, g_tex.x);
     else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
     else t0 = g_t0.Sample(g_smp0, c0);
