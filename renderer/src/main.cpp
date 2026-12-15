@@ -21,19 +21,19 @@ static const char* ModuleOf(void* addr, uintptr_t* off) {
     return "?";
 }
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
-    static int count = 0;
+    static volatile LONG busy;
+    if (InterlockedExchange(&busy, 1)) return EXCEPTION_CONTINUE_SEARCH;   // never recurse into the handler
     EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
     DWORD code = r->ExceptionCode;
-    // only real faults (access violation, illegal instruction, divide by zero, stack overflow...);
-    // the game may still handle some of them itself
-    if (code < 0xC0000000 || code == 0xE06D7363 || count >= 3) return EXCEPTION_CONTINUE_SEARCH;
-    {   // faults inside Windows / sound / driver code are usually expected and handled there
+    // only real faults (access violation, illegal instruction, divide by zero, stack overflow...)
+    if (code < 0xC0000000 || code == 0xE06D7363) { InterlockedExchange(&busy, 0); return EXCEPTION_CONTINUE_SEARCH; }
+    {   // faults inside Windows / sound / driver code are usually expected and handled there:
+        // do NOT log from here (logging can touch the heap while the faulting context is fragile)
         uintptr_t o; const char* m = ModuleOf(r->ExceptionAddress, &o);
         char exe[MAX_PATH]; GetModuleFileNameA(nullptr, exe, MAX_PATH);
         const char* en = strrchr(exe, '\\'); en = en ? en + 1 : exe;
-        if (_stricmp(m, "ddraw.dll") && _stricmp(m, en)) { Log("note: exception %08lx inside %s (normally handled there)", code, m); return EXCEPTION_CONTINUE_SEARCH; }
+        if (_stricmp(m, "ddraw.dll") && _stricmp(m, en)) { InterlockedExchange(&busy, 0); return EXCEPTION_CONTINUE_SEARCH; }
     }
-    count++;
     uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
     Log("=== CRASH: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
     if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
@@ -47,10 +47,13 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
         uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)sp[i], &o);
         if (m[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m, (unsigned long)o);
     }
+    InterlockedExchange(&busy, 0);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 // Last chance: runs even when the game's own SEH swallowed the exception on the way.
 static LONG WINAPI LastChanceFilter(EXCEPTION_POINTERS* e) {
+    static volatile LONG busy;
+    if (InterlockedExchange(&busy, 1)) return EXCEPTION_CONTINUE_SEARCH;
     EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
     uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
     Log("=== UNHANDLED: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
