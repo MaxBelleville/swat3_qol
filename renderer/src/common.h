@@ -29,6 +29,7 @@ struct Config {
     int sharpTextureStrength = 50;        // percent
     int lightmapSmooth = 0;                // bicubic upsample of lightmaps (smoother gradients, clamped)
     float lightmapBlur = 0.f;              // gaussian soften of lightmaps at sample time, percent
+    float lightmapTonemap = 0.f;           // filmic curve on the lightmap product, percent (lifts dark areas)
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)

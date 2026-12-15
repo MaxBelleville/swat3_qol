@@ -133,6 +133,7 @@ struct CB {                                       // must match cbuffer Frame in
     float flPos[4], flCol[4], flCam[4], flR[4], flU[4], flF[4], flProj[4];
     float grade[4];
     float tone[4];
+    float lm[4];
 };
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
@@ -321,6 +322,7 @@ static void GamePipe(Pipe& p) {
         p.smp[1].addrU = p.smp[1].addrV = 3;          // clamp
         c.tone[2] = g_cfg.lightmapSmooth ? 1.f : 0.f; // bicubic upsample of the lightmap in the shader
         c.tone[3] = g_cfg.lightmapBlur / 100.f;       // gaussian soften of the lightmap in the shader
+        c.lm[0] = g_cfg.lightmapTonemap / 100.f;      // filmic curve on the lightmap product (lifts dark areas)
     }
     // alpha test; colour keying (texels with the key are not drawn) works like an alpha test
     int af = g.atest ? (int)g.afunc : 0; float ref = (g.aref & 255) / 255.f;

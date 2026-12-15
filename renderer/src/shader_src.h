@@ -19,6 +19,9 @@ cbuffer Frame : register(b0) {
     float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
     float4 g_flProj;     // focal x, y, centre x, y in game pixels
+    float4 g_grade;      // present grade: gamma, lift, gain, sharpen strength
+    float4 g_tone;       // present tone: exposure, filmic curve on, lightmap smooth, lightmap blur
+    float4 g_lm;         // lightmap: filmic tonemap strength
 };
 Texture2D    g_t0 : register(t0);
 Texture2D    g_t1 : register(t1);
@@ -274,23 +277,26 @@ float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     return float4(saturate(col), bilin.a);
 }
 
-// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against the 4-neighbour
-// average, clamped to the cross neighbourhood min/max (no ringing halos).
+// CAS-lite sharpen for native-scale present (misc.z bit 8): unsharp against a 2-ring
+// neighbourhood (weights sum to 1), clamped to the neighbourhood range widened a little
+// (the tight clamp cancelled most of the effect on magnified, bilinear-smoothed textures).
 float4 SharpenSample(Texture2D t, float2 uv) {
     float tw, th;
     t.GetDimensions(tw, th);
     int2 c = int2(uv * float2(tw, th));
+    int2 lim = int2(tw, th) - 1;
     float4 ctr = t.Load(int3(c, 0));
     float3 avg = 0.0;
     float3 mn = ctr.rgb, mx = ctr.rgb;
-    [unroll] for (int k = 0; k < 4; k++) {
-        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : int2(0, -1);
-        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), int2(tw, th) - 1), 0)).rgb;
-        avg += tap;
+    [unroll] for (int k = 0; k < 8; k++) {
+        int2 o = (k == 0) ? int2(1, 0) : (k == 1) ? int2(-1, 0) : (k == 2) ? int2(0, 1) : (k == 3) ? int2(0, -1) :
+                 (k == 4) ? int2(2, 0) : (k == 5) ? int2(-2, 0) : (k == 6) ? int2(0, 2) : int2(0, -2);
+        float3 tap = t.Load(int3(clamp(c + o, int2(0, 0), lim), 0)).rgb;
+        avg += tap * (k < 4 ? 0.15 : 0.10);
         mn = min(mn, tap); mx = max(mx, tap);
     }
-    avg /= 4.0;
-    float3 col = clamp(ctr.rgb + 0.35 * (ctr.rgb - avg), mn, mx);
+    float k = g_grade.w > 0 ? g_grade.w : 0.35;
+    float3 col = clamp(ctr.rgb + k * (ctr.rgb - avg), mn - 0.04, mx + 0.04);
     return float4(saturate(col), ctr.a);
 }
 
@@ -309,7 +315,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
 float4 BloomBrightPS(FullOut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.40, 0.60, lum), 1.0);
+    return float4(c * smoothstep(0.72, 0.92, lum), 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
@@ -359,6 +365,11 @@ float4 FxaaPS(FullOut i) : SV_Target {
     return float4(saturate(clamp(res, mn3, mx3)), 1.0);
 }
 
+// Filmic tone curve (ACES approximation) for the fake-HDR present.
+float3 ACESFilm(float3 x) {
+    return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
+}
+
 PSOut PSMain(VSOut i) {
     float2 c0 = i.uv0;
     if (g_s0b.z == 1) c0 = i.uv1;
@@ -390,6 +401,7 @@ PSOut PSMain(VSOut i) {
             t1.rgb = lerp(t1.rgb, sum / wsum, g_tone.w);
         }
     }
+    if (g_lm.x > 0.001) t1.rgb = lerp(t1.rgb, ACESFilm(saturate(t1.rgb)), g_lm.x);   // lightmap-aware tonemap
     float4 dif = i.dif;
     float4 spec = i.spec;
     float4 cur = dif;
@@ -490,8 +502,11 @@ PSOut PSMain(VSOut i) {
 
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
-    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.15);   // bloom add (scene only, before grade/UI composite)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.55);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
+        float3 g = cur.rgb * g_grade.z + g_grade.y;            // gain + lift
+        float gam = g_grade.x > 0.05 ? g_grade.x : 1.0;
+        cur.rgb = saturate(pow(saturate(g), gam));             // gamma (1 = off)
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));
         // mild contrast with a matching lift: never darker than the input
@@ -502,6 +517,11 @@ PSOut PSMain(VSOut i) {
         // gentle vignette: 0.88 at the corners, 0.97 at the edge midpoints (was 0.65)
         float2 vc = c0 - 0.5;
         cur.rgb *= saturate(1.0 - 0.12 * dot(vc, vc) * 2.0);
+    }
+    if (g_misc.z & 256) {   // fake HDR: exposure + optional filmic curve (present only)
+        float3 x = cur.rgb * g_tone.x;
+        if (g_tone.y != 0.0) x = ACESFilm(x);
+        cur.rgb = saturate(x);
     }
     if (g_misc.z & 128) cur.rgb = saturate(g_t1.Sample(g_smp1, c0).rgb * 4.0);   // bloom-only debug view
 
