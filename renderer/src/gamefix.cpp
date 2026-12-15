@@ -25,10 +25,11 @@ static void PatchMenuResolution();
 
 // ---- Last Resort mount toggle -----------------------------------------------------------------
 // [LastResort] Enabled in swat3d11.ini: 1 mounts the mod, 0 unmounts it, -1 (default) leaves
-// Swat.ini exactly as the launcher left it. Discovery is by pattern, not exact file name, so
-// mod revisions with new version suffixes keep working: every LastResort\*.res is mounted,
-// and the newest Mods\*resort*.zip (by file name) becomes the Mods= entry. Runs in
-// GameFixEarly, before the engine reads Swat.ini.
+// Swat.ini exactly as the launcher left it. Mirrors the Last Resort launcher's own model
+// (see Other Projects/swat-launcher): mount only the ONE res file for the effective menu
+// tier (original->00.res, 800->01.res, 1366->02.res, 1920->03.res) right after ./, and put
+// the newest Mods\*resort*.zip (by file name, so revisions keep working) in Mods=.
+// Runs in GameFixEarly, before the engine reads Swat.ini.
 static bool TokResort(const char* tok) {
     char low[MAX_PATH];
     size_t i = 0;
@@ -41,6 +42,45 @@ static char* TrimTok(char* s) {
     size_t n = strlen(s);
     while (n && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '\r')) s[--n] = 0;
     return s;
+}
+// Which menu variant the running swat.exe is, by the marker byte at file offset 721
+// (the Last Resort launcher identifies its per-resolution exes the same way):
+// 1=800x600, 2=1366x768, 3=1920x1080 hacked exes; 15=no-hacked-menu exe; 0=plain original.
+static int ExeVariantTier() {
+    static int cached = -2;
+    if (cached != -2) return cached;
+    cached = -1;
+    char path[MAX_PATH];
+    if (!GetModuleFileNameA(nullptr, path, MAX_PATH)) return cached;
+    FILE* f = fopen(path, "rb");
+    if (!f) return cached;
+    int v = -1;
+    if (fseek(f, 721, SEEK_SET) == 0) v = fgetc(f);
+    fclose(f);
+    if (v == 1) cached = 800;
+    else if (v == 2) cached = 1366;
+    else if (v == 3) cached = 1920;
+    else if (v == 0 || v == 15) cached = 0;
+    return cached;
+}
+// The single res file for the effective menu tier: explicit QoL MenuResolution /
+// ScreenSize wins, then the exe variant marker, then the exe immediates.
+static const char* TierResFile() {
+    if (!_stricmp(g_cfg.menuRes, "800x600") || g_cfg.argSSW == 800) return "01.res";
+    if (!_stricmp(g_cfg.menuRes, "1366x768") || g_cfg.argSSW == 1366) return "02.res";
+    if (!_stricmp(g_cfg.menuRes, "1920x1080") || g_cfg.argSSW == 1920) return "03.res";
+    if (g_cfg.argSSW > 0) return g_cfg.argSSW < 1083 ? "01.res" : g_cfg.argSSW < 1643 ? "02.res" : "03.res";
+    int vt = ExeVariantTier();
+    if (vt == 800) return "01.res";
+    if (vt == 1366) return "02.res";
+    if (vt == 1920) return "03.res";
+    if (vt == 0) return "00.res";
+    if (Bytes(0x403490, "\xb8", 1)) {
+        uint32_t iw = *(uint32_t*)0x403491;
+        if (iw == 1366) return "02.res";
+        if (iw == 1920) return "03.res";
+    }
+    return "00.res";
 }
 void ApplyLastResortMount(int mode) {
     if (mode < 0) return;
@@ -60,28 +100,21 @@ void ApplyLastResortMount(int mode) {
         else if (!modsVal && !_strnicmp(p, "mods=", 5)) { modsLine = p; modsVal = p + 5; modsEol = modsVal; while (*modsEol && *modsEol != '\n' && *modsEol != '\r') modsEol++; }
     }
     if (!pathsVal) { Log("Last Resort: no paths= line in Swat.ini - mounts unchanged"); return; }
-    // discover assets (enable only), by pattern so revisions keep working
-    static char resNames[64][64];
-    int resN = 0;
+    // discover assets (enable only): the single tier res (launcher model), plus the
+    // newest Mods\*resort*.zip by file name so revisions keep working
+    char tierRes[64] = "";
     char modToken[64] = "";
     if (mode == 1) {
+        const char* want = TierResFile();
+        char full[MAX_PATH];
+        _snprintf(full, sizeof(full), "%sLastResort\\%s", g_dir, want);
+        if (GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES) { strncpy(tierRes, want, 63); tierRes[63] = 0; }
+        else Log("Last Resort: tier res %s not found - no res mounted (mod zip only)", want);
         char pat[MAX_PATH];
-        _snprintf(pat, sizeof(pat), "%sLastResort\\*.res", g_dir);
-        WIN32_FIND_DATAA fd;
-        HANDLE h = FindFirstFileA(pat, &fd);
-        if (h != INVALID_HANDLE_VALUE) {
-            do {
-                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && resN < 64) {
-                    strncpy(resNames[resN], fd.cFileName, 63); resNames[resN][63] = 0; resN++;
-                }
-            } while (FindNextFileA(h, &fd));
-            FindClose(h);
-        }
-        for (int i = 0; i < resN; i++) for (int j = i + 1; j < resN; j++)
-            if (strcmp(resNames[j], resNames[i]) < 0) { char tmp[64]; strcpy(tmp, resNames[i]); strcpy(resNames[i], resNames[j]); strcpy(resNames[j], tmp); }
         _snprintf(pat, sizeof(pat), "%sMods\\*.zip", g_dir);
+        WIN32_FIND_DATAA fd;
         char best[64] = "";
-        h = FindFirstFileA(pat, &fd);
+        HANDLE h = FindFirstFileA(pat, &fd);
         if (h != INVALID_HANDLE_VALUE) {
             do {
                 if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && TokResort(fd.cFileName) && strcmp(fd.cFileName, best) > 0) {
@@ -95,8 +128,8 @@ void ApplyLastResortMount(int mode) {
             size_t bl = strlen(modToken);
             if (bl > 4 && !_stricmp(modToken + bl - 4, ".zip")) modToken[bl - 4] = 0;
         }
-        if (!resN && !modToken[0]) {
-            Log("Last Resort: no LastResort\\*.res or Mods\\*resort*.zip found next to swat.exe - mounts unchanged");
+        if (!tierRes[0] && !modToken[0]) {
+            Log("Last Resort: no tier res or Mods\\*resort*.zip found next to swat.exe - mounts unchanged");
             return;
         }
     }
@@ -118,7 +151,7 @@ void ApplyLastResortMount(int mode) {
     if (mode == 1) {
         int ins = (count > 0 && (!strcmp(entries[0], "./") || !strcmp(entries[0], ".\\") || !strcmp(entries[0], "."))) ? 1 : 0;
         for (int i = 0; i < ins; i++) appendTok(entries[i]);
-        for (int i = 0; i < resN; i++) { char tok[96]; _snprintf(tok, sizeof(tok), "./LastResort/%s", resNames[i]); appendTok(tok); }
+        if (tierRes[0]) { char tok[96]; _snprintf(tok, sizeof(tok), "./LastResort/%s", tierRes); appendTok(tok); }
         for (int i = ins; i < count; i++) appendTok(entries[i]);
     } else {
         for (int i = 0; i < count; i++) appendTok(entries[i]);
@@ -138,7 +171,12 @@ void ApplyLastResortMount(int mode) {
             memcpy(mcopy, modsVal, mlen); mcopy[mlen] = 0;
             for (char* tok = strtok(mcopy, ",;"); tok && mcount < 64; tok = strtok(nullptr, ",;")) {
                 char* t = TrimTok(tok);
-                if (!*t || TokResort(t)) continue;
+                if (!*t) continue;
+                if (TokResort(t)) {
+                    if (mode != 1) continue;              // unmounting: drop resort tokens
+                    if (modToken[0] && !strcmp(t, modToken)) { strcpy(mentries[mcount++], t); modToken[0] = 0; }   // keep launcher's position, don't re-append
+                    continue;
+                }
                 strcpy(mentries[mcount++], t);
             }
         }
@@ -182,7 +220,7 @@ void ApplyLastResortMount(int mode) {
     if (!f) { Log("Last Resort: could not write Swat.ini"); return; }
     fwrite(out, 1, olen, f);
     fclose(f);
-    if (mode == 1) Log("Last Resort: mounted in Swat.ini (%d res%s)", resN, modToken[0] ? ", mod zip mounted" : "");
+    if (mode == 1) Log("Last Resort: mounted in Swat.ini (tier res %s%s)", tierRes[0] ? tierRes : "(none)", modToken[0] ? ", mod zip mounted" : "");
     else Log("Last Resort: unmounted from Swat.ini");
 }
 
@@ -543,15 +581,23 @@ static void PatchMenuResolution() {
         bool haveImm = Bytes(0x403490, "\xb8", 1) && Bytes(0x403495, "\xb9", 1);
         if (haveImm) { iw = *(uint32_t*)0x403491; ih = *(uint32_t*)0x403496; }
         bool known = (cw == 800 && ch == 600) || (cw == 1366 && ch == 768) || (cw == 1920 && ch == 1080);
+        int vt = ExeVariantTier();
+        bool origExe = (vt <= 0);   // plain original / no-menu exe: QoL may drive the menu tier.
+                                    // A hacked variant exe (800/1366/1920) already encodes the
+                                    // launcher's choice - never fight it (its res= may be the
+                                    // launcher's dim_3d, an arbitrary non-menu size).
         if (haveImm && ((int)iw != cw || (int)ih != ch)) {
-            if (known && MenuArtAvailable(cw, ch)) {
+            if (origExe && known && MenuArtAvailable(cw, ch)) {
                 Log("menu resolution: adopting swat.cfg %dx%d (exe built-in is %ux%u, art reachable)", cw, ch, iw, ih);
                 w = cw; h = ch;   // fall through to the forced apply below
             } else {
-                if (PatchCfgRes((int)iw, (int)ih)) Log("menu resolution: swat.cfg res %dx%d restored to the exe's %ux%u (art not reachable)", cw, ch, iw, ih);
-                return;
+                // known menu size disagreeing with the immediates: restore res= to the exe's
+                // size - but only on the plain original exe. With a hacked variant exe the
+                // launcher owns res= (it writes the 3D resolution there by design).
+                if (origExe && known && PatchCfgRes((int)iw, (int)ih)) Log("menu resolution: swat.cfg res %dx%d restored to the exe's %ux%u (art not reachable)", cw, ch, iw, ih);
+                return;   // unknown cfg size (e.g. launcher dim_3d): leave res= alone
             }
-        } else if (haveImm && iw == 800 && ih == 600 && MenuArtAvailable(1920, 1080)) {
+        } else if (haveImm && iw == 800 && ih == 600 && origExe && MenuArtAvailable(1920, 1080)) {
             Log("menu resolution: Last Resort art reachable - using 1920x1080 menus in game mode (hi-res sprites overflow an 800x600 frame)");
             w = 1920; h = 1080;   // fall through to the forced apply below
         } else {
@@ -568,7 +614,7 @@ static void PatchMenuResolution() {
     // in Swat.ini) or as a loose file; without it the engine would look for a menu
     // file that is not there and error out. Only patch when reachable.
     const char* dat = (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
-    const char* resEntry = (w == 800) ? nullptr : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
+    const char* resEntry = (w == 800) ? "./LastResort/01.res" : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
     bool resExists = false;
     if (resEntry) {
         char path[MAX_PATH];

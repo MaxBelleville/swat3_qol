@@ -385,6 +385,16 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   cheat guard, not dispatch-table commands). QoL `[Arguments]` additionally links
   ScreenSize (missionRes), NoP2P (0x6c0dd8), Host (`start host` exec) and Deathmatch
   (eng+0x794 at mission entry).
+- Last Resort launcher model (Other Projects/swat-launcher, Rust/Slint): menu resolution is
+  chosen by **swapping the exe binary** (`swat_800x600.exe`/`swat_1366x768.exe`/
+  `swat_1920x1080.exe` renamed to `swat.exe`; marker byte at file offset 721: 1/2/3 =
+  hacked variants, 15 = no-menu/original exe, 0 = plain original) plus mounting **only the
+  tier's res** (`00.res` original, `01.res` 800, `02.res` 1366, `03.res` 1920) right after
+  `./` in Swat.ini paths, core mod first in `Mods=`, and rewriting swat.cfg with
+  `res=<dim_3d>` + rebuilt `display_mode=` lines (canonical = dim_3d). QoL mirrors this:
+  single-tier-res mount (tier from explicit QoL setting -> exe marker -> immediates),
+  cfg-res restore only for known menu sizes (never fights launcher dim_3d values), and
+  LR-forcing/adopt only on the original/no-menu exe (never on a hacked variant).
 
 ## HUD / input hooks (QoL)
 - HUD element draw hook 0x4999da; FOV 0x55aca7; speech mute 0x603320.
