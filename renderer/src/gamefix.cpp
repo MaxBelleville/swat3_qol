@@ -279,9 +279,34 @@ static bool MenuArtAvailable(int w, int h) {
     return false;
 }
 
+static bool ReadCfgRes(int* w, int* h) {
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sSwat.cfg", g_dir);
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    static char buf[65536];
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    for (char* p = buf; *p; p++) {
+        if (p != buf && p[-1] != '\n') continue;
+        if (!strncmp(p, "res=", 4) && sscanf(p + 4, "%d %d", w, h) == 2) return true;
+    }
+    return false;
+}
+
 static void PatchMenuResolution() {
     const char* m = g_cfg.menuRes;
-    if (!_stricmp(m, "game") || !m[0]) { Log("menu resolution: left to the game"); return; }
+    if (!_stricmp(m, "game") || !m[0]) {
+        Log("menu resolution: left to the game");
+        // The engine sizes the main menu from swat.cfg res=: a leftover high-res value from
+        // an earlier menu-resolution run aborts startup if its art is not reachable.
+        int cw = 0, ch = 0;
+        if (ReadCfgRes(&cw, &ch) && (cw != 800 || ch != 600) && !MenuArtAvailable(cw, ch)) {
+            if (PatchCfgRes(800, 600)) Log("menu resolution: swat.cfg res %dx%d restored to the game's 800x600 (art not reachable)", cw, ch);
+        }
+        return;
+    }
     int w = 0, h = 0;
     if (sscanf(m, "%dx%d", &w, &h) != 2 || !((w == 800 && h == 600) || (w == 1366 && h == 768) || (w == 1920 && h == 1080))) {
         Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", m);
