@@ -105,6 +105,7 @@ void ConfigLoad() {
     c.anisotropy = IniInt("Display", "Anisotropy", c.anisotropy);
     c.renderScale = IniInt("Display", "RenderScale", c.renderScale);
     c.mipmaps = IniInt("Display", "Mipmaps", c.mipmaps);
+    c.upscaleKernel = IniInt("Display", "UpscaleKernel", c.upscaleKernel);
     { char tb[32]; IniStr("Display", "MipBias", "0.0", tb, sizeof(tb)); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
     c.fov = IniInt("Display", "FieldOfView", c.fov);
     c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);

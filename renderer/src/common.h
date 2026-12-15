@@ -19,6 +19,7 @@ struct Config {
     int anisotropy = 8;
     int renderScale = 100;                 // percent of output-fit size to render at (100 = native); present upscales with spatial filter when < 100
     int mipmaps = 1;
+    int upscaleKernel = 0;                // spatial upscale (RenderScale < 100): 0 = Catmull-Rom, 1 = Lanczos-2 (sharper)
     float mipBias = 0.f;                   // sampler LOD bias: negative = sharper textures at distance (can shimmer)
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;

@@ -1462,6 +1462,7 @@ void Present() {
         p.smp[1].filter = 1;
     }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
+    p.cb.tex[1] = (float)g_cfg.upscaleKernel;   // spatial upscale kernel choice (RenderScale < 100)
     p.cb.grade[0] = g_cfg.gradeGamma;
     p.cb.grade[1] = g_cfg.gradeLift;
     p.cb.grade[2] = g_cfg.gradeGain;

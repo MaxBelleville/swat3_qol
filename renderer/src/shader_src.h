@@ -168,6 +168,15 @@ float CubicW(float t, int i) {
     if (i == 2) return -1.5 * t3 + 2.0 * t2 + 0.5 * t;
     return 0.5 * t3 - 0.5 * t2;
 }
+// Lanczos-2 window over the same 4 taps: sharper than Catmull-Rom, slightly more ringing
+// (the 2x2 clamp in UpscaleSample keeps it in check).
+float LanczosW(float t, int i) {
+    float x = abs((float)(i - 1) - t);
+    if (x < 1e-5) return 1.0;
+    if (x >= 2.0) return 0.0;
+    float px = 3.14159265 * x;
+    return 2.0 * sin(px) * sin(px * 0.5) / (px * px);
+}
 float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     float tw, th;
     t.GetDimensions(tw, th);
@@ -175,13 +184,19 @@ float4 UpscaleSample(Texture2D t, SamplerState s, float2 uv) {
     float2 p = uv * size - 0.5;
     float2 ip = floor(p);
     float2 f = p - ip;
+    bool lanc = g_tex.y > 0.5;
+    float wx[4], wy[4];
+    [unroll] for (int i = 0; i < 4; i++) { wx[i] = lanc ? LanczosW(f.x, i) : CubicW(f.x, i); wy[i] = lanc ? LanczosW(f.y, i) : CubicW(f.y, i); }
+    float swx = wx[0] + wx[1] + wx[2] + wx[3], swy = wy[0] + wy[1] + wy[2] + wy[3];   // Lanczos weights do not sum to 1 exactly
+    if (swx != 0) { wx[0] /= swx; wx[1] /= swx; wx[2] /= swx; wx[3] /= swx; }
+    if (swy != 0) { wy[0] /= swy; wy[1] /= swy; wy[2] /= swy; wy[3] /= swy; }
     float3 col = 0.0;
     float3 mn = float3(1e9, 1e9, 1e9), mx = float3(-1e9, -1e9, -1e9);
     [unroll] for (int y = -1; y <= 2; y++)
         [unroll] for (int x = -1; x <= 2; x++) {
             int2 cc = clamp(int2(ip) + int2(x, y), int2(0, 0), int2(size) - 1);
             float3 tap = t.Load(int3(cc, 0)).rgb;
-            col += tap * (CubicW(f.x, x + 1) * CubicW(f.y, y + 1));
+            col += tap * (wx[x + 1] * wy[y + 1]);
             if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { mn = min(mn, tap); mx = max(mx, tap); }
         }
     col = clamp(col, mn, mx);
