@@ -228,6 +228,7 @@ static ID3D11SamplerState* GetSampler(Smp k) {
     auto addr = [](uint8_t a) { return a >= 1 && a <= 4 ? (D3D11_TEXTURE_ADDRESS_MODE)a : D3D11_TEXTURE_ADDRESS_WRAP; };
     d.AddressU = addr(k.addrU); d.AddressV = addr(k.addrV); d.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
     d.MaxAnisotropy = k.filter == 3 ? k.aniso : 1;
+    d.MipLODBias = g_cfg.mipBias;   // negative = sharper (uses nearer mips), positive = softer
     d.ComparisonFunc = D3D11_COMPARISON_NEVER;
     d.MinLOD = 0; d.MaxLOD = k.filter >= 2 ? D3D11_FLOAT32_MAX : 0;
     ID3D11SamplerState* s = nullptr;
