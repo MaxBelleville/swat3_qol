@@ -1572,7 +1572,7 @@ void ApplyAO() {
     g_aoDone = true;
     if (g_aoCovered) { LogOnce("aocover", "ambient occlusion: left out while the screen is covered (flashbang)"); return; }
     float cb[8] = {(float)(g_proj[0] * g_scale), (float)(g_proj[1] * g_scale), (float)(g_proj[2] * g_scale), (float)(g_proj[3] * g_scale),
-                   (float)g_cfg.aoRadius, g_cfg.aoStrength / 100.f, (float)g_rtW, (float)g_rtH};
+                   (float)g_cfg.aoRadius, g_cfg.aoView == 2 ? -1.f : g_cfg.aoStrength / 100.f, (float)g_rtW, (float)g_rtH};
     g_ctx->UpdateSubresource(g_aoCB, 0, nullptr, cb, 0, 0);
     D3D11_VIEWPORT v = {0, 0, (float)g_rtW, (float)g_rtH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
