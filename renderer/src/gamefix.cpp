@@ -232,24 +232,24 @@ static void PatchMenuResolution() {
         strcpy(path, g_dir); strcat(path, resEntry + 2);
         resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
+    bool loose = false, mounted = false;
     if (w != 800) {
         char path[MAX_PATH];
         strcpy(path, g_dir); strcat(path, dat);
-        bool loose = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
-        bool mounted = false;
-        if (!loose && !resExists) {
-            char iniPath[MAX_PATH];
-            strcpy(iniPath, g_dir); strcat(iniPath, "Swat.ini");
-            static char buf[4096];
-            const char* keys[2] = {"Mods", "paths"};
-            for (auto key : keys) {
-                DWORD n = GetPrivateProfileStringA("SWAT", key, "", buf, sizeof(buf), iniPath);
-                for (DWORD i = 0; i + 10 < n && !mounted; i++)
-                    if (!_strnicmp(buf + i, "lastresort", 10)) mounted = true;
-                if (mounted) break;
-            }
+        loose = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+        char iniPath[MAX_PATH];
+        strcpy(iniPath, g_dir); strcat(iniPath, "Swat.ini");
+        static char buf[4096];
+        const char* keys[2] = {"Mods", "paths"};
+        for (auto key : keys) {
+            DWORD n = GetPrivateProfileStringA("SWAT", key, "", buf, sizeof(buf), iniPath);
+            for (DWORD i = 0; i + 10 < n && !mounted; i++)
+                if (!_strnicmp(buf + i, "lastresort", 10)) mounted = true;
+            if (mounted) break;
         }
-        if (!loose && !mounted && !resExists) {
+        // the res existing on disk is not enough: it must actually be mounted (Mods/paths),
+        // otherwise the engine would look for m3nu.dat that is not there and abort at startup
+        if (!loose && !(resExists && mounted)) {
             Log("menu resolution: %dx%d art (%s) not reachable (no loose file, Last Resort not enabled in Swat.ini) - left unchanged", w, h, dat);
             return;
         }
@@ -287,7 +287,7 @@ static void PatchMenuResolution() {
     bool needImm = !((int)curW == w && (int)curH == h && (int)curW2 == w && (int)curH2 == h);
     bool needDat = _stricmp((const char*)0x695560, low) || _stricmp((const char*)0x696468, up);
     bool cfgChanged = PatchCfgRes(w, h);
-    bool pathsChanged = PatchSwatIniPaths(resExists ? resEntry : nullptr);
+    bool pathsChanged = (mounted && resExists) ? PatchSwatIniPaths(resEntry) : false;   // never touch paths when the mod is off
     if (!needImm && !needDat && !cfgChanged && !pathsChanged) {
         Log("menu resolution: already %dx%d", w, h);
         return;
