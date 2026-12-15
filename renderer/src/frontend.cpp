@@ -471,6 +471,10 @@ HRESULT Surface::DeleteAttachedSurface(DWORD, IDirectDrawSurface4* a) {
 }
 
 // ---- presenting -------------------------------------------------------------------------------
+static bool InMissionNow() {
+    uint8_t* eng = QolEngine();
+    return eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
+}
 static int g_frames = 0;
 static DWORD g_statStart = 0;
 static void PresentFrame() {
@@ -484,6 +488,7 @@ static void PresentFrame() {
             g_fr.creates, g_fr.draws, ours < (t0 - last) * 0.5 ? " - most of the time was spent in the game itself" : "");
     }
     memset(&g_fr, 0, sizeof(g_fr));
+    be::SetEffectsActive(InMissionNow());   // refresh here too: menu frames may never call BeginScene, which would leave the last mission's value stale
     be::Present();
     last = NowMs();
     TraceFrameEnd();
@@ -1143,11 +1148,7 @@ struct Device : IDirect3DDevice3Stub {
     }
     HRESULT STDMETHODCALLTYPE BeginScene() override {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
-        {   // Tier1/2 effects (sharpen/grade/vignette/FXAA/bloom) run in missions only, not menus
-            uint8_t* eng = QolEngine();
-            bool inMis = eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
-            be::SetEffectsActive(inMis);
-        }
+        be::SetEffectsActive(InMissionNow());   // Tier1/2 effects run in missions only, not menus
         QolFlashlightFrame();
         QolTeamYieldFrame();
         HooksPollKeybinds();

@@ -1541,7 +1541,7 @@ void Present() {
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
-    p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
+    p.cb.misc[2] = (g_fxActive && g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
                     (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0) |
                     (g_cfg.bloomView > 0 && BloomActive() ? 128 : 0) | (g_cfg.renderScale > 100 ? 512 : 0);
     p.srv[0] = sceneSRV;
@@ -1559,7 +1559,7 @@ void Present() {
     p.cb.grade[3] = g_cfg.sharpenStrength / 100.f;
     p.cb.tone[0] = g_cfg.exposure;
     p.cb.tone[1] = g_cfg.toneMap ? 1.f : 0.f;
-    if (g_cfg.toneMap || g_cfg.exposure != 1.f) p.cb.misc[2] |= 256;
+    if (g_fxActive && (g_cfg.toneMap || g_cfg.exposure != 1.f)) p.cb.misc[2] |= 256;
     {
         static int lastMisc = -1; static float lastGrade[4];
         if (p.cb.misc[2] != lastMisc || memcmp(p.cb.grade, lastGrade, sizeof(lastGrade))) {
@@ -1637,7 +1637,7 @@ void SetFlashlight(const float* pos, const float* col, float range, float inner,
 // Called once the 3D world of a frame is drawn, before the HUD
 void ApplyAO() {
     LOCKED;
-    if (!g_ready || !g_aoOk || g_aoDone || !g_aoDepth || !(g_proj[0] > 1) || !(g_proj[1] > 1)) return;
+    if (!g_fxActive || !g_ready || !g_aoOk || g_aoDone || !g_aoDepth || !(g_proj[0] > 1) || !(g_proj[1] > 1)) return;
     g_aoDone = true;
     if (g_aoCovered) { LogOnce("aocover", "ambient occlusion: left out while the screen is covered (flashbang)"); return; }
     float cb[8] = {(float)(g_proj[0] * g_scale), (float)(g_proj[1] * g_scale), (float)(g_proj[2] * g_scale), (float)(g_proj[3] * g_scale),
