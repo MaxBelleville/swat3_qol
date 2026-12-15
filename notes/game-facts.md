@@ -395,6 +395,17 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   single-tier-res mount (tier from explicit QoL setting -> exe marker -> immediates),
   cfg-res restore only for known menu sizes (never fights launcher dim_3d values), and
   LR-forcing/adopt only on the original/no-menu exe (never on a hacked variant).
+- Variant exe byte diffs (2026-12-15, vs swat_800x600.exe): the three hacked variants differ
+  in **9 bytes only** - fallback immediates at 0x403491 (w) / 0x403496 (h), debrief immediates
+  at 0x522ece/d3, and a tier-id byte at file offset 105 (0x69=no-menu, 0x6a=800, 0x6b=1366,
+  0x6c=1920). All three hacked variants share the menu name strings `m3nu.dat`/`M3nu.dat`
+  at 0x695560/0x696468 (the engine loads that file verbatim and scales its 1920-design
+  layout to the immediates size; there are no m1nu/m2nu strings in the hacked exes).
+  `swat_no_menu.exe` additionally differs by: name `menu.dat`, draw-distance float at
+  0x4064f6 = 2800 vs hacked 1400, texture-limit immediates 1024 vs 256, WON server URLs,
+  and the offset-721 marker. So one original exe + QoL immediates/name/cfg patches fully
+  emulates every variant (QoL forced path mirrors this: all tiers use m3nu.dat when the
+  Last Resort art is reachable).
 
 ## HUD / input hooks (QoL)
 - HUD element draw hook 0x4999da; FOV 0x55aca7; speech mute 0x603320.

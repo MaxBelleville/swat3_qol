@@ -614,7 +614,10 @@ static void PatchMenuResolution() {
     // m2nu/m3nu art ships with the Last Resort core mod (mounted via the Mods= list
     // in Swat.ini) or as a loose file; without it the engine would look for a menu
     // file that is not there and error out. Only patch when reachable.
-    const char* dat = (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
+    // Every hacked Last Resort variant exe loads "m3nu.dat" (byte-identical name in all
+    // three; the engine scales its 1920-design layout to the immediates size). Mirror
+    // that when the art is reachable; fall back to per-tier legacy names otherwise.
+    const char* dat = MenuArtAvailable(1920, 1080) ? "m3nu.dat" : (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
     const char* resEntry = (w == 800) ? "./LastResort/01.res" : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
     bool resExists = false;
     if (resEntry) {
@@ -623,8 +626,6 @@ static void PatchMenuResolution() {
         resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
     bool pathsHasRes = false;
-    if (w == 800 && MenuArtAvailable(1920, 1080))
-        Log("menu resolution: note - with Last Resort mounted, 800x600 menus overflow (hi-res sprites drawn at native size); 1920x1080 is the coherent size");
     if (w != 800) {
         if (!MenuArtAvailable(w, h)) {
             Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
