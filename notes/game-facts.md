@@ -396,16 +396,21 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   cfg-res restore only for known menu sizes (never fights launcher dim_3d values), and
   LR-forcing/adopt only on the original/no-menu exe (never on a hacked variant).
 - Variant exe byte diffs (2026-12-15, vs swat_800x600.exe): the three hacked variants differ
-  in **9 bytes only** - fallback immediates at 0x403491 (w) / 0x403496 (h), debrief immediates
-  at 0x522ece/d3, and a tier-id byte at file offset 105 (0x69=no-menu, 0x6a=800, 0x6b=1366,
-  0x6c=1920). All three hacked variants share the menu name strings `m3nu.dat`/`M3nu.dat`
-  at 0x695560/0x696468 (the engine loads that file verbatim and scales its 1920-design
-  layout to the immediates size; there are no m1nu/m2nu strings in the hacked exes).
+  in the fallback immediates at 0x403491 (w) / 0x403496 (h), the debrief immediates at
+  0x522ece/d3, **and the menu name strings themselves**. (Correction 2026-12-15 evening:
+  an earlier pass wrongly claimed all variants load `m3nu.dat` and the engine scales its
+  1920-design layout to the immediates size. Verified in the 1366 variant exe: the name
+  globals at 0x695560/0x696468 hold `m2nu.dat`/`M2nu.dat`, and there are no m1nu/m3nu
+  strings in that exe at all. Each variant loads its own tier's dat - m1/m2/m3nu - and
+  the layouts are **literal** for that tier: e.g. the Metro briefing photo sprite is at
+  711,136 in M2NU.dat, exactly the monitor slot in 02.res's MMap_background.bmp, while
+  M3NU.dat puts it at 988,292 for the 1920 artwork. QoL briefly forced m3nu.dat at every
+  tier (`7aed55c`, mirroring the wrong claim); the result was offset/duplicated-looking
+  menus at 800/1366 with coherent 1920 - fixed by selecting the dat per tier.)
   `swat_no_menu.exe` additionally differs by: name `menu.dat`, draw-distance float at
   0x4064f6 = 2800 vs hacked 1400, texture-limit immediates 1024 vs 256, WON server URLs,
   and the offset-721 marker. So one original exe + QoL immediates/name/cfg patches fully
-  emulates every variant (QoL forced path mirrors this: all tiers use m3nu.dat when the
-  Last Resort art is reachable).
+  emulates every variant (QoL forced path: tier dat name + tier immediates + tier res).
 
 ## HUD / input hooks (QoL)
 - HUD element draw hook 0x4999da; FOV 0x55aca7; speech mute 0x603320.

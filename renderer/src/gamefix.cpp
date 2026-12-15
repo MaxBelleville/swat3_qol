@@ -494,11 +494,9 @@ static void FullGamePath(const char* token, char* out, int cap) {
     else _snprintf(out, cap, "%s%s", g_dir, src);
 }
 
-// Is the menu file for this resolution actually readable? A loose file, or the name present
+// Is this menu .dat file actually readable? A loose file, or the name present
 // in the central directory of a mounted .res/.zip from Swat.ini paths or Mods.
-static bool MenuArtAvailable(int w, int h) {
-    if (w == 800) return true;   // menu.dat lives in swatdata.res
-    const char* dat = (w == 1366) ? "m2nu.dat" : "m3nu.dat";
+static bool DatReachable(const char* dat) {
     char path[MAX_PATH];
     _snprintf(path, sizeof(path), "%s%s", g_dir, dat);
     if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return true;
@@ -524,6 +522,12 @@ static bool MenuArtAvailable(int w, int h) {
         if (GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES) return true;
     }
     return false;
+}
+
+// Is the menu file for this resolution actually readable?
+static bool MenuArtAvailable(int w, int h) {
+    if (w == 800) return true;   // menu.dat lives in swatdata.res
+    return DatReachable(w == 1366 ? "m2nu.dat" : "m3nu.dat");
 }
 
 static bool ReadCfgRes(int* w, int* h) {
@@ -599,10 +603,14 @@ static void PatchMenuResolution() {
     // m2nu/m3nu art ships with the Last Resort core mod (mounted via the Mods= list
     // in Swat.ini) or as a loose file; without it the engine would look for a menu
     // file that is not there and error out. Only patch when reachable.
-    // Every hacked Last Resort variant exe loads "m3nu.dat" (byte-identical name in all
-    // three; the engine scales its 1920-design layout to the immediates size). Mirror
-    // that when the art is reachable; fall back to per-tier legacy names otherwise.
-    const char* dat = ssVanilla ? "menu.dat" : MenuArtAvailable(1920, 1080) ? "m3nu.dat" : (w == 800) ? "menu.dat" : (w == 1366 ? "m2nu.dat" : "m3nu.dat");
+    // Each hacked Last Resort variant exe loads its own tier's dat (verified: the 1366
+    // variant's name globals hold "m2nu.dat"), and the dat's layout coords are literal for
+    // that tier's background artwork (Metro photo sprite: 711,136 in M2NU.dat against the
+    // 02.res monitor slot; 988,292 in M3NU.dat against the 1920 slot). Loading another
+    // tier's dat draws every element at that tier's coordinates against this tier's
+    // artwork - offset, duplicated-looking screens. The dat must match the tier.
+    const char* tierDat = (w == 800) ? "m1nu.dat" : (w == 1366) ? "m2nu.dat" : "m3nu.dat";
+    const char* dat = ssVanilla ? "menu.dat" : (w == 800 && !DatReachable("m1nu.dat")) ? "menu.dat" : tierDat;
     const char* resEntry = (w == 800) ? "./LastResort/01.res" : (w == 1366 ? "./LastResort/02.res" : "./LastResort/03.res");
     bool resExists = false;
     if (resEntry) {
