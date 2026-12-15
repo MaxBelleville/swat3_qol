@@ -1137,7 +1137,7 @@ void HooksPollKeybinds() {
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    bool hookQol = g_cfg.gameFixes && (g_cfg.gameplay || g_cfg.overlays || g_cfg.misc);
+    bool hookQol = g_cfg.gameFixes && (g_cfg.gameplay || g_cfg.overlays || g_cfg.debug);
     if (!hookQol) {
         // Vanilla mode: QoL intercepts nothing, but the wrapper's own coordinate
         // translations still apply - without them mouse clicks land in real window
@@ -1168,7 +1168,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // (that left the view element active: camera rotated in the console).
     // NOTE: gate on the session itself, not HudSeenRecently (that only ticks
     // when the QoL menu element is drawn, unreliably in missions).
-    if (g_cfg.misc && m == WM_KEYDOWN && wp == VK_OEM_3 && !InMissionSession()) {
+    if (g_cfg.debug && m == WM_KEYDOWN && wp == VK_OEM_3 && !InMissionSession()) {
         uint8_t* eng = QolEngine();
         if (eng && Readable(eng, 0x790)) {
             if (!ConsoleVisible() && !*(uint32_t*)(eng + 0x78c)) *(uint32_t*)(eng + 0x78c) = 1;
@@ -1176,7 +1176,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             return 0;
         }
     }
-    if (g_cfg.misc && (m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) {
+    if (g_cfg.debug && (m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) {
         if (g_conMarker) {   // console closed mid-edit: strip the caret marker so it never reaches Execute
             uint8_t* con = ConObj();
             if (con) { ConSync(con); g_conActive = false; ConRewrite(con); }
@@ -1322,7 +1322,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         if (m == WM_KEYUP && (wp == VK_UP || wp == VK_DOWN || wp == VK_RETURN || wp == VK_ESCAPE)) return 0;
     }
-    if (g_cfg.misc && m == WM_KEYDOWN && ConsoleVisible()) {
+    if (g_cfg.debug && m == WM_KEYDOWN && ConsoleVisible()) {
         uint8_t* con = ConObj();
         bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
         bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
@@ -1373,11 +1373,11 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             }
         }
     }
-    if (g_cfg.misc && m == WM_CHAR && g_conActive && ConsoleVisible()) {
+    if (g_cfg.debug && m == WM_CHAR && g_conActive && ConsoleVisible()) {
         uint8_t* con = ConObj();
         if (con && wp >= 0x20 && wp != 0x7f) { char ch = (char)wp; ConInsert(con, &ch, 1); return 0; }
     }
-    if (g_cfg.misc && m == WM_KEYDOWN && (wp == VK_UP || wp == VK_DOWN) && ConsoleVisible()) {
+    if (g_cfg.debug && m == WM_KEYDOWN && (wp == VK_UP || wp == VK_DOWN) && ConsoleVisible()) {
         wp = (wp == VK_UP) ? VK_PRIOR : VK_NEXT;
         static bool logged;
         if (!logged) { logged = true; Log("console keys: Up/Down mapped to PgUp/PgDn while the console is open"); }
@@ -1389,7 +1389,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     switch (m) {
     case WM_KEYDOWN:
         if (g_cfg.overlays && wp == VK_ESCAPE && QolPromptOursTop()) { ConsoleExecCmd("popprompts 1"); return 0; }
-        if (g_cfg.misc && wp == VK_F11) TraceStart();
+        if (g_cfg.debug && wp == VK_F11) TraceStart();
         break;
     case WM_ACTIVATEAPP:
         g_active = wp != 0;
@@ -1448,7 +1448,7 @@ static void MbClean(char* buf, size_t n, const char* s) {
     buf[i] = 0;
 }
 static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) {
-    if (!g_cfg.gameFixes || !g_cfg.misc || !MbRateOk()) return r_MessageBoxA(h, text, caption, type);
+    if (!g_cfg.gameFixes || !g_cfg.debug || !MbRateOk()) return r_MessageBoxA(h, text, caption, type);
     char buf[256];
     MbClean(buf, sizeof(buf), text);
     Log("message box suppressed: %s", buf);
@@ -1456,7 +1456,7 @@ static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) 
     return MbReply(type);
 }
 static int WINAPI h_MessageBoxW(HWND h, LPCWSTR text, LPCWSTR caption, UINT type) {
-    if (!g_cfg.gameFixes || !g_cfg.misc || !MbRateOk()) return r_MessageBoxW(h, text, caption, type);
+    if (!g_cfg.gameFixes || !g_cfg.debug || !MbRateOk()) return r_MessageBoxW(h, text, caption, type);
     char buf[256] = "";
     if (text) WideCharToMultiByte(CP_ACP, 0, text, -1, buf, (int)sizeof(buf) - 1, nullptr, nullptr);
     char clean[256];

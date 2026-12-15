@@ -14,7 +14,9 @@ struct Config {
     int postEffects = 1;   // visual effects pipeline (scaling, AA, AO, bloom, sharpen, grade, lightmap/texture enhancements, flashlight)
     int overlays = 1;      // on-screen overlays (nametags, arrest prompt, command menu, qol_cells)
     int gameplay = 1;      // gameplay tweaks (quick restrain, team yield, speech occlusion, key chords)
-    int misc = 1;          // everything else QoL adds (exe patches, QoL console, loading-screen stretch, experimental 32-bit modes)
+    int visualPatches = 1; // presentation patches (loading-screen stretch, 32-bit modes, resolution forcing/lists, borderless work area)
+    int misc = 1;          // small tweaks (skip intro, field of view, texture limit, draw distance)
+    int debug = 1;         // QoL console + commands, console editing fixes, debug views, F11 trace
     // [Display]
     int fullscreen = 1;
     int outputW = 0, outputH = 0;          // 0 = monitor size

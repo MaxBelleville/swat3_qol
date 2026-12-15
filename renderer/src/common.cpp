@@ -154,7 +154,9 @@ void ConfigLoad() {
     c.postEffects = IniInt("Game", "PostEffects", c.postEffects);
     c.overlays = IniInt("Game", "Overlays", c.overlays);
     c.gameplay = IniInt("Game", "Gameplay", c.gameplay);
+    c.visualPatches = IniInt("Game", "VisualPatches", c.visualPatches);
     c.misc = IniInt("Game", "Misc", c.misc);
+    c.debug = IniInt("Game", "Debug", c.debug);
     if (IniInt("QoL", "Enabled", 1) == 0) c.gameFixes = 0;   // legacy master alias ([QoL] Enabled predates [Game] Enabled as master)
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
@@ -184,17 +186,22 @@ void ConfigLoad() {
         c.dither = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
         c.toneMap = 0; c.colorGrade = 0; c.vignette = 0; c.fxaa = 0; c.smaa = 0; c.bloom = 0; c.bloomView = 0;
     };
-    auto vanillaMisc = [&]() {
-        c.fov = 0;
+    auto vanillaVisual = [&]() {
         c.loadingScreens = 0; c.surface32 = 0; c.borderlessWork = 0; c.texture32 = 0; c.lightmap32 = 0;
-        c.allResolutions = 0; c.skipIntro = 0; c.extraResolutions = 0;
+        c.allResolutions = 0; c.extraResolutions = 0;
         strcpy(c.missionRes, "game"); strcpy(c.menuRes, "game");
+    };
+    auto vanillaMisc = [&]() {   // small tweaks only (skip-intro, FOV, texture limit, draw distance)
+        c.fov = 0; c.skipIntro = 0;
         c.maxTexture = 256; c.drawDistance = 1400;
     };
-    if (!c.gameFixes) { vanillaPost(); vanillaMisc(); c.chordCount = 0; }
+    auto vanillaDebug = [&]() { c.aoView = 0; c.bloomView = 0; c.flashlightView = 0; };   // debug views (the QoL console itself is gated at install)
+    if (!c.gameFixes) { vanillaPost(); vanillaVisual(); vanillaMisc(); vanillaDebug(); c.chordCount = 0; }
     else {
         if (!c.postEffects) vanillaPost();
+        if (!c.visualPatches) vanillaVisual();
         if (!c.misc) vanillaMisc();
+        if (!c.debug) vanillaDebug();
         if (!c.gameplay) c.chordCount = 0;
     }
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
@@ -202,8 +209,8 @@ void ConfigLoad() {
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
     Log("settings: fullscreen %d, output %dx%d, window %dx%d, vsync %d, msaa %d, anisotropy %d, renderscale %d%%, mipmaps %d, fov %d, smooth UI %d",
         c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.renderScale, c.mipmaps, c.fov, c.smoothUI);
-    Log("feature categories: master %d, post-effects %d, overlays %d, gameplay %d, misc %d",
-        c.gameFixes, c.postEffects, c.overlays, c.gameplay, c.misc);
+    Log("feature categories: master %d, post %d, overlays %d, gameplay %d, visual %d, misc %d, debug %d",
+        c.gameFixes, c.postEffects, c.overlays, c.gameplay, c.visualPatches, c.misc, c.debug);
     if (!c.gameFixes) Log("QoL: disabled ([Game] Enabled=0) - vanilla pass-through, D3D11 wrapper + movie fix only");
 }
 
