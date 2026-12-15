@@ -690,9 +690,10 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
             wsum += w;
         }
     float ao = wsum > 0 ? sum / wsum : 1;
-    // Fade AO out under a translucent front layer (glass, curtains) instead of a hard cut:
-    // fully gone when it is 64+ units in front, untouched when it is behind the opaque surface.
-    if (l2 > 0.5) ao = lerp(ao, 1.0, saturate((d - l2) / 64.0));
+    // Fade AO out under a translucent front layer (glass, curtains), driven by the RELATIVE
+    // depth difference: no effect when it is (near-)coplanar with the opaque surface (decals,
+    // frames - that caused visible quads while moving), fully gone once it is 30% nearer.
+    if (l2 > 0.5) ao = lerp(ao, 1.0, saturate((d - l2) / max(d * 0.3, 1.0)));
     return float4(ao, ao, ao, 1);
 }
 )HLSL";
