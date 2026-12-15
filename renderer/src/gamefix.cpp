@@ -247,6 +247,38 @@ static void FullGamePath(const char* token, char* out, int cap) {
     else _snprintf(out, cap, "%s%s", g_dir, src);
 }
 
+// Is the menu file for this resolution actually readable? A loose file, or the name present
+// in the central directory of a mounted .res/.zip from Swat.ini paths or Mods.
+static bool MenuArtAvailable(int w, int h) {
+    if (w == 800) return true;   // menu.dat lives in swatdata.res
+    const char* dat = (w == 1366) ? "m2nu.dat" : "m3nu.dat";
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%s%s", g_dir, dat);
+    if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return true;
+    char iniPath[MAX_PATH];
+    _snprintf(iniPath, sizeof(iniPath), "%sSwat.ini", g_dir);
+    static char buf[8192];
+    GetPrivateProfileStringA("SWAT", "paths", "", buf, sizeof(buf), iniPath);
+    for (char* tok = strtok(buf, ";"); tok; tok = strtok(nullptr, ";")) {
+        const char* e = tok + strlen(tok);
+        while (e > tok && (e[-1] == ' ' || e[-1] == '\t')) e--;
+        if (e - tok < 5) continue;
+        if (_strnicmp(e - 4, ".res", 4) && _strnicmp(e - 4, ".zip", 4)) continue;
+        char full[MAX_PATH];
+        FullGamePath(tok, full, MAX_PATH);
+        if (ArchiveHasFile(full, dat)) return true;
+    }
+    GetPrivateProfileStringA("SWAT", "Mods", "", buf, sizeof(buf), iniPath);
+    for (char* tok = strtok(buf, ",;"); tok; tok = strtok(nullptr, ",;")) {
+        char full[MAX_PATH];
+        _snprintf(full, sizeof(full), "%sMods\\%s.zip", g_dir, tok);
+        if (ArchiveHasFile(full, dat)) return true;
+        _snprintf(full, sizeof(full), "%sMods\\%s\\%s", g_dir, tok, dat);
+        if (GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES) return true;
+    }
+    return false;
+}
+
 static void PatchMenuResolution() {
     const char* m = g_cfg.menuRes;
     if (!_stricmp(m, "game") || !m[0]) { Log("menu resolution: left to the game"); return; }
@@ -266,14 +298,14 @@ static void PatchMenuResolution() {
         strcpy(path, g_dir); strcat(path, resEntry + 2);
         resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
-    bool loose = false, artFound = false, pathsHasRes = false;
+    bool pathsHasRes = false;
     if (w != 800) {
-        char path[MAX_PATH];
-        strcpy(path, g_dir); strcat(path, dat);
-        loose = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
-        artFound = loose;
+        if (!MenuArtAvailable(w, h)) {
+            Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
+            return;
+        }
         char iniPath[MAX_PATH];
-        strcpy(iniPath, g_dir); strcat(iniPath, "Swat.ini");
+        _snprintf(iniPath, sizeof(iniPath), "%sSwat.ini", g_dir);
         static char buf[8192];
         GetPrivateProfileStringA("SWAT", "paths", "", buf, sizeof(buf), iniPath);
         {   // is the configured res actually listed? (paths is rewritten only then)
@@ -284,33 +316,6 @@ static void PatchMenuResolution() {
             _snprintf(key, sizeof(key), "%s", resEntry ? resEntry + 2 : "");
             CharLowerBuffA(key, (DWORD)strlen(key));
             pathsHasRes = key[0] && strstr(low, key) != nullptr;
-        }
-        if (!artFound) {   // the menu file must really be in one of the mounted archives
-            for (char* tok = strtok(buf, ";"); tok && !artFound; tok = strtok(nullptr, ";")) {
-                const char* e = tok + strlen(tok);
-                while (e > tok && (e[-1] == ' ' || e[-1] == '\t')) e--;
-                if (e - tok < 5) continue;
-                if (_strnicmp(e - 4, ".res", 4) && _strnicmp(e - 4, ".zip", 4)) continue;
-                char full[MAX_PATH];
-                FullGamePath(tok, full, MAX_PATH);
-                artFound = ArchiveHasFile(full, dat);
-            }
-        }
-        if (!artFound) {   // mods can supply it too (Mods\<name>.zip or an unpacked folder)
-            GetPrivateProfileStringA("SWAT", "Mods", "", buf, sizeof(buf), iniPath);
-            for (char* tok = strtok(buf, ",;"); tok && !artFound; tok = strtok(nullptr, ",;")) {
-                char full[MAX_PATH];
-                _snprintf(full, sizeof(full), "%sMods\\%s.zip", g_dir, tok);
-                artFound = ArchiveHasFile(full, dat);
-                if (!artFound) {
-                    _snprintf(full, sizeof(full), "%sMods\\%s\\%s", g_dir, tok, dat);
-                    artFound = GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES;
-                }
-            }
-        }
-        if (!artFound) {
-            Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
-            return;
         }
     }
     if (!Bytes(0x403490, "\xb8", 1) || !Bytes(0x403495, "\xb9", 1) || !Bytes(0x522ecd, "\x68", 1) || !Bytes(0x522ed2, "\x68", 1)) {
@@ -413,6 +418,10 @@ static void HookSetMode() {
             !((mw == 800 && mh == 600) || (mw == 1366 && mh == 768) || (mw == 1920 && mh == 1080))) {
             Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", mr);
             mw = 0;
+        }
+        if (mw && !MenuArtAvailable(mw, mh)) {   // same reachability rule as the name/immediate patch
+            Log("menu resolution: %dx%d art not reachable - menu modes left to the game", mw, mh);
+            mw = 0; mh = 0;
         }
     }
     g_menuW = mw; g_menuH = mh;
