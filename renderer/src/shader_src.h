@@ -1998,3 +1998,52 @@ float4 PSNeighbor(SO i) : SV_Target {
     return SMAANeighborhoodBlendingPS(i.uv, offset, g_color, g_edges);
 }
 )HLSL";
+
+// Screen-space god rays: a bright+sky mask of the finished 3D picture, then a radial blur
+// toward the sky's screen position, added back over the world (before the HUD).
+static const char kRaysSrc[] = R"HLSL(
+cbuffer Rays : register(b0) {
+    float4 g_par;    // centre x, y (0..1 screen), bright threshold, intensity
+    float4 g_par2;   // decay, inverse width, inverse height, unused
+};
+Texture2D g_t0 : register(t0);
+Texture2D<float> g_t1 : register(t1);   // camera distance (only the mask pass binds it)
+SamplerState g_smp0 : register(s0);
+
+struct ROut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
+ROut VSFullUV(uint id : SV_VertexID) {
+    float2 uv = float2((id << 1) & 2, id & 2);
+    ROut o;
+    o.pos = float4(uv * float2(2, -2) + float2(-1, 1), 0, 1);
+    o.uv = uv;
+    return o;
+}
+
+// Bright pixels that are also sky (no geometry, or very far): those are the light sources a
+// shaft can come from - a bright wall must not emit one.
+float4 PSRayMask(ROut i) : SV_Target {
+    float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
+    float lum = dot(c, float3(0.299, 0.587, 0.114));
+    float m = smoothstep(g_par.z, g_par.z + 0.15, lum);
+    float d = g_t1.Load(int3(i.pos.xy, 0));
+    float sky = (d <= 0.5 || d > 2000.0) ? 1.0 : 0.0;
+    return float4(c * m * sky, 1.0);
+}
+
+// Radial blur toward the centre with exponential decay; the result is added to the picture
+// by the additive blend state (no read of the target needed).
+float4 PSRayBlur(ROut i) : SV_Target {
+    const int N = 24;
+    float2 delta = (g_par.xy - i.uv) / float(N);
+    float2 uv = i.uv;
+    float3 acc = 0;
+    float w = 1, wsum = 0;
+    [unroll] for (int k = 0; k < N; k++) {
+        uv += delta;
+        acc += g_t0.SampleLevel(g_smp0, uv, 0).rgb * w;
+        wsum += w;
+        w *= g_par2.x;
+    }
+    return float4(acc / max(wsum, 1e-4) * g_par.w, 1.0);
+}
+)HLSL";

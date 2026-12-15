@@ -249,6 +249,12 @@ void QolTeamYieldFrame() {
 // Replaces "mov edx,[ecx]; call [edx+0x60]" in the game's HUD loop (ecx = HUD element)
 static void __fastcall HudDrawElement(void* elem) {
     // the 3D world of this frame is finished: ambient occlusion goes on before the HUD
+    static void* lastSession;
+    {
+        uint8_t* eng = QolEngine();
+        void* ses = eng && Readable(eng, 0x4e0) ? (*(uint8_t**)(eng + 0x4d8) ? *(void**)(eng + 0x4d8) : *(void**)(eng + 0x4d4)) : nullptr;
+        if (ses != lastSession) { lastSession = ses; be::GodRaysReset(); }   // new mission: sky centre is stale
+    }
     if (g_cfg.ambientOcclusion) {
         uint8_t* r = QolRenderer();
         if (r && Readable(r, 0x54)) {
@@ -257,6 +263,7 @@ static void __fastcall HudDrawElement(void* elem) {
         }
         be::ApplyAO();
     }
+    if (g_cfg.godRays) be::ApplyGodRays();
     if (elem && Readable(elem, 0x40)) {
         void* root = *(void**)((uint8_t*)elem + 0x3c);
         if (root && Readable(root, 0x3c)) HooksNoteHudRoot(root);
