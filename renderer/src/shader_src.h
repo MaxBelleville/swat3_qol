@@ -658,7 +658,10 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
         sum += saturate(1 - vv / (rad * rad));
     }
     if (valid == 0) return 1;                // no usable samples (all behind geometry / off screen)
-    return saturate(1 - g_par.y * 3.0 * sum / valid);
+    // Normalise by the kernel size, not the valid count: with fewer usable samples the
+    // per-sample average would be amplified (dark patches). Strength then behaves like the
+    // original pass.
+    return saturate(1 - g_par.y * 3.0 * sum / 12.0);
 }
 
 // Smooths the speckle of PSAO without spreading it across edges (gaussian-weighted,

@@ -582,25 +582,6 @@ static void FlashTerms(Vtx* verts, UINT nv, const uint16_t* idx, UINT ni, D3D11_
 static Vec<uint16_t> g_idxTmp;
 static void Draw(uint32_t prim, const Vtx* v, UINT nv, const uint16_t* idx, UINT ni) {
     if (!nv) return;
-    // BISECT-DIAG: identify lightmapped draws (stage-1 texture + its uv1 rect) so an atlas-edge
-    // artifact can be traced to a surface. Logs once per unique texture/rect.
-    if (g_gs.st[1].tex && (g_gs.st[1].colorop == 4 || g_gs.st[1].colorop == 5 || g_gs.st[1].colorop == 6)) {
-        float u0 = 1e9f, v0 = 1e9f, u1 = -1e9f, v1 = -1e9f;
-        for (UINT i = 0; i < nv; i++) {
-            if (v[i].u1 < u0) u0 = v[i].u1;
-            if (v[i].v1 < v0) v0 = v[i].v1;
-            if (v[i].u1 > u1) u1 = v[i].u1;
-            if (v[i].v1 > v1) v1 = v[i].v1;
-        }
-        static void* lastTex;
-        static float lastRect[4];
-        if (g_gs.st[1].tex != lastTex || u0 != lastRect[0] || v0 != lastRect[1] || u1 != lastRect[2] || v1 != lastRect[3]) {
-            lastTex = g_gs.st[1].tex;
-            lastRect[0] = u0; lastRect[1] = v0; lastRect[2] = u1; lastRect[3] = v1;
-            Log("lightmap draw: tex %p %dx%d uv1 %.4f,%.4f .. %.4f,%.4f", (void*)g_gs.st[1].tex->srv,
-                g_gs.st[1].tex->w, g_gs.st[1].tex->h, u0, v0, u1, v1);
-        }
-    }
     D3D11_PRIMITIVE_TOPOLOGY topo;
     switch (prim) {
     case D3DPT_POINTLIST: topo = D3D11_PRIMITIVE_TOPOLOGY_POINTLIST; break;
