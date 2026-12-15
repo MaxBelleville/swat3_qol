@@ -89,6 +89,14 @@ static ID3D11RenderTargetView *g_smaaEdgeRTV, *g_smaaWeightRTV;
 static ID3D11ShaderResourceView *g_smaaEdgeSRV, *g_smaaWeightSRV, *g_smaaAreaSRV, *g_smaaSearchSRV;
 static ID3D11Buffer* g_smaaCB;
 static bool g_fxActive = false;   // in-mission only (set per BeginScene from frontend); Tier1/2 effects gate on this
+// One-frame draw sequence trace (qol_drawtrace): compact runs of draw state, written to
+// qoldrawtrace.txt in the game folder. Used to locate the opaque/transparent split.
+static bool g_traceDraws;
+static char g_traceBuf[262144];
+static int g_traceLen;
+static char g_traceLast[160];
+static int g_traceRuns;
+void SetDrawTrace(bool on) { g_traceDraws = on; g_traceLen = 0; g_traceRuns = 0; g_traceLast[0] = 0; if (on) Log("draw trace: recording the next frame"); }
 void SetEffectsActive(bool on) { g_fxActive = on; }
 static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_vsTier2 && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
 static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
@@ -287,8 +295,7 @@ static Smp StageSampler(const Stage& s) {
 }
 
 // The game's 3D state as a pipeline
-static void GamePipe(Pipe& p) {
-    const GameState& g = g_gs;
+static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
     memset(&p, 0, sizeof(p));
     p.blend = (uint8_t)g.blend; p.src = (uint8_t)g.src; p.dst = (uint8_t)g.dst;
     p.zenable = (uint8_t)(g.zenable != 0); p.zwrite = (uint8_t)(g.zwrite != 0); p.zfunc = (uint8_t)g.zfunc;
@@ -360,6 +367,34 @@ static void GamePipe(Pipe& p) {
     c.flR[3] = (g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6)) ? 1.f : 0.f;
     c.flU[3] = c.flF[3] = 0;
     c.flProj[0] = g_proj[0]; c.flProj[1] = g_proj[1]; c.flProj[2] = g_proj[2]; c.flProj[3] = g_proj[3];
+}
+
+// One-frame draw sequence trace (qol_drawtrace): appends a line whenever the draw state tuple
+// changes, so the opaque/transparent pass structure shows up as a handful of runs.
+static void TraceDraw(const Pipe& p, const Vtx* v, UINT nv) {
+    if (!g_traceDraws || g_traceLen > (int)sizeof(g_traceBuf) - 200) return;
+    float wmin = 1e9f, wmax = -1e9f;
+    for (UINT i = 0; i < nv && i < 4096; i++) {
+        float ww = v[i].w > 1e-6f ? 1.f / v[i].w : 1e9f;
+        if (ww < wmin) wmin = ww;
+        if (ww > wmax) wmax = ww;
+    }
+    char line[160];
+    _snprintf(line, sizeof(line), "blend %u zw %u ze %u s0 %d s1 %d w %.1f..%.1f", p.blend, p.zwrite, p.zenable,
+              p.cb.s0[0], p.cb.s1[0], wmin, wmax);
+    if (!strcmp(line, g_traceLast)) return;
+    lstrcpynA(g_traceLast, line, sizeof(g_traceLast));
+    g_traceRuns++;
+    g_traceLen += _snprintf(g_traceBuf + g_traceLen, sizeof(g_traceBuf) - g_traceLen, "%4d  %s  verts %u\n", g_traceRuns, line, nv);
+}
+static void FlushDrawTrace() {
+    if (!g_traceDraws) return;
+    g_traceDraws = false;
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sqoldrawtrace.txt", g_dir);
+    FILE* f = fopen(path, "w");
+    if (f) { fwrite(g_traceBuf, 1, g_traceLen, f); fclose(f); Log("draw trace: %d runs written to %s", g_traceRuns, path); }
+    else Log("draw trace: cannot write %s", path);
 }
 
 // Plain 2D drawing (blits, fills): texture or diffuse colour, no depth
@@ -1215,6 +1250,7 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
     if (!g_ready || !verts || !count) return;
     const Vtx* v = ConvertVerts(fvf, verts, count);
     Pipe p; GamePipe(p);
+    TraceDraw(p, v, count);
     if (g_cfg.aoTranslucentSkip && p.zenable && !(p.zwrite && !p.blend)) {   // front layer: glass, curtains, view model - not the opaque world
         p.distWrite = 1;
         p.cb.lm[2] = 1.f;
@@ -1233,6 +1269,7 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
     if (!g_ready || !verts || !nverts || !idx || !nidx) return;
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
     Pipe p; GamePipe(p);
+    TraceDraw(p, v, nverts);
     if (g_cfg.aoTranslucentSkip && p.zenable && !(p.zwrite && !p.blend)) {   // see DrawPrimitiveTL
         p.distWrite = 1;
         p.cb.lm[2] = 1.f;
@@ -1451,6 +1488,7 @@ static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11Sh
 }
 
 void Present() {
+    FlushDrawTrace();
     void (*cb)() = g_presentCb;
     if (cb) cb();                              // outside the lock: callbacks call back into us
     LOCKED;

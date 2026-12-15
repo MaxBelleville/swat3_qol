@@ -666,6 +666,12 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     return 1;
 }
 
+static int __fastcall CmdDrawTrace(void* self, void*, const char*) {
+    be::SetDrawTrace(true);
+    Say(self, "draw trace: recording the next frame to qoldrawtrace.txt");
+    return 1;
+}
+
 struct CmdEntry {
     const char* name;
     void* func;
@@ -730,6 +736,7 @@ static CmdEntry kOurs[] = {
     {"qol_entities", (void*)CmdEntities, "list nearby mission entities with class and distance, e.g. qol_entities door 800 (radius default 1500, 0 = all)"},
     {"qol_cells", (void*)CmdCells, "dump cells/portals of a loose .scn, e.g. qol_cells C:\\maps\\missiona.scn"},
     {"qol_post", (void*)CmdPost, "toggle present effects: dither|sharpen|grade|vignette|fxaa|bloom [on|off]"},
+    {"qol_drawtrace", (void*)CmdDrawTrace, "write one frame of draw-state runs to qoldrawtrace.txt"},
     {"qol_help", (void*)CmdHelp, "list all console commands"},
     {"qol_noai", (void*)CmdNoAI, "toggle AI movement/reaction off (on|off) - like -noai"},
     {"qol_modem", (void*)CmdModem, "set modem decal limit, e.g. qol_modem 200 (like -modem)"},

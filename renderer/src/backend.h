@@ -57,6 +57,7 @@ void TraceState();
 // ambient occlusion (soft shading where surfaces meet), applied between the 3D world and the HUD
 void SetProjection(float fx, float fy, float cx, float cy);   // the game's projection, game pixels
 void ApplyAO();
+void SetDrawTrace(bool on);            // record one frame of draw-state runs to qoldrawtrace.txt
 
 // player flashlight, re-evaluated per pixel (pos/colour/range from the game's own light
 // object; camPos + basis9 = columns of the inverse view matrix + camera world position,
