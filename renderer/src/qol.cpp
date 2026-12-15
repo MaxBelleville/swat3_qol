@@ -567,6 +567,13 @@ void OverlayImageTo(const uint32_t* px, int tw2, int th2, int dx, int dy, int dw
 static void OnPresent() {
     bool hud = g_hudFrame;
     g_hudFrame = false;
+    {   // projection in renderer pixels - needed before the opaque/translucent split of the next frame
+        uint8_t* r = QolRenderer();
+        if (r && Readable(r, 0x54)) {
+            float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
+            if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) be::SetProjection(kx, ky, cx, cy);
+        }
+    }
     be::OverlayClear();
     tags::NewFrame();
     if (hud) tags::Draw();
