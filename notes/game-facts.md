@@ -760,3 +760,18 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   window openings. The game's own `screenshot` does NOT include QoL overlays (they are
   composited at Present, after the back buffer is grabbed) - use an external capture.
 - No-arg mission identification: the scene image is NOT retained in memory (128 MB scanned, no NCSM), and the startup mission-info pass does not open the running mission, so candidates are scanned per frame through the engine file manager (one scene per frame, stop at the first with >=3 matching entity origins; wrong scenes score 0). The file manager crashes on a rapid second open of the same member - never reopen a candidate, keep the accepted one loaded. Solid-count sanity caps must be generous: stock scenes have up to 66+ solids.
+
+## Lightmap look (sampling side, no file changes)
+- Lightmaps are stage 1 of lit draws (modulate-op test, same as the flashlight). Force
+  linear/aniso filtering with clamp addressing: point filtering shows the luxel grid and
+  wrapping bleeds across page borders.
+- `LightmapSmooth` (clamped Catmull-Rom) and `LightmapBlur` (5x5 gaussian mixed by percent,
+  bilateral against strong neighbour differences) are sample-time only. The bilateral weight
+  matters: lightmap pages are atlases, so an unguarded blur pulls dark patches across the
+  seams between packed lightmaps (visible as dark spots through doorways).
+- `LightmapTonemap` mixes an ACES curve into the lightmap itself (dark areas lift while the
+  diffuse texture keeps its contrast).
+- A page-level blur at upload was rejected: without per-lightmap rects it smears across the
+  whole atlas.
+- Sharp-bilinear for stage 0 only applies when stage 1 is a lightmap (otherwise stage 0 can be
+  the lightmap itself and its shadow gradients turn blocky).
