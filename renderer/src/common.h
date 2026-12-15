@@ -82,6 +82,8 @@ struct Config {
     int skipIntro = 0;
     int maxTexture = 2048;
     int drawDistance = 2800;
+    int bloodWall = 1;          // [Misc.Blood] WallSplatter: wall blood behind shot people (engine does suspects; QoL adds officers)
+    int bloodOfficers = 1;      // [Misc.Blood] IncludeOfficers
     // [UI]
     int extraResolutions = 1;
     // [Debug]

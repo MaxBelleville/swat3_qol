@@ -314,7 +314,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - World trace `FUN_0046f8b0` cdecl(result, from, to, ignore, mask, 1): result +0 hit point, +0x10
   distance (1e8 = nothing), +0x1c normal, +0x28 entity hit. Masks used: 0x10088 (line of sight),
   0x21009a (ragdoll vs level).
-- Decal spawn `FUN_00517120("decal", pos, into, "sprite=splatter_sm, depth=24")`.
+- Decal spawn `FUN_00517120("decal", pos, into, params)` cdecl (forwards to
+  `FUN_0041d400(name, pos, into, params)` when a mission session is active
+  (`*(engine+0x4d4) != 0`); params is a key=value string, e.g.
+  `"sprite=splatter_sm, depth=24"`; `into` near-zero falls back to a default.
+  The bullet-hit handler's wall-splatter block traces along the shot
+  (`FUN_0046f8b0`, mask `0x21009a`) and spawns at the hit with `into = -normal`,
+  but only when the victim is **not** an officer (`(char)kind != 1`). QoL's
+  officer wall splatter (`PatchBloodSplatter` in gamefix.cpp, `[Misc.Blood]`
+  ini) entry-caves the hit handler and replicates that trace+spawn for kind 1.
 - Bullet hit handler `FUN_0061cbb0`: thiscall(bullet record in ecx: +0 from xyz, +0xc to xyz), stack:
   character, flag, wound offset x, y, z (relative to the character position). Entry bytes `6a ff 68 ..`
   (push -1 / push imm). Blood hook was at the call 0x61c74f.

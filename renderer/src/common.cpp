@@ -182,6 +182,8 @@ void ConfigLoad() {
     c.skipIntro = IniIntL("Misc", "SkipIntro", c.skipIntro, "Game");
     c.maxTexture = IniIntL("Misc", "MaxTextureSize", c.maxTexture, "Game");
     c.drawDistance = IniIntL("Misc", "DrawDistance", c.drawDistance, "Game");
+    c.bloodWall = IniIntL("Misc.Blood", "WallSplatter", c.bloodWall, "Blood");
+    c.bloodOfficers = IniIntL("Misc.Blood", "IncludeOfficers", c.bloodOfficers, "Blood");
     c.extraResolutions = IniIntL("VisualPatches", "ExtraResolutions", c.extraResolutions, "UI");
     c.logLevel = IniInt("Debug", "LogLevel", c.logLevel);
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);

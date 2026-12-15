@@ -57,8 +57,8 @@ static Opt g_opts[] = {
     {TAB_QOL, T_COMBO, F_RENDER, "Hide nametags beyond", "Nametags", "MaxDistance", "1500", "500|Close (500);1000|Medium (1000);1500|Far (1500);3000|Very far (3000);0|Never hide"},
     {TAB_QOL, T_CHECK, F_RENDER, "Quick restrain (interact key on someone who surrendered)", "QuickRestrain", "Enabled", "1"},
     {TAB_QOL, T_CHECK, F_RENDER, "Restrain instantly, without taking out the cuffs", "QuickRestrain", "Direct", "1"},
-    {TAB_QOL, T_CHECK, F_RENDER, "Blood on walls behind people who are shot", "Blood", "WallSplatter", "1"},
-    {TAB_QOL, T_CHECK, F_RENDER, "Officers leave blood too", "Blood", "IncludeOfficers", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Blood on walls behind people who are shot", "Misc.Blood", "WallSplatter", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Officers leave blood too", "Misc.Blood", "IncludeOfficers", "1"},
 
     {TAB_RAGDOLL, T_CHECK, F_RAGDOLL, "Ragdoll physics for characters who die", "Ragdoll", "Enabled", "1"},
     {TAB_RAGDOLL, T_COMBO, F_RAGDOLL, "Death animation before physics takes over", "Ragdoll", "Delay", "0.3", "0|None (collapse at once);0.3|Short (0.3 s);0.6|Medium (0.6 s);1.0|Long (1 s)"},

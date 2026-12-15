@@ -1074,6 +1074,61 @@ static void PatchBucketGuard() {
     Log("bucket guard: key codes outside 0..255 are ignored by the config bucket writer");
 }
 
+// ---- blood wall splatter (officers) ------------------------------------------------------------
+// The engine's bullet-hit handler already spawns a wall splatter decal behind shot victims
+// (world trace along the bullet direction, then the "decal" spawn) - but its block is gated
+// on the victim NOT being an officer. QoL hooks the handler entry and replicates that
+// trace+spawn for officers when [Misc.Blood] IncludeOfficers=1; suspects keep the engine path.
+extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float wx, float wy, float wz) {
+    (void)flag;
+    if (!g_cfg.bloodWall || !g_cfg.bloodOfficers) return;
+    if (!bullet || !Readable(bullet, 0x18) || !chr || !Readable(chr, 0xb31)) return;
+    if (*(uint8_t*)(chr + 0xb30) != 1) return;   // officers only (kind 1); the engine handles everyone else
+    float dir[3] = {bullet[3] - bullet[0], bullet[4] - bullet[1], bullet[5] - bullet[2]};
+    float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    if (!(dl > 1e-4f) || dl > 1e7f) return;
+    dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
+    float pos[3] = {*(float*)(chr + 0x1c) + wx, *(float*)(chr + 0x20) + wy, *(float*)(chr + 0x24) + wz};
+    if (!Bytes(0x46f8b0, "\x81\xec\x88\x00\x00\x00", 6)) return;   // world trace signature (as in qol.cpp)
+    float res[16];
+    for (int i = 0; i < 16; i++) res[i] = 0;
+    res[4] = 1e8f;
+    float to[3] = {pos[0] + dir[0] * 90, pos[1] + dir[1] * 90, pos[2] + dir[2] * 90};
+    typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
+    ((TraceFn)0x46f8b0)(res, pos, to, chr, 0x21009a, 1);
+    if (!(res[4] < 1e8f)) return;   // no wall within reach along the shot
+    float hit[3] = {res[0], res[1], res[2]};
+    float into[3] = {-res[7], -res[8], -res[9]};
+    typedef void(__cdecl * DecalFn)(const char*, float*, float*, const char*);
+    ((DecalFn)0x517120)("decal", hit, into, "sprite=splatter_sm, depth=24");
+    LogOnce("bloodwall", "blood: wall splatter spawned for a shot officer");
+}
+static void PatchBloodSplatter() {
+    uint8_t* at = (uint8_t*)0x61cbb0;
+    static const uint8_t expect[7] = {0x6a, 0xff, 0x68, 0x8c, 0xbb, 0x65, 0x00};   // push -1; push 0x65bb8c (SEH prologue)
+    if (!Bytes(0x61cbb0, expect, 7)) { Log("blood splatter: bullet hit handler not recognised - left unchanged"); return; }
+    if (!Bytes(0x517120, "\x8b\x4c\x24\x04", 4)) { Log("blood splatter: decal spawn not recognised - left unchanged"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("blood splatter: code cave allocation failed"); return; }
+    uint8_t code[48];
+    int n = 0;
+    code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
+    code[n++] = 0x68; *(int32_t*)(code + n) = 0x65bb8c; n += 4;   // push SEH handler (replicated)
+    code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment for the C callee)
+    for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x20; }   // push dword [esp+32]: wz, wy, wx, flag, char
+    code[n++] = 0x51;                                             // push ecx (bullet record)
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLBloodHit - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x18;          // add esp,24 (helper args)
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(0x61cbb0, expect, patch, 7)) { Log("blood splatter: entry patch failed"); return; }
+    Log("blood splatter: shot officers leave wall splatter too (QoL)");
+}
+
 // ---- current mission scene name -----------------------------------------------------------
 // FUN_00428540 opens the mission scene ("<scene>.scn" through the file manager). Entry cave:
 // copy the scene name from the mission info struct (+0x18) before the engine frees it, so
@@ -1120,6 +1175,7 @@ void GameFixInstall() {
         PatchPromptMsg();
     }
     if (g_cfg.debug) PatchSceneName();   // mission scene name for qol_cells
+    if (g_cfg.misc && g_cfg.bloodWall && g_cfg.bloodOfficers) PatchBloodSplatter();
     if (g_cfg.misc) {
         PatchTextureLimit();
         PatchDrawDistance();
