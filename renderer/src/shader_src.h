@@ -297,8 +297,8 @@ float4 SharpenSample(Texture2D t, float2 uv) {
         avg += tap * (k < 4 ? 0.15 : 0.10);
         mn = min(mn, tap); mx = max(mx, tap);
     }
-    float k = g_grade.w > 0 ? g_grade.w : 0.35;
-    float3 col = clamp(ctr.rgb + k * (ctr.rgb - avg), mn - 0.04, mx + 0.04);
+    float amt = g_grade.w > 0 ? g_grade.w : 0.35;
+    float3 col = clamp(ctr.rgb + amt * (ctr.rgb - avg), mn - 0.04, mx + 0.04);
     return float4(saturate(col), ctr.a);
 }
 
