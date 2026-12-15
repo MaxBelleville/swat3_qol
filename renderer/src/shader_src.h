@@ -318,7 +318,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
 float4 BloomBrightPS(FullOut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.72, 0.92, lum), 1.0);
+    return float4(c * smoothstep(0.40, 0.65, lum), 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
@@ -528,7 +528,7 @@ PSOut PSMain(VSOut i) {
 
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
-    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.55);   // bloom add (scene only, before grade/UI composite)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.15);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
         float3 g = cur.rgb * g_grade.z + g_grade.y;            // gain + lift
         float gam = g_grade.x > 0.05 ? g_grade.x : 1.0;
@@ -2106,4 +2106,3 @@ float4 PSNeighbor(SO i) : SV_Target {
     return SMAANeighborhoodBlendingPS(i.uv, offset, g_color, g_edges);
 }
 )HLSL";
-
