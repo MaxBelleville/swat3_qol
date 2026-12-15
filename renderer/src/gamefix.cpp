@@ -352,7 +352,7 @@ static void PatchMenuResolution() {
         static char buf[8192];
         GetPrivateProfileStringA("SWAT", "paths", "", buf, sizeof(buf), iniPath);
         {   // is the configured res actually listed? (paths is rewritten only then)
-            char low[8192];
+            static char low[8192];
             lstrcpynA(low, buf, sizeof(low));
             CharLowerBuffA(low, (DWORD)strlen(low));
             char key[64];
