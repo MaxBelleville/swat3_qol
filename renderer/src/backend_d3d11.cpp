@@ -1737,6 +1737,11 @@ void ApplyGodRays() {
     g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     g_ctx->VSSetShader(g_vsRays, nullptr, 0);
     g_ctx->PSSetConstantBuffers(0, 1, &g_rayCB);
+    {   // linear clamp for reading the scene and the half-res mask (otherwise stale point/wrap)
+        Smp sk = {3, 3, 1, 1};
+        ID3D11SamplerState* smp = GetSampler(sk);
+        if (smp) g_ctx->PSSetSamplers(0, 1, &smp);
+    }
     ID3D11ShaderResourceView* none[2] = {};
     g_ctx->PSSetShaderResources(0, 2, none);
     // 1: bright + sky mask
