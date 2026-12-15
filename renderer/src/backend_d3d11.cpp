@@ -1264,7 +1264,7 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
         p.cb.lm[2] = 1.f;
         g_wantLin2 = true;
     }
-    bool ui = UiActive() && !p.zenable && !p.zwrite;
+    bool ui = UiActive() && ((!p.zenable && !p.zwrite) || !g_fxActive);   // menu-mode draws all go to the UI target (some prompt draws are depth-tested; at RS!=100 a split across targets shows as duplicated, mis-scaled elements)
     if (ui) p.uiAlpha = 1;
     Apply(p);
     NoteCover(v, count, p.blend || !p.zwrite);
@@ -1283,7 +1283,7 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
         p.cb.lm[2] = 1.f;
         g_wantLin2 = true;
     }
-    bool ui = UiActive() && !p.zenable && !p.zwrite;
+    bool ui = UiActive() && ((!p.zenable && !p.zwrite) || !g_fxActive);   // menu-mode draws all go to the UI target (some prompt draws are depth-tested; at RS!=100 a split across targets shows as duplicated, mis-scaled elements)
     if (ui) p.uiAlpha = 1;
     Apply(p);
     NoteCover(v, nverts, p.blend || !p.zwrite);
