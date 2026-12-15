@@ -262,8 +262,11 @@ void ConfigLoad() {
     }
     if (c.argScreenSize[0]) {   // -screensize <w> <h> (two ints in the native switch; WxH here) - wins over Resolution
         int rw = 0, rh = 0;
-        if (sscanf(c.argScreenSize, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048)
+        if (sscanf(c.argScreenSize, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048) {
             strncpy(c.missionRes, c.argScreenSize, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+            if ((rw == 800 && rh == 600) || (rw == 1366 && rh == 768) || (rw == 1920 && rh == 1080))
+                strncpy(c.menuRes, c.argScreenSize, sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
+        }
     }
     if (c.argConsole || c.argNoIntro || c.argHandsUp || c.argPaintball || c.argModem || c.argWindow || c.argFullscreen ||
         c.argHiResTex || c.argLowResTex || c.argNoAI || c.argBlMaps || c.argWonUnreliable ||
