@@ -270,6 +270,7 @@ void ConfigLoad() {
             // Resolution still apply to missions; menuRes from [LastResort] stands,
             // including its Last-Resort-aware game branch in PatchMenuResolution)
             strncpy(c.missionRes, "game", sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+            strncpy(c.menuRes, "game", sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;   // single knob: game overrides an explicit MenuResolution too (LR forcing suppressed in PatchMenuResolution)
         } else if (!_stricmp(c.argScreenSize, "desktop")) {
             c.argSSW = GetSystemMetrics(SM_CXSCREEN); c.argSSH = GetSystemMetrics(SM_CYSCREEN);
             if (!menuExplicit) strncpy(c.menuRes, menuTier(c.argSSW), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
