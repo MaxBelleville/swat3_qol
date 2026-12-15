@@ -170,7 +170,9 @@ void ConfigLoad() {
         // Only the wrapper basics above (fullscreen/output/window/vsync and the debug
         // log settings) stay user-controlled; everything QoL added is forced off here,
         // and the install sites (GameFixEarly, GameFixInstall, ConsoleInstall,
-        // HookProc, QolInstall) additionally check g_cfg.enabled directly.
+        // HookProc, QolInstall) additionally check g_cfg.enabled directly. MovieFix
+        // is the one exception: it stays as configured (default on) because modern
+        // Windows cannot decode the original movies and movie screens fail without it.
         c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f;
         c.fov = 0; c.smoothUI = 0; c.sharpBilinear = 0; c.sharpTexture = 0;
         c.lightmapFilter = 0; c.lightmapSmooth = 0; c.lightmapBlur = 0.f; c.lightmapTonemap = 0.f; c.lightmapDeband = 0;
@@ -178,7 +180,7 @@ void ConfigLoad() {
         c.loadingScreens = 0; c.surface32 = 0; c.borderlessWork = 0; c.texture32 = 0; c.lightmap32 = 0;
         c.dither = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
         c.toneMap = 0; c.colorGrade = 0; c.vignette = 0; c.fxaa = 0; c.smaa = 0; c.bloom = 0; c.bloomView = 0;
-        c.gameFixes = 0; c.movieFix = 0; c.allResolutions = 0; c.skipIntro = 0; c.extraResolutions = 0;
+        c.gameFixes = 0; c.allResolutions = 0; c.skipIntro = 0; c.extraResolutions = 0;
         strcpy(c.missionRes, "game"); strcpy(c.menuRes, "game");
         c.maxTexture = 256; c.drawDistance = 1400;
         c.chordCount = 0;
