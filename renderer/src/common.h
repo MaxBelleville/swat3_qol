@@ -103,6 +103,12 @@ struct Config {
     char argMap[64] = "";       // -map <map>: exec "single <map>" at startup
     char argPtFile[128] = "";   // -ptfile <file>: exec on mission entry (mapper tool)
     char argResolution[32] = "";// -resolution <WxH>: broken in the engine; QoL honors it as mission resolution
+    int argSeedSet = 0;         // -seed <n> present in ini
+    unsigned argSeed = 0;       // -seed <n>: reseeds the engine RNG at first present
+    int argEditPrompts = 0;     // -editprompts: prompt editing enabled (engine global 0x6ca380)
+    int argMonoLMaps = 0;       // -monolmaps: monochrome lightmaps in the shader
+    int argNoMultitex = 0;      // -nomultitex: stage 1 (lightmap multiply) disabled in the game pipe
+    char argOfficerName[64] = "";// -officername <name>: renames the player officer's wrapper name (engine's own field is a dead store)
     // [UI]
     int extraResolutions = 1;
     // [Debug]

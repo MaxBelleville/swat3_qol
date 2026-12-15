@@ -327,6 +327,7 @@ static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
         if (s.tex && s.keyed && (i == 0 || s.colorop != D3DTOP_DISABLE)) keyedTex = true;
     }
     if (g.st[0].colorop == D3DTOP_DISABLE) c.s1[0] = D3DTOP_DISABLE;
+    if (g_cfg.argNoMultitex) { c.s1[0] = D3DTOP_DISABLE; c.s1[3] = D3DTOP_DISABLE; }   // -nomultitex: no stage-1 multiply at all
     // Lightmap (stage 1, modulated in): always sample it smoothly and clamped. Point
     // filtering shows the raw luxel grid, and wrapping bleeds across lightmap page borders.
     bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
@@ -348,7 +349,7 @@ static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
     c.fogParams[3] = ref;
     c.misc[0] = af;
     c.misc[1] = !g.fog ? 0 : g.fogmode == D3DFOG_NONE ? 1 : g.fogmode == D3DFOG_EXP ? 2 : g.fogmode == D3DFOG_EXP2 ? 3 : 4;
-    c.misc[2] = g.specular ? 1 : 0;
+    c.misc[2] = (g.specular ? 1 : 0) | (g_cfg.argMonoLMaps ? 1024 : 0);   // bit 1024: -monolmaps (monochrome lightmaps in PSMain)
     // flashlight: only on solid 3D draws (depth-tested, opaque), never on 2D/overlay pipes;
     // a debug view (flashlightView > 0) runs on every game draw so a gated-off pipe shows up as a blank view
     c.misc[3] = g_cfg.flashlightView;

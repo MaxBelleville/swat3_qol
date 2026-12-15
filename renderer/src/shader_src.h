@@ -428,6 +428,7 @@ PSOut PSMain(VSOut i) {
         float stp = max(fwidth(t1.r), max(fwidth(t1.g), fwidth(t1.b)));
         t1.rgb = saturate(t1.rgb + (Bayer8(int2(i.pos.xy)) - 0.5) * stp * 1.5);
     }
+    if (g_misc.z & 1024) { float lum = dot(t1.rgb, float3(0.299, 0.587, 0.114)); t1.rgb = float3(lum, lum, lum); }   // -monolmaps
     float4 dif = i.dif;
     float4 spec = i.spec;
     float4 cur = dif;

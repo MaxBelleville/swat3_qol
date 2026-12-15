@@ -61,6 +61,8 @@ static bool Scan() {
         }
         if (g_doors.size()) LogV(1, "doors: %d doorways cached for this mission", g_doors.size());
     }
+    uint8_t* playerWrap = nullptr;
+    float playerDist = 1e30f;
     for (int i = 0; i < n; i++) {
         uint8_t* w = wr[i];
         if (!w || !Readable(w, 0x38)) continue;
@@ -79,7 +81,19 @@ static bool Scan() {
         for (int k = 0; k < 2; k++)
             for (int j = 0; j < 3; j++) out[k][j] = M[j] * x + M[3 + j] * ys[k] + M[6 + j] * z + M[9 + j];
         v.dist = sqrtf(v.chest[0] * v.chest[0] + v.chest[1] * v.chest[1] + v.chest[2] * v.chest[2]);
+        if (g_cfg.argOfficerName[0] && v.kind == 1 && v.dist < playerDist) { playerDist = v.dist; playerWrap = w; }
         g_chars.push(v);
+    }
+    // [Arguments] -officername: the engine's own field is a dead store (parsed, never read),
+    // so rename the player officer's wrapper directly (nearest kind-1 char, as elsewhere)
+    if (playerWrap && Readable(playerWrap + 0x12, 32)) {
+        char cur[33];
+        memcpy(cur, playerWrap + 0x12, 32); cur[32] = 0;
+        if (strcmp(cur, g_cfg.argOfficerName)) {
+            strncpy((char*)(playerWrap + 0x12), g_cfg.argOfficerName, 31);
+            playerWrap[0x12 + 31] = 0;
+            LogOnce("argname", "arguments: officer renamed to '%s'", g_cfg.argOfficerName);
+        }
     }
     return true;
 }

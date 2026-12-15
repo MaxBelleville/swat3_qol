@@ -496,6 +496,11 @@ static void PresentFrame() {
             uint8_t* eng = QolEngine();
             if (eng && Readable(eng, 0x4dc)) {
                 argsDone = true;
+                if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
+                    typedef void(__cdecl * SrandFn)(unsigned);
+                    ((SrandFn)0x62ac9d)(g_cfg.argSeed);
+                    LogOnce("argseed", "arguments: RNG seeded with %u", g_cfg.argSeed);
+                }
                 if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
                 if (g_cfg.argMap[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "single %s", g_cfg.argMap); ConsoleExecCmd(cmd); }
             }

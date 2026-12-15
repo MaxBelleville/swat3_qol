@@ -327,6 +327,45 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   character, flag, wound offset x, y, z (relative to the character position). Entry bytes `6a ff 68 ..`
   (push -1 / push imm). Blood hook was at the call 0x61c74f.
 
+## Command-line arguments (RE 2026-12-15, Ghidra via REA)
+Parsed in two loops inside the engine ctor `FUN_00403dd0` (argv at engine+0x4ec/argc+0x4f0 in
+the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluster at
+0x695d4c-0x6960xx (.data). String compare is `FUN_006389e0` (loop 2) / `FUN_005591e0` (loop 1).
+- Loop 1 (adapter + basics): `-secondary`/`-primary`/`-software` -> adapter global
+  `DAT_006c0de4` = 1/2/3 (default 0); `-nomultitex` -> `eng+0x390 = 0`;
+  `-nointro` and `-map` -> `DAT_0069525c = 0` (skip-intro global QoL patches);
+  `-console` -> `eng+0x78c = 1`; `-noai` -> `eng+0x790 = 0` (1 = AI enabled; QoL's
+  `qol_noai` toggles the same field).
+- Loop 2 (extended, same ctor): `-map <m>` execs `start_single <m>` + skip-intro;
+  `-script <f>` execs `run <f>`; `-ptfile <f>` arg stored for later;
+  `-lowrestex` -> `eng+0x39c = 1`, `-hirestex` -> `eng+0x39c = 0` (texture-res mode);
+  `-lineskip` only if adapter==3 (software): `*(engineHolder+0x68) = 1`;
+  `-nomirrors` -> `eng+0x394 = 0`; `-monolmaps` -> `eng+0x388 = 1` (+log line);
+  `-deathmatch` -> `eng+0x794 = 1`; `-paintball` -> paintball flag (checked next to it);
+  `-seed <n>` -> `*(rngObj+0xa8) = atoi(n)` where rngObj = `eng+0x137`; at ctor end the
+  field seeds via `FUN_0062ac9d` (srand wrapper, MSVC LCG `rand` at 0x62acaa) with
+  `timeGetTime() & 0x7fff` when unset (-1 sentinel... actually field == 0xffffffff check);
+  `-verifyanims` -> `DAT_006c0de0 = 1`; `-editprompts` -> `DAT_006ca380 = 1`
+  (consumers at 0x52369c/0x53677c/0x536c45/0x537434 in prompt code).
+- `-verifyanims` global 0x6c0de0 has **no consumers** (only the parser writes it) - dead flag.
+- `-resolution` does not exist in the 1.7 exe (no string, no parse) - furrycat docs are from
+  another build. QoL honors `[Arguments] Resolution` as mission resolution instead.
+- `-secondary` is the **display adapter selector** (boolean, adapter 1), not a weapon -
+  furrycat's "secondary weapon" entry is wrong; no value is consumed.
+- `-officername`/`-skinname`/`-camoname`/`-primarygun`: value stored via the generic string
+  setter `FUN_00460fa0(ecx=&global, value)` into globals 0x6c3888/0x6c388c/0x6c3884/0x6c3890.
+  Those globals are **write-only**: the only other references are their static-init/destroy
+  stubs (0x43a590 block, atexit via FUN_0062a776). Nothing in the exe reads them (the Ops
+  profile in swat.cfg wins via separate fields) - hence "broken" in practice. QoL implements
+  OfficerName by renaming the player wrapper directly; skin/camo/gun have no QoL equivalent.
+- QoL `[Arguments]` ini mapping (all verified against the parser): Console, NoIntro, HandsUp
+  (exec), Paintball (exec), Modem (eng+0x7a0 decal limit, = qol_modem), Window/Fullscreen,
+  HiResTex/LowResTex (MaxTextureSize 2048/256; engine field eng+0x39c is 0=hi/1=low),
+  NoAI (eng+0x790), BlMaps (exec), WonUnreliable (0x6c9260, = qol_wonunreliable),
+  Script/Map/PtFile (exec), Seed (reseed via FUN_0062ac9d at first present - native switch
+  seeds at ctor end), EditPrompts (0x6ca380), MonoLMaps (QoL shader bit, engine field unused
+  by our frontend), NoMultitex (QoL GamePipe stage-1 disable), OfficerName (wrapper rename).
+
 ## HUD / input hooks (QoL)
 - HUD element draw hook 0x4999da; FOV 0x55aca7; speech mute 0x603320.
 - Command menu list builder `FUN_0048a740`: slots in table order of first appearance per button, last

@@ -200,6 +200,11 @@ void ConfigLoad() {
     IniStr("Arguments", "Map", "", c.argMap, sizeof(c.argMap));
     IniStr("Arguments", "PtFile", "", c.argPtFile, sizeof(c.argPtFile));
     IniStr("Arguments", "Resolution", "", c.argResolution, sizeof(c.argResolution));
+    { int sd = IniInt("Arguments", "Seed", -1); c.argSeedSet = sd >= 0; c.argSeed = sd >= 0 ? (unsigned)sd : 0; }
+    c.argEditPrompts = IniInt("Arguments", "EditPrompts", c.argEditPrompts);
+    c.argMonoLMaps = IniInt("Arguments", "MonoLMaps", c.argMonoLMaps);
+    c.argNoMultitex = IniInt("Arguments", "NoMultitex", c.argNoMultitex);
+    IniStr("Arguments", "OfficerName", "", c.argOfficerName, sizeof(c.argOfficerName));
     c.extraResolutions = IniIntL("VisualPatches", "ExtraResolutions", c.extraResolutions, "UI");
     c.logLevel = IniInt("Debug", "LogLevel", c.logLevel);
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
@@ -253,11 +258,13 @@ void ConfigLoad() {
     }
     if (c.argConsole || c.argNoIntro || c.argHandsUp || c.argPaintball || c.argModem || c.argWindow || c.argFullscreen ||
         c.argHiResTex || c.argLowResTex || c.argNoAI || c.argBlMaps || c.argWonUnreliable ||
-        c.argScript[0] || c.argMap[0] || c.argPtFile[0] || c.argResolution[0])
-        Log("arguments: console %d nointro %d handsup %d paintball %d modem %d window %d fullscreen %d hires %d lowres %d noai %d blmaps %d wonunrel %d script '%s' map '%s' ptfile '%s' resolution '%s'",
+        c.argScript[0] || c.argMap[0] || c.argPtFile[0] || c.argResolution[0] ||
+        c.argSeedSet || c.argEditPrompts || c.argMonoLMaps || c.argNoMultitex || c.argOfficerName[0])
+        Log("arguments: console %d nointro %d handsup %d paintball %d modem %d window %d fullscreen %d hires %d lowres %d noai %d blmaps %d wonunrel %d script '%s' map '%s' ptfile '%s' resolution '%s' seed %s%u editprompts %d monolmaps %d nomultitex %d officername '%s'",
             c.argConsole, c.argNoIntro, c.argHandsUp, c.argPaintball, c.argModem, c.argWindow, c.argFullscreen,
             c.argHiResTex, c.argLowResTex, c.argNoAI, c.argBlMaps, c.argWonUnreliable,
-            c.argScript, c.argMap, c.argPtFile, c.argResolution);
+            c.argScript, c.argMap, c.argPtFile, c.argResolution, c.argSeedSet ? "" : "(off)", c.argSeed,
+            c.argEditPrompts, c.argMonoLMaps, c.argNoMultitex, c.argOfficerName);
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
     // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
