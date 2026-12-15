@@ -886,6 +886,7 @@ void GameFixInstall() {
     static bool done = false;
     if (done) return;
     done = true;
+    if (!g_cfg.enabled) { Log("game adjustments skipped (QoL disabled)"); return; }
     InstallFovPatch();
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces

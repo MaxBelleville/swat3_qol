@@ -317,6 +317,7 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
 // radio bypasses walls by design.
 extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     (void)thiz;
+    if (!g_cfg.enabled) return 1.f;
     if (QolSpeechMuted()) return 0.f;
     static int occOn = IniInt("Audio", "Occlusion", 1);
     static int occPct = IniInt("Audio", "OcclusionPercent", 35);
@@ -601,6 +602,7 @@ void QolInstall() {
     static bool done;
     if (done) return;
     done = true;
+    if (!g_cfg.enabled) { Log("QoL overlay/features disabled ([QoL] Enabled=0) - no nametags, menus, speech or yield hooks installed"); return; }
     QolConfig& q = g_qol;
     q.menuKey = KeySetting("ContextMenuKey", "RMOUSE");
     q.cycleKey = KeySetting("TeamCycleKey", "XMOUSE");

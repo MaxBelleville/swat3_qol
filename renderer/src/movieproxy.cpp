@@ -205,7 +205,7 @@ struct MovieProxy : IAMMultiMediaStreamIface {
 };
 
 HRESULT WINAPI MovieHookCoCreateInstance(REFCLSID rclsid, LPUNKNOWN pUnkOuter, DWORD dwClsContext, REFIID riid, LPVOID* ppv) {
-    if (pUnkOuter || !(dwClsContext & CLSCTX_INPROC_SERVER) ||
+    if (!g_cfg.enabled || pUnkOuter || !(dwClsContext & CLSCTX_INPROC_SERVER) ||
         rclsid != kClsidAmMultiMediaStream || riid != kIidIamMultiMediaStream)
         return g_realCoCreateInstance(rclsid, pUnkOuter, dwClsContext, riid, ppv);
     HRESULT hr = g_realCoCreateInstance(rclsid, pUnkOuter, dwClsContext, riid, ppv);

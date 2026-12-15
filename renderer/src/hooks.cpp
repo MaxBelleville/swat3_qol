@@ -1137,6 +1137,7 @@ void HooksPollKeybinds() {
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (!g_cfg.enabled) return CallWindowProcA(g_oldProc, h, m, wp, lp);   // vanilla: subclass stays installed for the wrapper's input translation, but nothing is intercepted
     // In menus the console toggle is inert: its command checks engine+0x78c,
     // which mission init sets but menu init does not (the -console command-line
     // flag sets it at startup). Set it and call the toggle directly when the
@@ -1426,7 +1427,7 @@ static void MbClean(char* buf, size_t n, const char* s) {
     buf[i] = 0;
 }
 static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) {
-    if (!MbRateOk()) return r_MessageBoxA(h, text, caption, type);
+    if (!g_cfg.enabled || !MbRateOk()) return r_MessageBoxA(h, text, caption, type);
     char buf[256];
     MbClean(buf, sizeof(buf), text);
     Log("message box suppressed: %s", buf);
@@ -1434,7 +1435,7 @@ static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) 
     return MbReply(type);
 }
 static int WINAPI h_MessageBoxW(HWND h, LPCWSTR text, LPCWSTR caption, UINT type) {
-    if (!MbRateOk()) return r_MessageBoxW(h, text, caption, type);
+    if (!g_cfg.enabled || !MbRateOk()) return r_MessageBoxW(h, text, caption, type);
     char buf[256] = "";
     if (text) WideCharToMultiByte(CP_ACP, 0, text, -1, buf, (int)sizeof(buf) - 1, nullptr, nullptr);
     char clean[256];

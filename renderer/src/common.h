@@ -10,6 +10,9 @@
 
 // ---- settings ---------------------------------------------------------------------------------
 struct Config {
+    // [QoL] master switch: 0 = vanilla pass-through (the D3D11 wrapper still loads so the
+    // game runs on modern Windows, but every QoL effect, exe patch, hook and overlay is off)
+    int enabled = 1;
     // [Display]
     int fullscreen = 1;
     int outputW = 0, outputH = 0;          // 0 = monitor size

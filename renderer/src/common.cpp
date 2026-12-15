@@ -95,6 +95,7 @@ void IniStr(const char* sec, const char* key, const char* def, char* out, int n)
 
 void ConfigLoad() {
     Config& c = g_cfg;
+    c.enabled = IniInt("QoL", "Enabled", c.enabled);
     c.fullscreen = IniInt("Display", "Fullscreen", c.fullscreen);
     c.outputW = IniInt("Display", "OutputWidth", c.outputW);
     c.outputH = IniInt("Display", "OutputHeight", c.outputH);
@@ -164,11 +165,30 @@ void ConfigLoad() {
     if (c.msaa != 0 && c.msaa != 2 && c.msaa != 4 && c.msaa != 8) c.msaa = 0;
     if (c.anisotropy < 1) c.anisotropy = 1; if (c.anisotropy > 16) c.anisotropy = 16;
     if (c.renderScale < 25) c.renderScale = 25; if (c.renderScale > 200) c.renderScale = 200;
+    if (!c.enabled) {
+        // Vanilla pass-through: original-game values wherever the wrapper has a choice.
+        // Only the wrapper basics above (fullscreen/output/window/vsync and the debug
+        // log settings) stay user-controlled; everything QoL added is forced off here,
+        // and the install sites (GameFixEarly, GameFixInstall, ConsoleInstall,
+        // HookProc, QolInstall) additionally check g_cfg.enabled directly.
+        c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f;
+        c.fov = 0; c.smoothUI = 0; c.sharpBilinear = 0; c.sharpTexture = 0;
+        c.lightmapFilter = 0; c.lightmapSmooth = 0; c.lightmapBlur = 0.f; c.lightmapTonemap = 0.f; c.lightmapDeband = 0;
+        c.ambientOcclusion = 0; c.aoView = 0; c.aoTranslucentSkip = 0; c.flashlightFix = 0; c.flashlightView = 0;
+        c.loadingScreens = 0; c.surface32 = 0; c.borderlessWork = 0; c.texture32 = 0; c.lightmap32 = 0;
+        c.dither = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
+        c.toneMap = 0; c.colorGrade = 0; c.vignette = 0; c.fxaa = 0; c.smaa = 0; c.bloom = 0; c.bloomView = 0;
+        c.gameFixes = 0; c.movieFix = 0; c.allResolutions = 0; c.skipIntro = 0; c.extraResolutions = 0;
+        strcpy(c.missionRes, "game"); strcpy(c.menuRes, "game");
+        c.maxTexture = 256; c.drawDistance = 1400;
+        c.chordCount = 0;
+    }
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
     // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
     Log("settings: fullscreen %d, output %dx%d, window %dx%d, vsync %d, msaa %d, anisotropy %d, renderscale %d%%, mipmaps %d, fov %d, smooth UI %d",
         c.fullscreen, c.outputW, c.outputH, c.windowW, c.windowH, c.vsync, c.msaa, c.anisotropy, c.renderScale, c.mipmaps, c.fov, c.smoothUI);
+    if (!c.enabled) Log("QoL: disabled ([QoL] Enabled=0) - vanilla pass-through, D3D11 wrapper only");
 }
 
 // Chord storage (single source of truth): swat.cfg encoded lines (modIndex*256+keyVk,
@@ -180,6 +200,7 @@ void ConfigLoad() {
 // Called lazily on first keydown/poll (fopen during DllMain crashed).
 void ConfigParseChords() {
     Config& c = g_cfg;
+    if (!c.enabled) return;
     if (c.chordCount > 0) return;
     auto keyVkOf = [](const char* s) -> int {
         if (!s || !*s) return 0;

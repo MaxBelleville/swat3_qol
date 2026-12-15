@@ -98,10 +98,14 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         AddVectoredExceptionHandler(0, CrashFilter);
         SetUnhandledExceptionFilter(LastChanceFilter);
         QolMarker("dllmain: handlers installed");
-        GameFixEarly();
-        QolMarker("dllmain: early fixes done");
-        ConsoleInstall();
-        QolMarker("dllmain: console installed");
+        if (g_cfg.enabled) {
+            GameFixEarly();
+            QolMarker("dllmain: early fixes done");
+            ConsoleInstall();
+            QolMarker("dllmain: console installed");
+        } else {
+            QolMarker("dllmain: QoL disabled - early fixes and QoL console skipped");
+        }
     } else if (reason == DLL_PROCESS_DETACH) {
         Log("game closed");
     }
