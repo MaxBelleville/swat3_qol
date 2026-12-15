@@ -22,6 +22,7 @@ struct RagConfig {
     int alreadyLying = 0;
     float stumble = 1.0f;        // dying stumble: how long the body fights to stay up (x 1.2 s), 0 = off
     int finalLimits = 1;         // re-check joint limits after the safety pull-back (Step tail)
+    int interBody = 1;           // bodies collide with each other (point spheres + segments)
 };
 extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];

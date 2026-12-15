@@ -115,6 +115,7 @@ const int kMaxBodies = 48;
 Body* g_bodies[kMaxBodies];
 int g_nBodies;
 DWORD g_lastScan;
+DWORD g_lastInterTick;
 bool g_loggedSkeleton, g_loggedFront;
 
 struct Hit { uint8_t* chr; DWORD tick; V3 pos, from, dir; };
@@ -909,6 +910,98 @@ void Step(Body* b, float h) {
     b->simTime += h;
 }
 
+// ---- inter-body collision -------------------------------------------------------------------
+// Bodies against bodies: the level trace ignores characters and the per-body self
+// collision only sees one body, so corpses interpenetrated freely. Positional
+// relaxation over the global body list, once per tick before stepping: point
+// spheres (kSelfR radii) plus segment-vs-point so a hand or foot cannot stab
+// through another body's torso between its joint points. Resting bodies are
+// static obstacles (inverse mass 0) unless pushed hard, which wakes them.
+// Bodies still playing their death animation (S_WAIT) are not obstacles yet.
+static float BodyInvM(Body* b, int i) { return b->state == S_REST ? 0 : b->invM[i]; }
+static void WakeBody(Body* b) {
+    if (b->state != S_REST) return;
+    b->state = S_SIM; b->stillTime = 0; b->stillCount = 0;
+    if (b->simTime > 2) b->simTime = 2;
+    QueryPerformanceCounter(&b->lastQpc);
+}
+static const int kSegs[][2] = {
+    {P_PELVIS, P_SPINE1}, {P_SPINE1, P_CHEST}, {P_CHEST, P_NECK}, {P_NECK, P_HEAD},
+    {P_LSH, P_LEL}, {P_LEL, P_LWR}, {P_LWR, P_LTIP}, {P_RSH, P_REL}, {P_REL, P_RWR}, {P_RWR, P_RTIP},
+    {P_LHIP, P_LKN}, {P_LKN, P_LAN}, {P_LAN, P_LTOE}, {P_RHIP, P_RKN}, {P_RKN, P_RAN}, {P_RAN, P_RTOE},
+};
+static void CollideSegPoints(Body* S, Body* P) {   // segments of S against points of P
+    for (auto& sg : kSegs) {
+        V3 a = S->p[sg[0]], b = S->p[sg[1]];
+        V3 ab = b - a;
+        float len2 = Dot(ab, ab);
+        if (len2 < 1e-8f) continue;
+        float segR = Fmax(kSelfR[sg[0]], kSelfR[sg[1]]) * 0.8f;
+        float wa0 = BodyInvM(S, sg[0]), wa1 = BodyInvM(S, sg[1]);
+        for (int j = 0; j < NP; j++) {
+            float wp = BodyInvM(P, j);
+            float t = Dot(P->p[j] - a, ab) / len2;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            V3 closest = a + ab * t;
+            V3 d = P->p[j] - closest;
+            float r = segR + kSelfR[j] * 0.85f;
+            float l2 = Dot(d, d);
+            if (l2 >= r * r || l2 < 1e-8f) continue;
+            float l = Sqrt(l2);
+            float rawPen = r - l;
+            float wseg = (1 - t) * wa0 + t * wa1;
+            float wsum = wp + wseg;
+            if (wsum <= 0) continue;
+            float pen = rawPen * 0.6f;
+            V3 n = d * (1.0f / l);
+            P->p[j] += n * (pen * wp / wsum);
+            S->p[sg[0]] -= n * (pen * (1 - t) * wa0 / wsum);
+            S->p[sg[1]] -= n * (pen * t * wa1 / wsum);
+            if (rawPen > 8) { WakeBody(S); WakeBody(P); }
+        }
+    }
+}
+static void InterBodyCollide() {
+    if (!g_rc.interBody || DBG_OFF(16)) return;
+    static V3 coms[kMaxBodies];
+    static Body* bs[kMaxBodies];
+    int nb = 0;
+    for (int i = 0; i < g_nBodies; i++) {
+        Body* b = g_bodies[i];
+        if (b->state == S_SIM || b->state == S_REST) bs[nb++] = b;
+    }
+    if (nb < 2) return;
+    for (int it = 0; it < 3; it++) {
+        for (int i = 0; i < nb; i++) coms[i] = CentreOfMass(bs[i]);
+        for (int a = 0; a < nb; a++) for (int c = a + 1; c < nb; c++) {
+            V3 dc = coms[a] - coms[c];
+            if (Dot(dc, dc) > 90.0f * 90.0f) continue;   // broadphase: whole bodies apart
+            Body* A = bs[a];
+            Body* B = bs[c];
+            for (int i = 0; i < NP; i++) {
+                float wi = BodyInvM(A, i);
+                for (int j = 0; j < NP; j++) {
+                    float wj = BodyInvM(B, j);
+                    float wsum = wi + wj;
+                    if (wsum <= 0) continue;
+                    V3 d = A->p[i] - B->p[j];
+                    float r = (kSelfR[i] + kSelfR[j]) * 0.85f;
+                    float l2 = Dot(d, d);
+                    if (l2 >= r * r || l2 < 1e-8f) continue;
+                    float l = Sqrt(l2);
+                    float rawPen = r - l;
+                    float corr = rawPen * 0.6f / (l * wsum);
+                    A->p[i] += d * (corr * wi);
+                    B->p[j] -= d * (corr * wj);
+                    if (rawPen > 8) { WakeBody(A); WakeBody(B); }
+                }
+            }
+            CollideSegPoints(A, B);
+            CollideSegPoints(B, A);
+        }
+    }
+}
+
 bool Sane(Body* b) {
     for (int i = 0; i < NP; i++)
         if (!Finite(b->p[i]) || Len(b->p[i] - b->p[P_PELVIS]) > 400 || !Finite(b->v[i])) return false;
@@ -1048,6 +1141,7 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
     if (!g_rc.enabled || !skin || !Readable(skin, 0xb8)) return;
     DWORD tick = GetTickCount();
     if (tick - g_lastScan >= 100) { g_lastScan = tick; Scan(); }
+    if (tick != g_lastInterTick) { g_lastInterTick = tick; InterBodyCollide(); }
     uint8_t* skel = *(uint8_t**)(skin + 0x78);
     if (!skel) return;
     Body* b = nullptr;

@@ -136,6 +136,7 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
     g_rc.alreadyLying = GetPrivateProfileIntA("Ragdoll", "AlreadyLying", 0, path);
     g_rc.stumble = IniFloat(path, "Stumble", "1.0", 0, 3);
     g_rc.finalLimits = GetPrivateProfileIntA("Ragdoll", "FinalLimits", 1, path);
+    g_rc.interBody = GetPrivateProfileIntA("Ragdoll", "InterBody", 1, path);
     if (!g_rc.enabled) { Log("disabled in swat3ragdoll.ini - sound pass-through only"); return TRUE; }
 
     g_fnIsClass = TestAddr("RAG_TEST_ISCLASS", g_fnIsClass);
