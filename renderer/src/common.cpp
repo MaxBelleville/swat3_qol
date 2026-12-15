@@ -157,7 +157,7 @@ void ConfigLoad() {
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
     if (c.msaa != 0 && c.msaa != 2 && c.msaa != 4 && c.msaa != 8) c.msaa = 0;
     if (c.anisotropy < 1) c.anisotropy = 1; if (c.anisotropy > 16) c.anisotropy = 16;
-    if (c.renderScale < 25) c.renderScale = 25; if (c.renderScale > 100) c.renderScale = 100;
+    if (c.renderScale < 25) c.renderScale = 25; if (c.renderScale > 200) c.renderScale = 200;
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
     // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;

@@ -17,7 +17,7 @@ struct Config {
     int vsync = 1;
     int msaa = 0;
     int anisotropy = 8;
-    int renderScale = 100;                 // percent of output-fit size to render at (100 = native); present upscales with spatial filter when < 100
+    int renderScale = 100;                 // percent of output-fit size to render at: < 100 upscales (spatial filter), > 100 supersamples and downsamples
     int mipmaps = 1;
     int upscaleKernel = 0;                // spatial upscale (RenderScale < 100): 0 = Catmull-Rom, 1 = Lanczos-2 (sharper)
     float mipBias = 0.f;                   // sampler LOD bias: negative = sharper textures at distance (can shimmer)

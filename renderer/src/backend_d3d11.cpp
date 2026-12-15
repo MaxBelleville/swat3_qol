@@ -661,7 +661,7 @@ static void ComputeMapping() {
     g_fitScale = sx < sy ? sx : sy;
     if (g_fitScale <= 0) g_fitScale = 1;
     double rs = g_cfg.renderScale / 100.0;
-    if (rs < 0.25) rs = 0.25; if (rs > 1.0) rs = 1.0;
+    if (rs < 0.25) rs = 0.25; if (rs > 2.0) rs = 2.0;
     g_scale = g_fitScale * rs;
     if (g_scale <= 0) g_scale = 1;
     g_rtW = (int)floor(g_vw * g_scale + 0.5); g_rtH = (int)floor(g_vh * g_scale + 0.5);
@@ -1455,8 +1455,9 @@ void Present() {
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
     p.cb.misc[2] = (g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
                     (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0) |
-                    (g_cfg.bloomView > 0 && BloomActive() ? 128 : 0);
+                    (g_cfg.bloomView > 0 && BloomActive() ? 128 : 0) | (g_cfg.renderScale > 100 ? 512 : 0);
     p.srv[0] = sceneSRV;
+    p.cb.tex[3] = g_cfg.renderScale / 100.f;   // supersample factor for the downsample kernel
     if (BloomActive()) {
         int mode = g_cfg.bloomView;
         p.srv[1] = mode == 2 ? g_bBrightSRV : mode == 3 ? g_bBlurASRV : g_bBlurBSRV;

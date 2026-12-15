@@ -177,6 +177,34 @@ float4 TexSharpen(Texture2D t, SamplerState s, float2 uv, float strength) {
     return float4(saturate(ctr.rgb + k * (ctr.rgb - sum * 0.25)), ctr.a);
 }
 
+// Supersampling present (misc.z bit 512): the scene was rendered above the output size, so
+// average it back down with a separable tent whose radius equals the supersampling factor -
+// a proper low-pass instead of point/bilinear aliasing.
+float4 DownsampleSample(Texture2D t, SamplerState s, float2 uv, float factor) {
+    float tw, th;
+    t.GetDimensions(tw, th);
+    float2 size = float2(tw, th);
+    float2 p = uv * size - 0.5;
+    float2 ip = floor(p);
+    float2 f = p - ip;
+    float wx[4], wy[4];
+    [unroll] for (int i = 0; i < 4; i++) {
+        wx[i] = max(0.0, factor - abs((float)(i - 1) - f.x));
+        wy[i] = max(0.0, factor - abs((float)(i - 1) - f.y));
+    }
+    float swx = wx[0] + wx[1] + wx[2] + wx[3], swy = wy[0] + wy[1] + wy[2] + wy[3];
+    float3 col = 0.0;
+    if (swx > 0 && swy > 0) {
+        [unroll] for (int y = -1; y <= 2; y++)
+            [unroll] for (int x = -1; x <= 2; x++) {
+                int2 cc = clamp(int2(ip) + int2(x, y), int2(0, 0), int2(size) - 1);
+                col += t.Load(int3(cc, 0)).rgb * (wx[x + 1] * wy[y + 1]);
+            }
+        col /= swx * swy;
+    }
+    return float4(col, t.Sample(s, uv).a);
+}
+
 // FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
 // bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
 // plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
@@ -316,7 +344,8 @@ PSOut PSMain(VSOut i) {
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
     float4 t0;
-    if (g_tex.z > 0) t0 = TexSharpen(g_t0, g_smp0, c0, g_tex.z);
+    if (g_misc.z & 512) t0 = DownsampleSample(g_t0, g_smp0, c0, g_tex.w);   // supersampled: low-pass back to the output size
+    else if (g_tex.z > 0) t0 = TexSharpen(g_t0, g_smp0, c0, g_tex.z);
     else if (g_tex.x > 0) t0 = SharpSample(g_t0, g_smp0, c0, g_tex.x);
     else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
