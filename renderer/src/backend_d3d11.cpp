@@ -521,7 +521,13 @@ static void BindGameTarget() {
 // bound as slot 1 (UI draws write-mask it off via their blend state, as on the game RT).
 static bool UiActive() { return g_uiRTV != nullptr; }
 static void BindUiTarget() {
-    if (g_depthOk) {
+    // The depth targets are render-target sized; binding them next to the fit-sized UI
+    // texture as MRT is only valid when the sizes match (RenderScale=100). At other
+    // scales the mismatched OMSetRenderTargets call is rejected and draws would land
+    // in whatever target was bound before (the scene RT, at fit viewport - shrunk).
+    // UI draws never write meaningful depth (write-masked / distWrite off), so binding
+    // the UI target alone is fine, as in the no-depth-targets path.
+    if (g_depthOk && g_uiW == g_rtW && g_uiH == g_rtH) {
         if (g_wantLin2) { ID3D11RenderTargetView* t[3] = {g_uiRTV, g_linRTV, g_lin2RTV}; g_ctx->OMSetRenderTargets(3, t, nullptr); }
         else { ID3D11RenderTargetView* t[2] = {g_uiRTV, g_linRTV}; g_ctx->OMSetRenderTargets(2, t, nullptr); }
         g_wantLin2 = false;
@@ -872,7 +878,7 @@ static bool CreateTargets() {
     g_ctx->ClearDepthStencilView(g_dsv, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1, 0);
     BindGameTarget();
     g_rtDirty = true; g_gen++;
-    Log("virtual %dx%d -> render target %dx%d (fit %.3f, renderScale %d%%) on output %dx%d", g_vw, g_vh, g_rtW, g_rtH, g_fitScale, g_cfg.renderScale, g_outW, g_outH);
+    Log("virtual %dx%d -> render target %dx%d (fit %.3f, renderScale %d%%) on output %dx%d, ui target %dx%d", g_vw, g_vh, g_rtW, g_rtH, g_fitScale, g_cfg.renderScale, g_outW, g_outH, g_uiW, g_uiH);
     return true;
 }
 
@@ -1575,6 +1581,7 @@ void Present() {
     float x0 = (float)g_fitOffX, y0 = (float)g_fitOffY;
     DrawQuad(x0, y0, x0 + g_vw * g_fitScale, y0 + g_vh * g_fitScale, 0, 0xffffffff, 0, 0, 1, 1);
     if (UiActive()) {   // native-res game HUD/menus over the upscaled scene, then clear for next frame
+        LogOnce("uicomp", "ui composite: virtual %dx%d fit %.3f scale %.3f ui %dx%d rt %dx%d out %dx%d fitOff %d,%d", g_vw, g_vh, g_fitScale, g_scale, g_uiW, g_uiH, g_rtW, g_rtH, g_outW, g_outH, g_fitOffX, g_fitOffY);
         Tex uit = {g_uiTex, g_uiSRV, g_uiW, g_uiH, false};   // Pipe2D with a texture: MODULATE (null texture would select diffuse=white)
         Pipe u; Pipe2D(u, &uit, true, false, false);
         u.cb.vp[2] = (float)g_outW; u.cb.vp[3] = (float)g_outH;
