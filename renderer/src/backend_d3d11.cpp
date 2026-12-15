@@ -138,6 +138,7 @@ struct CB {                                       // must match cbuffer Frame in
 struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
     uint8_t blend, src, dst, zenable, zwrite, zfunc, cull, fill, uiAlpha; int bias;
+    uint8_t distWrite;   // blended 3D draw large enough to represent the visible surface in the AO distance buffer
     Smp smp[2];
     CB cb;
     ID3D11ShaderResourceView* srv[2];
@@ -250,7 +251,7 @@ static void ApplyViewport(double x, double y, double w, double h) {
 }
 
 static void Apply(const Pipe& p) {
-    bool lin = g_depthOk && p.zenable && p.zwrite && !p.blend;
+    bool lin = g_depthOk && p.zenable && (p.zwrite || (p.blend && p.distWrite));
     if (lin) g_aoDepth = true;
     BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(p.uiAlpha ? 3 : (lin ? 2 : 0))};
     g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
@@ -1194,6 +1195,15 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
     if (!g_ready || !verts || !count) return;
     const Vtx* v = ConvertVerts(fvf, verts, count);
     Pipe p; GamePipe(p);
+    if (p.blend && !p.zwrite) {   // only large blended surfaces (glass, curtains) represent the seen surface
+        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+        for (uint32_t i = 0; i < count; i++) {
+            x0 = fminf(x0, v[i].x); x1 = fmaxf(x1, v[i].x);
+            y0 = fminf(y0, v[i].y); y1 = fmaxf(y1, v[i].y);
+        }
+        float w = fminf(x1, (float)g_vw) - fmaxf(x0, 0.f), h = fminf(y1, (float)g_vh) - fmaxf(y0, 0.f);
+        p.distWrite = (w > 0 && h > 0 && w * h >= 0.04f * g_vw * g_vh) ? 1 : 0;
+    }
     bool ui = UiActive() && !p.zenable && !p.zwrite;
     if (ui) p.uiAlpha = 1;
     Apply(p);
@@ -1207,6 +1217,15 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
     if (!g_ready || !verts || !nverts || !idx || !nidx) return;
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
     Pipe p; GamePipe(p);
+    if (p.blend && !p.zwrite) {   // see DrawPrimitiveTL
+        float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+        for (uint32_t i = 0; i < nverts; i++) {
+            x0 = fminf(x0, v[i].x); x1 = fmaxf(x1, v[i].x);
+            y0 = fminf(y0, v[i].y); y1 = fmaxf(y1, v[i].y);
+        }
+        float w = fminf(x1, (float)g_vw) - fmaxf(x0, 0.f), h = fminf(y1, (float)g_vh) - fmaxf(y0, 0.f);
+        p.distWrite = (w > 0 && h > 0 && w * h >= 0.04f * g_vw * g_vh) ? 1 : 0;
+    }
     bool ui = UiActive() && !p.zenable && !p.zwrite;
     if (ui) p.uiAlpha = 1;
     Apply(p);
