@@ -213,6 +213,40 @@ static bool PatchSwatIniPaths(const char* resEntry) {
     return false;
 }
 
+// Case-insensitive search for a file name inside an archive's central directory. Zip
+// directory entries are plain text near the end of the file, so reading the tail is enough
+// (and needs no inflate).
+static bool ArchiveHasFile(const char* path, const char* name) {
+    FILE* f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long n = ftell(f);
+    long win = n > (256L << 10) ? (256L << 10) : n;
+    fseek(f, n > win ? n - win : 0, SEEK_SET);
+    static char buf[256 << 10];
+    size_t got = fread(buf, 1, (size_t)win, f);
+    fclose(f);
+    size_t nl = strlen(name);
+    auto low = [](char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; };
+    for (size_t i = 0; i + nl <= got; i++) {
+        size_t j = 0;
+        while (j < nl && low(buf[i + j]) == low(name[j])) j++;
+        if (j == nl) return true;
+    }
+    return false;
+}
+
+// Resolve an ini path token against the game folder ('/' or '\', optional leading ".\").
+static void FullGamePath(const char* token, char* out, int cap) {
+    char t[MAX_PATH];
+    lstrcpynA(t, token, MAX_PATH);
+    for (char* c = t; *c; c++) if (*c == '/') *c = '\\';
+    const char* src = t;
+    while (src[0] == '.' && (src[1] == '\\' || src[1] == 0)) src += src[1] ? 2 : 1;
+    if (src[0] && src[1] == ':') _snprintf(out, cap, "%s", src);
+    else _snprintf(out, cap, "%s%s", g_dir, src);
+}
+
 static void PatchMenuResolution() {
     const char* m = g_cfg.menuRes;
     if (!_stricmp(m, "game") || !m[0]) { Log("menu resolution: left to the game"); return; }
@@ -232,25 +266,50 @@ static void PatchMenuResolution() {
         strcpy(path, g_dir); strcat(path, resEntry + 2);
         resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
-    bool loose = false, mounted = false;
+    bool loose = false, artFound = false, pathsHasRes = false;
     if (w != 800) {
         char path[MAX_PATH];
         strcpy(path, g_dir); strcat(path, dat);
         loose = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+        artFound = loose;
         char iniPath[MAX_PATH];
         strcpy(iniPath, g_dir); strcat(iniPath, "Swat.ini");
-        static char buf[4096];
-        const char* keys[2] = {"Mods", "paths"};
-        for (auto key : keys) {
-            DWORD n = GetPrivateProfileStringA("SWAT", key, "", buf, sizeof(buf), iniPath);
-            for (DWORD i = 0; i + 10 < n && !mounted; i++)
-                if (!_strnicmp(buf + i, "lastresort", 10)) mounted = true;
-            if (mounted) break;
+        static char buf[8192];
+        GetPrivateProfileStringA("SWAT", "paths", "", buf, sizeof(buf), iniPath);
+        {   // is the configured res actually listed? (paths is rewritten only then)
+            char low[8192];
+            lstrcpynA(low, buf, sizeof(low));
+            CharLowerBuffA(low, (DWORD)strlen(low));
+            char key[64];
+            _snprintf(key, sizeof(key), "%s", resEntry ? resEntry + 2 : "");
+            CharLowerBuffA(key, (DWORD)strlen(key));
+            pathsHasRes = key[0] && strstr(low, key) != nullptr;
         }
-        // the res existing on disk is not enough: it must actually be mounted (Mods/paths),
-        // otherwise the engine would look for m3nu.dat that is not there and abort at startup
-        if (!loose && !(resExists && mounted)) {
-            Log("menu resolution: %dx%d art (%s) not reachable (no loose file, Last Resort not enabled in Swat.ini) - left unchanged", w, h, dat);
+        if (!artFound) {   // the menu file must really be in one of the mounted archives
+            for (char* tok = strtok(buf, ";"); tok && !artFound; tok = strtok(nullptr, ";")) {
+                const char* e = tok + strlen(tok);
+                while (e > tok && (e[-1] == ' ' || e[-1] == '\t')) e--;
+                if (e - tok < 5) continue;
+                if (_strnicmp(e - 4, ".res", 4) && _strnicmp(e - 4, ".zip", 4)) continue;
+                char full[MAX_PATH];
+                FullGamePath(tok, full, MAX_PATH);
+                artFound = ArchiveHasFile(full, dat);
+            }
+        }
+        if (!artFound) {   // mods can supply it too (Mods\<name>.zip or an unpacked folder)
+            GetPrivateProfileStringA("SWAT", "Mods", "", buf, sizeof(buf), iniPath);
+            for (char* tok = strtok(buf, ",;"); tok && !artFound; tok = strtok(nullptr, ",;")) {
+                char full[MAX_PATH];
+                _snprintf(full, sizeof(full), "%sMods\\%s.zip", g_dir, tok);
+                artFound = ArchiveHasFile(full, dat);
+                if (!artFound) {
+                    _snprintf(full, sizeof(full), "%sMods\\%s\\%s", g_dir, tok, dat);
+                    artFound = GetFileAttributesA(full) != INVALID_FILE_ATTRIBUTES;
+                }
+            }
+        }
+        if (!artFound) {
+            Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
             return;
         }
     }
@@ -287,7 +346,7 @@ static void PatchMenuResolution() {
     bool needImm = !((int)curW == w && (int)curH == h && (int)curW2 == w && (int)curH2 == h);
     bool needDat = _stricmp((const char*)0x695560, low) || _stricmp((const char*)0x696468, up);
     bool cfgChanged = PatchCfgRes(w, h);
-    bool pathsChanged = (mounted && resExists) ? PatchSwatIniPaths(resEntry) : false;   // never touch paths when the mod is off
+    bool pathsChanged = (pathsHasRes && resExists) ? PatchSwatIniPaths(resEntry) : false;
     if (!needImm && !needDat && !cfgChanged && !pathsChanged) {
         Log("menu resolution: already %dx%d", w, h);
         return;
