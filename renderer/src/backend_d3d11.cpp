@@ -1215,7 +1215,7 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
     if (!g_ready || !verts || !count) return;
     const Vtx* v = ConvertVerts(fvf, verts, count);
     Pipe p; GamePipe(p);
-    if (p.zenable && !(p.zwrite && !p.blend)) {   // front layer: glass, curtains, view model - not the opaque world
+    if (g_cfg.aoTranslucentSkip && p.zenable && !(p.zwrite && !p.blend)) {   // front layer: glass, curtains, view model - not the opaque world
         p.distWrite = 1;
         p.cb.lm[2] = 1.f;
         g_wantLin2 = true;
@@ -1233,7 +1233,7 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
     if (!g_ready || !verts || !nverts || !idx || !nidx) return;
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
     Pipe p; GamePipe(p);
-    if (p.zenable && !(p.zwrite && !p.blend)) {   // see DrawPrimitiveTL
+    if (g_cfg.aoTranslucentSkip && p.zenable && !(p.zwrite && !p.blend)) {   // see DrawPrimitiveTL
         p.distWrite = 1;
         p.cb.lm[2] = 1.f;
         g_wantLin2 = true;

@@ -124,6 +124,7 @@ void ConfigLoad() {
     c.aoRadius = IniInt("Display", "AORadius", c.aoRadius);
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniInt("Display", "AOViewOnly", 0);
+    c.aoTranslucentSkip = IniInt("Display", "AOTranslucentSkip", c.aoTranslucentSkip);
     c.flashlightFix = IniInt("Display", "FlashlightFix", c.flashlightFix);
     c.flashlightView = IniInt("Display", "FlashlightView", c.flashlightView);
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
