@@ -1137,7 +1137,27 @@ void HooksPollKeybinds() {
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    if (!g_cfg.enabled) return CallWindowProcA(g_oldProc, h, m, wp, lp);   // vanilla: subclass stays installed for the wrapper's input translation, but nothing is intercepted
+    if (!g_cfg.enabled) {
+        // Vanilla mode: QoL intercepts nothing, but the wrapper's own coordinate
+        // translations still apply - without them mouse clicks land in real window
+        // coordinates instead of the game's virtual ones and menu buttons never
+        // hit (and WM_SIZE would not report the virtual mode). These three cases
+        // mirror the translation switch at the end of this function.
+        switch (m) {
+        case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
+        case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
+        case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
+            if (be::Ready()) lp = MapMouse(lp);
+            break;
+        case WM_MOUSEWHEEL:                                // screen coordinates
+            if (be::Ready()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
+            break;
+        case WM_SIZE:                                      // the game sees its own resolution
+            if (be::Window() && wp != SIZE_MINIMIZED) { int w, hh; be::GetVirtualMode(&w, &hh); lp = MAKELPARAM(w, hh); }
+            break;
+        }
+        return CallWindowProcA(g_oldProc, h, m, wp, lp);
+    }
     // In menus the console toggle is inert: its command checks engine+0x78c,
     // which mission init sets but menu init does not (the -console command-line
     // flag sets it at startup). Set it and call the toggle directly when the
