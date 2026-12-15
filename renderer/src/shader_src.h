@@ -13,7 +13,8 @@ cbuffer Frame : register(b0) {
     int4   g_s1b;
     int4   g_misc;       // alpha test func (0 = off, else D3DCMP 1..8), fog mode (0 off, 1 vertex, 2 exp, 3 exp2, 4 linear), specular add,
                          // sharp scaling of stage 0 (output pixels per texel x 1000, 0 = off)
-    float4 g_tex;        // texture sampling: x = sharp-bilinear cap in pixels per texel (0 = off)    float4 g_flPos;      // player flashlight: world pos xyz, range
+    float4 g_tex;        // texture sampling: x = sharp-bilinear cap in pixels per texel (0 = off)
+    float4 g_flPos;      // player flashlight: world pos xyz, range
     float4 g_flCol;      // flashlight colour rgb, enabled (0/1)
     float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
