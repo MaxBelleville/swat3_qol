@@ -447,18 +447,22 @@ void Lengths(Body* b) {
 }
 
 void SelfCollide(Body* b) {
+    bool strongMuscle = b->muscleTime > 0 && b->simTime < 0.6f * b->muscleTime;   // still stumbling: arms/legs may tag each other
     for (int i = 0; i < NP; i++) {
         if (kGroup[i] == 0) continue;
         for (int j = 0; j < NP; j++) {
             if (kGroup[j] == kGroup[i] || (kGroup[j] != 0 && j < i)) continue;
-            // hands and legs: a sagging knee would shovel a hanging hand upwards; they may overlap a little
-            if ((kGroup[i] == 1 || kGroup[i] == 2) && (kGroup[j] == 3 || kGroup[j] == 4)) continue;
-            if ((kGroup[j] == 1 || kGroup[j] == 2) && (kGroup[i] == 3 || kGroup[i] == 4)) continue;
+            // arms against legs: a sagging knee would shovel a hanging hand upwards at full
+            // radius, so these pairs keep a reduced radius instead of being skipped outright
+            // (the old blanket skip let arms pass straight through thighs)
+            bool armLeg = ((kGroup[i] == 1 || kGroup[i] == 2) && (kGroup[j] == 3 || kGroup[j] == 4)) ||
+                          ((kGroup[j] == 1 || kGroup[j] == 2) && (kGroup[i] == 3 || kGroup[i] == 4));
+            if (armLeg && strongMuscle) continue;
             // same for hands against the hips (hands hang right beside them)
             bool hand = i == P_LWR || i == P_LTIP || i == P_RWR || i == P_RTIP;
             if (hand && (j == P_PELVIS || j == P_LHIP || j == P_RHIP)) continue;
             V3 d = b->p[i] - b->p[j];
-            float r = b->minDist[i][j];
+            float r = b->minDist[i][j] * (armLeg ? 0.45f : 1.0f);
             float l2 = Dot(d, d);
             if (l2 >= r * r || l2 < 1e-8f) continue;
             float l = Sqrt(l2);
@@ -467,6 +471,57 @@ void SelfCollide(Body* b) {
             b->p[i] += d * (corr * wi);
             b->p[j] -= d * (corr * wj);
         }
+    }
+}
+
+// Segment-vs-segment self collision for the pairs the points miss: a forearm can cross
+// a thigh mid-segment while every joint point passes either side without getting close.
+// Closest points between the two segments, pushed apart with the same soft share and
+// reduced radius as the arm/leg point pairs.
+static void ClosestSegSeg(const V3& p1, const V3& q1, const V3& p2, const V3& q2, V3& c1, V3& c2, float& s, float& t) {
+    V3 d1 = q1 - p1, d2 = q2 - p2, r = p1 - p2;
+    float a = Dot(d1, d1), e = Dot(d2, d2), f = Dot(d2, r);
+    auto clamp01 = [](float v) { return v < 0 ? 0 : v > 1 ? 1 : v; };
+    if (a <= 1e-8f && e <= 1e-8f) { s = t = 0; }
+    else if (a <= 1e-8f) { s = 0; t = clamp01(f / e); }
+    else {
+        float c = Dot(d1, r);
+        if (e <= 1e-8f) { t = 0; s = clamp01(-c / a); }
+        else {
+            float b = Dot(d1, d2);
+            float denom = a * e - b * b;
+            s = denom > 1e-8f ? clamp01((b * f - c * e) / denom) : 0;
+            t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = clamp01(-c / a); }
+            else if (t > 1) { t = 1; s = clamp01((b - c) / a); }
+        }
+    }
+    c1 = p1 + d1 * s;
+    c2 = p2 + d2 * t;
+}
+static void SelfSegCollide(Body* b) {
+    if (b->muscleTime > 0 && b->simTime < 0.6f * b->muscleTime) return;   // stumbling: see SelfCollide
+    static const int kFore[2][2] = {{P_LEL, P_LWR}, {P_REL, P_RWR}};
+    static const int kThigh[2][2] = {{P_LHIP, P_LKN}, {P_RHIP, P_RKN}};
+    for (auto& fg : kFore) for (auto& tg : kThigh) {
+        V3 c1, c2;
+        float s, t;
+        ClosestSegSeg(b->p[fg[0]], b->p[fg[1]], b->p[tg[0]], b->p[tg[1]], c1, c2, s, t);
+        float r = (Fmax(kSelfR[fg[0]], kSelfR[fg[1]]) * 0.8f + Fmax(kSelfR[tg[0]], kSelfR[tg[1]]) * 0.8f) * 0.5f;
+        V3 d = c1 - c2;
+        float l2 = Dot(d, d);
+        if (l2 >= r * r || l2 < 1e-8f) continue;
+        float l = Sqrt(l2);
+        float wa0 = b->invM[fg[0]], wa1 = b->invM[fg[1]];
+        float wb0 = b->invM[tg[0]], wb1 = b->invM[tg[1]];
+        float wsum = (1 - s) * wa0 + s * wa1 + (1 - t) * wb0 + t * wb1;
+        if (wsum <= 0) continue;
+        float pen = (r - l) * 0.5f;
+        V3 n = d * (1.0f / l);
+        b->p[fg[0]] += n * (pen * (1 - s) * wa0 / wsum);
+        b->p[fg[1]] += n * (pen * s * wa1 / wsum);
+        b->p[tg[0]] -= n * (pen * (1 - t) * wb0 / wsum);
+        b->p[tg[1]] -= n * (pen * t * wb1 / wsum);
     }
 }
 
@@ -844,7 +899,7 @@ void Step(Body* b, float h) {
         if (!DBG_OFF(1)) JointLimits(b);
         TWS("limits");
         Muscles(b); TWS("muscles");
-        if (!DBG_OFF(2)) SelfCollide(b);
+        if (!DBG_OFF(2)) { SelfCollide(b); SelfSegCollide(b); }
         TWS("self");
         KeepOut(b); TWS("keepout");
         PinFeet(b);
