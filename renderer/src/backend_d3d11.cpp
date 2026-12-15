@@ -1767,7 +1767,10 @@ void ApplyGodRays() {
     }
     g_ctx->OMSetBlendState(add, nullptr, 0xffffffff);
     g_ctx->PSSetShader(g_psRayBlur, nullptr, 0);
-    g_ctx->PSSetShaderResources(0, 1, &g_raySRV);
+    {   // depth for the occlusion test along the ray
+        ID3D11ShaderResourceView* s1[2] = {g_raySRV, g_linSRV};
+        g_ctx->PSSetShaderResources(0, 2, s1);
+    }
     g_ctx->Draw(3, 0);
     g_ctx->PSSetShaderResources(0, 2, none);
     g_cbValid = false;

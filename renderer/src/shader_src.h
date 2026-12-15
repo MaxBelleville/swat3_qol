@@ -2025,23 +2025,30 @@ ROut VSFullUV(uint id : SV_VertexID) {
 float4 PSRayMask(ROut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    float m = smoothstep(g_par.z, g_par.z + 0.15, lum);
+    float m = smoothstep(g_par.z, g_par.z + 0.30, lum);
     int2 dp = int2(i.uv * float2(g_par2.z, g_par2.w));   // depth is full resolution, we are half
     float d = g_t1.Load(int3(dp, 0));
     float sky = (d <= 0.5 || d > 2000.0) ? 1.0 : 0.0;
     return float4(c * m * sky, 1.0);
 }
 
-// Radial blur toward the centre with exponential decay; the result is added to the picture
-// by the additive blend state (no read of the target needed).
+// Radial blur toward the centre with exponential decay, blocked by geometry: along the screen
+// ray the expected camera distance grows projectively (d0 / (1 - t)), so a sample much nearer
+// than that is a wall between us and the sky and ends the march. The result is added to the
+// picture by the additive blend state (no read of the target needed).
 float4 PSRayBlur(ROut i) : SV_Target {
     const int N = 24;
+    float2 dsz = float2(g_par2.z, g_par2.w);
+    float d0 = g_t1.Load(int3(int2(i.uv * dsz), 0));
     float2 delta = (g_par.xy - i.uv) / float(N);
     float2 uv = i.uv;
     float3 acc = 0;
     float w = 1, wsum = 0;
-    [unroll] for (int k = 0; k < N; k++) {
+    [unroll] for (int k = 1; k <= N; k++) {
         uv += delta;
+        float t = (float)k / float(N);
+        float ds = g_t1.Load(int3(int2(uv * dsz), 0));
+        if (d0 > 0.5 && ds > 0.5 && ds < d0 / (1.0 - t * 0.85) * 0.6) break;   // blocked
         acc += g_t0.SampleLevel(g_smp0, uv, 0).rgb * w;
         wsum += w;
         w *= g_par2.x;
