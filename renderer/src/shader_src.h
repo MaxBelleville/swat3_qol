@@ -672,9 +672,9 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
 float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
-    if (g_par.y < 0) {   // debug view 2: the distance buffer itself (what AO can see)
-        float v = saturate(d / 1000.0);
-        return float4(v, v, v, 1);
+    if (g_par.y < 0) {   // debug view 2: distances - red = opaque, green = translucent front layer
+        float l2v = g_t2.Load(int3(ip, 0));
+        return float4(saturate(d / 1000.0), saturate(l2v / 1000.0), 0, 1);
     }
     if (d <= 0.5) return 1;
     float l2 = g_t2.Load(int3(ip, 0));

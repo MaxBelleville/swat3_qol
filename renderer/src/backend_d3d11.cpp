@@ -1220,6 +1220,7 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
         }
         float w = fminf(x1, (float)g_vw) - fmaxf(x0, 0.f), h = fminf(y1, (float)g_vh) - fmaxf(y0, 0.f);
         p.distWrite = (w > 0 && h > 0 && w * h >= 0.04f * g_vw * g_vh) ? 1 : 0;
+    { static int lp = -1, lw = -1; int pct = (int)(w * h * 100.f / (g_vw * g_vh)); if (pct != lp || p.distWrite != lw) { lp = pct; lw = p.distWrite; Log("blend draw: bbox %.0fx%.0f (%d%%) distWrite=%d", w, h, pct, p.distWrite); } }
     if (p.distWrite) p.cb.lm[2] = 1.f;
     g_wantLin2 = p.distWrite != 0;
     }
@@ -1244,6 +1245,7 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
         }
         float w = fminf(x1, (float)g_vw) - fmaxf(x0, 0.f), h = fminf(y1, (float)g_vh) - fmaxf(y0, 0.f);
         p.distWrite = (w > 0 && h > 0 && w * h >= 0.04f * g_vw * g_vh) ? 1 : 0;
+    { static int lp = -1, lw = -1; int pct = (int)(w * h * 100.f / (g_vw * g_vh)); if (pct != lp || p.distWrite != lw) { lp = pct; lw = p.distWrite; Log("blend draw: bbox %.0fx%.0f (%d%%) distWrite=%d", w, h, pct, p.distWrite); } }
     if (p.distWrite) p.cb.lm[2] = 1.f;
     g_wantLin2 = p.distWrite != 0;
     }
