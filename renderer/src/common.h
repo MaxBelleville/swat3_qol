@@ -17,6 +17,7 @@ struct Config {
     int visualPatches = 1; // presentation patches (loading-screen stretch, 32-bit modes, resolution forcing/lists, borderless work area)
     int misc = 1;          // small tweaks (skip intro, field of view, texture limit, draw distance)
     int debug = 1;         // QoL console + commands, console editing fixes, debug views, F11 trace
+    int lastResort = -1;   // [LastResort] Enabled: -1 = leave Swat.ini mounts alone, 1 = mount Last Resort, 0 = unmount it
     // [Display]
     int fullscreen = 1;
     int outputW = 0, outputH = 0;          // 0 = monitor size

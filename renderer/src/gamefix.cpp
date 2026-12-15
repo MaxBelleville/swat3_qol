@@ -23,6 +23,170 @@ static bool Bytes(uintptr_t addr, const void* expect, size_t n) { return Readabl
 
 static void PatchMenuResolution();
 
+// ---- Last Resort mount toggle -----------------------------------------------------------------
+// [LastResort] Enabled in swat3d11.ini: 1 mounts the mod, 0 unmounts it, -1 (default) leaves
+// Swat.ini exactly as the launcher left it. Discovery is by pattern, not exact file name, so
+// mod revisions with new version suffixes keep working: every LastResort\*.res is mounted,
+// and the newest Mods\*resort*.zip (by file name) becomes the Mods= entry. Runs in
+// GameFixEarly, before the engine reads Swat.ini.
+static bool TokResort(const char* tok) {
+    char low[MAX_PATH];
+    size_t i = 0;
+    for (; tok[i] && i + 1 < sizeof(low); i++) { char c = tok[i]; low[i] = (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+    low[i] = 0;
+    return strstr(low, "resort") != nullptr;
+}
+static char* TrimTok(char* s) {
+    while (*s == ' ' || *s == '\t') s++;
+    size_t n = strlen(s);
+    while (n && (s[n - 1] == ' ' || s[n - 1] == '\t' || s[n - 1] == '\r')) s[--n] = 0;
+    return s;
+}
+static void ApplyLastResortMount() {
+    int mode = g_cfg.lastResort;
+    if (mode < 0) return;
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sSwat.ini", g_dir);
+    static char buf[65536];
+    FILE* f = fopen(path, "rb");
+    if (!f) return;
+    size_t n = fread(buf, 1, sizeof(buf) - 1, f);
+    fclose(f);
+    buf[n] = 0;
+    char *pathsLine = nullptr, *pathsVal = nullptr, *pathsEol = nullptr;
+    char *modsLine = nullptr, *modsVal = nullptr, *modsEol = nullptr;
+    for (char* p = buf; *p; p++) {
+        if (p != buf && p[-1] != '\n') continue;
+        if (!pathsVal && !_strnicmp(p, "paths=", 6)) { pathsLine = p; pathsVal = p + 6; pathsEol = pathsVal; while (*pathsEol && *pathsEol != '\n' && *pathsEol != '\r') pathsEol++; }
+        else if (!modsVal && !_strnicmp(p, "mods=", 5)) { modsLine = p; modsVal = p + 5; modsEol = modsVal; while (*modsEol && *modsEol != '\n' && *modsEol != '\r') modsEol++; }
+    }
+    if (!pathsVal) { Log("Last Resort: no paths= line in Swat.ini - mounts unchanged"); return; }
+    // discover assets (enable only), by pattern so revisions keep working
+    static char resNames[64][64];
+    int resN = 0;
+    char modToken[64] = "";
+    if (mode == 1) {
+        char pat[MAX_PATH];
+        _snprintf(pat, sizeof(pat), "%sLastResort\\*.res", g_dir);
+        WIN32_FIND_DATAA fd;
+        HANDLE h = FindFirstFileA(pat, &fd);
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && resN < 64) {
+                    strncpy(resNames[resN], fd.cFileName, 63); resNames[resN][63] = 0; resN++;
+                }
+            } while (FindNextFileA(h, &fd));
+            FindClose(h);
+        }
+        for (int i = 0; i < resN; i++) for (int j = i + 1; j < resN; j++)
+            if (strcmp(resNames[j], resNames[i]) < 0) { char tmp[64]; strcpy(tmp, resNames[i]); strcpy(resNames[i], resNames[j]); strcpy(resNames[j], tmp); }
+        _snprintf(pat, sizeof(pat), "%sMods\\*.zip", g_dir);
+        char best[64] = "";
+        h = FindFirstFileA(pat, &fd);
+        if (h != INVALID_HANDLE_VALUE) {
+            do {
+                if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && TokResort(fd.cFileName) && strcmp(fd.cFileName, best) > 0) {
+                    strncpy(best, fd.cFileName, 63); best[63] = 0;
+                }
+            } while (FindNextFileA(h, &fd));
+            FindClose(h);
+        }
+        if (best[0]) {
+            strncpy(modToken, best, 63); modToken[63] = 0;
+            size_t bl = strlen(modToken);
+            if (bl > 4 && !_stricmp(modToken + bl - 4, ".zip")) modToken[bl - 4] = 0;
+        }
+        if (!resN && !modToken[0]) {
+            Log("Last Resort: no LastResort\\*.res or Mods\\*resort*.zip found next to swat.exe - mounts unchanged");
+            return;
+        }
+    }
+    // rebuild paths value (resort tokens dropped, discovered res inserted after a leading ./)
+    static char vcopy[8192];
+    static char entries[64][MAX_PATH];
+    int count = 0;
+    size_t vlen = (size_t)(pathsEol - pathsVal);
+    if (vlen >= sizeof(vcopy)) return;
+    memcpy(vcopy, pathsVal, vlen); vcopy[vlen] = 0;
+    for (char* tok = strtok(vcopy, ";"); tok && count < 64; tok = strtok(nullptr, ";")) {
+        char* t = TrimTok(tok);
+        if (!*t || TokResort(t)) continue;
+        strcpy(entries[count++], t);
+    }
+    static char newPaths[8192];
+    newPaths[0] = 0;
+    auto appendTok = [&](const char* t) { if (newPaths[0]) strcat(newPaths, ";"); strcat(newPaths, t); };
+    if (mode == 1) {
+        int ins = (count > 0 && (!strcmp(entries[0], "./") || !strcmp(entries[0], ".\\") || !strcmp(entries[0], "."))) ? 1 : 0;
+        for (int i = 0; i < ins; i++) appendTok(entries[i]);
+        for (int i = 0; i < resN; i++) { char tok[96]; _snprintf(tok, sizeof(tok), "./LastResort/%s", resNames[i]); appendTok(tok); }
+        for (int i = ins; i < count; i++) appendTok(entries[i]);
+    } else {
+        for (int i = 0; i < count; i++) appendTok(entries[i]);
+    }
+    // rebuild Mods value
+    bool haveMods = modsVal != nullptr;
+    bool modsInsert = !haveMods && mode == 1 && modToken[0];
+    static char newMods[8192];
+    newMods[0] = 0;
+    if (haveMods || modsInsert) {
+        static char mcopy[8192];
+        static char mentries[64][MAX_PATH];
+        int mcount = 0;
+        if (haveMods) {
+            size_t mlen = (size_t)(modsEol - modsVal);
+            if (mlen >= sizeof(mcopy)) return;
+            memcpy(mcopy, modsVal, mlen); mcopy[mlen] = 0;
+            for (char* tok = strtok(mcopy, ",;"); tok && mcount < 64; tok = strtok(nullptr, ",;")) {
+                char* t = TrimTok(tok);
+                if (!*t || TokResort(t)) continue;
+                strcpy(mentries[mcount++], t);
+            }
+        }
+        for (int i = 0; i < mcount; i++) { if (newMods[0]) strcat(newMods, ","); strcat(newMods, mentries[i]); }
+        if (mode == 1 && modToken[0]) { if (newMods[0]) strcat(newMods, ","); strcat(newMods, modToken); }
+    }
+    auto valChanged = [](const char* nv, const char* v, const char* e) {
+        size_t l = (size_t)(e - v);
+        return strlen(nv) != l || strncmp(nv, v, l) != 0;
+    };
+    bool pathsChanged = valChanged(newPaths, pathsVal, pathsEol);
+    bool modsChanged = haveMods && valChanged(newMods, modsVal, modsEol);
+    if (!pathsChanged && !modsChanged && !modsInsert) {
+        Log(mode == 1 ? "Last Resort: already mounted in Swat.ini" : "Last Resort: already unmounted in Swat.ini");
+        return;
+    }
+    // rebuild the file line by line, substituting the two values (and inserting Mods= if needed)
+    static char out[65536];
+    size_t olen = 0;
+    bool overflow = false;
+    auto putN = [&](const char* s, size_t l) { if (olen + l >= sizeof(out) - 1) { overflow = true; return; } memcpy(out + olen, s, l); olen += l; };
+    auto putS = [&](const char* s) { putN(s, strlen(s)); };
+    for (char* p = buf; *p && !overflow;) {
+        char* eol = strchr(p, '\n');
+        size_t linelen = eol ? (size_t)(eol - p + 1) : strlen(p);
+        bool hasCr = linelen >= 2 && p[linelen - 2] == '\r';
+        if (p == pathsLine) {
+            putS("paths="); putS(newPaths);
+            if (eol) { if (!hasCr) putS("\r"); putS("\n"); }
+            if (modsInsert) { if (!eol) putS("\r\n"); putS("Mods="); putS(newMods); putS("\r\n"); }
+        } else if (haveMods && p == modsLine) {
+            putS("Mods="); putS(newMods);
+            if (eol) putS(hasCr ? "\r\n" : "\n");
+        } else putN(p, linelen);
+        p += linelen;
+        if (!eol) break;
+    }
+    if (overflow) { Log("Last Resort: Swat.ini too large to rewrite - mounts unchanged"); return; }
+    SetFileAttributesA(path, FILE_ATTRIBUTE_NORMAL);
+    f = fopen(path, "wb");
+    if (!f) { Log("Last Resort: could not write Swat.ini"); return; }
+    fwrite(out, 1, olen, f);
+    fclose(f);
+    if (mode == 1) Log("Last Resort: mounted in Swat.ini (%d res%s)", resN, modToken[0] ? ", mod zip mounted" : "");
+    else Log("Last Resort: unmounted from Swat.ini");
+}
+
 // ---- early fixes (run at DLL load, before the game reads its command line or sets anything up) --
 void GameFixEarly() {
     uint32_t esp0 = 0;
@@ -30,6 +194,7 @@ void GameFixEarly() {
     uint32_t ra0 = esp0 ? *(uint32_t*)(uintptr_t)esp0 : 0;
     if (!g_cfg.gameFixes) { QolMarker("early: game fixes off"); return; }
     QolMarker("early: enter");
+    if (g_cfg.lastResort >= 0 && g_cfg.visualPatches) { ApplyLastResortMount(); QolMarker("early: lastresort mount done"); }
     // Menu resolution must land before engine init reads the fallback immediates
     // and swat.cfg (the main menu is laid out from those values during init).
     PatchMenuResolution();

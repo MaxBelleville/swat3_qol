@@ -171,6 +171,9 @@ void ConfigLoad() {
     c.visualPatches = IniIntL("VisualPatches", "Enabled", c.visualPatches, "Game", "VisualPatches");
     c.misc = IniIntL("Misc", "Enabled", c.misc, "Game", "Misc");
     c.debug = IniIntL("Debug", "Enabled", c.debug, "Game", "Debug");
+    c.lastResort = IniInt("LastResort", "Enabled", -1);
+    if (c.lastResort == -1) { int a = IniInt("LastResort", "Enable", -1); if (a != -1) c.lastResort = a; }   // singular alias
+    if (c.lastResort > 1) c.lastResort = 1; if (c.lastResort < -1) c.lastResort = -1;
     if (IniInt("QoL", "Enabled", 1) == 0) c.gameFixes = 0;   // legacy master alias ([QoL] Enabled predates [Game] Enabled as master)
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniIntL("VisualPatches", "InGameResolutions", c.allResolutions, "Game");
