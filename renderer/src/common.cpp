@@ -266,7 +266,10 @@ void ConfigLoad() {
         bool menuExplicit = !(!c.menuRes[0] || !_stricmp(c.menuRes, "game"));
         auto menuTier = [&](int w) { return w < 1083 ? "800x600" : w < 1643 ? "1366x768" : "1920x1080"; };
         if (!_stricmp(c.argScreenSize, "game")) {
-            // native game behaviour: no display-size override (legacy MissionResolution/Resolution still apply)
+            // No size override from ScreenSize: game decides (legacy MissionResolution/
+            // Resolution still apply to missions; menuRes from [LastResort] stands,
+            // including its Last-Resort-aware game branch in PatchMenuResolution)
+            strncpy(c.missionRes, "game", sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
         } else if (!_stricmp(c.argScreenSize, "desktop")) {
             c.argSSW = GetSystemMetrics(SM_CXSCREEN); c.argSSH = GetSystemMetrics(SM_CYSCREEN);
             if (!menuExplicit) strncpy(c.menuRes, menuTier(c.argSSW), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
