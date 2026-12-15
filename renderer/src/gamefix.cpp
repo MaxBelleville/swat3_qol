@@ -1106,27 +1106,55 @@ extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float
 static void PatchBloodSplatter() {
     uint8_t* at = (uint8_t*)0x61cbb0;
     static const uint8_t expect[7] = {0x6a, 0xff, 0x68, 0x8c, 0xbb, 0x65, 0x00};   // push -1; push 0x65bb8c (SEH prologue)
-    if (!Bytes(0x61cbb0, expect, 7)) { Log("blood splatter: bullet hit handler not recognised - left unchanged"); return; }
     if (!Bytes(0x517120, "\x8b\x4c\x24\x04", 4)) { Log("blood splatter: decal spawn not recognised - left unchanged"); return; }
+    // The ragdoll add-on detours this entry at DLL load (before our GameFixInstall runs at
+    // the first DirectDrawCreate): jmp stub + nop nop. Detect it and chain in front of its
+    // stub instead of treating the handler as unrecognised.
+    bool chained = false;
+    uintptr_t chainTarget = 0;
+    uint8_t cur[7];
+    memcpy(cur, expect, 7);
+    if (!Bytes(0x61cbb0, expect, 7)) {
+        if (!Readable(at, 7) || at[0] != 0xe9 || at[5] != 0x90 || at[6] != 0x90) { Log("blood splatter: bullet hit handler not recognised - left unchanged"); return; }
+        int32_t rel;
+        memcpy(&rel, at + 1, 4);
+        chainTarget = (uintptr_t)(at + 5 + rel);
+        if (!Bytes(chainTarget, "\x51\x8d\x44\x24\x08", 5)) { Log("blood splatter: existing hook at hit handler not recognised - left unchanged"); return; }
+        memcpy(cur, at, 7);
+        chained = true;
+    }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("blood splatter: code cave allocation failed"); return; }
-    uint8_t code[48];
+    uint8_t code[64];
     int n = 0;
-    code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
-    code[n++] = 0x68; *(int32_t*)(code + n) = 0x65bb8c; n += 4;   // push SEH handler (replicated)
-    code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment for the C callee)
-    for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x20; }   // push dword [esp+32]: wz, wy, wx, flag, char
-    code[n++] = 0x51;                                             // push ecx (bullet record)
-    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLBloodHit - (uintptr_t)(cave + n + 4)); n += 4;
-    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x18;          // add esp,24 (helper args)
-    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
-    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;
+    if (!chained) {
+        code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
+        code[n++] = 0x68; *(int32_t*)(code + n) = 0x65bb8c; n += 4;   // push SEH handler (replicated)
+        code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment for the C callee)
+        for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x20; }   // push dword [esp+32]: wz, wy, wx, flag, char
+        code[n++] = 0x51;                                             // push ecx (bullet record)
+        code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLBloodHit - (uintptr_t)(cave + n + 4)); n += 4;
+        code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x18;          // add esp,24 (helper args)
+        code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
+        code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;
+    } else {
+        // Entered with the original entry state: run the helper, restore ecx/esp, jump to the existing stub.
+        code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment)
+        code[n++] = 0x51;                                             // push ecx (save bullet record; helper clobbers it)
+        for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x1c; }   // push dword [esp+28]: wz, wy, wx, flag, char
+        code[n++] = 0x51;                                             // push ecx (bullet record arg)
+        code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLBloodHit - (uintptr_t)(cave + n + 4)); n += 4;
+        code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x18;          // add esp,24 (helper args)
+        code[n++] = 0x59;                                             // pop ecx (bullet record)
+        code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
+        code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)(chainTarget - (uintptr_t)(cave + n + 4)); n += 4;
+    }
     memcpy(cave, code, n);
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x61cbb0, expect, patch, 7)) { Log("blood splatter: entry patch failed"); return; }
-    Log("blood splatter: shot officers leave wall splatter too (QoL)");
+    if (!Patch(0x61cbb0, cur, patch, 7)) { Log("blood splatter: entry patch failed"); return; }
+    Log(chained ? "blood splatter: shot officers leave wall splatter too (chained onto the ragdoll hit hook)" : "blood splatter: shot officers leave wall splatter too (QoL)");
 }
 
 // ---- current mission scene name -----------------------------------------------------------
