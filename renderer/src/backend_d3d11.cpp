@@ -198,6 +198,9 @@ static ID3D11BlendState* GetBlend(BlendKey k) {
     // second target (distance, for ambient occlusion): only solid 3D drawing writes it
     d.IndependentBlendEnable = TRUE;
     d.RenderTarget[1].RenderTargetWriteMask = k.premul == 2 ? D3D11_COLOR_WRITE_ENABLE_RED : 0;
+    // third target (front-layer distance): only bound for non-opaque depth-tested draws, so
+    // enabling the write mask costs nothing elsewhere; the shader writes 0 when not wanted
+    d.RenderTarget[2].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_RED;
     ID3D11BlendState* s = nullptr;
     if (FAILED(g_dev->CreateBlendState(&d, &s))) { LogOnce("blendfail", "CreateBlendState failed (src %u dst %u)", k.src, k.dst); return nullptr; }
     g_blendCache.add(k, s);
