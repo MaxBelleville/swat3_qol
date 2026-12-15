@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #endif
 
-#define RAGDOLL_VERSION "0.6.4"
+#define RAGDOLL_VERSION "0.6.5"
 
 struct RagConfig {
     int enabled = 1;
@@ -21,6 +21,7 @@ struct RagConfig {
     float bulletPush = 1.0f;
     int alreadyLying = 0;
     float stumble = 1.0f;        // dying stumble: how long the body fights to stay up (x 1.2 s), 0 = off
+    int finalLimits = 1;         // re-check joint limits after the safety pull-back (Step tail)
 };
 extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];

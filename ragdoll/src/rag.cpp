@@ -270,13 +270,31 @@ void UpdateBoneRotations(Body* b) {
     for (int k : kLowerBones) b->qBone[k] = b->torso.q;
     for (int k : kUpperBones) b->qBone[k] = b->upper.q;
     b->qBone[B_HEAD] = b->head.q;
-    for (auto& c : kChains) {
+    for (int ci = 0; ci < 4; ci++) {
+        const Chain& c = kChains[ci];
         Q par = c.arm ? b->upper.q : b->torso.q;
+        // elbow/knee hinge axis in the rest frame: across the bend (upper direction x bend direction)
+        V3 d0u = Norm(b->p0[c.pt[1]] - b->p0[c.pt[0]]);
+        V3 axis0 = Norm(Cross(d0u, b->bend0[ci]), V3(1, 0, 0));
         for (int k = 0; k < 3; k++) {
             V3 d0 = Norm(b->p0[c.pt[k + 1]] - b->p0[c.pt[k]]);
             V3 pred = Rot(par, d0);
             V3 act = Norm(b->p[c.pt[k + 1]] - b->p[c.pt[k]], pred);
-            par = Normalize(Mul(Swing(pred, act), par));
+            if (k == 0) {
+                par = Normalize(Mul(Swing(pred, act), par));   // ball joint: shortest arc from the torso frame
+            } else {
+                // Hinge joints (elbow/knee, then wrist/ankle): rotate about the anatomical
+                // hinge axis transported by the parent bone, not by the shortest arc. The
+                // shortest arc rolls the hand/foot frame around the bone axis (palm
+                // backwards, fingers flipped) even when the bend angle itself is legal,
+                // and snaps when the swing nears 180 degrees. A small aim swing on top
+                // still tracks out-of-plane motion from the solver.
+                V3 axisW = Rot(par, axis0);
+                float th = Atan2(Dot(Cross(pred, act), axisW), Dot(pred, act));
+                Q ref = Mul(AxisAngle(axisW, th), par);
+                V3 pred2 = Rot(ref, d0);
+                par = Normalize(Mul(Swing(pred2, act), ref));
+            }
             b->qBone[c.bone[k]] = par;
         }
     }
@@ -849,6 +867,10 @@ void Step(Body* b, float h) {
     }
     TWS("safety");
     Lengths(b);   // a point put back on the near side of a wall drags its limb along
+    // Finish on the joint limits: the pull-backs above (safety trace, shape match) can
+    // re-break a hinge after the loop checked it - re-check once more before velocities.
+    if (g_rc.finalLimits && !DBG_OFF(1)) JointLimits(b);
+    Lengths(b);
     // speeds from the motion; points on a surface lose the push into it and slide with friction
     float slide = Pow(1 - g_rc.friction, h * 30);
     for (int i = 0; i < NP; i++) {
