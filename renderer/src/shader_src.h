@@ -678,7 +678,6 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     }
     if (d <= 0.5) return 1;
     float l2 = g_t2.Load(int3(ip, 0));
-    if (l2 > 0.5 && l2 < d - 16) return 1;   // behind a translucent surface: no AO there
     float sum = 0, wsum = 0;
     [unroll] for (int y = -2; y <= 2; y++)
         [unroll] for (int x = -2; x <= 2; x++) {
@@ -691,6 +690,9 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
             wsum += w;
         }
     float ao = wsum > 0 ? sum / wsum : 1;
+    // Fade AO out under a translucent front layer (glass, curtains) instead of a hard cut:
+    // fully gone when it is 64+ units in front, untouched when it is behind the opaque surface.
+    if (l2 > 0.5) ao = lerp(ao, 1.0, saturate((d - l2) / 64.0));
     return float4(ao, ao, ao, 1);
 }
 )HLSL";
