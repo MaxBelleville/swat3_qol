@@ -13,6 +13,7 @@ void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the 
 void QolTeamYieldFrame();    // qol.cpp: officers step aside (TeamYield ini)
 void HooksPollKeybinds();    // hooks.cpp: chord sync + in-game capture reconcile (codes[] snapshot diff)
 uint8_t* QolEngine();        // qol.cpp: the game's engine object (or nullptr)
+void ConsoleExecCmd(const char* line);   // gameconsole.cpp: run a command through the game's console execute
 #include <stddef.h>
 
 extern "C" const GUID IID_IUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
@@ -488,7 +489,18 @@ static void PresentFrame() {
             g_fr.creates, g_fr.draws, ours < (t0 - last) * 0.5 ? " - most of the time was spent in the game itself" : "");
     }
     memset(&g_fr, 0, sizeof(g_fr));
-    be::SetEffectsActive(InMissionNow());   // refresh here too: menu frames may never call BeginScene, which would leave the last mission's value stale
+    be::SetEffectsActive(InMissionNow());
+    {   // [Arguments] startup execs (-script/-map): once the engine is up, on the first present
+        static bool argsDone = false;
+        if (!argsDone && g_cfg.gameFixes) {
+            uint8_t* eng = QolEngine();
+            if (eng && Readable(eng, 0x4dc)) {
+                argsDone = true;
+                if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
+                if (g_cfg.argMap[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "single %s", g_cfg.argMap); ConsoleExecCmd(cmd); }
+            }
+        }
+    }
     be::Present();
     last = NowMs();
     TraceFrameEnd();
@@ -1148,7 +1160,26 @@ struct Device : IDirect3DDevice3Stub {
     }
     HRESULT STDMETHODCALLTYPE BeginScene() override {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
-        be::SetEffectsActive(InMissionNow());   // Tier1/2 effects run in missions only, not menus
+        bool inMis = InMissionNow();
+        be::SetEffectsActive(inMis);   // Tier1/2 effects run in missions only, not menus
+        {   // [Arguments] runtime switches
+            uint8_t* eng = QolEngine();
+            if (g_cfg.argConsole && eng && Readable(eng, 0x790) && !*(uint32_t*)(eng + 0x78c)) {
+                *(uint32_t*)(eng + 0x78c) = 1;   // -console: engine console enabled from startup
+                LogOnce("argconsole", "arguments: -console enabled");
+            }
+            static bool wasInMis = false;
+            if (inMis && !wasInMis && g_cfg.gameFixes) {
+                if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
+                if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
+                if (g_cfg.argWonUnreliable && Readable((void*)0x6c9260, 4)) *(int*)0x6c9260 = 1;     // -wonunreliable (like qol_wonunreliable)
+                if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }
+                if (g_cfg.argBlMaps) ConsoleExecCmd("blmaps");
+                if (g_cfg.argPaintball) ConsoleExecCmd("paintball");
+                if (g_cfg.argHandsUp) ConsoleExecCmd("handsup");
+            }
+            wasInMis = inMis;
+        }
         QolFlashlightFrame();
         QolTeamYieldFrame();
         HooksPollKeybinds();

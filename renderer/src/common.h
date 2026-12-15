@@ -84,6 +84,25 @@ struct Config {
     int drawDistance = 2800;
     int bloodWall = 1;          // [Misc.Blood] WallSplatter: wall blood behind shot people (engine does suspects; QoL adds officers)
     int bloodOfficers = 1;      // [Misc.Blood] IncludeOfficers
+    // [Arguments] - equivalents of the classic swat.exe command-line switches
+    // (furrycat commandline.html), applied from the ini instead of a shortcut.
+    // Load-time ones override the matching ini keys above when set.
+    int argConsole = 0;         // -console: enable the engine console from startup
+    int argNoIntro = 0;         // -nointro
+    int argHandsUp = 0;         // -handsup: exec "handsup" on mission entry
+    int argPaintball = 0;       // -paintball: exec "paintball" on mission entry
+    int argModem = 0;           // -modem <limit>: decal limit on mission entry (0 = off, engine default 100)
+    int argWindow = 0;          // -window: windowed (see [Display] for size)
+    int argFullscreen = 0;      // -fullscreen (wins over -window when both set)
+    int argHiResTex = 0;        // -hirestex: MaxTextureSize 2048
+    int argLowResTex = 0;       // -lowrestex: MaxTextureSize 256 (wins over hirestex)
+    int argNoAI = 0;            // -noai: AI movement/reaction flag on mission entry (like qol_noai)
+    int argBlMaps = 0;          // -blmaps: exec "blmaps" on mission entry (mapper tool)
+    int argWonUnreliable = 0;   // -wonunreliable (multiplayer only; like qol_wonunreliable)
+    char argScript[128] = "";   // -script <file>: run once at startup
+    char argMap[64] = "";       // -map <map>: exec "single <map>" at startup
+    char argPtFile[128] = "";   // -ptfile <file>: exec on mission entry (mapper tool)
+    char argResolution[32] = "";// -resolution <WxH>: broken in the engine; QoL honors it as mission resolution
     // [UI]
     int extraResolutions = 1;
     // [Debug]

@@ -184,6 +184,22 @@ void ConfigLoad() {
     c.drawDistance = IniIntL("Misc", "DrawDistance", c.drawDistance, "Game");
     c.bloodWall = IniIntL("Misc.Blood", "WallSplatter", c.bloodWall, "Blood");
     c.bloodOfficers = IniIntL("Misc.Blood", "IncludeOfficers", c.bloodOfficers, "Blood");
+    c.argConsole = IniInt("Arguments", "Console", c.argConsole);
+    c.argNoIntro = IniInt("Arguments", "NoIntro", c.argNoIntro);
+    c.argHandsUp = IniInt("Arguments", "HandsUp", c.argHandsUp);
+    c.argPaintball = IniInt("Arguments", "Paintball", c.argPaintball);
+    c.argModem = IniInt("Arguments", "Modem", c.argModem);
+    c.argWindow = IniInt("Arguments", "Window", c.argWindow);
+    c.argFullscreen = IniInt("Arguments", "Fullscreen", c.argFullscreen);
+    c.argHiResTex = IniInt("Arguments", "HiResTex", c.argHiResTex);
+    c.argLowResTex = IniInt("Arguments", "LowResTex", c.argLowResTex);
+    c.argNoAI = IniInt("Arguments", "NoAI", c.argNoAI);
+    c.argBlMaps = IniInt("Arguments", "BlMaps", c.argBlMaps);
+    c.argWonUnreliable = IniInt("Arguments", "WonUnreliable", c.argWonUnreliable);
+    IniStr("Arguments", "Script", "", c.argScript, sizeof(c.argScript));
+    IniStr("Arguments", "Map", "", c.argMap, sizeof(c.argMap));
+    IniStr("Arguments", "PtFile", "", c.argPtFile, sizeof(c.argPtFile));
+    IniStr("Arguments", "Resolution", "", c.argResolution, sizeof(c.argResolution));
     c.extraResolutions = IniIntL("VisualPatches", "ExtraResolutions", c.extraResolutions, "UI");
     c.logLevel = IniInt("Debug", "LogLevel", c.logLevel);
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
@@ -223,6 +239,25 @@ void ConfigLoad() {
         if (!c.debug) vanillaDebug();
         if (!c.gameplay) c.chordCount = 0;
     }
+    // [Arguments] load-time overrides (explicit switches win over the keys they mirror;
+    // runtime ones -console/-noai/-modem/... are applied in frontend BeginScene/PresentFrame)
+    if (c.argNoIntro) c.skipIntro = 1;
+    if (c.argHiResTex) c.maxTexture = 2048;
+    if (c.argLowResTex) c.maxTexture = 256;
+    if (c.argWindow) c.fullscreen = 0;
+    if (c.argFullscreen) c.fullscreen = 1;
+    if (c.argResolution[0]) {
+        int rw = 0, rh = 0;
+        if (sscanf(c.argResolution, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048)
+            strncpy(c.missionRes, c.argResolution, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+    }
+    if (c.argConsole || c.argNoIntro || c.argHandsUp || c.argPaintball || c.argModem || c.argWindow || c.argFullscreen ||
+        c.argHiResTex || c.argLowResTex || c.argNoAI || c.argBlMaps || c.argWonUnreliable ||
+        c.argScript[0] || c.argMap[0] || c.argPtFile[0] || c.argResolution[0])
+        Log("arguments: console %d nointro %d handsup %d paintball %d modem %d window %d fullscreen %d hires %d lowres %d noai %d blmaps %d wonunrel %d script '%s' map '%s' ptfile '%s' resolution '%s'",
+            c.argConsole, c.argNoIntro, c.argHandsUp, c.argPaintball, c.argModem, c.argWindow, c.argFullscreen,
+            c.argHiResTex, c.argLowResTex, c.argNoAI, c.argBlMaps, c.argWonUnreliable,
+            c.argScript, c.argMap, c.argPtFile, c.argResolution);
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
     // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;
