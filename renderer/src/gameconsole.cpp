@@ -775,16 +775,19 @@ void ConsoleInstall() {
     const CmdEntry* orig = (const CmdEntry*)0x698060;
     int count = 0;
     while (count < 512 && orig[count].name) count++;
+    Log("console: command table has %d entries", count);
     int ours = (int)(sizeof(kOurs) / sizeof(kOurs[0]));
     CmdEntry* table = (CmdEntry*)malloc((count + ours + 1) * sizeof(CmdEntry));
     if (!table) { Log("console: out of memory - commands not registered"); return; }
     memcpy(table, orig, (count + 1) * sizeof(CmdEntry));
     memcpy(table + count, kOurs, sizeof(kOurs));
     memset(&table[count + ours], 0, sizeof(CmdEntry));
+    Log("console: command table copied (%d qol commands)", ours);
     // Re-enable the stubbed help/? commands by pointing them at CmdHelp.
     for (int i = 0; i < count; i++)
         if (table[i].name && (!_stricmp(table[i].name, "help") || !strcmp(table[i].name, "?")))
             table[i].func = (void*)CmdHelp;
+    Log("console: help commands restored");
     for (int i = 0; i < count; i++)
         if (table[i].name && !_stricmp(table[i].name, "blmaps")) {
             g_blmapsOrig = (CmdFn)table[i].func;
@@ -799,4 +802,5 @@ void ConsoleInstall() {
     Log("console: %d qol commands registered", ours);
     InstallExecuteGuard();
     InstallCheatGuard();
+    Log("console: install complete");
 }
