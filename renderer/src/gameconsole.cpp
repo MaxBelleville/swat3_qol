@@ -608,6 +608,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
             {"lift", &g_cfg.gradeLift, -0.5f, 0.5f},
             {"gain", &g_cfg.gradeGain, 0.2f, 3.f},
             {"exposure", &g_cfg.exposure, 0.2f, 4.f},
+            {"sharpcap", &g_cfg.sharpBilinearCap, 1.f, 16.f},
         };
         for (auto& o : fopts)
             if (!_stricmp(name, o.name)) {

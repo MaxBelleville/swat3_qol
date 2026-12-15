@@ -109,6 +109,7 @@ void ConfigLoad() {
     c.fov = IniInt("Display", "FieldOfView", c.fov);
     c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);
     c.sharpBilinear = IniInt("Display", "SharpBilinear", c.sharpBilinear);
+    { char tb[32]; IniStr("Display", "SharpBilinearCap", "4.0", tb, sizeof(tb)); c.sharpBilinearCap = (float)atof(tb); if (c.sharpBilinearCap < 1.f) c.sharpBilinearCap = 1.f; if (c.sharpBilinearCap > 16.f) c.sharpBilinearCap = 16.f; }
     c.ambientOcclusion = IniInt("Display", "AmbientOcclusion", c.ambientOcclusion);
     c.aoStrength = IniInt("Display", "AOStrength", c.aoStrength);
     if (c.aoStrength < 0) c.aoStrength = 0; if (c.aoStrength > 300) c.aoStrength = 300;

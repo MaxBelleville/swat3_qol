@@ -23,6 +23,7 @@ struct Config {
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;
     int sharpBilinear = 0;                // sharp-bilinear magnification of 3D textures (crisp texels, no halo)
+    float sharpBilinearCap = 4.f;         // max sharpening (pixels per texel treated as fully sharp), 1..16
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)

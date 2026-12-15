@@ -13,8 +13,7 @@ cbuffer Frame : register(b0) {
     int4   g_s1b;
     int4   g_misc;       // alpha test func (0 = off, else D3DCMP 1..8), fog mode (0 off, 1 vertex, 2 exp, 3 exp2, 4 linear), specular add,
                          // sharp scaling of stage 0 (output pixels per texel x 1000, 0 = off)
-    int4   g_tex;        // texture sampling: x = 1 sharp-bilinear magnification (3D draws)
-    float4 g_flPos;      // player flashlight: world pos xyz, range
+    float4 g_tex;        // texture sampling: x = sharp-bilinear cap in pixels per texel (0 = off)    float4 g_flPos;      // player flashlight: world pos xyz, range
     float4 g_flCol;      // flashlight colour rgb, enabled (0/1)
     float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
     float4 g_flR, g_flU, g_flF;  // camera right/up/forward axes in world space
@@ -144,7 +143,7 @@ float2 SharpUV(Texture2D t, float2 uv, float k) {
 // shrinks with the magnification (pixels per texel) of that axis, so texel edges stay crisp
 // without the halo of an unsharp pass. Minified axes (pixels per texel < 1) keep plain
 // bilinear. Derivatives are taken in texel space, so this adapts with distance and angle.
-float4 SharpSample(Texture2D t, SamplerState s, float2 uv) {
+float4 SharpSample(Texture2D t, SamplerState s, float2 uv, float cap) {
     float w, h;
     t.GetDimensions(w, h);
     float2 size = float2(w, h);
@@ -152,7 +151,7 @@ float4 SharpSample(Texture2D t, SamplerState s, float2 uv) {
     float2 fl = floor(texel);
     float2 cd = (texel - fl) - 0.5;
     float2 pp = 1.0 / max(fwidth(texel), 1e-4);   // pixels per texel, per axis
-    float2 k = clamp(pp, 1.0, 4.0);               // 1 = leave bilinear, up to 4 = nearly a block
+    float2 k = clamp(pp, 1.0, cap);               // 1 = leave bilinear, cap = nearly a block
     float2 range = 0.5 - 0.5 / k;
     float2 f = (cd - clamp(cd, -range, range)) * k + 0.5;
     return t.Sample(s, (fl + f) / size);
@@ -282,7 +281,7 @@ PSOut PSMain(VSOut i) {
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
     float4 t0;
-    if (g_tex.x != 0) t0 = SharpSample(g_t0, g_smp0, c0);
+    if (g_tex.x > 0) t0 = SharpSample(g_t0, g_smp0, c0, g_tex.x);
     else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
     else t0 = g_t0.Sample(g_smp0, c0);
