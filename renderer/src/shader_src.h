@@ -1984,7 +1984,8 @@ void SMAASeparatePS(float4 position,
 float4 PSEdge(SO i) : SV_Target {
     float4 offset[3];
     SMAAEdgeDetectionVS(i.uv, offset);
-    return SMAAColorEdgeDetectionPS(i.uv, offset, g_color);
+    float2 edges = SMAAColorEdgeDetectionPS(i.uv, offset, g_color);
+    return float4(edges, 0.0, 1.0);
 }
 float4 PSBlend(SO i) : SV_Target {
     float2 pixcoord;

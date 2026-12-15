@@ -1718,6 +1718,10 @@ void ApplyGodRays() {
     static int logged;
     if (!g_rayOk) { if (logged != 1) { logged = 1; Log("god rays: not ready (shaders/targets - GodRays must be on at startup)"); } return; }
     if (!g_depthOk) { if (logged != 2) { logged = 2; Log("god rays: no depth buffer (MSAA off and compiled shaders needed)"); } return; }
+    if (!g_rayCenterValid) {
+        if (!g_aoDepth) return;   // nothing 3D drawn yet this frame: the depth buffer would read as all-sky
+        ComputeSkyCentre();
+    }
     if (logged) { logged = 0; Log("god rays: running"); }
     if (!g_rayCenterValid) ComputeSkyCentre();
     float cb[8] = {g_rayCenter[0], g_rayCenter[1], g_cfg.raysThreshold / 100.f, g_cfg.raysIntensity / 100.f,
