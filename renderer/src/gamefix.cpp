@@ -1220,6 +1220,13 @@ void GameFixInstall() {
     if (done) return;
     done = true;
     if (!g_cfg.gameFixes) { Log("game adjustments skipped ([Game] Enabled=0)"); if (g_cfg.movieFix) PatchMovieTimeFormat(); return; }
+    if (g_cfg.argSSW > 0) {   // -screensize: write the globals/fields the engine parser was supposed to (it discards the ints)
+        *(int*)0x6c0d60 = g_cfg.argSSW;
+        *(int*)0x6c0d64 = g_cfg.argSSH;
+        uint8_t* eng = *(uint8_t**)0x6c0ddc;
+        if (eng && Readable(eng, 0x53c)) { *(int*)(eng + 0x534) = g_cfg.argSSW; *(int*)(eng + 0x538) = g_cfg.argSSH; }
+        Log("arguments: -screensize %dx%d (native display size)", g_cfg.argSSW, g_cfg.argSSH);
+    }
     InstallFovPatch();   // no-op unless Misc kept a field of view (fov is zeroed otherwise)
     if (g_cfg.visualPatches && g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.visualPatches && g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces

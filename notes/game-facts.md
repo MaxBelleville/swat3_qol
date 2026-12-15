@@ -365,6 +365,12 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   Script/Map/PtFile (exec), Seed (reseed via FUN_0062ac9d at first present - native switch
   seeds at ctor end), EditPrompts (0x6ca380), MonoLMaps (QoL shader bit, engine field unused
   by our frontend), NoMultitex (QoL GamePipe stage-1 disable), OfficerName (wrapper rename).
+- Native `-screensize <w> <h>` is itself broken: the parser `atoi`s both ints, validates
+  `> 0`, sets a bool, then post-loop copies globals `0x6c0d60/0x6c0d64` (never written by
+  the parse - still their `.data` zeros, or the immediates seeded at ctor start) into
+  `eng+0x534/0x538`. The parsed values are discarded. QoL's `[Arguments] ScreenSize`
+  therefore writes those two globals + engine fields directly at first device creation
+  (`GameFixInstall`), which is the timing the engine's own write would have had.
 - Audit vs furrycat's pages (2026-12-15): the exe's flags are exactly the union above **plus**
   `-screensize <w> <h>` (two int args; sets the display size - the working resolution switch
   furrycat missed while documenting the nonexistent `-resolution`) and `-nop2p` (sets global

@@ -113,6 +113,7 @@ struct Config {
     int argNoP2P = 0;           // -nop2p: global 0x6c0dd8 (like qol_nop2p)
     char argHost[64] = "";      // -host <map>: exec "start host <map>" at startup
     int argDeathmatch = 0;      // -deathmatch: eng+0x794 on mission entry
+    int argSSW = 0, argSSH = 0; // ScreenSize resolved to pixels for the native display-size fields (0 = none)
     // [UI]
     int extraResolutions = 1;
     // [Debug]

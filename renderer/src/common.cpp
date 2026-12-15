@@ -266,14 +266,14 @@ void ConfigLoad() {
         bool menuExplicit = !(!c.menuRes[0] || !_stricmp(c.menuRes, "game"));
         auto menuTier = [&](int w) { return w < 1083 ? "800x600" : w < 1643 ? "1366x768" : "1920x1080"; };
         if (!_stricmp(c.argScreenSize, "game")) {
-            strncpy(c.missionRes, c.argScreenSize, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+            // native game behaviour: no display-size override (legacy MissionResolution/Resolution still apply)
         } else if (!_stricmp(c.argScreenSize, "desktop")) {
-            strncpy(c.missionRes, c.argScreenSize, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
-            if (!menuExplicit) strncpy(c.menuRes, menuTier(GetSystemMetrics(SM_CXSCREEN)), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
+            c.argSSW = GetSystemMetrics(SM_CXSCREEN); c.argSSH = GetSystemMetrics(SM_CYSCREEN);
+            if (!menuExplicit) strncpy(c.menuRes, menuTier(c.argSSW), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
         } else {
             int rw = 0, rh = 0;
             if (sscanf(c.argScreenSize, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048) {
-                strncpy(c.missionRes, c.argScreenSize, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+                c.argSSW = rw; c.argSSH = rh;
                 if (!menuExplicit) strncpy(c.menuRes, menuTier(rw), sizeof(c.menuRes) - 1), c.menuRes[sizeof(c.menuRes) - 1] = 0;
             }
         }
