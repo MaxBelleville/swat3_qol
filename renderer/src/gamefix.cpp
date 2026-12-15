@@ -886,20 +886,23 @@ void GameFixInstall() {
     static bool done = false;
     if (done) return;
     done = true;
-    if (!g_cfg.enabled) { Log("game adjustments skipped (QoL disabled)"); if (g_cfg.movieFix) PatchMovieTimeFormat(); return; }
-    InstallFovPatch();
+    if (!g_cfg.gameFixes) { Log("game adjustments skipped ([Game] Enabled=0)"); if (g_cfg.movieFix) PatchMovieTimeFormat(); return; }
+    InstallFovPatch();   // no-op unless Misc kept a field of view (fov is zeroed otherwise)
     if (g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
-    PatchKeybindDisplay();
-    PatchBucketGuard();
-    PatchResetChords();
-    PatchSceneName();
-    PatchCfgSave();
-    PatchPromptMsg();
-    if (!g_cfg.gameFixes) { Log("game adjustments off"); if (g_cfg.movieFix) PatchMovieTimeFormat(); return; }
-    PatchTextureLimit();
-    PatchDrawDistance();
-    PatchModeFilter();
-    PatchMovieTimeFormat();
-    HookSetMode();
+    if (g_cfg.gameplay) {   // chord machinery (keybind labels, cfg save, capture messages)
+        PatchKeybindDisplay();
+        PatchBucketGuard();
+        PatchResetChords();
+        PatchCfgSave();
+        PatchPromptMsg();
+    }
+    if (g_cfg.misc) PatchSceneName();   // mission scene name for qol_cells
+    if (g_cfg.misc) {
+        PatchTextureLimit();
+        PatchDrawDistance();
+        PatchModeFilter();
+        HookSetMode();
+    }
+    if (g_cfg.movieFix) PatchMovieTimeFormat();   // always (with the proxy): originals cannot decode on modern Windows
 }

@@ -10,9 +10,11 @@
 
 // ---- settings ---------------------------------------------------------------------------------
 struct Config {
-    // [QoL] master switch: 0 = vanilla pass-through (the D3D11 wrapper still loads so the
-    // game runs on modern Windows, but every QoL effect, exe patch, hook and overlay is off)
-    int enabled = 1;
+    // [Game] feature categories (each 0 disables its whole group; Enabled=0 disables all):
+    int postEffects = 1;   // visual effects pipeline (scaling, AA, AO, bloom, sharpen, grade, lightmap/texture enhancements, flashlight)
+    int overlays = 1;      // on-screen overlays (nametags, arrest prompt, command menu, qol_cells)
+    int gameplay = 1;      // gameplay tweaks (quick restrain, team yield, speech occlusion, key chords)
+    int misc = 1;          // everything else QoL adds (exe patches, QoL console, loading-screen stretch, experimental 32-bit modes)
     // [Display]
     int fullscreen = 1;
     int outputW = 0, outputH = 0;          // 0 = monitor size

@@ -1137,7 +1137,8 @@ void HooksPollKeybinds() {
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    if (!g_cfg.enabled) {
+    bool hookQol = g_cfg.gameFixes && (g_cfg.gameplay || g_cfg.overlays || g_cfg.misc);
+    if (!hookQol) {
         // Vanilla mode: QoL intercepts nothing, but the wrapper's own coordinate
         // translations still apply - without them mouse clicks land in real window
         // coordinates instead of the game's virtual ones and menu buttons never
@@ -1167,7 +1168,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // (that left the view element active: camera rotated in the console).
     // NOTE: gate on the session itself, not HudSeenRecently (that only ticks
     // when the QoL menu element is drawn, unreliably in missions).
-    if (m == WM_KEYDOWN && wp == VK_OEM_3 && !InMissionSession()) {
+    if (g_cfg.misc && m == WM_KEYDOWN && wp == VK_OEM_3 && !InMissionSession()) {
         uint8_t* eng = QolEngine();
         if (eng && Readable(eng, 0x790)) {
             if (!ConsoleVisible() && !*(uint32_t*)(eng + 0x78c)) *(uint32_t*)(eng + 0x78c) = 1;
@@ -1175,7 +1176,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             return 0;
         }
     }
-    if ((m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) {
+    if (g_cfg.misc && (m == WM_KEYDOWN || m == WM_CHAR) && !ConsoleVisible()) {
         if (g_conMarker) {   // console closed mid-edit: strip the caret marker so it never reaches Execute
             uint8_t* con = ConObj();
             if (con) { ConSync(con); g_conActive = false; ConRewrite(con); }
@@ -1183,18 +1184,18 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         g_conActive = false; g_conAnchor = -1;
     }
-    if (m == WM_KEYDOWN && !ConsoleVisible() && !InMissionSession()) {
+    if (g_cfg.gameplay && m == WM_KEYDOWN && !ConsoleVisible() && !InMissionSession()) {
         // Remember modifier+key in menus. If the Keyboard Mapping capture just stored the
         // modifier alone for an action (it completes on the first keydown), the per-frame
         // poll turns that into a chord for this key (ChordReconcile).
         int mod = (GetKeyState(VK_SHIFT) & 0x8000) ? VK_SHIFT : (GetKeyState(VK_CONTROL) & 0x8000) ? VK_CONTROL : (GetKeyState(VK_MENU) & 0x8000) ? VK_MENU : 0;
         if (mod && wp != VK_SHIFT && wp != VK_CONTROL && wp != VK_MENU) { g_capMod = mod; g_capKey = (int)wp; g_capTick = GetTickCount(); }
     }
-    if (m == WM_KEYDOWN || m == WM_LBUTTONDOWN || m == WM_MOUSEMOVE) HooksPollKeybinds();   // menus render without BeginScene; messages drive chord sync/capture reconcile (throttled inside)
+    if (g_cfg.gameplay && (m == WM_KEYDOWN || m == WM_LBUTTONDOWN || m == WM_MOUSEMOVE)) HooksPollKeybinds();   // menus render without BeginScene; messages drive chord sync/capture reconcile (throttled inside)
     // Keyboard Mapping capture takeover: while a KeyMapPrompt has an action armed, QoL owns
     // the next key. A held modifier + key becomes a chord (proxy in codes[], encoded cfg line);
     // a bare key falls through to the engine's own plain-bind path.
-    if ((m == WM_KEYDOWN || m == WM_SYSKEYDOWN)) {
+    if (g_cfg.gameplay && (m == WM_KEYDOWN || m == WM_SYSKEYDOWN)) {
         uint8_t* cap = KeyCapturePrompt();
         if (cap) {
             int action = *(int*)(cap + 0x7c) - 0x520c;
@@ -1222,7 +1223,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     // Modifier tapped and released during capture: bind it as a plain key (user intent:
     // "press Shift and let go" = key Shift; holding Shift while pressing a key = chord).
-    if (m == WM_KEYUP && g_capPendingMod && (int)wp == g_capPendingMod) {
+    if (g_cfg.gameplay && m == WM_KEYUP && g_capPendingMod && (int)wp == g_capPendingMod) {
         int mod = g_capPendingMod;
         g_capPendingMod = 0;
         uint8_t* cap = KeyCapturePrompt();
@@ -1278,7 +1279,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     // interact key instead of the game action firing. Mission-only: in menus the synthesized
     // proxy keydown lands on the focused UI element (e.g. a keymap button mid-capture) and
     // leaves it stuck in a pressed/awaiting visual, and menu keys should pass through as-is.
-    if (m == WM_KEYDOWN && !ConsoleVisible() && InMissionSession()) {
+    if (g_cfg.gameplay && m == WM_KEYDOWN && !ConsoleVisible() && InMissionSession()) {
         if (!g_chordSwallowInit) { for (int i = 0; i < 256; i++) g_chordSwallow[i] = -1; g_chordSwallowInit = true; }
         { static bool chordsParsed = false; if (!chordsParsed) { chordsParsed = true; ConfigParseChords(); } }
         bool mods[3] = {(GetKeyState(VK_SHIFT) & 0x8000) != 0, (GetKeyState(VK_CONTROL) & 0x8000) != 0, (GetKeyState(VK_MENU) & 0x8000) != 0};
@@ -1310,7 +1311,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     // Native .con command menu is modal: it owns its navigation keys before the console
     // editor (which would eat Up/Down/Enter) and before the game.
-    if (m == WM_KEYDOWN && nativeui::Active()) {
+    if (g_cfg.overlays && m == WM_KEYDOWN && nativeui::Active()) {
         if (m == WM_KEYDOWN) {
             switch (wp) {
             case VK_UP: ctx::NativeMove(-1); return 0;
@@ -1321,7 +1322,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         if (m == WM_KEYUP && (wp == VK_UP || wp == VK_DOWN || wp == VK_RETURN || wp == VK_ESCAPE)) return 0;
     }
-    if (m == WM_KEYDOWN && ConsoleVisible()) {
+    if (g_cfg.misc && m == WM_KEYDOWN && ConsoleVisible()) {
         uint8_t* con = ConObj();
         bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
         bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
@@ -1372,11 +1373,11 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
             }
         }
     }
-    if (m == WM_CHAR && g_conActive && ConsoleVisible()) {
+    if (g_cfg.misc && m == WM_CHAR && g_conActive && ConsoleVisible()) {
         uint8_t* con = ConObj();
         if (con && wp >= 0x20 && wp != 0x7f) { char ch = (char)wp; ConInsert(con, &ch, 1); return 0; }
     }
-    if (m == WM_KEYDOWN && (wp == VK_UP || wp == VK_DOWN) && ConsoleVisible()) {
+    if (g_cfg.misc && m == WM_KEYDOWN && (wp == VK_UP || wp == VK_DOWN) && ConsoleVisible()) {
         wp = (wp == VK_UP) ? VK_PRIOR : VK_NEXT;
         static bool logged;
         if (!logged) { logged = true; Log("console keys: Up/Down mapped to PgUp/PgDn while the console is open"); }
@@ -1387,8 +1388,8 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     switch (m) {
     case WM_KEYDOWN:
-        if (wp == VK_ESCAPE && QolPromptOursTop()) { ConsoleExecCmd("popprompts 1"); return 0; }
-        if (wp == VK_F11) TraceStart();
+        if (g_cfg.overlays && wp == VK_ESCAPE && QolPromptOursTop()) { ConsoleExecCmd("popprompts 1"); return 0; }
+        if (g_cfg.misc && wp == VK_F11) TraceStart();
         break;
     case WM_ACTIVATEAPP:
         g_active = wp != 0;
@@ -1398,12 +1399,12 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
         if (be::Ready()) lp = MapMouse(lp);
-        if (nativeui::Active() && (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK)) {
+        if (g_cfg.overlays && nativeui::Active() && (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK)) {
             nativeui::Click((short)LOWORD(lp), (short)HIWORD(lp));
             return 0;   // modal native menu: no game input behind it
         }
         if (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) {
-            if (QolPromptOursTop()) {
+            if (g_cfg.overlays && QolPromptOursTop()) {
                 QolPromptClick((short)LOWORD(lp), (short)HIWORD(lp));
                 return 0;   // modal QoL prompt: swallow (no weapon fire behind the screen)
             }
@@ -1447,7 +1448,7 @@ static void MbClean(char* buf, size_t n, const char* s) {
     buf[i] = 0;
 }
 static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) {
-    if (!g_cfg.enabled || !MbRateOk()) return r_MessageBoxA(h, text, caption, type);
+    if (!g_cfg.gameFixes || !g_cfg.misc || !MbRateOk()) return r_MessageBoxA(h, text, caption, type);
     char buf[256];
     MbClean(buf, sizeof(buf), text);
     Log("message box suppressed: %s", buf);
@@ -1455,7 +1456,7 @@ static int WINAPI h_MessageBoxA(HWND h, LPCSTR text, LPCSTR caption, UINT type) 
     return MbReply(type);
 }
 static int WINAPI h_MessageBoxW(HWND h, LPCWSTR text, LPCWSTR caption, UINT type) {
-    if (!g_cfg.enabled || !MbRateOk()) return r_MessageBoxW(h, text, caption, type);
+    if (!g_cfg.gameFixes || !g_cfg.misc || !MbRateOk()) return r_MessageBoxW(h, text, caption, type);
     char buf[256] = "";
     if (text) WideCharToMultiByte(CP_ACP, 0, text, -1, buf, (int)sizeof(buf) - 1, nullptr, nullptr);
     char clean[256];

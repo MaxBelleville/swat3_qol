@@ -317,7 +317,7 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
 // radio bypasses walls by design.
 extern "C" float __cdecl QoLSpeechFactor(void* thiz, uint32_t* a) {
     (void)thiz;
-    if (!g_cfg.enabled) return 1.f;
+    if (!g_cfg.gameFixes || !g_cfg.gameplay) return 1.f;
     if (QolSpeechMuted()) return 0.f;
     static int occOn = IniInt("Audio", "Occlusion", 1);
     static int occPct = IniInt("Audio", "OcclusionPercent", 35);
@@ -577,19 +577,17 @@ static void OnPresent() {
     }
     be::OverlayClear();
     tags::NewFrame();
-    if (hud) tags::Draw();
-    ctx::FrameEnd(hud);
-    nativeui::Frame();
-    cells::Frame();
-    if (hud) qc::Update();
+    if (hud && g_cfg.overlays) tags::Draw();
+    if (g_cfg.overlays) { ctx::FrameEnd(hud); nativeui::Frame(); cells::Frame(); }
+    if (hud && g_cfg.gameplay) qc::Update();
 }
 
 static bool FreezeCursor() { return ctx::Active(); }
 static void MouseDelta(int dx, int dy) { ctx::OnMouseDelta(dx, dy); }
 static bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* r) {
     *r = 0;
-    if (ctx::OnMessage(h, m, wp, lp)) return true;
-    if (qc::OnMessage(h, m, wp, lp)) return true;
+    if (g_cfg.overlays && ctx::OnMessage(h, m, wp, lp)) return true;
+    if (g_cfg.gameplay && qc::OnMessage(h, m, wp, lp)) return true;
     return false;
 }
 
@@ -602,7 +600,7 @@ void QolInstall() {
     static bool done;
     if (done) return;
     done = true;
-    if (!g_cfg.enabled) { Log("QoL overlay/features disabled ([QoL] Enabled=0) - no nametags, menus, speech or yield hooks installed"); return; }
+    if (!g_cfg.gameFixes) { Log("QoL overlay/features disabled ([Game] Enabled=0) - no nametags, menus, speech or yield hooks installed"); return; }
     QolConfig& q = g_qol;
     q.menuKey = KeySetting("ContextMenuKey", "RMOUSE");
     q.cycleKey = KeySetting("TeamCycleKey", "XMOUSE");
@@ -623,15 +621,17 @@ void QolInstall() {
     q.teamYield = IniInt("TeamYield", "Enabled", 0);
     q.teamYieldDoorways = IniInt("TeamYield", "Doorways", 1);
     q.qcReach = IniInt("QuickRestrain", "Reach", 80);
-    InstallHudPatch();
-    InstallSpeechMute();
-    ctx::Init();
-    qc::Init();
+    if (!g_cfg.overlays) q.tagsOn = 0;                                  // category gates (runtime settings above stay as configured)
+    if (!g_cfg.gameplay) { q.qcOn = 0; q.teamYield = 0; }
+    if (g_cfg.overlays || g_cfg.gameplay) InstallHudPatch();
+    if (g_cfg.gameplay) InstallSpeechMute();
+    if (g_cfg.overlays) ctx::Init();
+    if (g_cfg.gameplay) qc::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;
     cb.freezeCursor = FreezeCursor;
     cb.mouseDelta = MouseDelta;
     cb.onMessage = OnMessage;
     HooksSetCallbacks(cb);
-    be::SetPresentCallback(OnPresent);
+    if (g_cfg.overlays || g_cfg.gameplay) be::SetPresentCallback(OnPresent);
 }
