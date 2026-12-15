@@ -581,6 +581,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
         {"tonemap", &g_cfg.toneMap}, {"sharpbilinear", &g_cfg.sharpBilinear},
         {"upscalekernel", &g_cfg.upscaleKernel}, {"sharptexture", &g_cfg.sharpTexture},
         {"lightmapsmooth", &g_cfg.lightmapSmooth}, {"lmdeband", &g_cfg.lightmapDeband},
+        {"lmfilter", &g_cfg.lightmapFilter},
     };
     char name[24] = "";
     const char* a = args;

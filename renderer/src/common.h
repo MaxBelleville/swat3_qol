@@ -27,6 +27,7 @@ struct Config {
     float sharpBilinearCap = 4.f;         // max sharpening (pixels per texel treated as fully sharp), 1..16
     int sharpTexture = 0;                 // texture-space unsharp on stage 0 of 3D draws (magnified texels only)
     int sharpTextureStrength = 50;        // percent
+    int lightmapFilter = 1;              // force linear/aniso+clamp lightmap sampling (0 = leave the game's own filter)
     int lightmapSmooth = 0;                // bicubic upsample of lightmaps (smoother gradients, clamped)
     float lightmapBlur = 0.f;              // gaussian soften of lightmaps at sample time, percent
     float lightmapTonemap = 0.f;           // filmic curve on the lightmap product, percent (lifts dark areas)

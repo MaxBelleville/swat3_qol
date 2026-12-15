@@ -317,9 +317,11 @@ static void GamePipe(Pipe& p) {
     // filtering shows the raw luxel grid, and wrapping bleeds across lightmap page borders.
     bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
     if (stage1Lightmap) {
-        p.smp[1].filter = g.st[1].tex->mips ? 3 : 1;   // aniso when mipmapped, else plain linear
-        p.smp[1].aniso = (uint8_t)g_cfg.anisotropy;
-        p.smp[1].addrU = p.smp[1].addrV = 3;          // clamp
+        if (g_cfg.lightmapFilter) {
+            p.smp[1].filter = g.st[1].tex->mips ? 3 : 1;   // aniso when mipmapped, else plain linear
+            p.smp[1].aniso = (uint8_t)g_cfg.anisotropy;
+            p.smp[1].addrU = p.smp[1].addrV = 3;          // clamp
+        }
         c.tone[2] = g_cfg.lightmapSmooth ? 1.f : 0.f; // bicubic upsample of the lightmap in the shader
         c.tone[3] = g_cfg.lightmapBlur / 100.f;       // gaussian soften of the lightmap in the shader
         c.lm[0] = g_cfg.lightmapTonemap / 100.f;      // filmic curve on the lightmap product (lifts dark areas)
