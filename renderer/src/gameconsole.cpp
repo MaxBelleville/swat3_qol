@@ -757,6 +757,7 @@ void ConsoleInstall() {
     static bool done;
     if (done) return;
     done = true;
+    Log("console: install start");   // first thing: a crash before this means it is not this function
     // The execute function's three table-base immediates (all must currently
     // hold the original table's func field address, 0x698064).
     struct Site { uintptr_t disp; uint8_t op1; };
