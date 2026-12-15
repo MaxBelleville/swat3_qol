@@ -529,23 +529,37 @@ static void PatchMenuResolution() {
     if (!_stricmp(m, "game") || !m[0]) {
         Log("menu resolution: left to the game");
         // The engine sizes the main menu from swat.cfg res= but lays it out from the exe's
-        // built-in immediates + menu file name. If a previous forced run left res= at a
-        // different size than the immediates, the two disagree and the menu breaks
-        // (hi-res layouts overflowing an 800x600 canvas or vice versa). Game mode means
-        // the exe decides: restore res= to the exe's built-in size so frame, layout and
-        // name agree. (MenuResolution=<size> is the explicit way to force a different
-        // size; with a Last Resort exe variant the immediates already match res=.)
+        // built-in immediates + menu file name, drawing sprites at their native size.
+        // Mismatches break the layout (hi-res layouts/sprite textures overflowing an
+        // 800x600 frame or vice versa). Game mode therefore makes the three agree:
+        //   - res= != immediates: adopt res= when its art is reachable (patch the
+        //     immediates/name to match), else restore res= to the exe's size;
+        //   - res= == immediates == 800x600 but Last Resort art is mounted: the LR
+        //     sprites are authored for the hi-res layouts, so use 1920x1080 menus
+        //     (explicit MenuResolution=<size> always wins over this default).
         int cw = 0, ch = 0;
         if (!ReadCfgRes(&cw, &ch)) return;
         uint32_t iw = 0, ih = 0;
         bool haveImm = Bytes(0x403490, "\xb8", 1) && Bytes(0x403495, "\xb9", 1);
         if (haveImm) { iw = *(uint32_t*)0x403491; ih = *(uint32_t*)0x403496; }
+        bool known = (cw == 800 && ch == 600) || (cw == 1366 && ch == 768) || (cw == 1920 && ch == 1080);
         if (haveImm && ((int)iw != cw || (int)ih != ch)) {
-            if (PatchCfgRes((int)iw, (int)ih)) Log("menu resolution: swat.cfg res %dx%d restored to the exe's %ux%u", cw, ch, iw, ih);
-        } else if (!haveImm && (cw != 800 || ch != 600) && !MenuArtAvailable(cw, ch)) {
-            if (PatchCfgRes(800, 600)) Log("menu resolution: swat.cfg res %dx%d restored to the game's 800x600 (art not reachable)", cw, ch);
+            if (known && MenuArtAvailable(cw, ch)) {
+                Log("menu resolution: adopting swat.cfg %dx%d (exe built-in is %ux%u, art reachable)", cw, ch, iw, ih);
+                w = cw; h = ch;   // fall through to the forced apply below
+            } else {
+                if (PatchCfgRes((int)iw, (int)ih)) Log("menu resolution: swat.cfg res %dx%d restored to the exe's %ux%u (art not reachable)", cw, ch, iw, ih);
+                return;
+            }
+        } else if (haveImm && iw == 800 && ih == 600 && MenuArtAvailable(1920, 1080)) {
+            Log("menu resolution: Last Resort art reachable - using 1920x1080 menus in game mode (hi-res sprites overflow an 800x600 frame)");
+            w = 1920; h = 1080;   // fall through to the forced apply below
+        } else {
+            if (!haveImm && (cw != 800 || ch != 600) && !MenuArtAvailable(cw, ch)) {
+                if (PatchCfgRes(800, 600)) Log("menu resolution: swat.cfg res %dx%d restored to the game's 800x600 (art not reachable)", cw, ch);
+            }
+            return;
         }
-        return;
     } else if (sscanf(m, "%dx%d", &w, &h) != 2 || !((w == 800 && h == 600) || (w == 1366 && h == 768) || (w == 1920 && h == 1080))) {
         Log("MenuResolution=%s not understood (use game, 800x600, 1366x768 or 1920x1080)", m);
         return;
@@ -562,6 +576,8 @@ static void PatchMenuResolution() {
         resExists = GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
     bool pathsHasRes = false;
+    if (w == 800 && MenuArtAvailable(1920, 1080))
+        Log("menu resolution: note - with Last Resort mounted, 800x600 menus overflow (hi-res sprites drawn at native size); 1920x1080 is the coherent size");
     if (w != 800) {
         if (!MenuArtAvailable(w, h)) {
             Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
