@@ -13,6 +13,7 @@ cbuffer Frame : register(b0) {
     int4   g_s1b;
     int4   g_misc;       // alpha test func (0 = off, else D3DCMP 1..8), fog mode (0 off, 1 vertex, 2 exp, 3 exp2, 4 linear), specular add,
                          // sharp scaling of stage 0 (output pixels per texel x 1000, 0 = off)
+    int4   g_tex;        // texture sampling: x = 1 sharp-bilinear magnification (3D draws)
     float4 g_flPos;      // player flashlight: world pos xyz, range
     float4 g_flCol;      // flashlight colour rgb, enabled (0/1)
     float4 g_flCam;      // camera world pos xyz (world reconstruction + normal flip), w = light inner radius
@@ -139,6 +140,24 @@ float2 SharpUV(Texture2D t, float2 uv, float k) {
     return (fl + f) / size;
 }
 
+// Sharp-bilinear sampling for magnified 3D textures: the blend band around each texel edge
+// shrinks with the magnification (pixels per texel) of that axis, so texel edges stay crisp
+// without the halo of an unsharp pass. Minified axes (pixels per texel < 1) keep plain
+// bilinear. Derivatives are taken in texel space, so this adapts with distance and angle.
+float4 SharpSample(Texture2D t, SamplerState s, float2 uv) {
+    float w, h;
+    t.GetDimensions(w, h);
+    float2 size = float2(w, h);
+    float2 texel = uv * size;
+    float2 fl = floor(texel);
+    float2 cd = (texel - fl) - 0.5;
+    float2 pp = 1.0 / max(fwidth(texel), 1e-4);   // pixels per texel, per axis
+    float2 k = clamp(pp, 1.0, 4.0);               // 1 = leave bilinear, up to 4 = nearly a block
+    float2 range = 0.5 - 0.5 / k;
+    float2 f = (cd - clamp(cd, -range, range)) * k + 0.5;
+    return t.Sample(s, (fl + f) / size);
+}
+
 // FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
 // bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
 // plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
@@ -206,7 +225,7 @@ FullOut VSFullUV(uint id : SV_VertexID) {
 float4 BloomBrightPS(FullOut i) : SV_Target {
     float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
     float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.45, 0.65, lum), 1.0);
+    return float4(c * smoothstep(0.40, 0.60, lum), 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
@@ -263,7 +282,8 @@ PSOut PSMain(VSOut i) {
     if (g_s1b.z == 0) c1 = i.uv0;
     if (g_misc.w > 1000) c0 = SharpUV(g_t0, c0, g_misc.w / 1000.0);
     float4 t0;
-    if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
+    if (g_tex.x != 0) t0 = SharpSample(g_t0, g_smp0, c0);
+    else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
     else t0 = g_t0.Sample(g_smp0, c0);
     float4 t1 = g_t1.Sample(g_smp1, c1);
@@ -367,7 +387,7 @@ PSOut PSMain(VSOut i) {
 
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
-    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.25);   // bloom add (scene only, before grade/UI composite)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.20);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));

@@ -108,6 +108,7 @@ void ConfigLoad() {
     { char tb[32]; IniStr("Display", "MipBias", "0.0", tb, sizeof(tb)); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
     c.fov = IniInt("Display", "FieldOfView", c.fov);
     c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);
+    c.sharpBilinear = IniInt("Display", "SharpBilinear", c.sharpBilinear);
     c.ambientOcclusion = IniInt("Display", "AmbientOcclusion", c.ambientOcclusion);
     c.aoStrength = IniInt("Display", "AOStrength", c.aoStrength);
     if (c.aoStrength < 0) c.aoStrength = 0; if (c.aoStrength > 300) c.aoStrength = 300;

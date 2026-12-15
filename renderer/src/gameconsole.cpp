@@ -578,7 +578,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
     struct { const char* name; int* field; } opts[] = {
         {"dither", &g_cfg.dither}, {"sharpen", &g_cfg.sharpen}, {"grade", &g_cfg.colorGrade},
         {"vignette", &g_cfg.vignette}, {"fxaa", &g_cfg.fxaa}, {"smaa", &g_cfg.smaa}, {"bloom", &g_cfg.bloom},
-        {"tonemap", &g_cfg.toneMap},
+        {"tonemap", &g_cfg.toneMap}, {"sharpbilinear", &g_cfg.sharpBilinear},
     };
     char name[24] = "";
     const char* a = args;

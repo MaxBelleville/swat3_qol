@@ -22,6 +22,7 @@ struct Config {
     float mipBias = 0.f;                   // sampler LOD bias: negative = sharper textures at distance (can shimmer)
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;
+    int sharpBilinear = 0;                // sharp-bilinear magnification of 3D textures (crisp texels, no halo)
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)
