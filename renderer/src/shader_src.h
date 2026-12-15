@@ -396,11 +396,15 @@ PSOut PSMain(VSOut i) {
             float wsum = 0;
             [unroll] for (int sy = -2; sy <= 2; sy++)
                 [unroll] for (int sx = -2; sx <= 2; sx++) {
-                    float wgt = exp(-(sx * sx + sy * sy) / 4.0);
-                    sum += g_t1.SampleLevel(g_smp1, c1 + float2(sx, sy) * px, 0).rgb * wgt;
+                    float3 tap = g_t1.SampleLevel(g_smp1, c1 + float2(sx, sy) * px, 0).rgb;
+                    // bilateral: a very different neighbour is another lightmap packed in the
+                    // page (or a shadow), not part of this lightmap's gradient - don't bleed.
+                    float diff = dot(abs(tap - t1.rgb), float3(0.333, 0.333, 0.333));
+                    float wgt = exp(-(sx * sx + sy * sy) / 4.0) * saturate(1.0 - diff * 6.0);
+                    sum += tap * wgt;
                     wsum += wgt;
                 }
-            t1.rgb = lerp(t1.rgb, sum / wsum, g_tone.w);
+            t1.rgb = lerp(t1.rgb, sum / max(wsum, 1e-4), g_tone.w);
         }
     }
     if (g_lm.x > 0.001) t1.rgb = lerp(t1.rgb, ACESFilm(saturate(t1.rgb)), g_lm.x);   // lightmap-aware tonemap
