@@ -250,7 +250,11 @@ static void ApplyViewport(double x, double y, double w, double h) {
 }
 
 static void Apply(const Pipe& p) {
-    bool lin = g_depthOk && p.zenable && p.zwrite && !p.blend;
+    // Distance buffer (AO): every depth-tested 3D draw, including blended ones - the shared
+    // depth test keeps the nearest visible surface and transparents are sorted back to front,
+    // so the last blended write is the surface actually seen (glass, curtains). Without this,
+    // AO shaded the interior BEHIND translucent surfaces and that pattern sat on top of them.
+    bool lin = g_depthOk && p.zenable && (p.zwrite || p.blend);
     if (lin) g_aoDepth = true;
     BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(p.uiAlpha ? 3 : (lin ? 2 : 0))};
     g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
@@ -1192,9 +1196,6 @@ void EndScene() {}
 void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t count) {
     LOCKED;
     if (!g_ready || !verts || !count) return;
-    // First translucent 3D draw of the frame: the opaque world (and its distance buffer) is
-    // complete, so AO goes in now - it must not shade the interior behind glass/curtains.
-    if (g_depthOk && g_aoDepth && !g_aoDone && g_gs.zenable && g_gs.blend) ApplyAO();
     const Vtx* v = ConvertVerts(fvf, verts, count);
     Pipe p; GamePipe(p);
     bool ui = UiActive() && !p.zenable && !p.zwrite;
@@ -1208,8 +1209,6 @@ void DrawPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t co
 void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint32_t nverts, const uint16_t* idx, uint32_t nidx) {
     LOCKED;
     if (!g_ready || !verts || !nverts || !idx || !nidx) return;
-    // see DrawPrimitiveTL: AO before the first translucent 3D draw
-    if (g_depthOk && g_aoDepth && !g_aoDone && g_gs.zenable && g_gs.blend) ApplyAO();
     const Vtx* v = ConvertVerts(fvf, verts, nverts);
     Pipe p; GamePipe(p);
     bool ui = UiActive() && !p.zenable && !p.zwrite;

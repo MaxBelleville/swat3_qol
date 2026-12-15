@@ -670,7 +670,7 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
     if (g_par.y < 0) {   // debug view 2: the distance buffer itself (what AO can see)
-        float v = saturate(d / 2000.0);
+        float v = saturate(d / 1000.0);
         return float4(v, v, v, 1);
     }
     if (d <= 0.5) return 1;
