@@ -205,6 +205,10 @@ void ConfigLoad() {
     c.argMonoLMaps = IniInt("Arguments", "MonoLMaps", c.argMonoLMaps);
     c.argNoMultitex = IniInt("Arguments", "NoMultitex", c.argNoMultitex);
     IniStr("Arguments", "OfficerName", "", c.argOfficerName, sizeof(c.argOfficerName));
+    IniStr("Arguments", "ScreenSize", "", c.argScreenSize, sizeof(c.argScreenSize));
+    c.argNoP2P = IniInt("Arguments", "NoP2P", c.argNoP2P);
+    IniStr("Arguments", "Host", "", c.argHost, sizeof(c.argHost));
+    c.argDeathmatch = IniInt("Arguments", "Deathmatch", c.argDeathmatch);
     c.extraResolutions = IniIntL("VisualPatches", "ExtraResolutions", c.extraResolutions, "UI");
     c.logLevel = IniInt("Debug", "LogLevel", c.logLevel);
     c.builtinShaders = IniInt("Debug", "BuiltInShaders", c.builtinShaders);
@@ -256,15 +260,22 @@ void ConfigLoad() {
         if (sscanf(c.argResolution, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048)
             strncpy(c.missionRes, c.argResolution, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
     }
+    if (c.argScreenSize[0]) {   // -screensize <w> <h> (two ints in the native switch; WxH here) - wins over Resolution
+        int rw = 0, rh = 0;
+        if (sscanf(c.argScreenSize, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048)
+            strncpy(c.missionRes, c.argScreenSize, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
+    }
     if (c.argConsole || c.argNoIntro || c.argHandsUp || c.argPaintball || c.argModem || c.argWindow || c.argFullscreen ||
         c.argHiResTex || c.argLowResTex || c.argNoAI || c.argBlMaps || c.argWonUnreliable ||
         c.argScript[0] || c.argMap[0] || c.argPtFile[0] || c.argResolution[0] ||
-        c.argSeedSet || c.argEditPrompts || c.argMonoLMaps || c.argNoMultitex || c.argOfficerName[0])
-        Log("arguments: console %d nointro %d handsup %d paintball %d modem %d window %d fullscreen %d hires %d lowres %d noai %d blmaps %d wonunrel %d script '%s' map '%s' ptfile '%s' resolution '%s' seed %s%u editprompts %d monolmaps %d nomultitex %d officername '%s'",
+        c.argSeedSet || c.argEditPrompts || c.argMonoLMaps || c.argNoMultitex || c.argOfficerName[0] ||
+        c.argScreenSize[0] || c.argNoP2P || c.argHost[0] || c.argDeathmatch)
+        Log("arguments: console %d nointro %d handsup %d paintball %d modem %d window %d fullscreen %d hires %d lowres %d noai %d blmaps %d wonunrel %d script '%s' map '%s' ptfile '%s' resolution '%s' seed %s%u editprompts %d monolmaps %d nomultitex %d officername '%s' screensize '%s' nop2p %d host '%s' deathmatch %d",
             c.argConsole, c.argNoIntro, c.argHandsUp, c.argPaintball, c.argModem, c.argWindow, c.argFullscreen,
             c.argHiResTex, c.argLowResTex, c.argNoAI, c.argBlMaps, c.argWonUnreliable,
             c.argScript, c.argMap, c.argPtFile, c.argResolution, c.argSeedSet ? "" : "(off)", c.argSeed,
-            c.argEditPrompts, c.argMonoLMaps, c.argNoMultitex, c.argOfficerName);
+            c.argEditPrompts, c.argMonoLMaps, c.argNoMultitex, c.argOfficerName,
+            c.argScreenSize, c.argNoP2P, c.argHost, c.argDeathmatch);
     // [Chords] parsing is deferred to ConfigParseChords() (first use from HookProc):
     // fopen/fgets of swat.cfg during DllMain (loader lock) crashed the process.
     if (c.windowW < 320) c.windowW = 320; if (c.windowH < 240) c.windowH = 240;

@@ -503,6 +503,7 @@ static void PresentFrame() {
                 }
                 if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
                 if (g_cfg.argMap[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "single %s", g_cfg.argMap); ConsoleExecCmd(cmd); }
+                if (g_cfg.argHost[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "start host %s", g_cfg.argHost); ConsoleExecCmd(cmd); }
             }
         }
     }
@@ -1176,6 +1177,7 @@ struct Device : IDirect3DDevice3Stub {
             static bool wasInMis = false;
             if (inMis && !wasInMis && g_cfg.gameFixes) {
                 if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
+                if (g_cfg.argDeathmatch && eng && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch
                 if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
                 if (g_cfg.argWonUnreliable && Readable((void*)0x6c9260, 4)) *(int*)0x6c9260 = 1;     // -wonunreliable (like qol_wonunreliable)
                 if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }

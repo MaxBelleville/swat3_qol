@@ -194,6 +194,7 @@ void GameFixEarly() {
     if (!g_cfg.gameFixes) { QolMarker("early: game fixes off"); return; }
     QolMarker("early: enter");
     if (g_cfg.argEditPrompts) { *(int*)0x6ca380 = 1; Log("arguments: -editprompts enabled"); }
+    if (g_cfg.argNoP2P) { *(int*)0x6c0dd8 = 1; Log("arguments: -nop2p set"); }
     // Menu resolution must land before engine init reads the fallback immediates
     // and swat.cfg (the main menu is laid out from those values during init).
     PatchMenuResolution();

@@ -109,6 +109,10 @@ struct Config {
     int argMonoLMaps = 0;       // -monolmaps: monochrome lightmaps in the shader
     int argNoMultitex = 0;      // -nomultitex: stage 1 (lightmap multiply) disabled in the game pipe
     char argOfficerName[64] = "";// -officername <name>: renames the player officer's wrapper name (engine's own field is a dead store)
+    char argScreenSize[32] = "";// -screensize <w> <h>: the engine's working resolution switch (furrycat documented a nonexistent -resolution); QoL honors as mission resolution
+    int argNoP2P = 0;           // -nop2p: global 0x6c0dd8 (like qol_nop2p)
+    char argHost[64] = "";      // -host <map>: exec "start host <map>" at startup
+    int argDeathmatch = 0;      // -deathmatch: eng+0x794 on mission entry
     // [UI]
     int extraResolutions = 1;
     // [Debug]

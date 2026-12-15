@@ -365,6 +365,20 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   Script/Map/PtFile (exec), Seed (reseed via FUN_0062ac9d at first present - native switch
   seeds at ctor end), EditPrompts (0x6ca380), MonoLMaps (QoL shader bit, engine field unused
   by our frontend), NoMultitex (QoL GamePipe stage-1 disable), OfficerName (wrapper rename).
+- Audit vs furrycat's pages (2026-12-15): the exe's flags are exactly the union above **plus**
+  `-screensize <w> <h>` (two int args; sets the display size - the working resolution switch
+  furrycat missed while documenting the nonexistent `-resolution`) and `-nop2p` (sets global
+  `0x6c0dd8`, same as QoL's `qol_nop2p`). Conversely `-noads` is **absent from this exe
+  entirely** (no string) despite furrycat listing it as working. Console audit: the native
+  command table at `0x698060` (12-byte entries {name, func, help}, 44 entries) vs
+  console.html - present but unlisted there: `start` (`startgame <single|host|join> <map>`),
+  `ai` ("Start the AI processor"), `popprompts`, and `+` (alias of `single`). Listed there
+  but **not** table commands: `disable` (no entry; likely a `sound` subcommand or removed),
+  `build`, `observerview`, `playerview`, `3rdpersonview`, `debugon`/`debugoff`,
+  `testinterface`, and the cheat names (string-activated checks elsewhere, guarded by QoL's
+  cheat guard, not dispatch-table commands). QoL `[Arguments]` additionally links
+  ScreenSize (missionRes), NoP2P (0x6c0dd8), Host (`start host` exec) and Deathmatch
+  (eng+0x794 at mission entry).
 
 ## HUD / input hooks (QoL)
 - HUD element draw hook 0x4999da; FOV 0x55aca7; speech mute 0x603320.
