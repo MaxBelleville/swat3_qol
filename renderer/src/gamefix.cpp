@@ -25,19 +25,24 @@ static void PatchMenuResolution();
 
 // ---- early fixes (run at DLL load, before the game reads its command line or sets anything up) --
 void GameFixEarly() {
-    if (!g_cfg.gameFixes) return;
+    if (!g_cfg.gameFixes) { QolMarker("early: game fixes off"); return; }
+    QolMarker("early: enter");
     // Menu resolution must land before engine init reads the fallback immediates
     // and swat.cfg (the main menu is laid out from those values during init).
     PatchMenuResolution();
+    QolMarker("early: menu patch done");
     if (!g_cfg.skipIntro) return;
+    QolMarker("early: intro check");
     // the game's "-nointro" switch clears this flag; the string next to it identifies the exe
     if (!Bytes(0x695d70, "-nointro", 9) || !Readable((void*)0x69525c, 4) || *(uint32_t*)0x69525c > 1) {
         Log("skip intro: this swat.exe build is not recognised - intro left on");
         return;
     }
+    QolMarker("early: intro recognised");
     uint32_t zero = 0;
     if (Patch(0x69525c, nullptr, &zero, 4)) Log("skip intro: on");
     else Log("skip intro: could not change the setting");
+    QolMarker("early: intro patch done");
 }
 
 // ---- texture size limit -------------------------------------------------------------------------

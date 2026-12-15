@@ -757,7 +757,8 @@ void ConsoleInstall() {
     static bool done;
     if (done) return;
     done = true;
-    Log("console: install start");   // first thing: a crash before this means it is not this function
+    QolMarker("console: enter");
+    Log("console: install start");
     // The execute function's three table-base immediates (all must currently
     // hold the original table's func field address, 0x698064).
     struct Site { uintptr_t disp; uint8_t op1; };
@@ -798,10 +799,13 @@ void ConsoleInstall() {
         }
     g_table = table;
     g_tableCount = count + ours;
+    QolMarker("console: table copied");
     uint32_t base4 = (uint32_t)(uintptr_t)((char*)table + 4); // &table[0].func
     for (auto& s : sites) WriteMem(s.disp, &base4, 4);
     Log("console: %d qol commands registered", ours);
     InstallExecuteGuard();
+    QolMarker("console: execute guard");
     InstallCheatGuard();
+    QolMarker("console: cheat guard");
     Log("console: install complete");
 }

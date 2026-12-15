@@ -91,6 +91,7 @@ void IniStr(const char* sec, const char* key, const char* def, char* out, int n)
 
 // ---- log ------------------------------------------------------------------------------------
 void LogInit();
+void QolMarker(const char* tag);                       // append an init marker to qol_marker.txt (crash localization)
 void Log(const char* fmt, ...);
 void LogV(int level, const char* fmt, ...);            // only when LogLevel >= level
 void LogOnce(const char* key, const char* fmt, ...);   // once per key

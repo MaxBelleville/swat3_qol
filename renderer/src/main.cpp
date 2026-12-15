@@ -71,15 +71,37 @@ static LONG WINAPI LastChanceFilter(EXCEPTION_POINTERS* e) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// Independent of the log file: a plain marker file appended at each init step, so a crash
+// between two log lines can still be located. Raw Win32 (no CRT) on purpose.
+void QolMarker(const char* tag) {
+    static bool first = true;
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sqol_marker.txt", g_dir);
+    HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                           first ? CREATE_ALWAYS : OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    first = false;
+    if (h == INVALID_HANDLE_VALUE) return;
+    SetFilePointer(h, 0, nullptr, FILE_END);
+    DWORD n = 0;
+    WriteFile(h, tag, (DWORD)strlen(tag), &n, nullptr);
+    WriteFile(h, "\r\n", 2, &n, nullptr);
+    CloseHandle(h);
+}
+
 BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
         DisableThreadLibraryCalls(inst);
         LogInit();
+        QolMarker("dllmain: log ready");
         ConfigLoad();
+        QolMarker("dllmain: config loaded");
         AddVectoredExceptionHandler(0, CrashFilter);
         SetUnhandledExceptionFilter(LastChanceFilter);
+        QolMarker("dllmain: handlers installed");
         GameFixEarly();
+        QolMarker("dllmain: early fixes done");
         ConsoleInstall();
+        QolMarker("dllmain: console installed");
     } else if (reason == DLL_PROCESS_DETACH) {
         Log("game closed");
     }
