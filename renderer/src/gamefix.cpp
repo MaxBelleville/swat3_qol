@@ -302,6 +302,9 @@ static void PatchMenuResolution() {
     if (w != 800) {
         if (!MenuArtAvailable(w, h)) {
             Log("menu resolution: %dx%d art (%s) not reachable (not in any mounted res/mod) - left unchanged", w, h, dat);
+            // undoes a previous run's swat.cfg res= write: the engine sizes the main menu
+            // from that line, so a stale high-res value crashes without the matching art
+            if (PatchCfgRes(800, 600)) Log("menu resolution: swat.cfg res restored to the game's 800x600 (no high-res menu art)");
             return;
         }
         char iniPath[MAX_PATH];
