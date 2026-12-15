@@ -372,7 +372,24 @@ PSOut PSMain(VSOut i) {
     else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
     else t0 = g_t0.Sample(g_smp0, c0);
-    float4 t1 = g_tone.z > 0.5 ? SmoothSample(g_t1, g_smp1, c1) : g_t1.Sample(g_smp1, c1);
+    float4 t1 = g_t1.Sample(g_smp1, c1);
+    if (g_tone.z > 0.5 || g_tone.w > 0.001) {   // lightmap smoothing: bicubic and/or gaussian soften
+        if (g_tone.z > 0.5) t1 = SmoothSample(g_t1, g_smp1, c1);
+        if (g_tone.w > 0.001) {
+            float tw, th;
+            g_t1.GetDimensions(tw, th);
+            float2 px = 1.0 / float2(tw, th);
+            float3 sum = 0;
+            float wsum = 0;
+            [unroll] for (int sy = -2; sy <= 2; sy++)
+                [unroll] for (int sx = -2; sx <= 2; sx++) {
+                    float wgt = exp(-(sx * sx + sy * sy) / 4.0);
+                    sum += g_t1.SampleLevel(g_smp1, c1 + float2(sx, sy) * px, 0).rgb * wgt;
+                    wsum += wgt;
+                }
+            t1.rgb = lerp(t1.rgb, sum / wsum, g_tone.w);
+        }
+    }
     float4 dif = i.dif;
     float4 spec = i.spec;
     float4 cur = dif;

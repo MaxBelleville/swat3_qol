@@ -320,6 +320,7 @@ static void GamePipe(Pipe& p) {
         p.smp[1].aniso = (uint8_t)g_cfg.anisotropy;
         p.smp[1].addrU = p.smp[1].addrV = 3;          // clamp
         c.tone[2] = g_cfg.lightmapSmooth ? 1.f : 0.f; // bicubic upsample of the lightmap in the shader
+        c.tone[3] = g_cfg.lightmapBlur / 100.f;       // gaussian soften of the lightmap in the shader
     }
     // alpha test; colour keying (texels with the key are not drawn) works like an alpha test
     int af = g.atest ? (int)g.afunc : 0; float ref = (g.aref & 255) / 255.f;

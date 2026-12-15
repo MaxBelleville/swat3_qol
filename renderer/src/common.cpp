@@ -113,6 +113,7 @@ void ConfigLoad() {
     c.sharpTexture = IniInt("Display", "SharpTexture", c.sharpTexture);
     c.sharpTextureStrength = IniInt("Display", "SharpTextureStrength", c.sharpTextureStrength);
     c.lightmapSmooth = IniInt("Display", "LightmapSmooth", c.lightmapSmooth);
+    { char tb[32]; IniStr("Display", "LightmapBlur", "0", tb, sizeof(tb)); c.lightmapBlur = (float)atof(tb); if (c.lightmapBlur < 0.f) c.lightmapBlur = 0.f; if (c.lightmapBlur > 100.f) c.lightmapBlur = 100.f; }
     { char tb[32]; IniStr("Display", "SharpBilinearCap", "4.0", tb, sizeof(tb)); c.sharpBilinearCap = (float)atof(tb); if (c.sharpBilinearCap < 1.f) c.sharpBilinearCap = 1.f; if (c.sharpBilinearCap > 16.f) c.sharpBilinearCap = 16.f; }
     c.ambientOcclusion = IniInt("Display", "AmbientOcclusion", c.ambientOcclusion);
     c.aoStrength = IniInt("Display", "AOStrength", c.aoStrength);

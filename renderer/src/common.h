@@ -28,6 +28,7 @@ struct Config {
     int sharpTexture = 0;                 // texture-space unsharp on stage 0 of 3D draws (magnified texels only)
     int sharpTextureStrength = 50;        // percent
     int lightmapSmooth = 0;                // bicubic upsample of lightmaps (smoother gradients, clamped)
+    float lightmapBlur = 0.f;              // gaussian soften of lightmaps at sample time, percent
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)
