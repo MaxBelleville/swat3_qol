@@ -27,6 +27,7 @@ struct Config {
     float sharpBilinearCap = 4.f;         // max sharpening (pixels per texel treated as fully sharp), 1..16
     int sharpTexture = 0;                 // texture-space unsharp on stage 0 of 3D draws (magnified texels only)
     int sharpTextureStrength = 50;        // percent
+    int lightmapSmooth = 0;                // bicubic upsample of lightmaps (smoother gradients, clamped)
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)

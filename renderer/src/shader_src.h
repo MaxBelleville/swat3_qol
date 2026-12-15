@@ -205,6 +205,28 @@ float4 DownsampleSample(Texture2D t, SamplerState s, float2 uv, float factor) {
     return float4(col, t.Sample(s, uv).a);
 }
 
+// Bicubic (Catmull-Rom) upsample clamped to the surrounding 2x2 range: smoother lightmap
+// gradients than bilinear without ringing at shadow edges.
+float4 SmoothSample(Texture2D t, SamplerState s, float2 uv) {
+    float tw, th;
+    t.GetDimensions(tw, th);
+    float2 size = float2(tw, th);
+    float2 p = uv * size - 0.5;
+    float2 ip = floor(p);
+    float2 f = p - ip;
+    float3 col = 0.0;
+    float3 mn = float3(1e9, 1e9, 1e9), mx = float3(-1e9, -1e9, -1e9);
+    [unroll] for (int y = -1; y <= 2; y++)
+        [unroll] for (int x = -1; x <= 2; x++) {
+            int2 cc = clamp(int2(ip) + int2(x, y), int2(0, 0), int2(size) - 1);
+            float3 tap = t.Load(int3(cc, 0)).rgb;
+            col += tap * (CubicW(f.x, x + 1) * CubicW(f.y, y + 1));
+            if (x >= 0 && x <= 1 && y >= 0 && y <= 1) { mn = min(mn, tap); mx = max(mx, tap); }
+        }
+    col = clamp(col, mn, mx);
+    return float4(saturate(col), t.Sample(s, uv).a);
+}
+
 // FSR1-style spatial upscale for the final present (misc.z 3/4): edge-clamped Catmull-Rom
 // bicubic (4x4 taps, clamped to the surrounding 2x2 min/max to prevent ringing fringes)
 // plus an RCAS-lite unsharp against the bilinear sample. Single-frame: no temporal history.
@@ -350,7 +372,7 @@ PSOut PSMain(VSOut i) {
     else if (g_misc.z & 4) t0 = UpscaleSample(g_t0, g_smp0, c0);
     else if (g_misc.z & 8) t0 = SharpenSample(g_t0, c0);
     else t0 = g_t0.Sample(g_smp0, c0);
-    float4 t1 = g_t1.Sample(g_smp1, c1);
+    float4 t1 = g_tone.z > 0.5 ? SmoothSample(g_t1, g_smp1, c1) : g_t1.Sample(g_smp1, c1);
     float4 dif = i.dif;
     float4 spec = i.spec;
     float4 cur = dif;

@@ -312,6 +312,15 @@ static void GamePipe(Pipe& p) {
         if (s.tex && s.keyed && (i == 0 || s.colorop != D3DTOP_DISABLE)) keyedTex = true;
     }
     if (g.st[0].colorop == D3DTOP_DISABLE) c.s1[0] = D3DTOP_DISABLE;
+    // Lightmap (stage 1, modulated in): always sample it smoothly and clamped. Point
+    // filtering shows the raw luxel grid, and wrapping bleeds across lightmap page borders.
+    bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
+    if (stage1Lightmap) {
+        p.smp[1].filter = g.st[1].tex->mips ? 3 : 1;   // aniso when mipmapped, else plain linear
+        p.smp[1].aniso = (uint8_t)g_cfg.anisotropy;
+        p.smp[1].addrU = p.smp[1].addrV = 3;          // clamp
+        c.tone[2] = g_cfg.lightmapSmooth ? 1.f : 0.f; // bicubic upsample of the lightmap in the shader
+    }
     // alpha test; colour keying (texels with the key are not drawn) works like an alpha test
     int af = g.atest ? (int)g.afunc : 0; float ref = (g.aref & 255) / 255.f;
     if (g.colorkey && keyedTex && (af == 0 || af == D3DCMP_ALWAYS)) { af = D3DCMP_GREATER; ref = 0.5f; }   // half: filtered edges stay clean
@@ -326,7 +335,6 @@ static void GamePipe(Pipe& p) {
     // Sharp-bilinear only where stage 0 is certainly the diffuse texture: stage 1 carries the
     // lightmap modulated in (same test the flashlight uses). Otherwise stage 0 could be the
     // lightmap itself and sharpening would make its shadow gradients blocky.
-    bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
     c.tex[0] = (g_cfg.sharpBilinear && g.zenable && stage1Lightmap) ? g_cfg.sharpBilinearCap : 0.f;
     c.tex[2] = (g_cfg.sharpTexture && g.zenable) ? g_cfg.sharpTextureStrength / 100.f : 0.f;
     c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
