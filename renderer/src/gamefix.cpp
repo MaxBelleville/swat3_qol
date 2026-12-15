@@ -395,25 +395,73 @@ static bool PatchSwatIniPaths(const char* resEntry) {
 
 // Case-insensitive search for a file name inside an archive's central directory. Zip
 // directory entries are plain text near the end of the file, so reading the tail is enough
-// (and needs no inflate).
+// (and needs no inflate). The tail window must cover the whole central directory, though:
+// a big mod zip's directory runs past 256 KB and the menu entries sit at its start, so
+// parse the End Of Central Directory record and walk the directory headers instead.
 static bool ArchiveHasFile(const char* path, const char* name) {
     FILE* f = fopen(path, "rb");
     if (!f) return false;
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
-    long win = n > (256L << 10) ? (256L << 10) : n;
-    fseek(f, n > win ? n - win : 0, SEEK_SET);
-    static char buf[256 << 10];
-    size_t got = fread(buf, 1, (size_t)win, f);
-    fclose(f);
-    size_t nl = strlen(name);
-    auto low = [](char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; };
-    for (size_t i = 0; i + nl <= got; i++) {
-        size_t j = 0;
-        while (j < nl && low(buf[i + j]) == low(name[j])) j++;
-        if (j == nl) return true;
+    bool found = false;
+    if (n >= 22) {
+        long win = n > (64L << 10) + 22 ? (64L << 10) + 22 : n;
+        static char tail[65536 + 22];
+        fseek(f, n - win, SEEK_SET);
+        size_t got = fread(tail, 1, (size_t)win, f);
+        long eocd = -1;
+        for (long i = (long)got - 22; i >= 0; i--) {
+            if (memcmp(tail + i, "PK\x05\x06", 4)) continue;
+            uint16_t comlen; memcpy(&comlen, tail + i + 20, 2);
+            if (i + 22 + comlen != (long)got) continue;
+            eocd = i; break;
+        }
+        if (eocd >= 0) {
+            uint32_t cdSize, cdOff;
+            memcpy(&cdSize, tail + eocd + 12, 4);
+            memcpy(&cdOff, tail + eocd + 16, 4);
+            if (cdOff != 0xFFFFFFFFu && (long)cdOff < n) {
+                fseek(f, (long)cdOff, SEEK_SET);
+                uint32_t left = cdSize;
+                while (left >= 46 && !found) {
+                    unsigned char hdr[46];
+                    if (fread(hdr, 1, 46, f) != 46) break;
+                    if (memcmp(hdr, "PK\x01\x02", 4)) break;
+                    uint16_t nameLen, extraLen, commentLen;
+                    memcpy(&nameLen, hdr + 28, 2); memcpy(&extraLen, hdr + 30, 2); memcpy(&commentLen, hdr + 32, 2);
+                    char ename[512];
+                    size_t rd = nameLen < sizeof(ename) - 1 ? nameLen : sizeof(ename) - 1;
+                    size_t gotn = fread(ename, 1, rd, f);
+                    ename[gotn] = 0;
+                    if (gotn == nameLen) {
+                        const char* base = ename;
+                        for (const char* p = ename; *p; p++) if (*p == '/' || *p == '\\') base = p + 1;
+                        if (!_stricmp(base, name)) found = true;
+                    }
+                    long skip = (long)nameLen - (long)gotn + extraLen + commentLen;
+                    if (skip > 0) fseek(f, skip, SEEK_CUR);
+                    left -= 46 + nameLen + extraLen + commentLen;
+                }
+            }
+        }
     }
-    return false;
+    if (!found) {   // fallback: plain-text tail scan (archives that are not zips)
+        long win = n > (256L << 10) ? (256L << 10) : n;
+        if (win > 0) {
+            fseek(f, n - win, SEEK_SET);
+            static char buf[256 << 10];
+            size_t got = fread(buf, 1, (size_t)win, f);
+            size_t nl = strlen(name);
+            auto low = [](char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; };
+            for (size_t i = 0; i + nl <= got && !found; i++) {
+                size_t j = 0;
+                while (j < nl && low(buf[i + j]) == low(name[j])) j++;
+                if (j == nl) found = true;
+            }
+        }
+    }
+    fclose(f);
+    return found;
 }
 
 // Resolve an ini path token against the game folder ('/' or '\', optional leading ".\").
