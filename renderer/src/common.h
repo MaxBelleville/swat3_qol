@@ -30,6 +30,7 @@ struct Config {
     int lightmapSmooth = 0;                // bicubic upsample of lightmaps (smoother gradients, clamped)
     float lightmapBlur = 0.f;              // gaussian soften of lightmaps at sample time, percent
     float lightmapTonemap = 0.f;           // filmic curve on the lightmap product, percent (lifts dark areas)
+    int lightmapDeband = 0;               // ordered noise proportional to the lightmap's local step (kills 5/6-bit bands)
     int ambientOcclusion = 0;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)

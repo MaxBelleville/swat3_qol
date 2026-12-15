@@ -367,6 +367,21 @@ float4 FxaaPS(FullOut i) : SV_Target {
     return float4(saturate(clamp(res, mn3, mx3)), 1.0);
 }
 
+// 8x8 ordered dither value (0..1) for a pixel position - shared by the present dither and the
+// lightmap deband.
+float Bayer8(int2 p) {
+    static const float m[64] = {
+        0, 32, 8, 40, 2, 34, 10, 42,
+        48, 16, 56, 24, 50, 18, 58, 26,
+        12, 44, 4, 36, 14, 46, 6, 38,
+        60, 28, 52, 20, 62, 30, 54, 22,
+        3, 35, 11, 43, 1, 33, 9, 41,
+        51, 19, 59, 27, 49, 17, 57, 25,
+        15, 47, 7, 39, 13, 45, 5, 37,
+        63, 31, 55, 23, 61, 29, 53, 21};
+    return m[(p.y & 7) * 8 + (p.x & 7)] / 64.0;
+}
+
 // Filmic tone curve (ACES approximation) for the fake-HDR present.
 float3 ACESFilm(float3 x) {
     return saturate((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14));
@@ -408,6 +423,10 @@ PSOut PSMain(VSOut i) {
         }
     }
     if (g_lm.x > 0.001) t1.rgb = lerp(t1.rgb, ACESFilm(saturate(t1.rgb)), g_lm.x);   // lightmap-aware tonemap
+    if (g_lm.y > 0.5) {   // deband: ordered noise proportional to the lightmap's local step
+        float stp = max(fwidth(t1.r), max(fwidth(t1.g), fwidth(t1.b)));
+        t1.rgb = saturate(t1.rgb + (Bayer8(int2(i.pos.xy)) - 0.5) * stp * 1.5);
+    }
     float4 dif = i.dif;
     float4 spec = i.spec;
     float4 cur = dif;
