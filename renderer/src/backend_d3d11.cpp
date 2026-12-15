@@ -321,7 +321,11 @@ static void GamePipe(Pipe& p) {
     // flashlight: only on solid 3D draws (depth-tested, opaque), never on 2D/overlay pipes;
     // a debug view (flashlightView > 0) runs on every game draw so a gated-off pipe shows up as a blank view
     c.misc[3] = g_cfg.flashlightView;
-    c.tex[0] = (g_cfg.sharpBilinear && g.zenable) ? g_cfg.sharpBilinearCap : 0.f;   // 3D world draws only (HUD/menus untouched)
+    // Sharp-bilinear only where stage 0 is certainly the diffuse texture: stage 1 carries the
+    // lightmap modulated in (same test the flashlight uses). Otherwise stage 0 could be the
+    // lightmap itself and sharpening would make its shadow gradients blocky.
+    bool stage1Lightmap = g.st[1].tex && (g.st[1].colorop == 4 || g.st[1].colorop == 5 || g.st[1].colorop == 6);
+    c.tex[0] = (g_cfg.sharpBilinear && g.zenable && stage1Lightmap) ? g_cfg.sharpBilinearCap : 0.f;
     c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
     c.flCol[0] = g_flCol[0]; c.flCol[1] = g_flCol[1]; c.flCol[2] = g_flCol[2];
     c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;

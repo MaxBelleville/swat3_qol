@@ -387,7 +387,7 @@ PSOut PSMain(VSOut i) {
 
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
-    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.20);   // bloom add (scene only, before grade/UI composite)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.15);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
         float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
         cur.rgb = saturate(lerp(float3(lum, lum, lum), cur.rgb, 1.15));
