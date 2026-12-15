@@ -111,6 +111,7 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
                 QolMarker("dllmain: console installed");
             } else QolMarker("dllmain: QoL console skipped (Debug off)");
         } else {
+            GameFixRepairMenuCfg();
             QolMarker("dllmain: QoL disabled - early fixes and QoL console skipped");
         }
     } else if (reason == DLL_PROCESS_DETACH) {

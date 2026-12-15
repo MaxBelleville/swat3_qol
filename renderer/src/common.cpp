@@ -178,7 +178,7 @@ void ConfigLoad() {
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniIntL("VisualPatches", "InGameResolutions", c.allResolutions, "Game");
     IniStrL("VisualPatches", "MissionResolution", "game", c.missionRes, sizeof(c.missionRes), "Game");
-    IniStrL("VisualPatches", "MenuResolution", "game", c.menuRes, sizeof(c.menuRes), "Game");
+    IniStrL("LastResort", "MenuResolution", "game", c.menuRes, sizeof(c.menuRes), "VisualPatches", nullptr, "Game");
     c.skipIntro = IniIntL("Misc", "SkipIntro", c.skipIntro, "Game");
     c.maxTexture = IniIntL("Misc", "MaxTextureSize", c.maxTexture, "Game");
     c.drawDistance = IniIntL("Misc", "DrawDistance", c.drawDistance, "Game");
@@ -206,7 +206,7 @@ void ConfigLoad() {
     auto vanillaVisual = [&]() {
         c.loadingScreens = 0; c.surface32 = 0; c.borderlessWork = 0; c.texture32 = 0; c.lightmap32 = 0;
         c.allResolutions = 0; c.extraResolutions = 0;
-        strcpy(c.missionRes, "game"); strcpy(c.menuRes, "game");
+        strcpy(c.missionRes, "game");   // menuRes is Last Resort-owned ([LastResort] MenuResolution), not VisualPatches
     };
     auto vanillaMisc = [&]() {   // small tweaks only (skip-intro, FOV, texture limit, draw distance)
         c.fov = 0; c.skipIntro = 0;

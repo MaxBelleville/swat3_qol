@@ -625,6 +625,17 @@ static void PatchMenuResolution() {
         cfgChanged ? ", swat.cfg res updated" : "", pathsChanged ? ", Swat.ini paths updated" : "");
 }
 
+// Master-off safety: with QoL disabled nothing else runs the menu repair, and a stale
+// high-res swat.cfg res= (from an earlier forced-menu run) against the vanilla exe's
+// 800x600 menu name/immediates breaks the menus - restore 800x600 when the art for the
+// configured size is not reachable (e.g. Last Resort just unmounted by the master switch).
+void GameFixRepairMenuCfg() {
+    int cw = 0, ch = 0;
+    if (ReadCfgRes(&cw, &ch) && (cw != 800 || ch != 600) && !MenuArtAvailable(cw, ch)) {
+        if (PatchCfgRes(800, 600)) Log("menu resolution: swat.cfg res %dx%d restored to the game's 800x600 (art not reachable)", cw, ch);
+    }
+}
+
 // ---- forced mission resolution -----------------------------------------------------------------
 typedef int(__thiscall* SetModeFn)(void* engine, int w, int h, int is3D, int flag);
 static SetModeFn g_setMode;
@@ -1113,9 +1124,7 @@ void GameFixInstall() {
         PatchTextureLimit();
         PatchDrawDistance();
     }
-    if (g_cfg.visualPatches) {
-        PatchModeFilter();
-        HookSetMode();
-    }
+    if (g_cfg.visualPatches) PatchModeFilter();
+    HookSetMode();   // menu-mode forcing follows [LastResort] MenuResolution, not VisualPatches (mission forcing inside still respects a forced-to-game missionRes)
     if (g_cfg.movieFix) PatchMovieTimeFormat();   // always (with the proxy): originals cannot decode on modern Windows
 }
