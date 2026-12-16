@@ -1008,6 +1008,41 @@ section parsers:
 - **0x4154c0** `SWAT_FN_INI_GET_STRING2` — ini getter variant used by
   the Pattern-A post-load hooks (0x42a4a0/0x42a680).
 
+## Batch 24 — sweep 0x417000–0x41b000 (factory thunks + dualobj6 dtor)
+
+Rizin's analysis missed most functions in 0x417450–0x41aab0; Ghidra
+walk (containing-procedure probes) recovered them. The range is
+dominated by **object factories** at 0x540 stride — each is
+`alloc(size); return Ctor(ptr)` for a large RM class in
+0x5fxxxx–0x61xxxx (products have member ctors and static-init-guarded
+named members like `mTimer` / `mSelection`):
+
+| factory | alloc | product ctor |
+|---|---|---|
+| 0x417850 | 0x8c | 0x5f08b0 (vptr 0x668168, "mTimer") |
+| 0x417d90 | 0xf0 | 0x5f5200 |
+| 0x4182d0 | 0x48 | 0x5f9890 (vptrs 0x6687f8…) |
+| 0x418810 | 0x5b4 | 0x601b40 (vptr 0x668d28, "mSelection") |
+| 0x418d50 | 0x9c | 0x605a50 |
+| 0x419290 | 0x694 | 0x60a280 |
+| 0x4197d0 | 0xa0 | 0x60e440 |
+| 0x419d10 | 0x514 | 0x615420 |
+| 0x41a250 | 0xfdc | 0x6178f0 |
+| 0x41a4f0 | 0xfdc | 0x617b00 |
+| 0x41a790 | 0xfdc | 0x617d10 |
+| 0x41a8d0 | 0xbc | 0x6182d0 |
+| 0x41af10 | 0x60 | 0x619aa0 (vptr 0x66a7d4) |
+| 0x41aff0 | 0x60 | 0x619bb0 |
+
+Registered as `SWAT_FN_FACTORY_<addr>`. Product-class identities are
+a future dig (sampled: "mTimer"/"mSelection" named members).
+
+Other functions in range: `0x4170e0` `SWAT_FN_DUALOBJ6_DTOR`
+(dualobj6 teardown: 0x65db98 → … → 0x65d6cc + unregister),
+`0x417400` `SWAT_FN_TWOSTRING_DTOR6` (460f90 ×2 + vptr 0x65d56c),
+`0x41aab0` `SWAT_FN_MULTI_VPTR_RESET` (sets seven sub-vptrs to
+0x65d56c, main vptr 0x65dcdc).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

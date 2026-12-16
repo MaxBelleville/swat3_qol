@@ -352,6 +352,24 @@ static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65DB28 = 0x416d60;     // sub-object 
 static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D908 = 0x416e00;     // sub-object dtor (vptr 0x65d908)
 static const uintptr_t SWAT_FN_TWOSTRING_DTOR5 = 0x416e80;        // two-string entry dtor (2 releases)
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR6 = 0x416f40;          // dualobj ctor (vptr 0x65db98)
+// factory thunks (alloc -> product ctor in 0x5fxxxx-0x61xxxx), batch 24
+static const uintptr_t SWAT_FN_FACTORY_417850 = 0x417850;         // alloc 0x8c -> ctor 0x5f08b0 (mTimer)
+static const uintptr_t SWAT_FN_FACTORY_417D90 = 0x417d90;         // alloc 0xf0 -> ctor 0x5f5200
+static const uintptr_t SWAT_FN_FACTORY_4182D0 = 0x4182d0;         // alloc 0x48 -> ctor 0x5f9890
+static const uintptr_t SWAT_FN_FACTORY_418810 = 0x418810;         // alloc 0x5b4 -> ctor 0x601b40 (mSelection)
+static const uintptr_t SWAT_FN_FACTORY_418D50 = 0x418d50;         // alloc 0x9c -> ctor 0x605a50
+static const uintptr_t SWAT_FN_FACTORY_419290 = 0x419290;         // alloc 0x694 -> ctor 0x60a280
+static const uintptr_t SWAT_FN_FACTORY_4197D0 = 0x4197d0;         // alloc 0xa0 -> ctor 0x60e440
+static const uintptr_t SWAT_FN_FACTORY_419D10 = 0x419d10;         // alloc 0x514 -> ctor 0x615420
+static const uintptr_t SWAT_FN_FACTORY_41A250 = 0x41a250;         // alloc 0xfdc -> ctor 0x6178f0
+static const uintptr_t SWAT_FN_FACTORY_41A4F0 = 0x41a4f0;         // alloc 0xfdc -> ctor 0x617b00
+static const uintptr_t SWAT_FN_FACTORY_41A790 = 0x41a790;         // alloc 0xfdc -> ctor 0x617d10
+static const uintptr_t SWAT_FN_FACTORY_41A8D0 = 0x41a8d0;         // alloc 0xbc -> ctor 0x6182d0
+static const uintptr_t SWAT_FN_FACTORY_41AF10 = 0x41af10;         // alloc 0x60 -> ctor 0x619aa0
+static const uintptr_t SWAT_FN_FACTORY_41AFF0 = 0x41aff0;         // alloc 0x60 -> ctor 0x619bb0
+static const uintptr_t SWAT_FN_DUALOBJ6_DTOR = 0x4170e0;          // dualobj6 teardown (0x65db98 chain)
+static const uintptr_t SWAT_FN_TWOSTRING_DTOR6 = 0x417400;        // two-string dtor (vptr 0x65d56c)
+static const uintptr_t SWAT_FN_MULTI_VPTR_RESET = 0x41aab0;       // set 7 sub-vptrs to 0x65d56c, main 0x65dcdc
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)
