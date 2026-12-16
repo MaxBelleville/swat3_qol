@@ -646,6 +646,87 @@ f+ SWAT_FN_NAMETABLE_DTOR 1 @ 0x40aa70
 s 0x40ad20; afr SWAT_FN_FONT_TABLE_LOAD
 CC font description loader  tentative  calls 0x40bee0  @ 0x40ad20
 f+ SWAT_FN_FONT_TABLE_LOAD 1 @ 0x40ad20
+s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
+CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
+f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000
+s 0x40e140; afr SWAT_FN_DUALOBJ_DTOR
+CC dual-member dtor  full  @ 0x40e140
+f+ SWAT_FN_DUALOBJ_DTOR 1 @ 0x40e140
+s 0x40e3b0; afr SWAT_FN_DUALOBJ_DTOR_TAIL
+CC dual-member dtor tail  unregister 55fe10  @ 0x40e3b0
+f+ SWAT_FN_DUALOBJ_DTOR_TAIL 1 @ 0x40e3b0
+s 0x40e420; afr SWAT_FN_CLONEABLE_CLONE2
+CC 0x1c clone factory  vptr 0x65d568, deep copy  @ 0x40e420
+f+ SWAT_FN_CLONEABLE_CLONE2 1 @ 0x40e420
+s 0x40e4f0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_G
+CC sub-object dtor  vptr 0x65d6c4  @ 0x40e4f0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_G 1 @ 0x40e4f0
+s 0x40e570; afr SWAT_FN_BUFFER_RELEASE
+CC EM_FREE buffer at +0x10, zero fields @ 0x40e570
+f+ SWAT_FN_BUFFER_RELEASE 1 @ 0x40e570
+s 0x40e5c0; afr SWAT_FN_DUALOBJ_DTOR_A
+CC dual-member dtor twin A @ 0x40e5c0
+f+ SWAT_FN_DUALOBJ_DTOR_A 1 @ 0x40e5c0
+s 0x40e670; afr SWAT_FN_DUALOBJ_DTOR_B
+CC dual-member dtor twin B @ 0x40e670
+f+ SWAT_FN_DUALOBJ_DTOR_B 1 @ 0x40e670
+s 0x40e960; afr SWAT_FN_MULTIOBJ_DTOR
+CC multi-member dtor  5 sub-vptrs -  VEC8 base  @ 0x40e960
+f+ SWAT_FN_MULTIOBJ_DTOR 1 @ 0x40e960
+s 0x40ebc0; afr SWAT_FN_CAMOS_SECTION_PARSE
+CC Camos section parser @ 0x40ebc0
+f+ SWAT_FN_CAMOS_SECTION_PARSE 1 @ 0x40ebc0
+s 0x40ee90; afr SWAT_FN_CAMOTEX_SECTION_PARSE
+CC CamoTex section parser @ 0x40ee90
+f+ SWAT_FN_CAMOTEX_SECTION_PARSE 1 @ 0x40ee90
+s 0x40f1a0; afr SWAT_FN_WILDCARD_MATCH
+CC  -wildcard matcher over entry array  tentative  @ 0x40f1a0
+f+ SWAT_FN_WILDCARD_MATCH 1 @ 0x40f1a0
+s 0x40f330; afr SWAT_FN_PICK_RANDOM_BY_BYTE
+CC random index pick by entry byte @ 0x40f330
+f+ SWAT_FN_PICK_RANDOM_BY_BYTE 1 @ 0x40f330
+s 0x40f3b0; afr SWAT_FN_BST_REMOVE
+CC BST node removal  child transplant  @ 0x40f3b0
+f+ SWAT_FN_BST_REMOVE 1 @ 0x40f3b0
+s 0x40f6d0; afr SWAT_FN_TWOSTRING_DTOR3
+CC two-string entry dtor  3 releases  @ 0x40f6d0
+f+ SWAT_FN_TWOSTRING_DTOR3 1 @ 0x40f6d0
+s 0x40f7c0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_H
+CC sub-object dtor  vptr 0x65d704  @ 0x40f7c0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_H 1 @ 0x40f7c0
+s 0x40f870; afr SWAT_FN_VEC8_SUBOBJ_DTOR_I
+CC sub-object dtor  vptr 0x65d6f4  @ 0x40f870
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_I 1 @ 0x40f870
+s 0x40f8d0; afr SWAT_FN_TWOSTRING_DTOR2
+CC two-string entry dtor  2 releases  @ 0x40f8d0
+f+ SWAT_FN_TWOSTRING_DTOR2 1 @ 0x40f8d0
+s 0x40f920; afr SWAT_FN_BST_INSERT2
+CC BST insert flavor 2  names at object+0  @ 0x40f920
+f+ SWAT_FN_BST_INSERT2 1 @ 0x40f920
+s 0x40fc70; afr SWAT_FN_NESTEDLIST_FIND
+CC nested-list find by this+4 name @ 0x40fc70
+f+ SWAT_FN_NESTEDLIST_FIND 1 @ 0x40fc70
+s 0x40fd00; afr SWAT_FN_NESTEDLIST_APPLY
+CC nested-list apply-on-match @ 0x40fd00
+f+ SWAT_FN_NESTEDLIST_APPLY 1 @ 0x40fd00
+s 0x40fdf0; afr SWAT_FN_DUALOBJ_DTOR2
+CC dual-member dtor  vptr 0x65d734  @ 0x40fdf0
+f+ SWAT_FN_DUALOBJ_DTOR2 1 @ 0x40fdf0
+s 0x40fe80; afr SWAT_FN_FIRST_MATCH_ID
+CC first entry passing vtbl 0  predicate -   1  @ 0x40fe80
+f+ SWAT_FN_FIRST_MATCH_ID 1 @ 0x40fe80
+s 0x40fed0; afr SWAT_FN_NESTEDLIST_FIND2
+CC nested-list find by this+0 key @ 0x40fed0
+f+ SWAT_FN_NESTEDLIST_FIND2 1 @ 0x40fed0
+s 0x40ff60; afr SWAT_FN_LIST_HAS_SPACE
+CC count  = capacity predicate  packed return  @ 0x40ff60
+f+ SWAT_FN_LIST_HAS_SPACE 1 @ 0x40ff60
+s 0x40ff80; afr SWAT_FN_SELECT_BY_ID
+CC select entry by short id + apply @ 0x40ff80
+f+ SWAT_FN_SELECT_BY_ID 1 @ 0x40ff80
+s 0x40ffd0; afr SWAT_FN_CYCLE_SELECTION
+CC cycle to next predicate-passing entry + apply @ 0x40ffd0
+f+ SWAT_FN_CYCLE_SELECTION 1 @ 0x40ffd0
 s 0x55aeb0; afr SWAT_FN_FILEMGR_FROM_INI
 CC build file-manager chain from swat.ini paths @ 0x55aeb0
 f+ SWAT_FN_FILEMGR_FROM_INI 1 @ 0x55aeb0

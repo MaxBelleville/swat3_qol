@@ -883,6 +883,51 @@ those "vtables" are short (2–3 methods) with data following.
   8.4 KB **0x40bee0** (not decompiled; only caller is 0x40ad20 —
   likely the font-table parser body). Font-loader pair, low priority.
 
+## Batch 21 — sweep 0x40e000–0x40ffd0 (dualobj family, Camos parsers, nested lists)
+
+A family of paired-member classes (vtables 0x65d5f0–0x65d734) plus more
+section parsers:
+
+- **Dual-object ctor/dtor**: `0x40e000` `SWAT_FN_DUALOBJ_CTOR`
+  (vptr chain 0x65d6cc→0x65d65c→0x65d5f0, member `0x555bd0(0x14)`,
+  radii max via `0x55f4b0` into +0x40/+0x44); dtors `0x40e140`
+  (full), `0x40e3b0` (tail), twins `0x40e5c0`/`0x40e670`, and
+  `0x40fdf0` (vptr 0x65d734, frees [0] + [6]). All end with
+  `0x55fe10(this)` unregister when engine+8 exists.
+- **Clone variant** `0x40e420` `SWAT_FN_CLONEABLE_CLONE2` — 0x1c-byte
+  clone (vptr 0x65d568) with deep-copied buffer; caller 0x40e2f0.
+- **Sub-object dtors** (one-liners): `0x40e4f0` (0x65d6c4),
+  `0x40f7c0` (0x65d704), `0x40f870` (0x65d6f4); multi-member dtor
+  `0x40e960` (vptrs 0x65d6e0/0x65d6f4/0x65d6fc/0x65d704/0x65d70c →
+  VEC8 base). Buffer release helper `0x40e570`
+  (`EM_FREE([+0x10])`, zero +0x10/14/18).
+- **Section parsers**: `0x40ebc0` `SWAT_FN_CAMOS_SECTION_PARSE`
+  ("Unable to read section 'Camos'": alloc entry → tokenize
+  `0x46e880` → validate `0x40f3b0` → push_back `0x555d10` +
+  `SWAT_FN_VEC8_PUSH_BACK` node + `0x40f920` BST insert);
+  `0x40ee90` `SWAT_FN_CAMOTEX_SECTION_PARSE` (twin, validator
+  `0x46dd40`, inline BST insert-or-find).
+- **0x40f1a0** `SWAT_FN_WILDCARD_MATCH` (tentative) — `*`-wildcard
+  matcher expanding a pattern over an entry array, writing match
+  indices into objects (+0x20 fields). Caller 0x475700.
+- **0x40f330** `SWAT_FN_PICK_RANDOM_BY_BYTE` — collect ≤100 indices
+  whose entry byte+4 equals the key byte, return `rand() % count`
+  pick. Caller 0x4396a0 (JoinRoster region — random server/player
+  pick?).
+- **0x40f3b0** `SWAT_FN_BST_REMOVE` — BST node removal with child
+  transplant (used by Camos parser).
+- **0x40f920** `SWAT_FN_BST_INSERT2` — BST insert flavor #2 (names
+  at object+0; callers incl. animation loader 0x402610).
+- **Nested-list helpers** over the +0x7fc table
+  (`SWAT_FN_GET_FIELD_7FC`): `0x40fc70` find by name string,
+  `0x40fed0` find by this+0 key, `0x40fd00` apply-on-match
+  (`0x452a20`/`0x45bfe0`/`0x43a4e0`/`0x437f00`/`0x45c060`),
+  `0x40fe80` first-match scan returning entry[1] via vtbl[0]
+  predicate, `0x40ff60` has-space predicate (count vs capacity),
+  `0x40ff80` select-by-id (+0x2c short tag, then apply),
+  `0x40ffd0` cycle-to-next-selection (predicate `0x411d10`, apply
+  on change).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
