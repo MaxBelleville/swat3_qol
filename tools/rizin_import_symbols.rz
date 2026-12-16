@@ -4711,6 +4711,30 @@ f+ SWAT_FN_BIG_4AD310 1 @ 0x4ad310
 s 0x4adfc0; afr SWAT_FN_4ADFC0
 CC fn  932 units, tentative  @ 0x4adfc0
 f+ SWAT_FN_4ADFC0 1 @ 0x4adfc0
+s 0x4ae0a0; afr SWAT_FN_BST_CHAIN_FIND2
+CC BST u16 chain find @ 0x4ae0a0
+f+ SWAT_FN_BST_CHAIN_FIND2 1 @ 0x4ae0a0
+s 0x4ae150; afr SWAT_FN_CTOR_4AE150
+CC ctor  0x65d6cc base tail  @ 0x4ae150
+f+ SWAT_FN_CTOR_4AE150 1 @ 0x4ae150
+s 0x4ae1f0; afr SWAT_FN_DTOR_6614BC
+CC dtor  vptr 0x6614bc  @ 0x4ae1f0
+f+ SWAT_FN_DTOR_6614BC 1 @ 0x4ae1f0
+s 0x4ae900; afr SWAT_FN_BIG_4AE900
+CC merged blob marker  39643 units  @ 0x4ae900
+f+ SWAT_FN_BIG_4AE900 1 @ 0x4ae900
+s 0x4af4b0; afr SWAT_FN_BIG_4AF4B0
+CC big fn  9198 units, text buffers  @ 0x4af4b0
+f+ SWAT_FN_BIG_4AF4B0 1 @ 0x4af4b0
+s 0x4afa90; afr SWAT_FN_BIG_4AFA90
+CC big fn  5723 units  @ 0x4afa90
+f+ SWAT_FN_BIG_4AFA90 1 @ 0x4afa90
+s 0x4aff00; afr SWAT_FN_BIG_4AFF00
+CC big fn  12061 units  @ 0x4aff00
+f+ SWAT_FN_BIG_4AFF00 1 @ 0x4aff00
+s 0x4b0690; afr SWAT_FN_BIG_4B0690
+CC big fn  15290 units  @ 0x4b0690
+f+ SWAT_FN_BIG_4B0690 1 @ 0x4b0690
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

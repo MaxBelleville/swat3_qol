@@ -1685,6 +1685,15 @@ static const uintptr_t SWAT_FN_FORMAT_4ABA30 = 0x4aba30;        // format 0x455d
 static const uintptr_t SWAT_FN_BIG_4ABA80 = 0x4aba80;           // 6.3 KB merged blob marker (19546 units)
 static const uintptr_t SWAT_FN_BIG_4AD310 = 0x4ad310;           // big fn (10395 units)
 static const uintptr_t SWAT_FN_4ADFC0 = 0x4adfc0;               // fn (932 units, tentative)
+// big UI/session functions, batch 72
+static const uintptr_t SWAT_FN_BST_CHAIN_FIND2 = 0x4ae0a0;      // BST u16 chain find
+static const uintptr_t SWAT_FN_CTOR_4AE150 = 0x4ae150;          // ctor (0x65d6cc base tail)
+static const uintptr_t SWAT_FN_DTOR_6614BC = 0x4ae1f0;          // dtor (vptr 0x6614bc)
+static const uintptr_t SWAT_FN_BIG_4AE900 = 0x4ae900;           // merged blob marker (39643 units)
+static const uintptr_t SWAT_FN_BIG_4AF4B0 = 0x4af4b0;           // big fn (9198 units, text buffers)
+static const uintptr_t SWAT_FN_BIG_4AFA90 = 0x4afa90;           // big fn (5723 units)
+static const uintptr_t SWAT_FN_BIG_4AFF00 = 0x4aff00;           // big fn (12061 units)
+static const uintptr_t SWAT_FN_BIG_4B0690 = 0x4b0690;           // big fn (15290 units)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

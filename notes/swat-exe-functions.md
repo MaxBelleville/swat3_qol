@@ -2630,6 +2630,20 @@ Sparse range (13 listed; most bytes are the 7.8 KB merged blob at
   marker only. Big `0x4ad310` (10395 units) and `0x4adfc0` (932)
   registered by address / tentative.
 
+## Batch 72 — sweep 0x4ae000–0x4b1000 (big UI/session functions)
+
+Sparse range (9 listed). Gaps deferred to the second pass.
+
+- BST chain find `0x4ae0a0` (u16 key walk, same shape as 0x46d040).
+- Ctor `0x4ae150` (0x65d6cc base tail), dtor `0x4ae1f0`
+  (vptr 0x6614bc). `0x4ae280` is a 5-byte thunk to `0x460f90`
+  (not registered).
+- **Big functions**: `0x4af4b0` (9198 units, 260/1024-char buffers),
+  `0x4afa90` (5723), `0x4aff00` (12061), `0x4b0690` (2620 bytes,
+  15290 units) — registered by address.
+- **`0x4ae900`** (2992 bytes, 39643 units) is an analysis-merged
+  blob marker.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
