@@ -3613,6 +3613,126 @@ f+ SWAT_FN_DUAL_VPTR_INIT 1 @ 0x486e40
 s 0x486f00; afr SWAT_FN_DRAW_TEXT_RECT
 CC draw text in rect  font select  @ 0x486f00
 f+ SWAT_FN_DRAW_TEXT_RECT 1 @ 0x486f00
+s 0x4871b0; afr SWAT_FN_DELAYED_DEC
+CC per-frame delayed counter decrement @ 0x4871b0
+f+ SWAT_FN_DELAYED_DEC 1 @ 0x4871b0
+s 0x4872e0; afr SWAT_FN_FLUSH_A
+CC render flush A  tentative  @ 0x4872e0
+f+ SWAT_FN_FLUSH_A 1 @ 0x4872e0
+s 0x487440; afr SWAT_FN_FONT_SELECT
+CC font select for drawing @ 0x487440
+f+ SWAT_FN_FONT_SELECT 1 @ 0x487440
+s 0x487590; afr SWAT_FN_STATE_SET
+CC renderer state set  tentative  @ 0x487590
+f+ SWAT_FN_STATE_SET 1 @ 0x487590
+s 0x4876e0; afr SWAT_FN_SUBOBJ_DTOR_4876E0
+CC sub-object dtor  0x65e924 chain  @ 0x4876e0
+f+ SWAT_FN_SUBOBJ_DTOR_4876E0 1 @ 0x4876e0
+s 0x4876c0; afr SWAT_FN_SCALAR_DTOR_4876C0
+CC scalar deleting wrapper @ 0x4876c0
+f+ SWAT_FN_SCALAR_DTOR_4876C0 1 @ 0x4876c0
+s 0x487ae0; afr SWAT_FN_ACTOR_DRAW
+CC actor draw  rect+text, tentative  @ 0x487ae0
+f+ SWAT_FN_ACTOR_DRAW 1 @ 0x487ae0
+s 0x487cc0; afr SWAT_FN_SUBOBJ_DTOR_487CC0
+CC sub-object dtor twin @ 0x487cc0
+f+ SWAT_FN_SUBOBJ_DTOR_487CC0 1 @ 0x487cc0
+s 0x487ca0; afr SWAT_FN_SCALAR_DTOR_487CA0
+CC scalar deleting wrapper twin @ 0x487ca0
+f+ SWAT_FN_SCALAR_DTOR_487CA0 1 @ 0x487ca0
+s 0x488090; afr SWAT_FN_SET_SELECTION
+CC set selection index  bounded  @ 0x488090
+f+ SWAT_FN_SET_SELECTION 1 @ 0x488090
+s 0x4880b0; afr SWAT_FN_IS_LAST
+CC selection == count-1 @ 0x4880b0
+f+ SWAT_FN_IS_LAST 1 @ 0x4880b0
+s 0x488130; afr SWAT_FN_HUD_KEY
+CC HUD key handler  actor id compare, flags  @ 0x488130
+f+ SWAT_FN_HUD_KEY 1 @ 0x488130
+s 0x488400; afr SWAT_FN_SET_42
+CC set u16 +0x42 + vtbl+0x58 @ 0x488400
+f+ SWAT_FN_SET_42 1 @ 0x488400
+s 0x488450; afr SWAT_FN_FWD_VT54
+CC reset index + vtbl+0x54 @ 0x488450
+f+ SWAT_FN_FWD_VT54 1 @ 0x488450
+s 0x488610; afr SWAT_FN_HUD_RENDER
+CC HUD render entry @ 0x488610
+f+ SWAT_FN_HUD_RENDER 1 @ 0x488610
+s 0x4888a0; afr SWAT_FN_SUBOBJ_DTOR_4888A0
+CC sub-object dtor twin @ 0x4888a0
+f+ SWAT_FN_SUBOBJ_DTOR_4888A0 1 @ 0x4888a0
+s 0x488880; afr SWAT_FN_SCALAR_DTOR_488880
+CC scalar deleting wrapper @ 0x488880
+f+ SWAT_FN_SCALAR_DTOR_488880 1 @ 0x488880
+s 0x488b40; afr SWAT_FN_BIG_488B40
+CC big function  tentative  @ 0x488b40
+f+ SWAT_FN_BIG_488B40 1 @ 0x488b40
+s 0x488d20; afr SWAT_FN_BIG_488D20
+CC big function  tentative  @ 0x488d20
+f+ SWAT_FN_BIG_488D20 1 @ 0x488d20
+s 0x489020; afr SWAT_FN_BIG_489020
+CC big draw function  tentative  @ 0x489020
+f+ SWAT_FN_BIG_489020 1 @ 0x489020
+s 0x489390; afr SWAT_FN_BST_FIND_SHORT
+CC BST find by short key @ 0x489390
+f+ SWAT_FN_BST_FIND_SHORT 1 @ 0x489390
+s 0x489400; afr SWAT_FN_BST_INSERT_SHORT
+CC BST insert by short key @ 0x489400
+f+ SWAT_FN_BST_INSERT_SHORT 1 @ 0x489400
+s 0x4895c0; afr SWAT_FN_BIG_4895C0
+CC function with many stack params @ 0x4895c0
+f+ SWAT_FN_BIG_4895C0 1 @ 0x4895c0
+s 0x4896a0; afr SWAT_FN_OBJ_CTOR_4896A0
+CC object ctor  0x414c80 + 0x416d40  @ 0x4896a0
+f+ SWAT_FN_OBJ_CTOR_4896A0 1 @ 0x4896a0
+s 0x489780; afr SWAT_FN_SUBOBJ_DTOR_489780
+CC sub-object dtor  0x65ff48  @ 0x489780
+f+ SWAT_FN_SUBOBJ_DTOR_489780 1 @ 0x489780
+s 0x489760; afr SWAT_FN_SCALAR_DTOR_489760
+CC scalar deleting wrapper @ 0x489760
+f+ SWAT_FN_SCALAR_DTOR_489760 1 @ 0x489760
+s 0x4898e0; afr SWAT_FN_VPTR_RESET_PAIR2
+CC two vptr fields = 0x65d56c @ 0x4898e0
+f+ SWAT_FN_VPTR_RESET_PAIR2 1 @ 0x4898e0
+s 0x4898f0; afr SWAT_FN_BIG_4898F0
+CC function with many stack params @ 0x4898f0
+f+ SWAT_FN_BIG_4898F0 1 @ 0x4898f0
+s 0x4899f0; afr SWAT_FN_SUBOBJ_DTOR_4899F0
+CC sub-object dtor  0x65ff48 twin  @ 0x4899f0
+f+ SWAT_FN_SUBOBJ_DTOR_4899F0 1 @ 0x4899f0
+s 0x4899d0; afr SWAT_FN_SCALAR_DTOR_4899D0
+CC scalar deleting wrapper @ 0x4899d0
+f+ SWAT_FN_SCALAR_DTOR_4899D0 1 @ 0x4899d0
+s 0x489a50; afr SWAT_FN_SET_FIELD_489A50
+CC field setter  u16 stores  @ 0x489a50
+f+ SWAT_FN_SET_FIELD_489A50 1 @ 0x489a50
+s 0x489bf0; afr SWAT_FN_BIG_489BF0
+CC 3000-char parser with prefix tables @ 0x489bf0
+f+ SWAT_FN_BIG_489BF0 1 @ 0x489bf0
+s 0x489f90; afr SWAT_FN_DELAYED_ENTRY_INIT
+CC delayed-event entry init @ 0x489f90
+f+ SWAT_FN_DELAYED_ENTRY_INIT 1 @ 0x489f90
+s 0x489850; afr SWAT_FN_DELAYED_DISPATCH
+CC delayed-event dispatch by timestamp @ 0x489850
+f+ SWAT_FN_DELAYED_DISPATCH 1 @ 0x489850
+s 0x487090; afr SWAT_FN_DELAY_LIST_INIT
+CC delayed list init  0x48c690 + fields  @ 0x487090
+f+ SWAT_FN_DELAY_LIST_INIT 1 @ 0x487090
+s 0x4870c0; afr SWAT_FN_VIEWPORT_SETUP
+CC viewport/state setup  tentative  @ 0x4870c0
+f+ SWAT_FN_VIEWPORT_SETUP 1 @ 0x4870c0
+s 0x487940; afr SWAT_FN_ACTOR_STATE_RENDER
+CC actor-state render dispatch  tentative  @ 0x487940
+f+ SWAT_FN_ACTOR_STATE_RENDER 1 @ 0x487940
+s 0x487a90; afr SWAT_FN_ANIM_GET
+CC anim getter by type 0x17/0x18 @ 0x487a90
+f+ SWAT_FN_ANIM_GET 1 @ 0x487a90
+s 0x487d80; afr SWAT_FN_BIG_487D80
+CC state compare + lazy init  tentative  @ 0x487d80
+f+ SWAT_FN_BIG_487D80 1 @ 0x487d80
+s 0x488960; afr SWAT_FN_KEY_APPLY
+CC key apply  0x2c case, float 1.0  @ 0x488960
+f+ SWAT_FN_KEY_APPLY 1 @ 0x488960
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

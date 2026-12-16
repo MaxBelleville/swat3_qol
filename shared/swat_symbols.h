@@ -1306,6 +1306,47 @@ static const uintptr_t SWAT_FN_SUBOBJ_DTOR_486D50 = 0x486d50;   // sub-object dt
 static const uintptr_t SWAT_FN_VPTR_SET_E924 = 0x486de0;        // vptr = 0x65e924
 static const uintptr_t SWAT_FN_DUAL_VPTR_INIT = 0x486e40;       // dual vptr init (0x65e924 pairs)
 static const uintptr_t SWAT_FN_DRAW_TEXT_RECT = 0x486f00;       // draw text in rect (font select)
+// RM render/UI drawing layer, batch 59
+static const uintptr_t SWAT_FN_DELAYED_DEC = 0x4871b0;          // per-frame delayed counter decrement
+static const uintptr_t SWAT_FN_FLUSH_A = 0x4872e0;              // render flush A (tentative)
+static const uintptr_t SWAT_FN_FONT_SELECT = 0x487440;          // font select for drawing
+static const uintptr_t SWAT_FN_STATE_SET = 0x487590;            // renderer state set (tentative)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_4876E0 = 0x4876e0;   // sub-object dtor (0x65e924 chain)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_4876C0 = 0x4876c0;   // scalar deleting wrapper
+static const uintptr_t SWAT_FN_ACTOR_DRAW = 0x487ae0;           // actor draw (rect+text, tentative)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_487CC0 = 0x487cc0;   // sub-object dtor twin
+static const uintptr_t SWAT_FN_SCALAR_DTOR_487CA0 = 0x487ca0;   // scalar deleting wrapper twin
+static const uintptr_t SWAT_FN_SET_SELECTION = 0x488090;       // set selection index (bounded)
+static const uintptr_t SWAT_FN_IS_LAST = 0x4880b0;              // selection == count-1
+static const uintptr_t SWAT_FN_HUD_KEY = 0x488130;             // HUD key handler (actor id compare, flags)
+static const uintptr_t SWAT_FN_SET_42 = 0x488400;               // set u16 +0x42 + vtbl+0x58
+static const uintptr_t SWAT_FN_FWD_VT54 = 0x488450;             // reset index + vtbl+0x54
+static const uintptr_t SWAT_FN_HUD_RENDER = 0x488610;           // HUD render entry
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_4888A0 = 0x4888a0;   // sub-object dtor twin
+static const uintptr_t SWAT_FN_SCALAR_DTOR_488880 = 0x488880;   // scalar deleting wrapper
+static const uintptr_t SWAT_FN_BIG_488B40 = 0x488b40;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_488D20 = 0x488d20;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_489020 = 0x489020;           // big draw function (tentative)
+static const uintptr_t SWAT_FN_BST_FIND_SHORT = 0x489390;       // BST find by short key
+static const uintptr_t SWAT_FN_BST_INSERT_SHORT = 0x489400;     // BST insert by short key
+static const uintptr_t SWAT_FN_BIG_4895C0 = 0x4895c0;           // function with many stack params
+static const uintptr_t SWAT_FN_OBJ_CTOR_4896A0 = 0x4896a0;      // object ctor (0x414c80 + 0x416d40)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_489780 = 0x489780;   // sub-object dtor (0x65ff48)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_489760 = 0x489760;   // scalar deleting wrapper
+static const uintptr_t SWAT_FN_VPTR_RESET_PAIR2 = 0x4898e0;     // two vptr fields = 0x65d56c
+static const uintptr_t SWAT_FN_BIG_4898F0 = 0x4898f0;           // function with many stack params
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_4899F0 = 0x4899f0;   // sub-object dtor (0x65ff48 twin)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_4899D0 = 0x4899d0;   // scalar deleting wrapper
+static const uintptr_t SWAT_FN_SET_FIELD_489A50 = 0x489a50;     // field setter (u16 stores)
+static const uintptr_t SWAT_FN_BIG_489BF0 = 0x489bf0;           // 3000-char parser with prefix tables
+static const uintptr_t SWAT_FN_DELAYED_ENTRY_INIT = 0x489f90;   // delayed-event entry init
+static const uintptr_t SWAT_FN_DELAYED_DISPATCH = 0x489850;     // delayed-event dispatch by timestamp
+static const uintptr_t SWAT_FN_DELAY_LIST_INIT = 0x487090;      // delayed list init (0x48c690 + fields)
+static const uintptr_t SWAT_FN_VIEWPORT_SETUP = 0x4870c0;       // viewport/state setup (tentative)
+static const uintptr_t SWAT_FN_ACTOR_STATE_RENDER = 0x487940;   // actor-state render dispatch (tentative)
+static const uintptr_t SWAT_FN_ANIM_GET = 0x487a90;             // anim getter by type 0x17/0x18
+static const uintptr_t SWAT_FN_BIG_487D80 = 0x487d80;           // state compare + lazy init (tentative)
+static const uintptr_t SWAT_FN_KEY_APPLY = 0x488960;            // key apply (0x2c case, float 1.0)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

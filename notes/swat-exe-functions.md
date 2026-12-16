@@ -2301,6 +2301,41 @@ This range is the compiler's STL template library statically linked:
   `0x484840`; dual vptr init `0x486e40`, vptr setter `0x486de0`;
   text draw rect `0x486f00`; big string op `0x486be0`.
 
+## Batch 59 — sweep 0x487000–0x48a000 (RM render/UI drawing layer)
+
+The RM framework's drawing and HUD layer (28 listed, 12 more by walk).
+
+- **HUD/actor UI**: `0x488130` big key handler (compares the current
+  actor id against `0x5e9cc0`, sets render flags +0x4c/+0x4d),
+  `0x488610` render entry (calls `0x487ae0`), `0x487ae0` big draw
+  (param-driven rect + text), `0x488090` set selection index
+  (bounded), `0x4880b0` is-last predicate, `0x488400` set u16 +0x42
+  + vtbl+0x58, `0x488450` reset index + vtbl+0x54.
+- **Actor state rendering**: `0x487940` (per-state dispatch on
+  current actor +0x8a8/0x928/0x914 fields), `0x487d80` (state field
+  compare + lazy init), `0x488960` (key apply with `param_1 == 0x2c`
+  and float 1.0 / index cases), `0x4871b0` per-frame delayed-decrement
+  (0.2 s spacing on count +0x110), `0x487a90` anim getter by type
+  0x17/0x18 via `0x622a30` lookup.
+- **Delayed event list**: `0x487090` list init (`0x48c690` + copy
+  fields), entries inited by `0x489f90` (fields from two gun-table
+  string getters), dispatched by `0x489850` (timestamp <= game time
+  → type 0x27 → `0x4093f0`, else `0x5e9eb0` with 7 params; then
+  unlink+free). This is the queue that `0x4093f0`'s post-mission
+  dispatch feeds.
+- **Renderer state**: `0x4870c0` big setup (viewport fields
+  +0x90…+0x9c from +0xf8/+0xfc/+0x108, modulo flags), `0x4872e0`
+  flush A, `0x487590` state set, `0x487440` font select.
+- **Tables/containers**: BST find by short `0x489390`, BST insert by
+  short `0x489400`, object ctor `0x4896a0` (reuses 0x414c80 +
+  0x416d40), `0x48...` sub-dtors `0x4876e0` (0x65e924 chain),
+  `0x487cc0`, `0x4888a0`, `0x489780` (0x65ff48), `0x4899f0`;
+  scalar wrappers `0x4876c0`, `0x487ca0`, `0x488880`, `0x489760`,
+  `0x4899d0`; vptr reset pair `0x4898e0`; field setter `0x489a50`.
+- **Registered by address (tentative)**: `0x488b40`, `0x488d20`,
+  `0x489020` (big text/sprite draw), `0x4895c0`, `0x4898f0`,
+  `0x489bf0` (3000-char parser with prefix tables).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
