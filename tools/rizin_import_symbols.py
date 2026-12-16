@@ -60,21 +60,34 @@ def _run(rizin, project, exe, lines):
 def apply(project, exe, rizin):
     vals, comments, syms = load_symbols()
     lines = build_lines(vals, comments, syms)
-    # One invocation for everything (one project load + one `Ps` save is
-    # seconds; per-chunk reloads are minutes). If the joined string fails
+    # Chunk by joined length (Windows CreateProcess limit ~32k chars);
+    # one load+`Ps` per chunk. Within a chunk, if the joined string fails
     # to parse, bisect by prefix to find and drop the offending line.
-    while lines and not _run(rizin, project, exe, lines):
-        lo, hi = 1, len(lines)
-        while lo < hi:
-            mid = (lo + hi) // 2
-            if _run(rizin, project, exe, lines[:mid]):
-                lo = mid + 1
-            else:
-                hi = mid
-        bad = lines[lo - 1]
-        print(f"dropping unparseable line: {bad}")
-        del lines[lo - 1]
-    print(f"applied {len(lines)} commands")
+    chunks, cur, curlen = [], [], 0
+    for ln in lines:
+        if curlen + len(ln) + 2 > 20000 and cur:
+            chunks.append(cur)
+            cur, curlen = [], 0
+        cur.append(ln)
+        curlen += len(ln) + 2
+    if cur:
+        chunks.append(cur)
+    applied = 0
+    for chunk in chunks:
+        while chunk and not _run(rizin, project, exe, chunk):
+            lo, hi = 1, len(chunk)
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if _run(rizin, project, exe, chunk[:mid]):
+                    lo = mid + 1
+                else:
+                    hi = mid
+            bad = chunk[lo - 1]
+            print(f"dropping unparseable line: {bad}")
+            del chunk[lo - 1]
+        applied += len(chunk)
+        print(f"applied {applied}/{len(lines)}")
+    print("done")
     r = subprocess.run([rizin, "-p", project, "-qc",
                         "afl~?SWAT; fl~?SWAT; afl~SWAT_FN_WORLD_TRACE; q", "--", exe],
                        capture_output=True, text=True, timeout=600)
