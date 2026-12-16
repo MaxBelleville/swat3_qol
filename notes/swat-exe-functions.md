@@ -1414,6 +1414,45 @@ with a Ghidra containing-procedure walk before concluding it's data.
   and the entry setters; registered tentatively.
 - Global destroy `0x434980` (DAT_6c3abc vtbl[0](1) + zero).
 
+## Batch 33 — sweep 0x4371e0–0x439d90 (roster entries, briefing, screens)
+
+- **Roster entry ops**: copy-from-packet `0x4371e0` (10-dword block +
+  2 TEXT_SETs, adjusted u8/u16 fields), apply-from-packet
+  `0x4377e0` (ushort packet: 3 strings, flag bytes/bits, mod-list
+  `0x437510`, blob `0x438500`, sublist rebuild `0x4376a0`),
+  copy `0x437d10` (entry copy incl. sublist via JOINENTRY_COPY),
+  set-current `0x437380` (entry+0x304 from param[4], buffer rebuild),
+  create-from-packet `0x4396a0` (alloc 100 → JOINENTRY_CTOR, packet
+  field getters `0x470890`/`0x452180`/`0x4523e0`, configure
+  `0x435b10`), register `0x439490` (push + index store +
+  GUN_APPLY_ENTRY + net refresh), unregister `0x439540` (destroy +
+  slot −1 + reselect first-flagged), remove+destroy `0x439a60`,
+  set-field `0x439be0` (mode-based gun apply), activate-by-index
+  `0x439d90` (current DAT_6ca708 switch), sweep `0x437970`, prune
+  `0x437c20` (remove flagged, rebuild counts, refresh).
+- **Validate-all** `0x4374d0` (every +0x58 entry passes
+  `0x4476e0`), sublist rebuild `0x4376a0` (free buffer, per-entry
+  alloc+configure+push, 0x22 stride).
+- **Mission init** `0x437f00` (tentative) — sets +0x104 index,
+  `0x452c90(0/1)` pair, screen/text setup calls.
+- **Briefing**: parse `0x4387c0` (line tokenizer, alloc+push entries,
+  apply `0x438f90`), render `0x438a40` (GET_FIELD_7FC table walk with
+  `0x461010` separator strings), screen next/prev `0x438b40`/
+  `0x438d90` (index wrap at screen count +100, `0x452cb0`/`0x452c90`
+  screen ops), apply-text `0x438f90`.
+- **Getters**: subobj field+8 `0x438460`, objectives string
+  `0x438470` (lazy StringDataTable "objectives.dat" global
+  DAT_6c3abc, fallback resolve), dual-string `0x438790`,
+  dual-field `0x4392f0` (+0x118/+0x11c by param), entry finders
+  by field+0x14 (`0x439310`), +0xc (`0x439380`), +0x18
+  (`0x4393c0`), +0x38 (`0x439400`), by name (`0x439440`).
+- **Blob seq appends**: `0x438500` (type 0x24, global seq
+  DAT_69aab8++ + engine short ++), `0x4385d0` (type 0x28 +
+  `0x465800` send) — net command packet builders.
+- **Ini getter III** `0x439240` (this-string + param2 lookup).
+- Conditional text/forward `0x438720`, entry init2 `0x438750`
+  (TEXT_SET + sublist rebuild from +0x80/+0x84).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

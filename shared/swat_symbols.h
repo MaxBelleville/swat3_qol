@@ -511,6 +511,41 @@ static const uintptr_t SWAT_FN_BUFFER_COPY_ASSIGN = 0x436970;     // alloc count
 static const uintptr_t SWAT_FN_BUFFER_STR_FIND = 0x4369c0;        // find string in 0x20-stride buffer
 static const uintptr_t SWAT_FN_ROSTER_ENTRY_DTOR2 = 0x436c30;     // roster entry subclass dtor
 static const uintptr_t SWAT_FN_ROSTER_ENTRY_RESET = 0x436e30;     // roster entry reset (fields zero, [0x2f]=10)
+// roster entries + briefing/screens, batch 33
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_COPY_FROM = 0x4371e0; // entry copy-from-packet block
+static const uintptr_t SWAT_FN_ROSTER_SET_CURRENT = 0x437380;     // set current entry (+0x304) + buffer rebuild
+static const uintptr_t SWAT_FN_ROSTER_VALIDATE_ALL = 0x4374d0;    // all entries pass 0x4476e0?
+static const uintptr_t SWAT_FN_ROSTER_SUBLIST_REBUILD = 0x4376a0; // free + rebuild sublist (0x22 stride)
+static const uintptr_t SWAT_FN_ROSTER_APPLY_PACKET = 0x4377e0;    // entry apply from ushort packet
+static const uintptr_t SWAT_FN_ROSTER_SWEEP = 0x437970;           // flagged-entry sweep + cleanup calls
+static const uintptr_t SWAT_FN_ROSTER_PRUNE = 0x437c20;           // prune flagged entries, rebuild counts
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_COPY = 0x437d10;      // entry deep copy (incl sublist)
+static const uintptr_t SWAT_FN_MISSION_PLAYER_INIT = 0x437f00;    // mission/player init (tentative)
+static const uintptr_t SWAT_FN_GET_SUBOBJ_FIELD8 = 0x438460;      // [this+0x1c] ? *[+8] : 0
+static const uintptr_t SWAT_FN_GET_OBJECTIVE_STRING = 0x438470;   // objectives.dat lazy resolve
+static const uintptr_t SWAT_FN_BLOB_SEQ_APPEND_A = 0x438500;      // seq blob append type 0x24
+static const uintptr_t SWAT_FN_BLOB_SEQ_APPEND_B = 0x4385d0;      // seq blob append type 0x28 + send
+static const uintptr_t SWAT_FN_COND_TEXT_OR_FWD = 0x438720;       // [+0x8c] ? 438670 : textset 47c070
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_INIT2 = 0x438750;     // entry init (TEXT_SET + sublist rebuild)
+static const uintptr_t SWAT_FN_DUAL_STRING_GET = 0x438790;        // [+0xd0]/[+0xd4] string by param
+static const uintptr_t SWAT_FN_BRIEFING_TEXT_PARSE = 0x4387c0;    // briefing text tokenizer/parser
+static const uintptr_t SWAT_FN_BRIEFING_RENDER = 0x438a40;        // briefing entries render walk
+static const uintptr_t SWAT_FN_SCREEN_NEXT = 0x438b40;            // screen index next (wrap)
+static const uintptr_t SWAT_FN_SCREEN_PREV = 0x438d90;            // screen index prev (wrap)
+static const uintptr_t SWAT_FN_SCREEN_APPLY_TEXT = 0x438f90;      // screen apply/resolve text
+static const uintptr_t SWAT_FN_INI_GET_STRING3 = 0x439240;        // ini getter variant III
+static const uintptr_t SWAT_FN_DUAL_GETTER_118 = 0x4392f0;        // [+0x118] or [+0x11c] by param
+static const uintptr_t SWAT_FN_FIND_FIRST_FLAG14 = 0x439310;      // first entry with field+0x14 != 0
+static const uintptr_t SWAT_FN_FIND_BY_FIELD_C = 0x439380;        // find by field +0xc
+static const uintptr_t SWAT_FN_FIND_BY_FIELD_18 = 0x4393c0;       // find by field +0x18
+static const uintptr_t SWAT_FN_FIND_BY_FIELD_38 = 0x439400;       // find by field +0x38
+static const uintptr_t SWAT_FN_FIND_BY_NAME2 = 0x439440;          // find by entry name ([0] strcmp)
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_REGISTER = 0x439490;  // push + index store + gun apply + refresh
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_UNREGISTER = 0x439540; // unregister + destroy + reselect
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_CREATE = 0x4396a0;    // create entry from packet fields
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_REMOVE_DESTROY = 0x439a60; // unregister + destroy + free
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_SETFIELD = 0x439be0;  // set field+0xc + mode gun apply
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX = 0x439d90; // activate entry by index (current switch)
 // entity iterators + font/text + table factory, batch 31
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_A = 0x430010;      // 2-char prefix classify A (strnicmp chain)
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_B = 0x430080;      // 2-char prefix classify B
