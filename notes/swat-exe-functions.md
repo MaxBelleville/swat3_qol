@@ -1659,6 +1659,49 @@ with a Ghidra containing-procedure walk before concluding it's data.
   `0x449a80` ([this+0x50]=1), name resolver `0x4499c0`
   (FIND_BY_FIELD_C → empty if byte+0x56 set, else table string).
 
+## Batch 39 — sweep 0x44b740–0x44de80 (stream deserialize, objective checks)
+
+- **Profile apply** `0x44b740` — clear refs at +0x48/+0x4c
+  (`0x55deb0`), queue cloneable packet (0x1c, vptr 0x65d568) from
+  [this+0x34], profile refresh (0x449620).
+- **Ctor/dtor** `0x44b800` (vptr 0x65eb8c, 10-elem array construct,
+  name obj at +0xc) / `0x44b940`; entry field setter `0x44ba40`
+  (conditional fields, localized TEXT_SET, scaled recompute +
+  vtbl+0x60 refresh + present unless 100).
+- **Static type tables**: lookup twins `0x44bac0` (table at
+  0x69c718) / `0x44bbc0` (0x69c788) — 16-byte records keyed by id,
+  param3 selects value column, tag 3/6 stored at +0x9c, localized
+  name TEXT_SET + strncpy into slot.
+- **Ctor/dtor pair** `0x44c130` (mission-active inverted flag into
+  `0x536350`, vptr 0x65ebf8, 10-entry zero block) / `0x44c1c0`.
+- **Stream format**: read-validate `0x44ccc0` (count header +
+  per-entry `0x44d330` deserialize + 0xc4-byte records), read
+  entries `0x44cd50` (count via vtbl+0x14, alloc 0x2c entries,
+  `0x44d420` deserialize, BST register, push_back), deserialize
+  `0x44d330` / serialize `0x44d3b0` (field block +0x64…+0x88 with
+  TEXT_SET name), record reader `0x44d420` (0xc4-byte read).
+- **File loader** `0x44c920` — open via file manager, line loop,
+  tokenize, alloc entries, parse `0x44d050`, apply `0x44d4d0`,
+  register `0x44d910`, push_back + VEC8_PUSH_BACK.
+- **Line parser** `0x44d050` — sscanf `"%s %s %s %d %s"`, name-table
+  lookup (pairs at 0x69cc54), secondary parses `0x44d7a0`/`0x44d890`.
+  Name↔value tables: `0x44d2a0` (find value in 0x69cb6c table),
+  `0x44d2e0` (index→name), `0x44d2f0` (find in 0x69cc54 table).
+- **Objective check** `0x44d4d0` — roster-active gated: type 1/2
+  requires name "suspect" else fatal-style log
+  "ARREST_NEUTRALIZE objective must…", then mission-object scan.
+- **Actor counters**: `0x44d7a0` (iterator 4307e0, kind byte+0xb30==3
+  with +0x8a8/+0x8bc flags), trigger-flag count `0x44d890`
+  (u16+0x43c & 0x400 via "Trigger" iterator `0x430790`).
+- **BST core variant** `0x44d910` (find returning index, param2
+  mode) + wrappers `0x44c880` (find→object) / `0x44c8b0`
+  (TEXT_SET + find). BST insert `0x44db10` (obj+0xe names).
+- **Pair comparator** `0x44dc20` (strcmp then int tiebreak — qsort
+  comparator for {string,int} pairs).
+- Reset pair `0x44cf90`/`0x44d000`; sub-dtors `0x44dab0`
+  (0x65eca4), subclass dtors `0x44dca0` (0x65ec90 chain),
+  `0x44de80` (0x65ecb4 chain).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -1366,6 +1366,99 @@ f+ SWAT_FN_DUALOBJ_DTOR_I2 1 @ 0x44abc0
 s 0x44ad50; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_J
 CC subclass dtor  65ea54 chain  @ 0x44ad50
 f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_J 1 @ 0x44ad50
+s 0x44b740; afr SWAT_FN_PROFILE_APPLY_WORLD
+CC clear refs + queue cloneable + refresh @ 0x44b740
+f+ SWAT_FN_PROFILE_APPLY_WORLD 1 @ 0x44b740
+s 0x44b800; afr SWAT_FN_PROFILE_CTOR_44B800
+CC profile ctor  vptr 0x65eb8c, 10-elem array  @ 0x44b800
+f+ SWAT_FN_PROFILE_CTOR_44B800 1 @ 0x44b800
+s 0x44b940; afr SWAT_FN_PROFILE_DTOR_44B800
+CC profile dtor  array destroy  @ 0x44b940
+f+ SWAT_FN_PROFILE_DTOR_44B800 1 @ 0x44b940
+s 0x44ba40; afr SWAT_FN_ENTRY_FIELD_SET
+CC conditional fields + scaled recompute + refresh @ 0x44ba40
+f+ SWAT_FN_ENTRY_FIELD_SET 1 @ 0x44ba40
+s 0x44bac0; afr SWAT_FN_TYPE_TABLE_LOOKUP_A
+CC static type table A lookup  0x69c718  @ 0x44bac0
+f+ SWAT_FN_TYPE_TABLE_LOOKUP_A 1 @ 0x44bac0
+s 0x44bbc0; afr SWAT_FN_TYPE_TABLE_LOOKUP_B
+CC static type table B lookup  0x69c788  @ 0x44bbc0
+f+ SWAT_FN_TYPE_TABLE_LOOKUP_B 1 @ 0x44bbc0
+s 0x44c130; afr SWAT_FN_OBJ65EBF8_CTOR
+CC ctor  mission flag -  0x536350, vptr 0x65ebf8  @ 0x44c130
+f+ SWAT_FN_OBJ65EBF8_CTOR 1 @ 0x44c130
+s 0x44c1c0; afr SWAT_FN_OBJ65EBF8_DTOR
+CC dtor mini  65ebf8 + 536440  @ 0x44c1c0
+f+ SWAT_FN_OBJ65EBF8_DTOR 1 @ 0x44c1c0
+s 0x44c880; afr SWAT_FN_BST_FIND_OBJ2
+CC BST find -  object  via 44c8b0  @ 0x44c880
+f+ SWAT_FN_BST_FIND_OBJ2 1 @ 0x44c880
+s 0x44c8b0; afr SWAT_FN_BST_FIND_CORE_WRAP
+CC TEXT_SET + BST find core wrapper @ 0x44c8b0
+f+ SWAT_FN_BST_FIND_CORE_WRAP 1 @ 0x44c8b0
+s 0x44c920; afr SWAT_FN_FILE_LOAD_ENTRIES
+CC file line-loop entry loader @ 0x44c920
+f+ SWAT_FN_FILE_LOAD_ENTRIES 1 @ 0x44c920
+s 0x44ccc0; afr SWAT_FN_STREAM_READ_VALIDATE
+CC stream read-validate  count + records  @ 0x44ccc0
+f+ SWAT_FN_STREAM_READ_VALIDATE 1 @ 0x44ccc0
+s 0x44cd50; afr SWAT_FN_STREAM_READ_ENTRIES
+CC stream read entries  alloc+register+push  @ 0x44cd50
+f+ SWAT_FN_STREAM_READ_ENTRIES 1 @ 0x44cd50
+s 0x44cf90; afr SWAT_FN_ENTRY_RESET2
+CC entry reset  zero fields + TEXT_SET empty  @ 0x44cf90
+f+ SWAT_FN_ENTRY_RESET2 1 @ 0x44cf90
+s 0x44d000; afr SWAT_FN_TWOSTRING_DTOR14
+CC two-string dtor  2 releases  @ 0x44d000
+f+ SWAT_FN_TWOSTRING_DTOR14 1 @ 0x44d000
+s 0x44d050; afr SWAT_FN_LINE_FORMAT_PARSE
+CC sscanf line format parser @ 0x44d050
+f+ SWAT_FN_LINE_FORMAT_PARSE 1 @ 0x44d050
+s 0x44d2a0; afr SWAT_FN_NAME_VALUE_FIND_A
+CC name- value table A  0x69cb6c  @ 0x44d2a0
+f+ SWAT_FN_NAME_VALUE_FIND_A 1 @ 0x44d2a0
+s 0x44d2e0; afr SWAT_FN_NAME_BY_INDEX_A
+CC index- name table A @ 0x44d2e0
+f+ SWAT_FN_NAME_BY_INDEX_A 1 @ 0x44d2e0
+s 0x44d2f0; afr SWAT_FN_NAME_VALUE_FIND_B
+CC name- value table B  0x69cc54  @ 0x44d2f0
+f+ SWAT_FN_NAME_VALUE_FIND_B 1 @ 0x44d2f0
+s 0x44d330; afr SWAT_FN_ENTRY_DESERIALIZE
+CC entry deserialize  stream -  fields  @ 0x44d330
+f+ SWAT_FN_ENTRY_DESERIALIZE 1 @ 0x44d330
+s 0x44d3b0; afr SWAT_FN_ENTRY_SERIALIZE
+CC entry serialize  fields -  packet  @ 0x44d3b0
+f+ SWAT_FN_ENTRY_SERIALIZE 1 @ 0x44d3b0
+s 0x44d420; afr SWAT_FN_STREAM_READ_ENTRY
+CC 0xc4-byte record reader @ 0x44d420
+f+ SWAT_FN_STREAM_READ_ENTRY 1 @ 0x44d420
+s 0x44d4d0; afr SWAT_FN_OBJECTIVE_CHECK
+CC ARREST_NEUTRALIZE objective validation @ 0x44d4d0
+f+ SWAT_FN_OBJECTIVE_CHECK 1 @ 0x44d4d0
+s 0x44d7a0; afr SWAT_FN_ACTOR_COUNT_KIND3
+CC count actors kind==3 w/ flags @ 0x44d7a0
+f+ SWAT_FN_ACTOR_COUNT_KIND3 1 @ 0x44d7a0
+s 0x44d890; afr SWAT_FN_TRIGGER_COUNT
+CC count triggers flag 0x400 @ 0x44d890
+f+ SWAT_FN_TRIGGER_COUNT 1 @ 0x44d890
+s 0x44d910; afr SWAT_FN_BST_FIND_CORE2
+CC BST find core variant  idx or -1  @ 0x44d910
+f+ SWAT_FN_BST_FIND_CORE2 1 @ 0x44d910
+s 0x44dab0; afr SWAT_FN_SUBOBJ_DTOR_65ECA4
+CC sub-object dtor  vptr 0x65eca4  @ 0x44dab0
+f+ SWAT_FN_SUBOBJ_DTOR_65ECA4 1 @ 0x44dab0
+s 0x44db10; afr SWAT_FN_BST_INSERT5
+CC BST insert flavor 5  obj+0xe names  @ 0x44db10
+f+ SWAT_FN_BST_INSERT5 1 @ 0x44db10
+s 0x44dc20; afr SWAT_FN_PAIR_COMPARE
+CC  string,int  pair qsort comparator @ 0x44dc20
+f+ SWAT_FN_PAIR_COMPARE 1 @ 0x44dc20
+s 0x44dca0; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_K
+CC subclass dtor  65ec90 chain  @ 0x44dca0
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_K 1 @ 0x44dca0
+s 0x44de80; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_L
+CC subclass dtor  65ecb4 chain  @ 0x44de80
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_L 1 @ 0x44de80
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
