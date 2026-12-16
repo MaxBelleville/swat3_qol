@@ -27,6 +27,10 @@ f+ SWAT_VT_FLASHLIGHT_LIGHT 1 @ 0x6659fc
 f+ SWAT_VT_WHEEL_DOOR 1 @ 0x668914
 f+ SWAT_VT_RM_FIELD_IMAGE 1 @ 0x663aec
 f+ SWAT_VT_RM_FIELD_TEXT 1 @ 0x663d88
+f+ SWAT_VT_VEC8 1 @ 0x65d3b4
+f+ SWAT_VT_GROWBUF 1 @ 0x65d4ec
+f+ SWAT_VT_406E10_BASE 1 @ 0x65d51c
+f+ SWAT_VT_406E10_FINAL 1 @ 0x65ecdc
 s 0x434780; afr SWAT_FN_IS_KIND_OF
 CC M71HitEntity::IsKindOf(cls) (Enhanced) @ 0x434780
 f+ SWAT_FN_IS_KIND_OF 1 @ 0x434780
@@ -36,6 +40,69 @@ f+ SWAT_FN_WORLD_TRACE 1 @ 0x46f8b0
 s 0x460fa0; afr SWAT_FN_TEXT_SET
 CC RMText::Assign / UI set-text (Enhanced) @ 0x460fa0
 f+ SWAT_FN_TEXT_SET 1 @ 0x460fa0
+s 0x4015a0; afr SWAT_FN_AMMO_DEFS_LOAD
+CC AmmoDefs section loader @ 0x4015a0
+f+ SWAT_FN_AMMO_DEFS_LOAD 1 @ 0x4015a0
+s 0x4018b0; afr SWAT_FN_AMMO_VS_BODY_PARSE
+CC AmmoVsBody section parser (33 values) @ 0x4018b0
+f+ SWAT_FN_AMMO_VS_BODY_PARSE 1 @ 0x4018b0
+s 0x401a60; afr SWAT_FN_AMMO_VS_MATERIALS_PARSE
+CC AmmoVsMaterials section parser (12 values) @ 0x401a60
+f+ SWAT_FN_AMMO_VS_MATERIALS_PARSE 1 @ 0x401a60
+s 0x401ef0; afr SWAT_FN_TABLE_ENTRY_COPY
+CC 20-byte table entry copy-assign (3 dwords + 2 RMText) @ 0x401ef0
+f+ SWAT_FN_TABLE_ENTRY_COPY 1 @ 0x401ef0
+s 0x401f40; afr SWAT_FN_CALL_N_TIMES
+CC call function pointer N times (construct-in-place helper) @ 0x401f40
+f+ SWAT_FN_CALL_N_TIMES 1 @ 0x401f40
+s 0x402160; afr SWAT_FN_VEC8_PUSH_BACK
+CC vector 8-byte elem  push_back (grow via vtable slot 1) @ 0x402160
+f+ SWAT_FN_VEC8_PUSH_BACK 1 @ 0x402160
+s 0x4021e0; afr SWAT_FN_VEC8_DTOR
+CC vector dtor: reset vptr, EM_FREE(data) @ 0x4021e0
+f+ SWAT_FN_VEC8_DTOR 1 @ 0x4021e0
+s 0x402200; afr SWAT_FN_VEC8_SCALAR_DELETING_DTOR
+CC dtor + free-if-flag (vtable slot 0) @ 0x402200
+f+ SWAT_FN_VEC8_SCALAR_DELETING_DTOR 1 @ 0x402200
+s 0x4022d0; afr SWAT_FN_VEC8_RESET_VPTR
+CC  this = 0 (vtable slot only) @ 0x4022d0
+f+ SWAT_FN_VEC8_RESET_VPTR 1 @ 0x4022d0
+s 0x403300; afr SWAT_FN_NOOP_A
+CC empty stub ( 180 callers) @ 0x403300
+f+ SWAT_FN_NOOP_A 1 @ 0x403300
+s 0x405940; afr SWAT_FN_NOOP_B
+CC second empty stub ( 70 callers) @ 0x405940
+f+ SWAT_FN_NOOP_B 1 @ 0x405940
+s 0x4037c0; afr SWAT_FN_REF_RELEASE
+CC refcount release: --[this+1], at 0 call vtbl[0](1) @ 0x4037c0
+f+ SWAT_FN_REF_RELEASE 1 @ 0x4037c0
+s 0x405c10; afr SWAT_FN_CAPTURE_SET
+CC UI capture setter (SetCapture on first grab  slot +0x4b8) @ 0x405c10
+f+ SWAT_FN_CAPTURE_SET 1 @ 0x405c10
+s 0x405c70; afr SWAT_FN_CAPTURE_GET
+CC UI capture holder getter (+0x4b8) @ 0x405c70
+f+ SWAT_FN_CAPTURE_GET 1 @ 0x405c70
+s 0x406300; afr SWAT_FN_RETURN0_STUB
+CC return-0 default virtual @ 0x406300
+f+ SWAT_FN_RETURN0_STUB 1 @ 0x406300
+s 0x406e10; afr SWAT_FN_DERIVED_CTOR_406E10
+CC ctor: vptr=SWAT_VT_406E10_BASE, [6]=0, base-chain call @ 0x406e10
+f+ SWAT_FN_DERIVED_CTOR_406E10 1 @ 0x406e10
+s 0x4093c0; afr SWAT_FN_RMTEXT_ASSIGN_CSTR
+CC  this=0 then RMText::Assign(cstr or empty) @ 0x4093c0
+f+ SWAT_FN_RMTEXT_ASSIGN_CSTR 1 @ 0x4093c0
+s 0x409a90; afr SWAT_FN_GROWBUF_CTOR
+CC growbuf ctor (vtable SWAT_VT_GROWBUF, size hint  =1) @ 0x409a90
+f+ SWAT_FN_GROWBUF_CTOR 1 @ 0x409a90
+s 0x409ac0; afr SWAT_FN_GROWBUF_DTOR
+CC growbuf dtor (free buffer when deleting flag) @ 0x409ac0
+f+ SWAT_FN_GROWBUF_DTOR 1 @ 0x409ac0
+s 0x40a040; afr SWAT_FN_NAME_TABLE_GET
+CC 3x42-entry name tables at +0x2c/+0xd4/+0x17c (bullet-hit caller only) @ 0x40a040
+f+ SWAT_FN_NAME_TABLE_GET 1 @ 0x40a040
+s 0x629ec7; afr SWAT_FN_PURECALL_STUB
+CC MSVC pure-virtual trap (__amsg_exit 0x19) @ 0x629ec7
+f+ SWAT_FN_PURECALL_STUB 1 @ 0x629ec7
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered(name) hash lookup (Enhanced) @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

@@ -50,11 +50,39 @@ static const uintptr_t SWAT_VT_FLASHLIGHT_LIGHT = 0x6659fc; // player flashlight
 static const uintptr_t SWAT_VT_WHEEL_DOOR = 0x668914;       // regular door vtable (incremental doors check)
 static const uintptr_t SWAT_VT_RM_FIELD_IMAGE = 0x663aec;   // briefing image field vtable (RMField::Apply)
 static const uintptr_t SWAT_VT_RM_FIELD_TEXT = 0x663d88;    // briefing text field vtable
+static const uintptr_t SWAT_VT_VEC8 = 0x65d3b4;             // vector-of-8-byte-elements class vtable
+static const uintptr_t SWAT_VT_GROWBUF = 0x65d4ec;          // growable-buffer class vtable (ctor 0x409a90)
+static const uintptr_t SWAT_VT_406E10_BASE = 0x65d51c;      // base vtable set by ctor 0x406e10
+static const uintptr_t SWAT_VT_406E10_FINAL = 0x65ecdc;     // final vtable installed by 0x44ebc0 in that ctor chain
 
 // ---- functions we call / hook ----------------------------------------------
 static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
 static const uintptr_t SWAT_FN_WORLD_TRACE = 0x46f8b0;      // world trace: (res, from, to, ignore, flags, n)
 static const uintptr_t SWAT_FN_TEXT_SET = 0x460fa0;         // RMText::Assign / UI set-text (Enhanced)
+// data-file section parsers (see notes/swat-exe-functions.md)
+static const uintptr_t SWAT_FN_AMMO_DEFS_LOAD = 0x4015a0;       // AmmoDefs section loader
+static const uintptr_t SWAT_FN_AMMO_VS_BODY_PARSE = 0x4018b0;   // AmmoVsBody section parser (33 values)
+static const uintptr_t SWAT_FN_AMMO_VS_MATERIALS_PARSE = 0x401a60; // AmmoVsMaterials section parser (12 values)
+static const uintptr_t SWAT_FN_TABLE_ENTRY_COPY = 0x401ef0;     // 20-byte table entry copy-assign (3 dwords + 2 RMText)
+static const uintptr_t SWAT_FN_CALL_N_TIMES = 0x401f40;         // call function pointer N times (construct-in-place helper)
+static const uintptr_t SWAT_STR_EMPTY = 0x6c0d28;               // shared empty-string sentinel (null text -> this)
+// core container/utility classes, batch 2 (notes/swat-exe-functions.md)
+static const uintptr_t SWAT_FN_VEC8_PUSH_BACK = 0x402160;       // vector<8-byte elem> push_back (grow via vtable slot 1)
+static const uintptr_t SWAT_FN_VEC8_DTOR = 0x4021e0;            // vector dtor: reset vptr, EM_FREE(data)
+static const uintptr_t SWAT_FN_VEC8_SCALAR_DELETING_DTOR = 0x402200; // dtor + free-if-flag (vtable slot 0)
+static const uintptr_t SWAT_FN_VEC8_RESET_VPTR = 0x4022d0;      // *this = 0 (vtable slot only)
+static const uintptr_t SWAT_FN_NOOP_A = 0x403300;               // empty stub (~180 callers)
+static const uintptr_t SWAT_FN_NOOP_B = 0x405940;               // second empty stub (~70 callers)
+static const uintptr_t SWAT_FN_REF_RELEASE = 0x4037c0;          // refcount release: --[this+1], at 0 call vtbl[0](1)
+static const uintptr_t SWAT_FN_CAPTURE_SET = 0x405c10;          // UI capture setter (SetCapture on first grab; slot +0x4b8)
+static const uintptr_t SWAT_FN_CAPTURE_GET = 0x405c70;          // UI capture holder getter (+0x4b8)
+static const uintptr_t SWAT_FN_RETURN0_STUB = 0x406300;         // return-0 default virtual
+static const uintptr_t SWAT_FN_DERIVED_CTOR_406E10 = 0x406e10;  // ctor: vptr=SWAT_VT_406E10_BASE, [6]=0, base-chain call
+static const uintptr_t SWAT_FN_RMTEXT_ASSIGN_CSTR = 0x4093c0;   // *this=0 then RMText::Assign(cstr or empty)
+static const uintptr_t SWAT_FN_GROWBUF_CTOR = 0x409a90;         // growbuf ctor (vtable SWAT_VT_GROWBUF, size hint >=1)
+static const uintptr_t SWAT_FN_GROWBUF_DTOR = 0x409ac0;         // growbuf dtor (free buffer when deleting flag)
+static const uintptr_t SWAT_FN_NAME_TABLE_GET = 0x40a040;       // 3x42-entry name tables at +0x2c/+0xd4/+0x17c (bullet-hit caller only)
+static const uintptr_t SWAT_FN_PURECALL_STUB = 0x629ec7;        // MSVC pure-virtual trap (__amsg_exit 0x19)
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket
