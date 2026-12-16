@@ -2080,6 +2080,54 @@ A family of renderer widgets built on a shared base `0x467180`
   `0x55e6c0` then forward `0x571560`), `0x472fd0` (lazy index),
   `0x4724c0` (release +0x28 via 0x55e8f0), entry dtor `0x472f10`.
 
+## Batch 52 — sweep 0x473000–0x475f50 (sub-object wrappers, model object)
+
+- **Sub-object wrappers** on `[this+0x10]` (a model-ish object with
+  type dword at +8): `0x473000` forward `0x570da0`, `0x473120`
+  forward `0x571040`, `0x473140` flag `|= 4` at +0xc; vec getters
+  `0x473020` (+0x10), `0x473060` (+0x28), `0x4730a0` (+0x1c when
+  type 1), float `0x4730e0` (+0x54 when type 1), type predicate
+  `0x473100`, `0x4732a0` set +0x84, `0x4732b0` PTR get.
+- **Matrix helper forwards** (to `0x562a40`…`0x562ca0`):
+  `0x473750`, `0x4737a0`, `0x4737c0`, `0x4737e0`, `0x4737f0`,
+  `0x473800`, `0x473810`; `0x473760` per-element transform
+  (`0x564510`, 0xc stride); `0x473830` scale-apply (matrix scale by
+  each component); rotation matrix builder `0x473300` (96 floats via
+  sin/cos).
+- **Entity-family ctors/dtors** sharing the wheel base chain:
+  `0x473190` (0x65f784) + dtor `0x473250`, `0x473660`, `0x4738d0`,
+  `0x473d30`/`0x474020`/`0x4741b0` (0x65f800 family),
+  `0x474410` (0x65f8ac), `0x474600` (0x65f8e4) + member dtor
+  `0x474680`, `0x474a00` + dtor `0x474ab0`.
+- **Model object** (0x2c entry then per-slot array):
+  `0x474720` get [+0x14]+0xc, `0x474730` name via vtbl+0x10,
+  `0x474760` time `[+4]*0.001`, `0x4747b0`/`0x4747d0` vtbl+0x14/+0x18
+  forwards, lazy-create `0x4747f0`/`0x474870`/`0x474910`
+  (`0x571ad0` on [+0x10]+0x20), `0x4749a0` get +0x434,
+  `0x4749c0` name at +0x1b4+idx*0x40.
+  - `0x474be0` select by table find (`0x42d530`) → `0x474c20`
+    refresh (`0x42d550`, rebuild `0x474e20`).
+  - `0x474d90` set u16 at model entry +0x16+idx*0x94,
+    `0x474de0` set all entries; `0x474e20`/`0x474e90` release and
+    rebuild the two slots.
+  - per-entry ops `0x475460` (active entry via `0x55efd0`),
+    `0x4754b0` flag 0x1000000, `0x4754e0`, `0x4755e0`,
+    `0x475640` find (`0x576fa0`), `0x475700` apply
+    (`0x40f1a0` wildcard), `0x475760` mask toggle,
+    `0x475780` slot op, `0x475890` quad, `0x475950` index+1,
+    `0x475970` position, `0x4759e0` lookup `0x5784a0`,
+    `0x475a20` bounds, `0x475af0` get mask 0xffffff,
+    `0x475b00` render pass, `0x475e40` epsilon-vs-all,
+    `0x475e90` flag check, `0x475f20` release-all,
+    `0x475f50` bbox get (1e8 defaults).
+- **0x4733e0** (2859 units) and **0x473a70** (list append/format),
+  **0x473bb0** (latest timer by game time, sentinel −4.0),
+  **0x473c90** (copy from param), **0x473f40** (add with clamp),
+  **0x4735d0** (copy ≤100 entries) registered by role.
+- **0x474710** (1,037,758 bytes) is an analysis-merged blob spanning
+  the rest of the section (same artifact class as earlier giant
+  spans) — not a real function; registered as a blob marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -993,6 +993,86 @@ static const uintptr_t SWAT_FN_CTOR_65F74C = 0x472ec0;          // entity-family
 static const uintptr_t SWAT_FN_ENTITY_ENTRY_DTOR = 0x472f10;    // entity list entry dtor (0x65f74c)
 static const uintptr_t SWAT_FN_SURFACE_ACQUIRE = 0x472f70;      // lazy surface acquire + forward 0x571560
 static const uintptr_t SWAT_FN_LAZY_TABLE_INDEX = 0x472fd0;     // lazy index from engine+0x4f4 list
+// sub-object wrappers + model object, batch 52
+static const uintptr_t SWAT_FN_FWD_570DA0 = 0x473000;           // [this+0x10] -> 0x570da0
+static const uintptr_t SWAT_FN_MODEL_POS_A = 0x473020;          // get vec at [+0x10]+0x10
+static const uintptr_t SWAT_FN_MODEL_POS_B = 0x473060;          // get vec at [+0x10]+0x28
+static const uintptr_t SWAT_FN_MODEL_POS_C = 0x4730a0;          // get vec at [+0x10]+0x1c (type 1)
+static const uintptr_t SWAT_FN_MODEL_SPEED = 0x4730e0;          // get float at [+0x10]+0x54 (type 1)
+static const uintptr_t SWAT_FN_MODEL_IS_TYPE1 = 0x473100;       // [+0x10]->[+8] == 1
+static const uintptr_t SWAT_FN_FWD_571040 = 0x473120;           // [this+0x10] -> 0x571040
+static const uintptr_t SWAT_FN_MODEL_FLAG_OR4 = 0x473140;       // [+0x10][+0xc] |= 4
+static const uintptr_t SWAT_FN_CTOR_65F784 = 0x473190;          // entity-family ctor (vptr 0x65f784)
+static const uintptr_t SWAT_FN_DTOR_65F784 = 0x473250;          // dtor (0x65f784 chain)
+static const uintptr_t SWAT_FN_SET_84 = 0x4732a0;               // [[+0x10]+0x84] = param
+static const uintptr_t SWAT_FN_GET_10_PTR = 0x4732b0;           // *out = [+0x10] (if count >= 1)
+static const uintptr_t SWAT_FN_ROTATE_MATRIX_96 = 0x473300;     // rotation matrix build (96 floats, sin/cos)
+static const uintptr_t SWAT_FN_BIG_4733E0 = 0x4733e0;           // big per-entry processing (tentative)
+static const uintptr_t SWAT_FN_COPY_ENTRIES_100 = 0x4735d0;     // copy <=100 entries (8-dword)
+static const uintptr_t SWAT_FN_CTOR_473660 = 0x473660;          // entity-family ctor
+static const uintptr_t SWAT_FN_MATRIX_FWD_A = 0x473750;         // forward 0x562a40
+static const uintptr_t SWAT_FN_MATRIX_XFORM_ELEMS = 0x473760;   // per-element transform (0x564510)
+static const uintptr_t SWAT_FN_MATRIX_FWD_B = 0x4737a0;         // forward 0x562ab0
+static const uintptr_t SWAT_FN_MATRIX_FWD_C = 0x4737c0;         // forward 0x562d50
+static const uintptr_t SWAT_FN_MATRIX_FWD_D = 0x4737e0;         // forward 0x562b30
+static const uintptr_t SWAT_FN_MATRIX_FWD_E = 0x4737f0;         // forward 0x562be0
+static const uintptr_t SWAT_FN_MATRIX_FWD_F = 0x473800;         // forward 0x562ca0
+static const uintptr_t SWAT_FN_MATRIX_FWD_G = 0x473810;         // forward 0x562a80
+static const uintptr_t SWAT_FN_MATRIX_SCALE_APPLY = 0x473830;   // apply scale per component
+static const uintptr_t SWAT_FN_CTOR_4738D0 = 0x4738d0;          // entity-family ctor
+static const uintptr_t SWAT_FN_CTOR_65EE9C = 0x473960;          // ctor (member 0x65ee9c)
+static const uintptr_t SWAT_FN_LIST_APPEND_FMT = 0x473a70;      // list append/format
+static const uintptr_t SWAT_FN_LATEST_TIMER = 0x473bb0;         // latest timer by game time (-4.0 sentinel)
+static const uintptr_t SWAT_FN_COPY_FROM = 0x473c90;            // copy fields from param
+static const uintptr_t SWAT_FN_CTOR_65F800_A = 0x473d30;        // entity-family ctor (0x65f800)
+static const uintptr_t SWAT_FN_ADD_CLAMP = 0x473f40;            // add vector with clamp against max
+static const uintptr_t SWAT_FN_CTOR_65F800_B = 0x474020;        // entity-family ctor (0x65f800)
+static const uintptr_t SWAT_FN_CTOR_65F800_C = 0x4741b0;        // entity-family ctor (0x65f800)
+static const uintptr_t SWAT_FN_CTOR_65F8AC = 0x474410;          // entity-family ctor (vptr 0x65f8ac)
+static const uintptr_t SWAT_FN_CTOR_65F8E4 = 0x474600;          // entity-family ctor (vptr 0x65f8e4)
+static const uintptr_t SWAT_FN_MEMBER_DTOR_474680 = 0x474680;   // member dtor (0x65f8e4)
+static const uintptr_t SWAT_FN_BIG_MERGED_474710 = 0x474710;    // analysis-merged blob marker (1MB span)
+static const uintptr_t SWAT_FN_MODEL_GET_C = 0x474720;          // [[+0x14]+0xc]
+static const uintptr_t SWAT_FN_MODEL_NAME = 0x474730;           // name via vtbl+0x10 (or empty)
+static const uintptr_t SWAT_FN_MODEL_TIME = 0x474760;           // time = [entry+4] * 0.001
+static const uintptr_t SWAT_FN_MODEL_VT14 = 0x4747b0;           // vtbl+0x14 forward
+static const uintptr_t SWAT_FN_MODEL_VT18 = 0x4747d0;           // vtbl+0x18 forward
+static const uintptr_t SWAT_FN_MODEL_SET_A = 0x4747f0;          // lazy create + set A
+static const uintptr_t SWAT_FN_MODEL_SET_B = 0x474870;          // lazy create + set B
+static const uintptr_t SWAT_FN_MODEL_SET_C = 0x474910;          // lazy create + set C
+static const uintptr_t SWAT_FN_MODEL_GET_434 = 0x4749a0;        // [[+0x14]+0x434]
+static const uintptr_t SWAT_FN_MODEL_GET_NAME_IDX = 0x4749c0;   // name at +0x1b4 + idx*0x40
+static const uintptr_t SWAT_FN_CTOR_474A00 = 0x474a00;          // entity-family ctor
+static const uintptr_t SWAT_FN_DTOR_474AB0 = 0x474ab0;          // dtor (0x65f91c chain)
+static const uintptr_t SWAT_FN_SELECT_FROM_TABLE = 0x474be0;    // table find (0x42d530) -> select
+static const uintptr_t SWAT_FN_REFRESH_MODEL = 0x474c20;        // refresh by id (0x42d550 + rebuild)
+static const uintptr_t SWAT_FN_SET_MODEL_U16 = 0x474d90;        // set u16 at model entry +0x16+idx*0x94
+static const uintptr_t SWAT_FN_SET_ALL_MODEL_U16 = 0x474de0;    // set u16 on all model entries
+static const uintptr_t SWAT_FN_RELEASE_MODELS = 0x474e20;       // release two model slots
+static const uintptr_t SWAT_FN_REBUILD_MODELS = 0x474e90;       // rebuild two model slots
+static const uintptr_t SWAT_FN_MODEL_MATCH = 0x474f50;          // compare model state fields
+static const uintptr_t SWAT_FN_MODEL_XFORM_A = 0x4750b0;        // transform helper A
+static const uintptr_t SWAT_FN_MODEL_XFORM_B = 0x475280;        // transform helper B
+static const uintptr_t SWAT_FN_ACTIVE_ENTRY_GET = 0x475460;     // active entry via 0x55efd0
+static const uintptr_t SWAT_FN_SET_FLAG_1000000 = 0x4754b0;     // flag 0x1000000 set/clear
+static const uintptr_t SWAT_FN_MODEL_APPLY_A = 0x4754e0;        // per-entry apply A
+static const uintptr_t SWAT_FN_MODEL_FIND_NAME = 0x475580;      // name find (0x576fa0) -> bool
+static const uintptr_t SWAT_FN_MODEL_APPLY_B = 0x4755e0;        // per-entry apply B
+static const uintptr_t SWAT_FN_MODEL_FIND2 = 0x475640;          // find variant (0x576fa0)
+static const uintptr_t SWAT_FN_MODEL_APPLY_C = 0x475700;        // per-entry apply C (wildcard 40f1a0)
+static const uintptr_t SWAT_FN_TOGGLE_MASK = 0x475760;          // toggle mask bits in +0x24
+static const uintptr_t SWAT_FN_MODEL_SLOT_A = 0x475780;         // slot op A
+static const uintptr_t SWAT_FN_MODEL_SLOT_B = 0x475890;         // slot op B (quad)
+static const uintptr_t SWAT_FN_MODEL_INDEX_A = 0x475950;        // index + 1 (0x573800)
+static const uintptr_t SWAT_FN_MODEL_POS_A = 0x475970;          // position get (0x94 stride)
+static const uintptr_t SWAT_FN_MODEL_LOOKUP_A = 0x4759e0;       // lookup via 0x5784a0
+static const uintptr_t SWAT_FN_MODEL_BOUNDS = 0x475a20;         // bounds get
+static const uintptr_t SWAT_FN_GET_MASK_24 = 0x475af0;          // [+0x24] & 0xffffff
+static const uintptr_t SWAT_FN_MODEL_RENDER = 0x475b00;         // render pass (tentative)
+static const uintptr_t SWAT_FN_EPS_VS_ALL = 0x475e40;           // |comp - x| < eps for all 3 (shared x)
+static const uintptr_t SWAT_FN_FLAG_CHECK_A = 0x475e90;         // mode flag check
+static const uintptr_t SWAT_FN_MODEL_RELEASE_ALL = 0x475f20;    // release both slots via 0x5744c0
+static const uintptr_t SWAT_FN_MODEL_BBOX = 0x475f50;           // bbox get (1e8 defaults)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
