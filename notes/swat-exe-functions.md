@@ -973,6 +973,41 @@ section parsers:
   id (+0x24), stamp name (strncpy 0x20) + `timeGetTime()`; if the
   stamp slot is already set, destroy the entry instead (toggle).
 
+## Batch 23 — sweep 0x413910–0x416f40 (chat/font widgets, dualobj variants)
+
+- **Font singletons ×2**: `0x414790`/`0x414910` lazily create (0xa4
+  alloc → ctor `0x414a90`) and refresh two global font objects
+  (`DAT_006c0fd0`/`DAT_6c0fd4`); reuse path copies metrics from
+  param+0x60..0x6c and sscanf-refreshes when param2 set.
+  `0x414a90` `SWAT_FN_FONT_CTOR` registers seven fonts via
+  `0x431e70` ("Hel 11pt blue general text", "Hel 11pt gold",
+  "Hel 11pt gray general text", "Hel 11pt red ge…", …) over member
+  base `0x414c80` (vptr 0x65d6cc + `0x55fdb0`). Dtor `0x414cd0`
+  clears both globals and releases the font registrations.
+  Member ctor helper `0x416d40` (555bd0 + vptr 0x65d6c4), also used
+  by the console ctor 0x421040.
+- **Chat**: `0x415860` `SWAT_FN_CHAT_APPEND` (tentative) — capacity-
+  gated line append/tokenize/render into the chat list;
+  `0x415ea0` formats `"NET_ME_ENTER_ROOM"` via string resolve +
+  append; `0x4168f0` chat refresh/redraw (scroll reset, per-line
+  font ensure `0x414a90`, append, cloneable queue `0x55fe30`).
+  `0x414540` `SWAT_FN_RING_PUSH` (tentative) — 50-slot ring buffer
+  push with memmove shift and string release.
+- **List layout**: `0x414000` `SWAT_FN_LIST_LAYOUT_DRAW` (tentative)
+  — iterates 0x128-byte entries at +0xb4 (count +0xc24), SetRect per
+  entry, calls entry fn ptrs with color by state flag.
+- **Scroll clamps**: `0x4144f0` (field +0x34), `0x415ef0` (field
+  +0x6c) — same clamp idiom as batch 22's 0x412de0.
+- **Dualobj variants**: ctor `0x414270` (vptr 0x65da58, sscanf
+  `"%s %d %d %d %d %s"`, STRING_INTERN), dtor `0x414410` (string
+  array release); ctor `0x415f30` (vptr 0x65db30, gold font member,
+  `"%d %d %d %d %d"` sscanf, 0x101 buffer), dtor `0x4160a0`;
+  ctor `0x416f40` (vptr 0x65db98, `0x4778e0` + `0x55f110` init).
+  Dtor/sub-dtors: `0x413910` (twin), `0x416d60` (0x65db28),
+  `0x416e00` (0x65d908), two-string dtors `0x416e80`.
+- **0x4154c0** `SWAT_FN_INI_GET_STRING2` — ini getter variant used by
+  the Pattern-A post-load hooks (0x42a4a0/0x42a680).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
