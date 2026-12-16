@@ -46,7 +46,15 @@ Loader `DebugLog=1` (10.1.3 keys) wrote `WINMM.log` next to the loader.
 
 ## Decisions for the real ASI
 
-- **Ship loader 10.1.3** (`winmm.dll`, 9,285,880 bytes), not 9.7.4.
+- **Ship loader 10.1.2 renamed to `winmm.dll`**, not 10.1.3 and not
+  9.7.4. Loader 10.1.3 (released 2026-12-14) is flagged by Windows
+  Defender as `Trojan:Win32/Tecabans.ST!cl` (verified false positive:
+  download SHA-256 matches GitHub's asset digest). The 10.1.2
+  full-ZIP build (`dinput8.dll`, union exports incl. winmm) scans
+  clean by hash, has `UAL_EARLY`, and was spike-verified in-game
+  renamed to `winmm.dll` (`early plugin … loaded`). `UAL_EARLY`
+  arrived in v10.1.0 — v10.0.x and 9.7.4 do not have it (checked
+  binaries). Re-scan the shipped file's hash before each release.
 - Early jobs (Last Resort mount, menu resolution, skip-intro, the two
   arg globals) run in the ASI's early `DllMain` under `UAL_EARLY`;
   everything else in `InitializeASI`. Base-address guard

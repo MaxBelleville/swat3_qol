@@ -113,9 +113,13 @@ lightmap-32 flip for `blmaps`, and movie fixing rides the IAT hook.
    `UAL_EARLY RCDATA {1}` resource gets its `DllMain` called from the
    loader's own `DllMain`, before the game's entry point, while
    `InitializeASI` still runs at the normal time. **Phase 0 (done
-   2026-12-15, `asi/spike/`): UAL_EARLY works with loader 10.1.3 —
-   ship that, not Enhanced's 9.7.4 (which has no early support;
-   `DontLoadFromDllMain=0` on 9.7.4 also proven as fallback).** Bonus
+   2026-12-15, `asi/spike/`): UAL_EARLY works with loader 10.1.2 —
+   ship the v10.1.2 full-ZIP build renamed to `winmm.dll`.** (10.1.3
+   is Defender-flagged as Trojan:Win32/Tecabans.ST!cl — verified
+   false positive by hash; 10.1.2 scans clean, has UAL_EARLY, and was
+   spike-verified renamed. UAL_EARLY arrived in v10.1.0; 9.7.4 and
+   10.0.x lack it. `DontLoadFromDllMain=0` on 9.7.4 also proven as
+   fallback.) Bonus
    finding: the normal pass triggers at the game's `GetStartupInfoA`
    (CRT startup), still before the engine object exists, and the ASI
    resolved/called a renderer export in every mode.
@@ -350,8 +354,8 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
 - **Phase 0 — spike (DONE 2026-12-15, see `asi/spike/README.md`).**
   Stub ASI logging timestamps from early `DllMain` and from
   `InitializeASI`, dropped into `plugins\` next to the current build.
-  Answers: UAL_EARLY needs loader ≥10.x (Enhanced's 9.7.4 lacks it;
-  ship 10.1.3); normal-pass init fires at the game's
+  Answers: UAL_EARLY needs loader ≥v10.1.0 (Enhanced's 9.7.4 lacks
+  it; ship v10.1.2 renamed — 10.1.3 is Defender-flagged); normal-pass init fires at the game's
   `GetStartupInfoA` (CRT startup), pre-engine, so it also beats the
   `Swat.ini` read; ASI resolved/called a dummy renderer export in
   all modes; `llvm-windres --target=pe-i386` builds the resource.
@@ -381,7 +385,9 @@ without breaking the renderer.
 ## 11. Risks & open questions
 
 - **UAL_EARLY vs loader version:** RESOLVED by phase 0 — ship loader
-  10.1.3 (has UAL_EARLY + DebugLog); 9.7.4 lacks both.
+  v10.1.2 renamed to `winmm.dll` (UAL_EARLY arrived in v10.1.0;
+  v10.1.3 is Defender-flagged, v10.1.2 scans clean by hash as of
+  2026-12-15 — re-scan before shipping). 9.7.4 lacks UAL_EARLY;
   `DontLoadFromDllMain=0` on 9.7.4 proven as fallback (§8).
 - **Init timing:** `GameFixInstall` moving from first
   `DirectDrawCreate` to `InitializeASI` changes when engine-pointer
