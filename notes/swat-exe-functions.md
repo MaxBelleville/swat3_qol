@@ -1139,6 +1139,35 @@ with a Ghidra containing-procedure walk before concluding it's data.
   schedule; same scheduler as `SWAT_FN_TIMED_ACTION`).
 - Dtor one-liners: `0x41fab0` (0x65e38c), `0x4211c0` (0x65d784).
 
+## Batch 27 — sweep 0x422aa0–0x425260 (bindings, string map, UI broadcasts)
+
+- **0x422aa0** `SWAT_FN_EXEC_SCRIPT_FILE` — resolves a file via the
+  file manager ([engine+4] vtbl+4), missing → `"%s - file not found"`
+  console print; else executes each line via `SWAT_FN_CONSOLE_EXECUTE`.
+  Callers incl. keymap reset 0x4400a0.
+- **0x422e50** `SWAT_FN_BINDING_SET` — name→object table at
+  +0x1038/+0x103c: set value (TEXT_SET ×2) or destroy entry when
+  value empty.
+- **String map pair**: `0x4231e0` `SWAT_FN_STRINGMAP_FIND` (search
+  +0x1050 keys, miss → insert `0x423260`, return value string from
+  parallel +0x1068 list); `0x423260` `SWAT_FN_STRINGMAP_UPSERT`.
+- **0x4244b0** `SWAT_FN_LOOKAT_COMPUTE` (tentative) — flag-gated
+  vec-delta log between engine object +0x3a4 and param fields.
+- **0x424c90** `SWAT_FN_OPEN_WITH_SHELL` — `ShellExecuteA` in cwd,
+  returns success byte.
+- **UI broadcasts** over the element list (`this+4` array, `this+8`
+  count): `0x424f30` vtbl+0x4c forward-order (frame subtick A);
+  `0x424f60` vtbl+0x60 reverse-order (subtick B — called from
+  FRAME_UPDATE and SCREEN_STACK_OP); short-circuit dispatchers
+  `0x424f80` (→`0x409d60` mousemove), `0x424fd0` (→`0x409da0`),
+  `0x425020` (→`0x409d90`); two-param broadcasts `0x4250c0`
+  (vtbl+0x40, caller engine key slot8), `0x425110` (vtbl+0x44,
+  caller slot9), `0x425160` (vtbl+0x48); void broadcasts `0x4251e0`
+  (vtbl+0x58), `0x425210` (vtbl+0x54).
+- **0x425260** `SWAT_FN_TEXT_LAYOUT` (tentative) — string measure/
+  layout into a RECT via font metrics (`0x55f520`, `0x568710`).
+- Sub-dtors: `0x424e00` (0x65e438); two-string dtors `0x424e80`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -1090,6 +1090,63 @@ f+ SWAT_FN_CONSOLE_RENDER_LINES 1 @ 0x4214a0
 s 0x421890; afr SWAT_FN_CONSOLE_KEY_DISPATCH
 CC key -  command string -  CONSOLE_EXECUTE @ 0x421890
 f+ SWAT_FN_CONSOLE_KEY_DISPATCH 1 @ 0x421890
+s 0x422aa0; afr SWAT_FN_EXEC_SCRIPT_FILE
+CC resolve file, execute lines via console @ 0x422aa0
+f+ SWAT_FN_EXEC_SCRIPT_FILE 1 @ 0x422aa0
+s 0x422e50; afr SWAT_FN_BINDING_SET
+CC name- object binding set/remove  +0x1038 list  @ 0x422e50
+f+ SWAT_FN_BINDING_SET 1 @ 0x422e50
+s 0x4231e0; afr SWAT_FN_STRINGMAP_FIND
+CC string map find-or-insert, returns value str @ 0x4231e0
+f+ SWAT_FN_STRINGMAP_FIND 1 @ 0x4231e0
+s 0x423260; afr SWAT_FN_STRINGMAP_UPSERT
+CC string map upsert  key+value  @ 0x423260
+f+ SWAT_FN_STRINGMAP_UPSERT 1 @ 0x423260
+s 0x4244b0; afr SWAT_FN_LOOKAT_COMPUTE
+CC flag-gated lookat delta log  tentative  @ 0x4244b0
+f+ SWAT_FN_LOOKAT_COMPUTE 1 @ 0x4244b0
+s 0x424c90; afr SWAT_FN_OPEN_WITH_SHELL
+CC ShellExecuteA in cwd wrapper @ 0x424c90
+f+ SWAT_FN_OPEN_WITH_SHELL 1 @ 0x424c90
+s 0x424e00; afr SWAT_FN_SUBOBJ_DTOR_65E438
+CC sub-object dtor  vptr 0x65e438  @ 0x424e00
+f+ SWAT_FN_SUBOBJ_DTOR_65E438 1 @ 0x424e00
+s 0x424e80; afr SWAT_FN_TWOSTRING_DTOR7
+CC two-string dtor variant  460f90 x2  @ 0x424e80
+f+ SWAT_FN_TWOSTRING_DTOR7 1 @ 0x424e80
+s 0x424f30; afr SWAT_FN_BROADCAST_VT4C
+CC list broadcast vtbl+0x4c forward  subtick A  @ 0x424f30
+f+ SWAT_FN_BROADCAST_VT4C 1 @ 0x424f30
+s 0x424f60; afr SWAT_FN_BROADCAST_VT60_REV
+CC list broadcast vtbl+0x60 reverse  subtick B  @ 0x424f60
+f+ SWAT_FN_BROADCAST_VT60_REV 1 @ 0x424f60
+s 0x424f80; afr SWAT_FN_BROADCAST_409D60
+CC short-circuit dispatch via 0x409d60 thunk @ 0x424f80
+f+ SWAT_FN_BROADCAST_409D60 1 @ 0x424f80
+s 0x424fd0; afr SWAT_FN_BROADCAST_409DA0
+CC short-circuit dispatch via 0x409da0 thunk @ 0x424fd0
+f+ SWAT_FN_BROADCAST_409DA0 1 @ 0x424fd0
+s 0x425020; afr SWAT_FN_BROADCAST_409D90
+CC short-circuit dispatch via 0x409d90 thunk @ 0x425020
+f+ SWAT_FN_BROADCAST_409D90 1 @ 0x425020
+s 0x4250c0; afr SWAT_FN_BROADCAST_VT40
+CC list broadcast vtbl+0x40  engine key slot8  @ 0x4250c0
+f+ SWAT_FN_BROADCAST_VT40 1 @ 0x4250c0
+s 0x425110; afr SWAT_FN_BROADCAST_VT44
+CC list broadcast vtbl+0x44  engine key slot9  @ 0x425110
+f+ SWAT_FN_BROADCAST_VT44 1 @ 0x425110
+s 0x425160; afr SWAT_FN_BROADCAST_VT48
+CC list broadcast vtbl+0x48 @ 0x425160
+f+ SWAT_FN_BROADCAST_VT48 1 @ 0x425160
+s 0x4251e0; afr SWAT_FN_BROADCAST_VT58
+CC list broadcast vtbl+0x58  void  @ 0x4251e0
+f+ SWAT_FN_BROADCAST_VT58 1 @ 0x4251e0
+s 0x425210; afr SWAT_FN_BROADCAST_VT54
+CC list broadcast vtbl+0x54  void  @ 0x425210
+f+ SWAT_FN_BROADCAST_VT54 1 @ 0x425210
+s 0x425260; afr SWAT_FN_TEXT_LAYOUT
+CC text measure/layout into RECT  tentative  @ 0x425260
+f+ SWAT_FN_TEXT_LAYOUT 1 @ 0x425260
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000

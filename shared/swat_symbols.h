@@ -443,6 +443,26 @@ static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D784 = 0x4211c0;     // sub-object 
 static const uintptr_t SWAT_FN_CONSOLE_DTOR = 0x421240;           // console object dtor
 static const uintptr_t SWAT_FN_CONSOLE_RENDER_LINES = 0x4214a0;   // console visible-lines render
 static const uintptr_t SWAT_FN_CONSOLE_KEY_DISPATCH = 0x421890;   // key -> command string -> CONSOLE_EXECUTE
+// bindings/stringmap/UI broadcasts, batch 27
+static const uintptr_t SWAT_FN_EXEC_SCRIPT_FILE = 0x422aa0;       // resolve file, execute lines via console
+static const uintptr_t SWAT_FN_BINDING_SET = 0x422e50;            // name->object binding set/remove (+0x1038 list)
+static const uintptr_t SWAT_FN_STRINGMAP_FIND = 0x4231e0;         // string map find-or-insert, returns value str
+static const uintptr_t SWAT_FN_STRINGMAP_UPSERT = 0x423260;       // string map upsert (key+value)
+static const uintptr_t SWAT_FN_LOOKAT_COMPUTE = 0x4244b0;         // flag-gated lookat delta log (tentative)
+static const uintptr_t SWAT_FN_OPEN_WITH_SHELL = 0x424c90;        // ShellExecuteA in cwd wrapper
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E438 = 0x424e00;     // sub-object dtor (vptr 0x65e438)
+static const uintptr_t SWAT_FN_TWOSTRING_DTOR7 = 0x424e80;        // two-string dtor variant (460f90 x2)
+static const uintptr_t SWAT_FN_BROADCAST_VT4C = 0x424f30;         // list broadcast vtbl+0x4c forward (subtick A)
+static const uintptr_t SWAT_FN_BROADCAST_VT60_REV = 0x424f60;     // list broadcast vtbl+0x60 reverse (subtick B)
+static const uintptr_t SWAT_FN_BROADCAST_409D60 = 0x424f80;       // short-circuit dispatch via 0x409d60 thunk
+static const uintptr_t SWAT_FN_BROADCAST_409DA0 = 0x424fd0;       // short-circuit dispatch via 0x409da0 thunk
+static const uintptr_t SWAT_FN_BROADCAST_409D90 = 0x425020;       // short-circuit dispatch via 0x409d90 thunk
+static const uintptr_t SWAT_FN_BROADCAST_VT40 = 0x4250c0;         // list broadcast vtbl+0x40 (engine key slot8)
+static const uintptr_t SWAT_FN_BROADCAST_VT44 = 0x425110;         // list broadcast vtbl+0x44 (engine key slot9)
+static const uintptr_t SWAT_FN_BROADCAST_VT48 = 0x425160;         // list broadcast vtbl+0x48
+static const uintptr_t SWAT_FN_BROADCAST_VT58 = 0x4251e0;         // list broadcast vtbl+0x58 (void)
+static const uintptr_t SWAT_FN_BROADCAST_VT54 = 0x425210;         // list broadcast vtbl+0x54 (void)
+static const uintptr_t SWAT_FN_TEXT_LAYOUT = 0x425260;            // text measure/layout into RECT (tentative)
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)
