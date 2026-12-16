@@ -2758,6 +2758,18 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Small state/angle kit**: `0x4d7080` clear 9-array (dup of 0x4d6640), `0x4d71a0` toggle state, `0x4d7340` state → out (0xffff/0/…), `0x4d7380` angle → facing (-1/0/1 at ±pi/2).
 - **Big/mid functions (tentative)**: `0x4d71e0`, `0x4d7540` (bool, 2307), `0x4d76b0` (9316), `0x4d7d20`, `0x4d7e60`, `0x4d7f90`, `0x4d8110`, `0x4d8230` (11340), `0x4d8910`, `0x4d8950` small range getter, `0x4d8970`/`0x4d8d40`/`0x4d9020` (7-8 param send style), `0x4db360` (13862 units).
 
+## Batch 82 — sweep 0x4df000–0x4e7000 (officer AI handlers + 0x30-array + path kit)
+
+78 listed (5 already named), 73 REA'd in parallel; rizin pre-classify found no trivial matches. Gaps deferred.
+
+- **Officer slot table** (`DAT_006c9888 + 0x278fa`, 0x688 stride): `0x4e5a60`/`0x4e5aa0`/`0x4e5ae0`/`0x4e5b20` slot ptr/get/set (fallbacks +0x77c/+0x7ac/+0x7c0), `0x4e0820` find officer + RESTRAIN command, `0x4e4b70` find-officer loop, near-identical trio `0x4e3940`/`0x4e3970`/`0x4e39a0` + `0x4e39d0` ([2]==3 action), `0x4e4850` (3488), `0x4e4c40` (3067).
+- **Per-type handler family** `(param_1, param_2*, float)`: `0x4e1390`, `0x4e16e0`, `0x4e1840`, `0x4e19d0`, `0x4e1b20`, `0x4e1ca0`, `0x4e1df0`, `0x4e1f40`, `0x4e20c0`, `0x4e2410`, `0x4e26b0`, `0x4e2950`, `0x4e2c30`, `0x4e2e40`, `0x4e3000`.
+- **Big functions**: `0x4df520` (11189), `0x4dffa0` (5562), `0x4e0bf0` (7462), `0x4e1200` (2108), `0x4e3210` (swap loop via 0x4727b0/0x4d1200), `0x4e32e0` (2027), `0x4e3450` (1931), `0x4e3590` (2331), `0x4e3740` (2689), `0x4e38f0` (render, DAT_00697a30), `0x4e5b70`/`0x4e5ce0`/`0x4e5ed0` path fns.
+- **Setters/resets**: `0x4df270` set byte +0x10, `0x4dff80` (0x472640), `0x4df440` reset loop, `0x4e6440` sentinel reset, `0x4e03d0` wrapper (0x4e03f0).
+- **Vector/misc kit**: `0x4e6110` 3-int subtract, `0x4e6140` direction-add switch, `0x4e6280` clamp/wrap, `0x4e62b0` compare (1296), `0x4e6400` debug print triple ("%d %d %d" → debug log write), `0x4e6470` (908), `0x4e6ef0`/`0x4e6f80` sentinel checks (-1000.0 = 0x4cbebc20).
+- **0x30-stride array family**: `0x4e65b0` alloc count*0x30, `0x4e6630` realloc, `0x4e66c0` free, `0x4e66e0` (4119), `0x4e69b0` find free, `0x4e6a40` first used, `0x4e6a80` next free, `0x4e6ac0` first free, `0x4e6af0` find, `0x4e6b50` (1567), `0x4e6ca0` apply, `0x4e6d10` (1908), `0x4e6e60` (990).
+- `0x4e3a10` (3646 B, 14039 units) and `0x4e4f00` (2847 B, 16485 units) are analysis-merged blobs — markers only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
