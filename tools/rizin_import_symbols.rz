@@ -769,9 +769,9 @@ f+ SWAT_FN_DUALOBJ_DTOR_F 1 @ 0x413910
 s 0x414000; afr SWAT_FN_LIST_LAYOUT_DRAW
 CC entry rect layout + fn-ptr calls  tentative  @ 0x414000
 f+ SWAT_FN_LIST_LAYOUT_DRAW 1 @ 0x414000
-s 0x414270; afr SWAT_FN_DUALOBJ_CTOR4
-CC dualobj ctor  vptr 0x65da58, sscanf line  @ 0x414270
-f+ SWAT_FN_DUALOBJ_CTOR4 1 @ 0x414270
+s 0x43d9c0; afr SWAT_FN_DUALOBJ_CTOR4
+CC dualobj ctor 4  vptr 0x65e7d4  @ 0x43d9c0
+f+ SWAT_FN_DUALOBJ_CTOR4 1 @ 0x43d9c0
 s 0x414410; afr SWAT_FN_DUALOBJ_DTOR_G
 CC dualobj dtor G  string array release  @ 0x414410
 f+ SWAT_FN_DUALOBJ_DTOR_G 1 @ 0x414410
@@ -1522,6 +1522,60 @@ f+ SWAT_FN_ROSTER_APPLY_TAGGED 1 @ 0x43ba70
 s 0x43bac0; afr SWAT_FN_BIG_FN_43BAC0
 CC unmapped large function  33k units  @ 0x43bac0
 f+ SWAT_FN_BIG_FN_43BAC0 1 @ 0x43bac0
+s 0x43d190; afr SWAT_FN_FIELD_RESETTER
+CC zero fields,  0x42 =1 @ 0x43d190
+f+ SWAT_FN_FIELD_RESETTER 1 @ 0x43d190
+s 0x43d1b0; afr SWAT_FN_INDEXED_GETTER_C
+CC bounds-checked array idx  getter @ 0x43d1b0
+f+ SWAT_FN_INDEXED_GETTER_C 1 @ 0x43d1b0
+s 0x43d1d0; afr SWAT_FN_DUALOBJ_CTOR_TAIL
+CC ctor tail  vptr 0x65e75c, callback slot  @ 0x43d1d0
+f+ SWAT_FN_DUALOBJ_CTOR_TAIL 1 @ 0x43d1d0
+s 0x43d220; afr SWAT_FN_SUBOBJ_DTOR_65E764
+CC sub-object dtor  vptr 0x65e764  @ 0x43d220
+f+ SWAT_FN_SUBOBJ_DTOR_65E764 1 @ 0x43d220
+s 0x43d280; afr SWAT_FN_NAME_DISPATCH
+CC name- handler linear dispatch  status/scene/players  @ 0x43d280
+f+ SWAT_FN_NAME_DISPATCH 1 @ 0x43d280
+s 0x43d350; afr SWAT_FN_ENTRY_PREDICATE2
+CC entry+0x300 gate + callback predicate @ 0x43d350
+f+ SWAT_FN_ENTRY_PREDICATE2 1 @ 0x43d350
+s 0x43d390; afr SWAT_FN_ENTRY_PREDICATE_COUNT
+CC count of predicate-passing entries @ 0x43d390
+f+ SWAT_FN_ENTRY_PREDICATE_COUNT 1 @ 0x43d390
+s 0x43d550; afr SWAT_FN_SUBOBJ_DTOR_65E750
+CC sub-object dtor  vptr 0x65e750  @ 0x43d550
+f+ SWAT_FN_SUBOBJ_DTOR_65E750 1 @ 0x43d550
+s 0x43d5d0; afr SWAT_FN_SUBOBJ_DTOR_65E748
+CC sub-object dtor  vptr 0x65e748  @ 0x43d5d0
+f+ SWAT_FN_SUBOBJ_DTOR_65E748 1 @ 0x43d5d0
+s 0x43d6b0; afr SWAT_FN_SUBOBJ_DTOR_65E764B
+CC sub-object dtor twin  vptr 0x65e764  @ 0x43d6b0
+f+ SWAT_FN_SUBOBJ_DTOR_65E764B 1 @ 0x43d6b0
+s 0x43d730; afr SWAT_FN_LIST_REMOVE_BY_ID
+CC remove entries by id  entry+8  @ 0x43d730
+f+ SWAT_FN_LIST_REMOVE_BY_ID 1 @ 0x43d730
+s 0x43d940; afr SWAT_FN_PAIR_RELEASE
+CC release  0  and  1  members if set @ 0x43d940
+f+ SWAT_FN_PAIR_RELEASE 1 @ 0x43d940
+s 0x43d960; afr SWAT_FN_LIST_REMOVE_BY_FIELD2
+CC remove entries by field 2  @ 0x43d960
+f+ SWAT_FN_LIST_REMOVE_BY_FIELD2 1 @ 0x43d960
+s 0x43deb0; afr SWAT_FN_SUBOBJ_DTOR_65E7DC
+CC sub-object dtor  vptr 0x65e7dc  @ 0x43deb0
+f+ SWAT_FN_SUBOBJ_DTOR_65E7DC 1 @ 0x43deb0
+s 0x43df50; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_B
+CC subclass dtor  65e76c chain  @ 0x43df50
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_B 1 @ 0x43df50
+s 0x43e160; afr SWAT_FN_ROSTER_PURGE
+CC purge entries failing client test @ 0x43e160
+f+ SWAT_FN_ROSTER_PURGE 1 @ 0x43e160
+s 0x43e760; afr SWAT_FN_LIST_LAYOUT_DRAW2
+CC entry rect layout variant  +0xc0 entries  @ 0x43e760
+f+ SWAT_FN_LIST_LAYOUT_DRAW2 1 @ 0x43e760
+s 0x43ee60; afr SWAT_FN_ROSTER_CLEAR_CURRENT
+CC clear current roster index entry @ 0x43ee60
+f+ SWAT_FN_ROSTER_CLEAR_CURRENT 1 @ 0x43ee60
 s 0x430010; afr SWAT_FN_PREFIX_CLASSIFY_A
 CC 2-char prefix classify A  strnicmp chain  @ 0x430010
 f+ SWAT_FN_PREFIX_CLASSIFY_A 1 @ 0x430010

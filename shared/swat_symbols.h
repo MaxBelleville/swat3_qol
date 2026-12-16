@@ -586,6 +586,26 @@ static const uintptr_t SWAT_FN_ENTRY_COPY_TO_THIS = 0x43b660;     // entry -> th
 static const uintptr_t SWAT_FN_ROSTER_PACKET_BUILD = 0x43b910;    // type-0xc roster packet build
 static const uintptr_t SWAT_FN_ROSTER_APPLY_TAGGED = 0x43ba70;    // tagged apply (u16 or 0x7fff sentinel)
 static const uintptr_t SWAT_FN_BIG_FN_43BAC0 = 0x43bac0;          // unmapped large function (33k units)
+// name dispatch + roster purge + layouts, batch 34
+static const uintptr_t SWAT_FN_FIELD_RESETTER = 0x43d190;         // zero fields, [0x42]=1
+static const uintptr_t SWAT_FN_INDEXED_GETTER_C = 0x43d1b0;       // bounds-checked array[idx] getter
+static const uintptr_t SWAT_FN_DUALOBJ_CTOR_TAIL = 0x43d1d0;      // ctor tail (vptr 0x65e75c, callback slot)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E764 = 0x43d220;     // sub-object dtor (vptr 0x65e764)
+static const uintptr_t SWAT_FN_NAME_DISPATCH = 0x43d280;          // name->handler linear dispatch (status/scene/players)
+static const uintptr_t SWAT_FN_ENTRY_PREDICATE2 = 0x43d350;       // entry+0x300 gate + callback predicate
+static const uintptr_t SWAT_FN_ENTRY_PREDICATE_COUNT = 0x43d390;  // count of predicate-passing entries
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E750 = 0x43d550;     // sub-object dtor (vptr 0x65e750)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E748 = 0x43d5d0;     // sub-object dtor (vptr 0x65e748)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E764B = 0x43d6b0;    // sub-object dtor twin (vptr 0x65e764)
+static const uintptr_t SWAT_FN_LIST_REMOVE_BY_ID = 0x43d730;     // remove entries by id (entry+8)
+static const uintptr_t SWAT_FN_PAIR_RELEASE = 0x43d940;          // release [0] and [1] members if set
+static const uintptr_t SWAT_FN_LIST_REMOVE_BY_FIELD2 = 0x43d960;  // remove entries by field[2]
+static const uintptr_t SWAT_FN_DUALOBJ_CTOR4 = 0x43d9c0;          // dualobj ctor 4 (vptr 0x65e7d4)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E7DC = 0x43deb0;     // sub-object dtor (vptr 0x65e7dc)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR_B = 0x43df50; // subclass dtor (65e76c chain)
+static const uintptr_t SWAT_FN_ROSTER_PURGE = 0x43e160;           // purge entries failing client test
+static const uintptr_t SWAT_FN_LIST_LAYOUT_DRAW2 = 0x43e760;      // entry rect layout variant (+0xc0 entries)
+static const uintptr_t SWAT_FN_ROSTER_CLEAR_CURRENT = 0x43ee60;   // clear current roster index entry
 // entity iterators + font/text + table factory, batch 31
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_A = 0x430010;      // 2-char prefix classify A (strnicmp chain)
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_B = 0x430080;      // 2-char prefix classify B

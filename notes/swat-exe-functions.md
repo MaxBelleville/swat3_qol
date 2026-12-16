@@ -1486,6 +1486,35 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - **0x43bac0** (5825 B, 33k decompile units) — unmapped, registered
   tentatively.
 
+## Batch 34 — sweep 0x43d190–0x43ee60 (name dispatch, roster purge, layouts)
+
+- **Name→handler dispatch** `0x43d280` `SWAT_FN_NAME_DISPATCH` —
+  linear search over stacked {name, fn} pairs ("status"→0x43d3f0,
+  "scene"→0x43d490, "players"→0x43d4c0, …), registers via
+  `0x483fe0` on match.
+- **Roster purge** `0x43e160` — with net client present
+  (`DAT_006c9268`), removes entries whose sub-object fails the
+  `vtbl+0x10(client)` test (unregister `0x555f30`, pair-release
+  `0x43d940`, free), then roster-entry dtor sweep
+  (`0x436c30` + `0x43f410`).
+- **List removals**: by-id `0x43d730` (entry+8 match → unregister +
+  pair-release + free), by-field[2] `0x43d960` (twin), member-pair
+  release `0x43d940`, current-index clear `0x43ee60`
+  (idx at +0x30, list +0xc3c, high-water +0x38 adjust).
+- **Layout draw variant** `0x43e760` — entries at +0xc0 (count
+  +0xc30), color chosen by param flags (+0x94/+0x98) from
+  [+0x4c]/[+0x54]/[+0x50].
+- **Dualobj ctor #4** `0x43d9c0` (vptr 0x65e7d4 via 0x65d65c
+  intermediate, member ctor `0x43d1d0`, tokenizer `0x46e5f0`),
+  ctor tail `0x43d1d0` (vptr 0x65e75c, callback slot LAB_43d460),
+  resetter `0x43d190`, indexed getter `0x43d1b0`.
+- **Predicate/count pair**: `0x43d350` (entry+0x300 gate + callback
+  [this+0x1c]) / `0x43d390` (count of passers).
+- Sub-dtors: `0x43d220` (0x65e764), `0x43d550` (0x65e750),
+  `0x43d5d0` (0x65e748), `0x43d6b0` (0x65e764), `0x43deb0`
+  (0x65e7dc); subclass dtor `0x43df50` (0x65e76c chain +
+  `0x43d220`).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
