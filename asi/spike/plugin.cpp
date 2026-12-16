@@ -15,6 +15,7 @@
 // loader lock: no CRT stdio, no windows, no threads, no LoadLibrary.
 #include <windows.h>
 #include <string.h>
+#include "qolapi.h"   // ../../renderer/src (phase 1 API test)
 
 static HMODULE g_module;
 static HANDLE g_log = INVALID_HANDLE_VALUE;
@@ -22,7 +23,9 @@ static LONG g_seq;
 
 // ---- tiny formatting helpers (no CRT) -------------------------------------
 struct Buf {
-    char s[3072]; int n;
+    // NOTE: keep <= ~768: larger frames (>1 page) hit the known stack-probe
+    // limitation of tools/rt.c (__alloca under-probes multi-page frames).
+    char s[768]; int n;
     void Reset() { n = 0; s[0] = 0; }
     void Str(const char* t) { while (*t && n < (int)sizeof(s) - 1) s[n++] = *t++; s[n] = 0; }
     void Dec(DWORD v) { char tmp[16]; int k = 0; if (!v) { Str("0"); return; }
@@ -138,6 +141,27 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
     return TRUE;
 }
 
+static const QolRendererApi* g_apiForCb;
+static void OnSpikeWindow(HWND h) {
+    Buf b; b.Reset();
+    b.Str("hwnd="); b.Ptr(h);
+    char cls[64]; GetClassNameA(h, cls, sizeof(cls));
+    b.Str(" class="); b.Str(cls);
+    if (g_apiForCb) { b.Str(" apiWindow="); b.Ptr(g_apiForCb->window()); }
+    LogLine("onWindow callback", b);
+}
+static void OnSpikePresent() {
+    static volatile LONG frames;
+    LONG n = InterlockedIncrement(&frames);
+    if (n == 1 || n % 300 == 0) {
+        Buf b; b.Reset();
+        b.Str("present frame="); b.Dec((DWORD)n);
+        if (g_apiForCb) { double sc = 0, ox = 0, oy = 0; g_apiForCb->getMapping(&sc, &ox, &oy);
+            b.Str(" scaleX1000="); b.Dec((DWORD)(sc * 1000)); }
+        LogLine("present callback", b);
+    }
+}
+
 extern "C" void __cdecl InitializeASI() {
     static LONG started;
     if (InterlockedExchange(&started, 1)) return;
@@ -155,12 +179,27 @@ extern "C" void __cdecl InitializeASI() {
     // Loader marker export on winmm.dll?
     HMODULE winmm = GetModuleHandleA("winmm.dll");
     b.Str(" IsUltimateASILoader="); b.Ptr(winmm ? (void*)GetProcAddress(winmm, "IsUltimateASILoader") : nullptr);
-    // Renderer export resolution (the phase-1 API seam, probed with a dummy):
-    HMODULE dd = GetModuleHandleA("ddraw.dll");
-    typedef DWORD (WINAPI *ProbeFn)(void);
-    ProbeFn probe = dd ? (ProbeFn)GetProcAddress(dd, "Swat3d11SpikeProbe") : nullptr;
-    b.Str(" Swat3d11SpikeProbe="); b.Ptr((void*)probe);
-    if (probe) { DWORD v = probe(); b.Str(" probeReturned="); b.Hex(v);
-        b.Str(v == 0x5350494Bu ? " (SPIK ok)" : " (UNEXPECTED)"); }
     LogLine("InitializeASI-probes", b);
+    // Phase-1 renderer API test: resolve the table, register the window
+    // callback (fires from the frontend's SetCooperativeLevel path) and a
+    // present counter. NOTE: registering onWindow suppresses the legacy
+    // in-renderer HooksInstall for this run (by design — proves dispatch).
+    typedef const QolRendererApi* (WINAPI *GetApiFn)(void);
+    HMODULE dd = GetModuleHandleA("ddraw.dll");
+    GetApiFn getApi = dd ? (GetApiFn)GetProcAddress(dd, "Swat3d11GetRendererApi") : nullptr;
+    const QolRendererApi* api = getApi ? getApi() : nullptr;
+    Buf b2; b2.Reset();
+    b2.Str("api="); b2.Ptr((void*)api);
+    if (api) {
+        b2.Str(" version="); b2.Dec(api->version);
+        double sc = 0, ox = 0, oy = 0; api->getMapping(&sc, &ox, &oy);
+        b2.Str(" mappingScaleX1000="); b2.Dec((DWORD)(sc * 1000));
+        b2.Str(" windowNow="); b2.Ptr(api->window());
+    }
+    LogLine("InitializeASI-api", b2);
+    if (api) {
+        g_apiForCb = api;
+        api->onWindow(OnSpikeWindow);
+        api->setPresentCallback(OnSpikePresent);
+    }
 }

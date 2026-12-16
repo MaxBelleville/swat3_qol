@@ -1,0 +1,46 @@
+// Renderer API shared with SWAT3QoL.asi (phase 1+). The ASI resolves
+// Swat3d11GetRendererApi from ddraw.dll at InitializeASI time and calls
+// through this table; every entry is a thin wrapper over the backend's
+// be:: functions (backend.h) or the frontend's lightmap32 suspend.
+// Bump `version` on any incompatible change to this struct.
+#pragma once
+#include <windows.h>
+#include <stdint.h>
+
+struct QolRendererApi {
+    uint32_t version;   // 1
+
+    // Per-frame callback, invoked by the backend at present (before overlays
+    // are composited). Replaces backend.h's be::SetPresentCallback.
+    void (__cdecl *setPresentCallback)(void (*fn)());
+    // Register for the game window (called immediately if already known).
+    void (__cdecl *onWindow)(void (*fn)(HWND));
+    HWND (__cdecl *window)();
+
+    // Overlay texture plumbing (backend.h Tex*/Overlay*).
+    void* (__cdecl *texCreate)(int w, int h, int mipmaps);
+    void  (__cdecl *texUpload)(void* tex, const uint32_t* argb, int pitchBytes);
+    void  (__cdecl *texDestroy)(void* tex);
+    void  (__cdecl *overlayClear)();
+    void  (__cdecl *overlayAdd)(void* tex, int x, int y, int w, int h);
+
+    // Virtual->output mapping and the HUD-triggered post steps.
+    void  (__cdecl *getMapping)(double* scale, double* offX, double* offY);
+    void  (__cdecl *setProjection)(float fx, float fy, float cx, float cy);
+    void  (__cdecl *applyAO)();
+    void  (__cdecl *setFlashlight)(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9);
+    // blmaps suspend/resume of the lightmap32 page flip (frontend.cpp).
+    void  (__cdecl *lightmap32SetEnabled)(int on);
+};
+
+// Resolved by the ASI via GetProcAddress; declared here for the renderer's
+// own definitions (api.cpp adds dllexport). WINAPI so --kill-at strips the
+// stdcall decoration to the plain export name.
+#ifdef __cplusplus
+extern "C" {
+#endif
+const QolRendererApi* WINAPI Swat3d11GetRendererApi();
+void WINAPI Swat3d11OnWindow(void (*fn)(HWND));
+#ifdef __cplusplus
+}
+#endif

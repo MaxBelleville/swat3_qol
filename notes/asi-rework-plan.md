@@ -359,10 +359,26 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   `GetStartupInfoA` (CRT startup), pre-engine, so it also beats the
   `Swat.ini` read; ASI resolved/called a dummy renderer export in
   all modes; `llvm-windres --target=pe-i386` builds the resource.
-- **Phase 1 — renderer API.** Slim renderer `main.cpp`, add API
-  exports + window callback (internal behaviour identical; QoL still
-  inside ddraw, now behind the callback). Test: renderer-only play
-  (delete ASI) still works and is graphics-only.
+- **Phase 1 — renderer API (DONE 2026-12-15).** `renderer/src/qolapi.h`
+  (shared `QolRendererApi` v1 table) + `api.cpp` (`Swat3d11GetRendererApi`,
+  `Swat3d11OnWindow`, wrappers over `be::` + `FrontLightmap32SetEnabled`).
+  Frontend's two `HooksInstall` sites now call `RendererNoteWindow`:
+  ASI callback if registered, else legacy in-renderer install.
+  `DllMain` slimming deferred to phase 2 (files move then). Tested in
+  game both ways: no ASI → behaviour identical (QoL installs);
+  spike ASI registered → window callback fired, present counter ran,
+  renderer QoL install correctly suppressed, game stable.
+  Phase-2 wiring found: `frontend.cpp` also calls QoL directly —
+  `QolFlashlightFrame`/`QolTeamYieldFrame`/`HooksPollKeybinds` per
+  frame (lines ~1191) and `ConsoleExecCmd` for `[Arguments]`
+  script/map/host/ptfile/blmaps/paintball/handsup (lines ~505, ~1184).
+  Those move into the ASI's present callback / mission-entry logic in
+  phase 2 (1-frame lag for flashlight feed is acceptable).
+  **Known limitation:** `tools/rt.c` `__alloca`/`___chkstk_ms`
+  under-probes multi-page frames — a >4 KB stack frame (3072-byte
+  buffer ×2 nested in the spike) crashed; ≤1 KB frames are fine.
+  Keep moved-code stack buffers modest in phase 2; fix rt.c properly
+  before allowing big frames.
 - **Phase 2 — move QoL to the ASI.** `git mv` the §6 files into
   `asi/src/`; ASI entry per §8; `be::` calls → API. Blood-wall hook
   now ASI-only (ragdoll still dsound in this phase — chain detection

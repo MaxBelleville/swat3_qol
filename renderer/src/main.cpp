@@ -121,9 +121,6 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
 }
 
 extern "C" {
-// PHASE 0 SPIKE (temporary, removed when the renderer API lands in phase 1):
-// lets the probe ASI in asi/spike prove it can resolve+call a renderer export.
-__declspec(dllexport) DWORD WINAPI Swat3d11SpikeProbe() { return 0x5350494Bu; }  // "SPIK"
 __declspec(dllexport) HRESULT WINAPI DirectDrawCreate(GUID* guid, LPDIRECTDRAW* out, IUnknown*) {
     GameFixInstall();
     return FrontCreateDirectDraw(guid, (void**)out);

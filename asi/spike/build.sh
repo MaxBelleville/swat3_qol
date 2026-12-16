@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 W=/home/claude/deps/wcc; L=/home/claude/deps/sysroot32/lib; RT=/home/claude/deps/rt
 [ -x $W ] || sh ../../tools/setup-toolchain.sh
 mkdir -p build
-$W -O2 -std=c++17 -Wall -c plugin.cpp -o build/plugin.o
+$W -O2 -std=c++17 -Wall -I../../renderer/src -c plugin.cpp -o build/plugin.o
 RESOBJ=""
 OUT=SWAT3Spike.asi
 if [ "$1" != "noearly" ]; then

@@ -6,6 +6,7 @@
 #include "frontend.h"
 #include "stubs.h"
 #include "backend.h"
+#include "api.h"
 #include "hooks.h"
 #include "gamefix.h"
 #include <stdio.h>
@@ -1433,7 +1434,7 @@ struct DDraw : IDirectDraw4Stub {
     HRESULT STDMETHODCALLTYPE RestoreDisplayMode() override { return DD_OK; }
     HRESULT STDMETHODCALLTYPE SetCooperativeLevel(HWND h, DWORD f) override {
         Log("SetCooperativeLevel(hwnd=%p, flags=%08lx)", h, f);
-        if (h) { hwnd = h; HooksInstall(h); }
+        if (h) { hwnd = h; RendererNoteWindow(h); }
         return DD_OK;
     }
     HRESULT STDMETHODCALLTYPE SetDisplayMode(DWORD w, DWORD h, DWORD bpp, DWORD, DWORD) override {
@@ -1594,7 +1595,7 @@ struct DDFace1 : IDirectDrawStub {
     HRESULT STDMETHODCALLTYPE RestoreDisplayMode() override { return DD_OK; }
     HRESULT STDMETHODCALLTYPE SetCooperativeLevel(HWND h, DWORD f) override {
         Log("SetCooperativeLevel from old-interface caller (hwnd=%p, flags=%08lx) ignored", h, f);
-        if (h && !d->hwnd) { d->hwnd = h; HooksInstall(h); }
+        if (h && !d->hwnd) { d->hwnd = h; RendererNoteWindow(h); }
         return DD_OK;
     }
     HRESULT STDMETHODCALLTYPE SetDisplayMode(DWORD w, DWORD h, DWORD) override { Log("SetDisplayMode %lux%lu from old-interface caller ignored", w, h); return DD_OK; }
