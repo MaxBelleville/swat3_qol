@@ -2166,6 +2166,34 @@ A family of renderer widgets built on a shared base `0x467180`
   `0x477f40` (release 0x44eab0); linked-list dtor `0x477f30`
   (0x65ecd8, frees list nodes).
 
+## Batch 54 — sweep 0x478000–0x47b000 (WON.net client object, message senders)
+
+Rizin's analysis listed only 8 functions here; a Ghidra walk recovered
+26 more (the range is WON.net network protocol code).
+
+- **Message-sender family** (~24 functions, shared skeleton):
+  `0x477f50`, `0x478060`, `0x478170`, `0x478280`, `0x478390`,
+  `0x478510`, `0x478620`, `0x478880`, `0x478990`, `0x478a60`,
+  `0x478cc0`, `0x478dd0`, `0x478f50`, `0x479060`, `0x4792d0`,
+  `0x4793e0`, `0x479550`, `0x479660`, `0x479840`, `0x4799b0`,
+  `0x479b90`, `0x479e00`, `0x47a040`, `0x47a1b0`. Each checks
+  `msg[0xd] == 0x186a2` (message magic/size tag), validates the
+  global client, packs fields and hands the buffer to the socket
+  layer. Registered by address (`SWAT_FN_WON_MSG_<addr>`), semantics
+  not individually distinguished.
+- **Global WON client object** (`DAT_006c9268`, vptr 0x65faa8):
+  ensure `0x47ab40` (alloc 0x1c8 → ctor → vtbl+0x14), destroy
+  `0x47abb0` (vtbl+0x10 + zero), ctor `0x47abd0` (member ctors,
+  refcounted fields, allocs 0xf0/0x44), dtor `0x47afa0`
+  (ring-list teardown, DeleteCriticalSection, base vptr 0x66647c),
+  scalar dtor `0x47aeb0`.
+- **Refcounted getters with incref**: `0x479800` ([+0x84]),
+  `0x479b50` ([+0x88]), `0x479dc0` ([+0x64]).
+- **Ring-list append** `0x47a2d0` (alloc 0xc node, link into circular
+  list, copy element `0x5b64c0`, count++).
+- **Ring-list teardown** `0x47aed0` (iterate, `0x5c11f0` +
+  `0x485570` unlink per node).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
