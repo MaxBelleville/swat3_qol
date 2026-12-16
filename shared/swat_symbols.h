@@ -1073,6 +1073,65 @@ static const uintptr_t SWAT_FN_EPS_VS_ALL = 0x475e40;           // |comp - x| < 
 static const uintptr_t SWAT_FN_FLAG_CHECK_A = 0x475e90;         // mode flag check
 static const uintptr_t SWAT_FN_MODEL_RELEASE_ALL = 0x475f20;    // release both slots via 0x5744c0
 static const uintptr_t SWAT_FN_MODEL_BBOX = 0x475f50;           // bbox get (1e8 defaults)
+// model slot ops + widget controller, batch 53
+static const uintptr_t SWAT_FN_MODEL_FLOAT_64 = 0x476000;       // float at active entry+0x64
+static const uintptr_t SWAT_FN_MODEL_SLOT_GET = 0x476030;       // slot ptr by idx (-1 = current)
+static const uintptr_t SWAT_FN_MODEL_FIRST_ACTOR = 0x476050;    // actor of first entry (0x460b20)
+static const uintptr_t SWAT_FN_CTOR_65F954 = 0x4760c0;          // entity-family ctor (vptr 0x65f954)
+static const uintptr_t SWAT_FN_SET_10 = 0x476230;               // [this+0x10] = param
+static const uintptr_t SWAT_FN_MODEL_XFORM_C = 0x476240;        // transform helper C
+static const uintptr_t SWAT_FN_MODEL_XFORM_D = 0x476330;        // transform helper D
+static const uintptr_t SWAT_FN_MODEL_PTR = 0x476460;            // model ptr from renderer
+static const uintptr_t SWAT_FN_MODEL_ENTRY_GET2 = 0x4764a0;     // model entry get + frame counter
+static const uintptr_t SWAT_FN_MODEL_GET_C_PTR = 0x476510;      // model +0xc ptr
+static const uintptr_t SWAT_FN_MODEL_POS_158 = 0x476550;        // vec3 at model+0x158
+static const uintptr_t SWAT_FN_MODEL_FWD_34 = 0x476590;         // model vtbl+0x34 forward
+static const uintptr_t SWAT_FN_MODEL_FWD_38 = 0x4765d0;         // model vtbl+0x38 forward
+static const uintptr_t SWAT_FN_MODEL_APPLY_D = 0x476630;        // model apply D (tentative)
+static const uintptr_t SWAT_FN_PAIR_COMPARE3 = 0x4766f0;        // pair compare via 0x5607d0
+static const uintptr_t SWAT_FN_MODEL_SET_FLAGS = 0x476780;      // set flag bits 0x2000000/0x4000000
+static const uintptr_t SWAT_FN_CTOR_476800 = 0x476800;          // entity-family ctor
+static const uintptr_t SWAT_FN_DTOR_65F998 = 0x4768b0;          // dtor (0x65f998 chain)
+static const uintptr_t SWAT_FN_STATE_SET_1 = 0x476e10;          // state byte +0x12 = 1
+static const uintptr_t SWAT_FN_STATE_SET_2 = 0x476e40;          // state byte +0x12 = 2
+static const uintptr_t SWAT_FN_STATE_SET_3 = 0x476e70;          // state byte +0x12 = 3
+static const uintptr_t SWAT_FN_STATE_SET_4 = 0x476e90;          // state byte +0x12 = 4
+static const uintptr_t SWAT_FN_GET_U16_TABLE = 0x476ed0;        // u16 via 0x42d590
+static const uintptr_t SWAT_FN_RESOLVE_NAME = 0x476f00;        // resolve via 0x42d5b0
+static const uintptr_t SWAT_FN_SET_POS_FORWARD = 0x476f60;      // set pos +0x34 + physics forward
+static const uintptr_t SWAT_FN_CREATE_FROM_TABLE = 0x476fd0;    // create object from table + set
+static const uintptr_t SWAT_FN_BIG_4770F0 = 0x4770f0;           // big create/apply (tentative)
+static const uintptr_t SWAT_FN_IS_VALID_30 = 0x477240;          // [+0x30] valid (55df40 == 0)
+static const uintptr_t SWAT_FN_DESTROY_30 = 0x477260;           // destroy +0x30 object
+static const uintptr_t SWAT_FN_CTOR_65F9D0 = 0x477370;          // entity-family ctor (vptr 0x65f9d0)
+static const uintptr_t SWAT_FN_DTOR_65F9D0 = 0x4773c0;          // dtor (0x65f9d0 chain)
+static const uintptr_t SWAT_FN_WIDGET_FWD_4C = 0x477430;        // widget vtbl+0x4c forward
+static const uintptr_t SWAT_FN_WIDGET_FWD_50 = 0x477440;        // widget vtbl+0x50 forward
+static const uintptr_t SWAT_FN_WIDGET_FWD_58 = 0x477450;        // widget vtbl+0x58 forward
+static const uintptr_t SWAT_FN_SWAP_BY_ID = 0x477460;           // conditional swap by widget id
+static const uintptr_t SWAT_FN_WIDGET_GET_74 = 0x477680;        // widget +0x74 get
+static const uintptr_t SWAT_FN_WIDGET_TOGGLE_60 = 0x477690;     // widget +0x60 toggle mask
+static const uintptr_t SWAT_FN_WIDGET_ENABLE = 0x4776b0;        // widget enable -> 0x467540
+static const uintptr_t SWAT_FN_WIDGET_FLAG2 = 0x4776d0;         // widget flag2 -> 0x4675b0
+static const uintptr_t SWAT_FN_WIDGET_FWD_40 = 0x4776e0;        // widget vtbl+0x40 forward
+static const uintptr_t SWAT_FN_WIDGET_FWD_44 = 0x477700;        // widget vtbl+0x44 forward
+static const uintptr_t SWAT_FN_WIDGET_STOP1 = 0x477710;         // widget stop flag1 -> 0x467580
+static const uintptr_t SWAT_FN_WIDGET_SET_88 = 0x477730;        // widget +0x88 set
+static const uintptr_t SWAT_FN_WIDGET_SCALE = 0x477750;         // widget scale -> 0x467350
+static const uintptr_t SWAT_FN_WIDGET_GET_78 = 0x477770;        // widget +0x78 get
+static const uintptr_t SWAT_FN_WIDGET_FLAG_B1 = 0x477780;       // widget +0x84 & 1
+static const uintptr_t SWAT_FN_WIDGET_FLAG_B2 = 0x4777a0;       // widget +0x84 & 2
+static const uintptr_t SWAT_FN_WIDGET_GET_70 = 0x4777c0;        // widget +0x70 get
+static const uintptr_t SWAT_FN_WIDGET_FRAME_NEXT = 0x4777d0;    // widget frame next (0x467410)
+static const uintptr_t SWAT_FN_WIDGET_PTR_GET = 0x4777f0;       // widget ptr get
+static const uintptr_t SWAT_FN_CTOR_65FA08 = 0x4778e0;          // entity-family ctor (vptr 0x65fa08)
+static const uintptr_t SWAT_FN_CTOR_477C50 = 0x477c50;          // entity-family ctor
+static const uintptr_t SWAT_FN_DTOR_477CD0 = 0x477cd0;          // dtor (460f90 + vptr reset)
+static const uintptr_t SWAT_FN_TIMED_ENTRY_INIT = 0x477dc0;     // timed entry init (start/end/id/str)
+static const uintptr_t SWAT_FN_TIMED_ENTRY_RESET = 0x477e00;    // timed entry reset
+static const uintptr_t SWAT_FN_TIMER_GLOBAL_SET = 0x477f10;     // timer global init/set
+static const uintptr_t SWAT_FN_DTOR_65ECD8 = 0x477f30;          // linked-list dtor (0x65ecd8)
+static const uintptr_t SWAT_FN_RELEASE_44EAB0 = 0x477f40;       // release 0x44eab0
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

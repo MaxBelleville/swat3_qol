@@ -2128,6 +2128,44 @@ A family of renderer widgets built on a shared base `0x467180`
   the rest of the section (same artifact class as earlier giant
   spans) — not a real function; registered as a blob marker only.
 
+## Batch 53 — sweep 0x476000–0x477f40 (model slot ops, widget controller)
+
+- **Model object slot ops** (`[this+0x10]` model, current slot
+  `[+0x28]`, entries `[+0x10+idx*4]`): float get `0x476000`
+  (entry+0x64), slot ptr `0x476030` (−1 = current), first actor
+  `0x476050`, model ptr `0x476460`, pair out + engine counter
+  `0x4764a0`, +0xc ptr `0x476510`, vec3 at +0x158 `0x476550`,
+  forwarders to vtbl+0x34/0x38 `0x476590`/`0x4765d0`,
+  transform A/B `0x476240`/`0x476330` (matrix via model handle from
+  `0x55e7f0`), apply D `0x476630`, pair compare via `0x5607d0`
+  `0x4766f0`, flag bits 0x2000000/0x4000000 `0x476780`,
+  set member `0x476230`.
+- **Widget controller** over `[this+0x10]` (a sprite3D-family
+  widget): forwards `0x477430` (vtbl+0x4c), `0x477440` (+0x50),
+  `0x477450` (+0x58), `0x4776e0` (+0x40), `0x477700` (+0x44);
+  getters/setters `0x477680` (+0x74), `0x477690` toggle +0x60
+  mask, `0x4776b0` enable (→467540), `0x4776d0` stop flag2
+  (→4675b0), `0x477710` stop flag1 (→467580), `0x477730` set +0x88,
+  `0x477750` scale (→467350), `0x477770` +0x78, `0x477780`/`0x4777a0`
+  flag bits 1/2 of +0x84, `0x4777c0` +0x70, `0x4777d0` frame next,
+  `0x4777f0` ptr get, `0x477460` swap-by-id.
+- **Timed entry** `0x477dc0` init (start = game time, end =
+  start+param, id, string), `0x477e00` reset.
+- **Family ctors** (wheel base chain): `0x4760c0` (0x65f954),
+  `0x476800` + dtor `0x4768b0` (0x65f998), `0x477370` + dtor
+  `0x4773c0` (0x65f9d0), `0x4778e0` (0x65fa08), `0x477c50` +
+  dtor `0x477cd0`.
+- **State setters** `0x476e10`/`0x476e40`/`0x476e70`/`0x476e90`
+  (mode byte +0x12 = 1..4 with u16 +0x10).
+- **Table-backed object** `0x476ed0` (u16 via 0x42d590),
+  `0x476f00` (resolve name via 0x42d5b0), `0x476f60` set pos and
+  forward to physics, `0x476fd0` create from table + set,
+  `0x4770f0` big create/apply, `0x477240` is-valid (55df40),
+  `0x477260` destroy +0x30 object.
+- **Timer globals** `0x477f10` (init + set +0x28, zero DAT_6c91b8),
+  `0x477f40` (release 0x44eab0); linked-list dtor `0x477f30`
+  (0x65ecd8, frees list nodes).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
