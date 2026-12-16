@@ -200,6 +200,47 @@ and slot2 (0x44eec0), inherits the rest.
 - **0x637547** `CRT_UNLOCK_HELPER` — `LeaveCriticalSection` on the
   CRT lock table (`DAT_007423a0[(id>>5)] + 0xc + (id&0x1f)*0x24`).
 
+## Batch 4 — CRT leaf helpers (0x631xxx–0x637xxx)
+
+All MSVC CRT internals. Names registered with `SWAT_FN_CRT_*` prefix.
+
+- **0x6370cd** `CRT_LOCK_HELD_QUERY` — returns lock-table byte
+  `lock[id]+4 & 0x40` (held flag), 0 if id >= lock count (0x7424a0).
+- **0x636100 / 0x6360f4 / 0x6360d9** — 96-bit (3×u32) trio:
+  `CRT_INT96_IS_ZERO`, `CRT_INT96_ZERO`, `CRT_INT96_COPY`. Single caller
+  0x6361a8 (long-double helpers).
+- **0x635fae** `CRT_MASK_EMPTY_FROM` — 1 if no bits set at-or-after a
+  bit position across a 3-word mask (caller 0x63604d).
+- **0x635f7f / 0x635f63 / 0x635f47** — `CRT_IS_GOOD_CODE_PTR` /
+  `CRT_IS_GOOD_WRITE_PTR` / `CRT_IS_GOOD_READ_PTR`: thin wrappers over
+  IsBadCodePtr/IsBadWritePtr/IsBadReadPtr returning true when the
+  pointer is *good* (debug-heap validation helpers).
+- **0x6353de** `CRT_CTYPE_TABLE_CLEAR` — zeroes the 256-byte ctype
+  table at 0x742280 plus six CRT globals (0x742164…0x742384); called
+  from CRT init path 0x6351b4.
+- **0x6353ab** `CRT_LOCK_MAP` (tentative) — maps four lock IDs
+  (0x3a4→0x411, 0x3a8→0x804, 0x3b5→0x412, 0x3b6→0x404), else 0; called
+  from the same CRT init path. Exact semantics unconfirmed.
+- **0x634afa** `CRT_TABLE_FIND0` — sibling of 0x637d46: linear search
+  of 12-byte records matching on field **+0** (vs +4), returns record
+  ptr or NULL. Caller 0x6349bc.
+- **0x634488** `CRT_GET_EXP_BITS` — double exponent-bits extractor
+  (returns whole bits for inf/NaN). Callers in CRT printf region.
+- **0x63442c** `CRT_FPU_STATUS_CLASSIFY` — maps FPU status bit 0x80000
+  to 7, else 1 (part of `_statusfp`).
+- **0x634279** `CRT_STRNLEN` — bounded strlen.
+- **0x632079 / 0x632096** — stream-cursor readers (advance `*cursor`
+  by 4, return the dword / a u16-packed value at the old cursor);
+  only caller 0x63189a. 0x632096's exact packing is odd in decompile —
+  verify in Cutter assembly if ever needed.
+- **0x631767** `CRT_QUERY_HANDLER` — if global handler ptr at
+  0x741ea4 is set, call it and return 1 on nonzero (new-handler query).
+
+Fragments (noted, not registered): **0x6347c1** has no procedure in
+Ghidra — it's an inlined fragment inside a larger CRT float routine
+(round/scale classification). **0x632659** is mid-function inside
+0x632646 (loads a 10-byte long-double global, sets a stack flag byte).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

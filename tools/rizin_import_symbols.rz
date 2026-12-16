@@ -166,6 +166,57 @@ f+ SWAT_FN_CRT_LDEXP_HELPER 1 @ 0x637894
 s 0x637547; afr SWAT_FN_CRT_UNLOCK_HELPER
 CC LeaveCriticalSection on CRT lock table @ 0x637547
 f+ SWAT_FN_CRT_UNLOCK_HELPER 1 @ 0x637547
+s 0x6370cd; afr SWAT_FN_CRT_LOCK_HELD_QUERY
+CC lock id  byte   0x40  held flag  @ 0x6370cd
+f+ SWAT_FN_CRT_LOCK_HELD_QUERY 1 @ 0x6370cd
+s 0x636100; afr SWAT_FN_CRT_INT96_IS_ZERO
+CC 3xu32 all zero  @ 0x636100
+f+ SWAT_FN_CRT_INT96_IS_ZERO 1 @ 0x636100
+s 0x6360f4; afr SWAT_FN_CRT_INT96_ZERO
+CC zero 3 dwords @ 0x6360f4
+f+ SWAT_FN_CRT_INT96_ZERO 1 @ 0x6360f4
+s 0x6360d9; afr SWAT_FN_CRT_INT96_COPY
+CC copy 3 dwords @ 0x6360d9
+f+ SWAT_FN_CRT_INT96_COPY 1 @ 0x6360d9
+s 0x635fae; afr SWAT_FN_CRT_MASK_EMPTY_FROM
+CC no bits set at/after bitpos in 3-word mask  @ 0x635fae
+f+ SWAT_FN_CRT_MASK_EMPTY_FROM 1 @ 0x635fae
+s 0x635f7f; afr SWAT_FN_CRT_IS_GOOD_CODE_PTR
+CC  IsBadCodePtr @ 0x635f7f
+f+ SWAT_FN_CRT_IS_GOOD_CODE_PTR 1 @ 0x635f7f
+s 0x635f63; afr SWAT_FN_CRT_IS_GOOD_WRITE_PTR
+CC  IsBadWritePtr @ 0x635f63
+f+ SWAT_FN_CRT_IS_GOOD_WRITE_PTR 1 @ 0x635f63
+s 0x635f47; afr SWAT_FN_CRT_IS_GOOD_READ_PTR
+CC  IsBadReadPtr @ 0x635f47
+f+ SWAT_FN_CRT_IS_GOOD_READ_PTR 1 @ 0x635f47
+s 0x6353de; afr SWAT_FN_CRT_CTYPE_TABLE_CLEAR
+CC zero ctype table 0x742280 + CRT globals @ 0x6353de
+f+ SWAT_FN_CRT_CTYPE_TABLE_CLEAR 1 @ 0x6353de
+s 0x6353ab; afr SWAT_FN_CRT_LOCK_MAP
+CC lock-id -  flag map  tentative  CRT init  @ 0x6353ab
+f+ SWAT_FN_CRT_LOCK_MAP 1 @ 0x6353ab
+s 0x634afa; afr SWAT_FN_CRT_TABLE_FIND0
+CC search 12-byte records by field +0 @ 0x634afa
+f+ SWAT_FN_CRT_TABLE_FIND0 1 @ 0x634afa
+s 0x634488; afr SWAT_FN_CRT_GET_EXP_BITS
+CC double exponent bits  whole bits if inf/nan  @ 0x634488
+f+ SWAT_FN_CRT_GET_EXP_BITS 1 @ 0x634488
+s 0x63442c; afr SWAT_FN_CRT_FPU_STATUS_CLASSIFY
+CC FPU status bit 0x80000   7 : 1 @ 0x63442c
+f+ SWAT_FN_CRT_FPU_STATUS_CLASSIFY 1 @ 0x63442c
+s 0x634279; afr SWAT_FN_CRT_STRNLEN
+CC bounded strlen @ 0x634279
+f+ SWAT_FN_CRT_STRNLEN 1 @ 0x634279
+s 0x632079; afr SWAT_FN_CRT_STREAM_READ_U32
+CC cursor += 4, return dword at old cursor @ 0x632079
+f+ SWAT_FN_CRT_STREAM_READ_U32 1 @ 0x632079
+s 0x632096; afr SWAT_FN_CRT_STREAM_READ_U16PACK
+CC cursor variant  verify packing in asm if needed  @ 0x632096
+f+ SWAT_FN_CRT_STREAM_READ_U16PACK 1 @ 0x632096
+s 0x631767; afr SWAT_FN_CRT_QUERY_HANDLER
+CC call global handler ptr 0x741ea4 if set @ 0x631767
+f+ SWAT_FN_CRT_QUERY_HANDLER 1 @ 0x631767
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
