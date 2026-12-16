@@ -650,11 +650,19 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   and bloom (smoothstep bright pass 0.72-0.92 + separable half-res gaussian
   blur, added at 0.55 strength via misc.z bit 64 sampling t1). Both need
   runtime-compiled shaders (BuiltInShaders=0); targets created in
-  CreateTargets only when enabled. TeamYield (default off): per-BeginScene
+  CreateTargets only when enabled. TeamYield (shipped on): per-BeginScene
   sideways position nudges (Char+0x1c/+0x24, XZ only) for active officers in
   front of a moving player within 56 units - engine collision still resolves
   the nudged positions next frame. No radius field was found (not a float
   constant in the Char region); radius scaling remains unimplemented.
+  NPC-vs-NPC yield (`[Gameplay.TeamYield] Npcs`, console `qol_yieldnpcs`):
+  per-officer velocities from position deltas (pointer-keyed prev-pos map,
+  >400 u/s spikes discarded); an officer moving ≥8 u/s clears
+  near-stationary (<20 u/s) officers out of its path (same 56u geometry) and
+  out of doorways it approaches (130u heading gate dot>0.2, same 30u radial
+  clear, gated by Doorways too). Moving officers are never bystanders (no
+  column shoving) and the player is never pushed; one push per bystander
+  per frame. Player blocks run first and are unchanged.
   Tier1/2 effects are mission-only
   (backend g_fxActive set per BeginScene from the session pointers);
   menus use the plain present path (dither/upscale unaffected).

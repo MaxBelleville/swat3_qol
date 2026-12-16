@@ -244,6 +244,94 @@ void QolTeamYieldFrame() {
             }
         }
     }
+    if (!g_qol.teamYieldNpcs) return;
+    // NPC-vs-NPC yield: a moving officer's path (and approached doorways) clear out of
+    // near-stationary officers (holding, waiting at a door) the same way the player's
+    // does. Bystanders must be slow (< 20 u/s) so columns/followers never shove a moving
+    // leader, and the player is never a bystander. One push per bystander per frame.
+    {
+        struct PrevPos { uint8_t* c; float x, z; };
+        static PrevPos prev[32]; static int nPrev = 0; static DWORD prevTick = 0;
+        float dtRaw = nPrev ? (now - prevTick) / 1000.f : 0.f;
+        bool fresh = dtRaw > 0.001f && dtRaw <= 0.05f;
+        uint8_t* offC[32]; float offX[32], offZ[32], offVx[32], offVz[32], offSp[32];
+        int nOff = 0;
+        for (auto& v : *cs) {
+            if (v.kind != 1 || !v.active || !Readable(v.c, 0x28) || nOff >= 32) continue;
+            float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
+            float vx = 0, vz = 0;
+            if (fresh) for (int i = 0; i < nPrev; i++) if (prev[i].c == v.c) {
+                vx = (ox - prev[i].x) / dtRaw; vz = (oz - prev[i].z) / dtRaw;
+                break;
+            }
+            float sp = sqrtf(vx * vx + vz * vz);
+            if (sp > 400.f) { vx = vz = sp = 0; }   // teleport/load spike: not motion
+            offC[nOff] = v.c; offX[nOff] = ox; offZ[nOff] = oz;
+            offVx[nOff] = vx; offVz[nOff] = vz; offSp[nOff] = sp;
+            nOff++;
+        }
+        nPrev = 0;
+        for (int i = 0; i < nOff; i++) { prev[nPrev].c = offC[i]; prev[nPrev].x = offX[i]; prev[nPrev].z = offZ[i]; nPrev++; }
+        prevTick = now;
+        bool pushedOff[32] = {};
+        auto npcPush = [&](int bi, float pushx, float pushz) {
+            *(float*)(offC[bi] + 0x1c) += pushx * step;
+            *(float*)(offC[bi] + 0x24) += pushz * step;
+            pushedOff[bi] = true;
+        };
+        // path clearing: movers with real velocity, bystanders ahead of them
+        for (int mi = 0; mi < nOff; mi++) {
+            if (offC[mi] == me->c || offSp[mi] < 8.f) continue;
+            float mdx = offVx[mi] / offSp[mi], mdz = offVz[mi] / offSp[mi];
+            float mpx = offX[mi], mpz = offZ[mi];
+            for (int bi = 0; bi < nOff; bi++) {
+                if (bi == mi || offC[bi] == me->c || pushedOff[bi] || offSp[bi] >= 20.f) continue;
+                float dx = offX[bi] - mpx, dz = offZ[bi] - mpz;
+                float d2 = dx * dx + dz * dz;
+                if (d2 > 56.f * 56.f || d2 < 1.f) continue;
+                float along = dx * mdx + dz * mdz;
+                if (along < 0) continue;   // behind the mover: leave them be
+                float sx = dx - mdx * along, sz = dz - mdz * along;
+                float sl = sqrtf(sx * sx + sz * sz);
+                float pushx, pushz;
+                if (sl > 2.f) { pushx = sx / sl; pushz = sz / sl; }
+                else {   // dead ahead: sidestep toward the bystander's own side
+                    float side = mdz * dx - mdx * dz;
+                    float s = side >= 0 ? 1.f : -1.f;
+                    pushx = -mdz * s; pushz = mdx * s;
+                }
+                npcPush(bi, pushx, pushz);
+            }
+        }
+        // doorway clearing: officers approaching a doorway clear the bystanders in it
+        if (g_qol.teamYieldDoorways) {
+            const Vec<tags::DoorPoint>* doors = tags::Doors();
+            if (doors) for (auto& d : *doors) {
+                for (int mi = 0; mi < nOff; mi++) {
+                    if (offC[mi] == me->c || offSp[mi] < 8.f) continue;
+                    float tdx = d.x - offX[mi], tdz = d.z - offZ[mi];
+                    float tdl = sqrtf(tdx * tdx + tdz * tdz);
+                    if (tdl > 130.f || tdl < 1.f) continue;
+                    float mdx = offVx[mi] / offSp[mi], mdz = offVz[mi] / offSp[mi];
+                    if ((tdx * mdx + tdz * mdz) / tdl < 0.2f) continue;   // not heading for this door
+                    for (int bi = 0; bi < nOff; bi++) {
+                        if (bi == mi || offC[bi] == me->c || pushedOff[bi] || offSp[bi] >= 20.f) continue;
+                        float dx = offX[bi] - d.x, dz = offZ[bi] - d.z;
+                        float d2 = dx * dx + dz * dz;
+                        if (d2 > 30.f * 30.f) continue;   // not in the doorway opening
+                        float pushx, pushz;
+                        if (d2 >= 16.f) { float ol = sqrtf(d2); pushx = dx / ol; pushz = dz / ol; }   // radially out
+                        else {   // centred: sidestep like the dead-ahead path case
+                            float side = mdz * (offX[bi] - offX[mi]) - mdx * (offZ[bi] - offZ[mi]);
+                            float s = side >= 0 ? 1.f : -1.f;
+                            pushx = -mdz * s; pushz = mdx * s;
+                        }
+                        npcPush(bi, pushx, pushz);
+                    }
+                }
+            }
+        }
+    }
 }
 
 // Replaces "mov edx,[ecx]; call [edx+0x60]" in the game's HUD loop (ecx = HUD element)
@@ -620,6 +708,7 @@ void QolInstall() {
     q.qcOn = IniIntL("Gameplay.QuickRestrain", "Enabled", 1, "QuickRestrain");
     q.teamYield = IniIntL("Gameplay.TeamYield", "Enabled", 0, "TeamYield");
     q.teamYieldDoorways = IniIntL("Gameplay.TeamYield", "Doorways", 1, "TeamYield");
+    q.teamYieldNpcs = IniIntL("Gameplay.TeamYield", "Npcs", 1, "TeamYield");
     q.qcReach = IniIntL("Gameplay.QuickRestrain", "Reach", 80, "QuickRestrain");
     if (!g_cfg.overlays) q.tagsOn = 0;                                  // category gates (runtime settings above stay as configured)
     if (!g_cfg.gameplay) { q.qcOn = 0; q.teamYield = 0; }

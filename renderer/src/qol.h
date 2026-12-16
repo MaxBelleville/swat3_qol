@@ -16,6 +16,7 @@ struct QolConfig {
     int qcOn = 1, qcReach = 80;
     int teamYield = 0;   // officers step aside when the player walks toward them
     int teamYieldDoorways = 1; // [TeamYield] Doorways: also clear officers out of doorways
+    int teamYieldNpcs = 1;     // [TeamYield] Npcs: officers also step aside for each other (near-stationary bystanders only)
 };
 extern QolConfig g_qol;
 

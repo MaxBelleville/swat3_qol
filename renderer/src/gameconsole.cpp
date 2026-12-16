@@ -273,6 +273,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_flashlight     %s", g_cfg.flashlightFix ? "on" : "off");
     Say(self, "  qol_teamyield      %s", g_qol.teamYield ? "on" : "off");
     Say(self, "  qol_yielddoors     %s", g_qol.teamYieldDoorways ? "on" : "off");
+    Say(self, "  qol_yieldnpcs      %s", g_qol.teamYieldNpcs ? "on" : "off");
     Say(self, "  qol_tagstates      %s", g_qol.tagsStates ? "on" : "off");
     Say(self, "  qol_tagnonofficers %s", g_qol.tagsNonOfficers ? "on" : "off");
     Say(self, "  qol_flview         %d (0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only, 6 game specular only, 7 lightmap texture only)", g_cfg.flashlightView);
@@ -308,6 +309,7 @@ TOGGLE_CMD(CmdAO, g_cfg.ambientOcclusion, "qol_ao")
 TOGGLE_CMD(CmdFlashlight, g_cfg.flashlightFix, "qol_flashlight")
 TOGGLE_CMD(CmdTeamYield, g_qol.teamYield, "qol_teamyield")
 TOGGLE_CMD(CmdYieldDoors, g_qol.teamYieldDoorways, "qol_yielddoors")
+TOGGLE_CMD(CmdYieldNpcs, g_qol.teamYieldNpcs, "qol_yieldnpcs")
 TOGGLE_CMD(CmdTagStates, g_qol.tagsStates, "qol_tagstates")
 TOGGLE_CMD(CmdTagNonOfficers, g_qol.tagsNonOfficers, "qol_tagnonofficers")
 TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
@@ -723,6 +725,7 @@ static CmdEntry kOurs[] = {
     {"qol_flashlight", (void*)CmdFlashlight, "toggle per-pixel flashlight fix (on|off)"},
     {"qol_teamyield", (void*)CmdTeamYield, "toggle officers stepping aside for the player (on|off)"},
     {"qol_yielddoors", (void*)CmdYieldDoors, "toggle doorway clearing for team yield (on|off)"},
+    {"qol_yieldnpcs", (void*)CmdYieldNpcs, "toggle officers stepping aside for each other (on|off)"},
     {"qolmenu", (void*)CmdQolMenu, "open/close the native .con command menu (mission only)"},
     {"qol_tagstates", (void*)CmdTagStates, "toggle nametag condition suffixes (on|off)"},
     {"qol_tagnonofficers", (void*)CmdTagNonOfficers, "toggle nametags on non-officers (on|off)"},
