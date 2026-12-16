@@ -91,7 +91,7 @@ def build_lines(vals, comments, syms):
             lines.append(f"s 0x{addr:x}; afr {name}")
             renamed_at.add(addr)
             if comments.get(name):
-                c = re.sub(r"[;`$~#?!*\"'<>{}|&@]", " ", comments[name])[:80]
+                c = re.sub(r"[;`$~#?!*\"'<>{}|&@()\[\]]", " ", comments[name])[:80]
                 lines.append(f"CC {c} @ 0x{addr:x}")
         size = 4 if name.startswith("SWAT_G_") else 1
         lines.append(f"f+ {name} {size} @ 0x{addr:x}")

@@ -32,97 +32,97 @@ f+ SWAT_VT_GROWBUF 1 @ 0x65d4ec
 f+ SWAT_VT_406E10_BASE 1 @ 0x65d51c
 f+ SWAT_VT_406E10_FINAL 1 @ 0x65ecdc
 s 0x434780; afr SWAT_FN_IS_KIND_OF
-CC M71HitEntity::IsKindOf(cls) (Enhanced) @ 0x434780
+CC M71HitEntity::IsKindOf cls   Enhanced  @ 0x434780
 f+ SWAT_FN_IS_KIND_OF 1 @ 0x434780
 s 0x46f8b0; afr SWAT_FN_WORLD_TRACE
-CC world trace: (res, from, to, ignore, flags, n) @ 0x46f8b0
+CC world trace:  res, from, to, ignore, flags, n  @ 0x46f8b0
 f+ SWAT_FN_WORLD_TRACE 1 @ 0x46f8b0
 s 0x460fa0; afr SWAT_FN_TEXT_SET
-CC RMText::Assign / UI set-text (Enhanced) @ 0x460fa0
+CC RMText::Assign / UI set-text  Enhanced  @ 0x460fa0
 f+ SWAT_FN_TEXT_SET 1 @ 0x460fa0
 s 0x4015a0; afr SWAT_FN_AMMO_DEFS_LOAD
 CC AmmoDefs section loader @ 0x4015a0
 f+ SWAT_FN_AMMO_DEFS_LOAD 1 @ 0x4015a0
 s 0x4018b0; afr SWAT_FN_AMMO_VS_BODY_PARSE
-CC AmmoVsBody section parser (33 values) @ 0x4018b0
+CC AmmoVsBody section parser  33 values  @ 0x4018b0
 f+ SWAT_FN_AMMO_VS_BODY_PARSE 1 @ 0x4018b0
 s 0x401a60; afr SWAT_FN_AMMO_VS_MATERIALS_PARSE
-CC AmmoVsMaterials section parser (12 values) @ 0x401a60
+CC AmmoVsMaterials section parser  12 values  @ 0x401a60
 f+ SWAT_FN_AMMO_VS_MATERIALS_PARSE 1 @ 0x401a60
 s 0x401ef0; afr SWAT_FN_TABLE_ENTRY_COPY
-CC 20-byte table entry copy-assign (3 dwords + 2 RMText) @ 0x401ef0
+CC 20-byte table entry copy-assign  3 dwords + 2 RMText  @ 0x401ef0
 f+ SWAT_FN_TABLE_ENTRY_COPY 1 @ 0x401ef0
 s 0x401f40; afr SWAT_FN_CALL_N_TIMES
-CC call function pointer N times (construct-in-place helper) @ 0x401f40
+CC call function pointer N times  construct-in-place helper  @ 0x401f40
 f+ SWAT_FN_CALL_N_TIMES 1 @ 0x401f40
 s 0x402160; afr SWAT_FN_VEC8_PUSH_BACK
-CC vector 8-byte elem  push_back (grow via vtable slot 1) @ 0x402160
+CC vector 8-byte elem  push_back  grow via vtable slot 1  @ 0x402160
 f+ SWAT_FN_VEC8_PUSH_BACK 1 @ 0x402160
 s 0x4021e0; afr SWAT_FN_VEC8_DTOR
-CC vector dtor: reset vptr, EM_FREE(data) @ 0x4021e0
+CC vector dtor: reset vptr, EM_FREE data  @ 0x4021e0
 f+ SWAT_FN_VEC8_DTOR 1 @ 0x4021e0
 s 0x402200; afr SWAT_FN_VEC8_SCALAR_DELETING_DTOR
-CC dtor + free-if-flag (vtable slot 0) @ 0x402200
+CC dtor + free-if-flag  vtable slot 0  @ 0x402200
 f+ SWAT_FN_VEC8_SCALAR_DELETING_DTOR 1 @ 0x402200
 s 0x4022d0; afr SWAT_FN_VEC8_RESET_VPTR
-CC  this = 0 (vtable slot only) @ 0x4022d0
+CC  this = 0  vtable slot only  @ 0x4022d0
 f+ SWAT_FN_VEC8_RESET_VPTR 1 @ 0x4022d0
 s 0x403300; afr SWAT_FN_NOOP_A
-CC empty stub ( 180 callers) @ 0x403300
+CC empty stub   180 callers  @ 0x403300
 f+ SWAT_FN_NOOP_A 1 @ 0x403300
 s 0x405940; afr SWAT_FN_NOOP_B
-CC second empty stub ( 70 callers) @ 0x405940
+CC second empty stub   70 callers  @ 0x405940
 f+ SWAT_FN_NOOP_B 1 @ 0x405940
 s 0x4037c0; afr SWAT_FN_REF_RELEASE
-CC refcount release: --[this+1], at 0 call vtbl[0](1) @ 0x4037c0
+CC refcount release: -- this+1 , at 0 call vtbl 0  1  @ 0x4037c0
 f+ SWAT_FN_REF_RELEASE 1 @ 0x4037c0
 s 0x405c10; afr SWAT_FN_CAPTURE_SET
-CC UI capture setter (SetCapture on first grab  slot +0x4b8) @ 0x405c10
+CC UI capture setter  SetCapture on first grab  slot +0x4b8  @ 0x405c10
 f+ SWAT_FN_CAPTURE_SET 1 @ 0x405c10
 s 0x405c70; afr SWAT_FN_CAPTURE_GET
-CC UI capture holder getter (+0x4b8) @ 0x405c70
+CC UI capture holder getter  +0x4b8  @ 0x405c70
 f+ SWAT_FN_CAPTURE_GET 1 @ 0x405c70
 s 0x406300; afr SWAT_FN_RETURN0_STUB
 CC return-0 default virtual @ 0x406300
 f+ SWAT_FN_RETURN0_STUB 1 @ 0x406300
 s 0x406e10; afr SWAT_FN_DERIVED_CTOR_406E10
-CC ctor: vptr=SWAT_VT_406E10_BASE, [6]=0, base-chain call @ 0x406e10
+CC ctor: vptr=SWAT_VT_406E10_BASE,  6 =0, base-chain call @ 0x406e10
 f+ SWAT_FN_DERIVED_CTOR_406E10 1 @ 0x406e10
 s 0x4093c0; afr SWAT_FN_RMTEXT_ASSIGN_CSTR
-CC  this=0 then RMText::Assign(cstr or empty) @ 0x4093c0
+CC  this=0 then RMText::Assign cstr or empty  @ 0x4093c0
 f+ SWAT_FN_RMTEXT_ASSIGN_CSTR 1 @ 0x4093c0
 s 0x409a90; afr SWAT_FN_GROWBUF_CTOR
-CC growbuf ctor (vtable SWAT_VT_GROWBUF, size hint  =1) @ 0x409a90
+CC growbuf ctor  vtable SWAT_VT_GROWBUF, size hint  =1  @ 0x409a90
 f+ SWAT_FN_GROWBUF_CTOR 1 @ 0x409a90
 s 0x409ac0; afr SWAT_FN_GROWBUF_DTOR
-CC growbuf dtor (free buffer when deleting flag) @ 0x409ac0
+CC growbuf dtor  free buffer when deleting flag  @ 0x409ac0
 f+ SWAT_FN_GROWBUF_DTOR 1 @ 0x409ac0
 s 0x40a040; afr SWAT_FN_NAME_TABLE_GET
-CC 3x42-entry name tables at +0x2c/+0xd4/+0x17c (bullet-hit caller only) @ 0x40a040
+CC 3x42-entry name tables at +0x2c/+0xd4/+0x17c  bullet-hit caller only  @ 0x40a040
 f+ SWAT_FN_NAME_TABLE_GET 1 @ 0x40a040
 s 0x629ec7; afr SWAT_FN_PURECALL_STUB
-CC MSVC pure-virtual trap (__amsg_exit 0x19) @ 0x629ec7
+CC MSVC pure-virtual trap  __amsg_exit 0x19  @ 0x629ec7
 f+ SWAT_FN_PURECALL_STUB 1 @ 0x629ec7
 s 0x406c40; afr SWAT_FN_CLONEABLE_SET_ENABLED
-CC [this+4] = 1 @ 0x406c40
+CC  this+4  = 1 @ 0x406c40
 f+ SWAT_FN_CLONEABLE_SET_ENABLED 1 @ 0x406c40
 s 0x406c50; afr SWAT_FN_CLONEABLE_GET_ENABLED
-CC return [this+4] @ 0x406c50
+CC return  this+4  @ 0x406c50
 f+ SWAT_FN_CLONEABLE_GET_ENABLED 1 @ 0x406c50
 s 0x406c60; afr SWAT_FN_CLONEABLE_GET_NAME
 CC return  SWAT_STR_EMPTY @ 0x406c60
 f+ SWAT_FN_CLONEABLE_GET_NAME 1 @ 0x406c60
 s 0x406cc0; afr SWAT_FN_CLONEABLE_CLEAR_18
-CC [this+0x18] = 0 @ 0x406cc0
+CC  this+0x18  = 0 @ 0x406cc0
 f+ SWAT_FN_CLONEABLE_CLEAR_18 1 @ 0x406cc0
 s 0x406cd0; afr SWAT_FN_CLONEABLE_ACTIVATE
-CC if enabled: vec_push(Clone())  return 1 @ 0x406cd0
+CC if enabled: vec_push Clone     return 1 @ 0x406cd0
 f+ SWAT_FN_CLONEABLE_ACTIVATE 1 @ 0x406cd0
 s 0x406db0; afr SWAT_FN_CLONEABLE_INVOKE
-CC call vtable[6]() discard result @ 0x406db0
+CC call vtable 6    discard result @ 0x406db0
 f+ SWAT_FN_CLONEABLE_INVOKE 1 @ 0x406db0
 s 0x406dc0; afr SWAT_FN_CLONEABLE_RETURN1
-CC return 1 (default-true predicate) @ 0x406dc0
+CC return 1  default-true predicate  @ 0x406dc0
 f+ SWAT_FN_CLONEABLE_RETURN1 1 @ 0x406dc0
 s 0x406df0; afr SWAT_FN_CLONEABLE_SCALAR_DELETING_DTOR
 CC dtor 0x406e10 + free-if-flag @ 0x406df0
@@ -131,16 +131,16 @@ s 0x406d00; afr SWAT_FN_CLONEABLE_CLONE
 CC clone factory: new 0x28, copy fields, construct @ 0x406d00
 f+ SWAT_FN_CLONEABLE_CLONE 1 @ 0x406d00
 s 0x555d10; afr SWAT_FN_VEC_PUSH_BACK
-CC generic dword-vector push_back (growbuf list) @ 0x555d10
+CC generic dword-vector push_back  growbuf list  @ 0x555d10
 f+ SWAT_FN_VEC_PUSH_BACK 1 @ 0x555d10
 s 0x638965; afr SWAT_FN_CRT_FPU_CTRL_WORD
 CC fstcw getter @ 0x638965
 f+ SWAT_FN_CRT_FPU_CTRL_WORD 1 @ 0x638965
 s 0x638948; afr SWAT_FN_CRT_FPU_STATUS_WORD_A
-CC fnstsw getter (twin of _B) @ 0x638948
+CC fnstsw getter  twin of _B  @ 0x638948
 f+ SWAT_FN_CRT_FPU_STATUS_WORD_A 1 @ 0x638948
 s 0x638956; afr SWAT_FN_CRT_FPU_STATUS_WORD_B
-CC fnstsw getter (twin of _A) @ 0x638956
+CC fnstsw getter  twin of _A  @ 0x638956
 f+ SWAT_FN_CRT_FPU_STATUS_WORD_B 1 @ 0x638956
 s 0x637e30; afr SWAT_FN_CRT_BIGNUM_SHR1
 CC 96-bit integer   1 across 3 dwords @ 0x637e30
@@ -149,13 +149,13 @@ s 0x637e02; afr SWAT_FN_CRT_BIGNUM_SHL1
 CC 96-bit integer   1 across 3 dwords @ 0x637e02
 f+ SWAT_FN_CRT_BIGNUM_SHL1 1 @ 0x637e02
 s 0x637d83; afr SWAT_FN_CRT_ADD_CARRY
-CC overflow-checked u32 add (returns carry) @ 0x637d83
+CC overflow-checked u32 add  returns carry  @ 0x637d83
 f+ SWAT_FN_CRT_ADD_CARRY 1 @ 0x637d83
 s 0x637d46; afr SWAT_FN_CRT_TABLE_FIND
 CC linear search 12-byte records by key +4 @ 0x637d46
 f+ SWAT_FN_CRT_TABLE_FIND 1 @ 0x637d46
 s 0x637a8d; afr SWAT_FN_CRT_ISCTYPE
-CC ctype bit predicate (tables 0x742280/0x6bda62) @ 0x637a8d
+CC ctype bit predicate  tables 0x742280/0x6bda62  @ 0x637a8d
 f+ SWAT_FN_CRT_ISCTYPE 1 @ 0x637a8d
 s 0x6378bd; afr SWAT_FN_CRT_FPCLASSIFY
 CC double fpclassify by exp/mantissa bits @ 0x6378bd
@@ -167,7 +167,7 @@ s 0x637547; afr SWAT_FN_CRT_UNLOCK_HELPER
 CC LeaveCriticalSection on CRT lock table @ 0x637547
 f+ SWAT_FN_CRT_UNLOCK_HELPER 1 @ 0x637547
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
-CC RMMods::Registered(name) hash lookup (Enhanced) @ 0x42abc0
+CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
 s 0x422a50; afr SWAT_FN_CFG_LOOKUP_BUTTON
 CC cfg object: lookup  btn  action   binding code @ 0x422a50
@@ -176,40 +176,40 @@ s 0x422a20; afr SWAT_FN_CFG_SET_BUCKET
 CC cfg object: write binding into a bucket @ 0x422a20
 f+ SWAT_FN_CFG_SET_BUCKET 1 @ 0x422a20
 s 0x4401e0; afr SWAT_FN_KEYMAP_APPLY
-CC keymap apply (re-reads swat.cfg binds) @ 0x4401e0
+CC keymap apply  re-reads swat.cfg binds  @ 0x4401e0
 f+ SWAT_FN_KEYMAP_APPLY 1 @ 0x4401e0
 s 0x4400a0; afr SWAT_FN_KEYMAP_RESET
-CC reset-to-defaults handler (chord-reset patch site) @ 0x4400a0
+CC reset-to-defaults handler  chord-reset patch site  @ 0x4400a0
 f+ SWAT_FN_KEYMAP_RESET 1 @ 0x4400a0
 s 0x4063e0; afr SWAT_FN_CONSOLE_TOGGLE
-CC engine console toggle (thiscall on engine) @ 0x4063e0
+CC engine console toggle  thiscall on engine  @ 0x4063e0
 f+ SWAT_FN_CONSOLE_TOGGLE 1 @ 0x4063e0
 s 0x4218d0; afr SWAT_FN_CONSOLE_EXECUTE
-CC console execute (hooked for mission-only guards) @ 0x4218d0
+CC console execute  hooked for mission-only guards  @ 0x4218d0
 f+ SWAT_FN_CONSOLE_EXECUTE 1 @ 0x4218d0
 s 0x421c40; afr SWAT_FN_CONSOLE_CHEAT_CHECK
 f+ SWAT_FN_CONSOLE_CHEAT_CHECK 1 @ 0x421c40
 s 0x421e50; afr SWAT_FN_CONSOLE_PRINT
 f+ SWAT_FN_CONSOLE_PRINT 1 @ 0x421e50
 s 0x517120; afr SWAT_FN_DECAL_SPAWN
-CC ( decal , hitPos, intoDir,  sprite=... ) @ 0x517120
+CC   decal , hitPos, intoDir,  sprite=...   @ 0x517120
 f+ SWAT_FN_DECAL_SPAWN 1 @ 0x517120
 s 0x5e5580; afr SWAT_FN_CHAR_SECURE
-CC secure/restrain a character (quick restrain) @ 0x5e5580
+CC secure/restrain a character  quick restrain  @ 0x5e5580
 f+ SWAT_FN_CHAR_SECURE 1 @ 0x5e5580
 s 0x42f7e0; afr SWAT_FN_NOTIFY_SECURE
-CC notify after secure (quick restrain) @ 0x42f7e0
+CC notify after secure  quick restrain  @ 0x42f7e0
 f+ SWAT_FN_NOTIFY_SECURE 1 @ 0x42f7e0
 s 0x579030; afr SWAT_FN_CAMERA_SET_PROJECTION
 f+ SWAT_FN_CAMERA_SET_PROJECTION 1 @ 0x579030
 s 0x62ac9d; afr SWAT_FN_SRAND
-CC engine RNG seeder (-seed) @ 0x62ac9d
+CC engine RNG seeder  -seed  @ 0x62ac9d
 f+ SWAT_FN_SRAND 1 @ 0x62ac9d
 s 0x5744c0; afr SWAT_FN_SKIN_UPDATE
-CC skin instance update (ragdoll pose point) @ 0x5744c0
+CC skin instance update  ragdoll pose point  @ 0x5744c0
 f+ SWAT_FN_SKIN_UPDATE 1 @ 0x5744c0
 s 0x573bb0; afr SWAT_FN_SKELETON_FK
-CC skeleton forward kinematics (ragdoll) @ 0x573bb0
+CC skeleton forward kinematics  ragdoll  @ 0x573bb0
 f+ SWAT_FN_SKELETON_FK 1 @ 0x573bb0
 s 0x61cbb0; afr SWAT_FN_BULLET_HIT_HANDLER
 f+ SWAT_FN_BULLET_HIT_HANDLER 1 @ 0x61cbb0
@@ -220,52 +220,52 @@ s 0x6593ea; afr SWAT_FN_SEH_CLIENT_TICK
 CC SEH handler pushed by WheelDoor::ClientTick prologue @ 0x6593ea
 f+ SWAT_FN_SEH_CLIENT_TICK 1 @ 0x6593ea
 s 0x559100; afr SWAT_FN_DX_ERROR_HANDLER
-CC DirectX error reporter (movie screen) @ 0x559100
+CC DirectX error reporter  movie screen  @ 0x559100
 f+ SWAT_FN_DX_ERROR_HANDLER 1 @ 0x559100
 s 0x62bb60; afr SWAT_FN_VSPRINTF
-CC game s vsprintf (FatalError formatting  Enhanced _vsprintf_0062BB60) @ 0x62bb60
+CC game s vsprintf  FatalError formatting  Enhanced _vsprintf_0062BB60  @ 0x62bb60
 f+ SWAT_FN_VSPRINTF 1 @ 0x62bb60
 s 0x407c30; afr SWAT_FN_SET_MODE
-CC display-mode setter (slot-patched by HookSetMode) @ 0x407c30
+CC display-mode setter  slot-patched by HookSetMode  @ 0x407c30
 f+ SWAT_FN_SET_MODE 1 @ 0x407c30
 s 0x428540; afr SWAT_FN_OPEN_SCENE
 CC mission loader: opens   scene .scn  @ 0x428540
 f+ SWAT_FN_OPEN_SCENE 1 @ 0x428540
 s 0x4420e0; afr SWAT_FN_CFG_SAVE
-CC config save (chord re-assert hook) @ 0x4420e0
+CC config save  chord re-assert hook  @ 0x4420e0
 f+ SWAT_FN_CFG_SAVE 1 @ 0x4420e0
 s 0x536fa0; afr SWAT_FN_PROMPT_MSG
-CC prompt message fn (capture-message hook) @ 0x536fa0
+CC prompt message fn  capture-message hook  @ 0x536fa0
 f+ SWAT_FN_PROMPT_MSG 1 @ 0x536fa0
 s 0x55ac30; afr SWAT_FN_SET_VIEWPORT
-CC ViewEngine::SetViewport (Enhanced) @ 0x55ac30
+CC ViewEngine::SetViewport  Enhanced  @ 0x55ac30
 f+ SWAT_FN_SET_VIEWPORT 1 @ 0x55ac30
 s 0x406450; afr SWAT_FN_VIEW_UPDATE_VIEWPORT
-CC ViewGame::UpdateViewport (Enhanced) @ 0x406450
+CC ViewGame::UpdateViewport  Enhanced  @ 0x406450
 f+ SWAT_FN_VIEW_UPDATE_VIEWPORT 1 @ 0x406450
 s 0x565f30; afr SWAT_FN_TEXTURE_CREATE
-CC CTexture::Create (Enhanced) @ 0x565f30
+CC CTexture::Create  Enhanced  @ 0x565f30
 f+ SWAT_FN_TEXTURE_CREATE 1 @ 0x565f30
 s 0x5661f0; afr SWAT_FN_TEXTURE_LOAD_FROM_STREAM
-CC CTexture::LoadFromStream (Enhanced) @ 0x5661f0
+CC CTexture::LoadFromStream  Enhanced  @ 0x5661f0
 f+ SWAT_FN_TEXTURE_LOAD_FROM_STREAM 1 @ 0x5661f0
 s 0x584480; afr SWAT_FN_TEXTURE_LOAD_TGA
-CC TGA texture loader region (notes/16bit-color-sites.md) @ 0x584480
+CC TGA texture loader region  notes/16bit-color-sites.md  @ 0x584480
 f+ SWAT_FN_TEXTURE_LOAD_TGA 1 @ 0x584480
 s 0x57f910; afr SWAT_FN_TEXTURE_CONVERT
-CC page converter (FUN_0057f910  lightmap32 caves) @ 0x57f910
+CC page converter  FUN_0057f910  lightmap32 caves  @ 0x57f910
 f+ SWAT_FN_TEXTURE_CONVERT 1 @ 0x57f910
 s 0x57bde0; afr SWAT_FN_MOVIE_OPEN
-CC movie screen player (AMMultiMediaStream build) @ 0x57bde0
+CC movie screen player  AMMultiMediaStream build  @ 0x57bde0
 f+ SWAT_FN_MOVIE_OPEN 1 @ 0x57bde0
 s 0x566c40; afr SWAT_FN_FRAME_ROUTINE
-CC frame routine (renderer sync-lock return site) @ 0x566c40
+CC frame routine  renderer sync-lock return site  @ 0x566c40
 f+ SWAT_FN_FRAME_ROUTINE 1 @ 0x566c40
 s 0x55bc80; afr SWAT_FN_DISPLAYMODE_CHECK
-CC 16-bit colour-mode check tail (FUN_0055bc80) @ 0x55bc80
+CC 16-bit colour-mode check tail  FUN_0055bc80  @ 0x55bc80
 f+ SWAT_FN_DISPLAYMODE_CHECK 1 @ 0x55bc80
 s 0x603320; afr SWAT_FN_SPEECH_WRAPPER
-CC direct-voice speech wrapper (mute/occlusion hook) @ 0x603320
+CC direct-voice speech wrapper  mute/occlusion hook  @ 0x603320
 f+ SWAT_FN_SPEECH_WRAPPER 1 @ 0x603320
 f+ SWAT_SITE_MENU_FALLBACK_W_INSTR 1 @ 0x403490
 f+ SWAT_SITE_MENU_FALLBACK_W_VAL 1 @ 0x403491
