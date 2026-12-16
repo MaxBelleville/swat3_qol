@@ -230,9 +230,33 @@ f+ SWAT_FN_BLOB_SCALAR_DELETING_DTOR 1 @ 0x44eba0
 s 0x44eec0; afr SWAT_FN_BLOB_CLEAR
 CC  this+4  = 0  derived slot-2 override  @ 0x44eec0
 f+ SWAT_FN_BLOB_CLEAR 1 @ 0x44eec0
-s 0x462110; afr SWAT_FN_BLOB_CTOR
-CC example ctor: mid vptr, 2 member ctors, blob vptr tail @ 0x462110
-f+ SWAT_FN_BLOB_CTOR 1 @ 0x462110
+s 0x462110; afr SWAT_FN_BLOB_MID_DTOR_BODY
+CC mid dtor: mid vptr, release 2 members, blob vptr tail @ 0x462110
+f+ SWAT_FN_BLOB_MID_DTOR_BODY 1 @ 0x462110
+s 0x44ebe0; afr SWAT_FN_BLOB_MEMBER_RELEASE
+CC refcount release variant  count at +0x14  @ 0x44ebe0
+f+ SWAT_FN_BLOB_MEMBER_RELEASE 1 @ 0x44ebe0
+s 0x4620f0; afr SWAT_FN_MID_SCALAR_DELETING_DTOR
+CC mid slot0: dtor body + free-if-flag @ 0x4620f0
+f+ SWAT_FN_MID_SCALAR_DELETING_DTOR 1 @ 0x4620f0
+s 0x464100; afr SWAT_FN_MID_CLEAR
+CC mid slot2: clear both members,  this+4 =0 @ 0x464100
+f+ SWAT_FN_MID_CLEAR 1 @ 0x464100
+s 0x4621b0; afr SWAT_FN_MID_ANY_PRED
+CC mid slot4: memberA.slot4 x +memberB.slot4 x    0 @ 0x4621b0
+f+ SWAT_FN_MID_ANY_PRED 1 @ 0x4621b0
+s 0x462050; afr SWAT_FN_MID_FWD_A5
+CC mid slot5: forward to +0x18 member slot5 @ 0x462050
+f+ SWAT_FN_MID_FWD_A5 1 @ 0x462050
+s 0x462060; afr SWAT_FN_MID_FWD_A7
+CC mid slot7: forward to +0x18 member slot7 @ 0x462060
+f+ SWAT_FN_MID_FWD_A7 1 @ 0x462060
+s 0x462070; afr SWAT_FN_MID_FWD_B8
+CC mid slot8: forward to +0x1c member slot8  null -  0  @ 0x462070
+f+ SWAT_FN_MID_FWD_B8 1 @ 0x462070
+s 0x462080; afr SWAT_FN_MID_FWD_BOTH9
+CC mid slot9: forward 4 params to both members slot9 @ 0x462080
+f+ SWAT_FN_MID_FWD_BOTH9 1 @ 0x462080
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

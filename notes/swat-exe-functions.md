@@ -272,11 +272,45 @@ embedded growable byte buffer:
   is managed by the owning list/cleanup, not the dtor.
 - **0x44eec0** `SWAT_FN_BLOB_CLEAR` — derived slot2 override: zeroes the
   enabled flag at +4 (base slot2 zeroes +0x18 instead).
-- **0x462110** `SWAT_FN_BLOB_CTOR` (example) — ctor pattern: set
-  intermediate vptr 0x65eecc, construct two members via 0x44ebe0, finish
-  with 0x44ebc0 (final vptr 0x65ecdc). Suggests the hierarchy is
-  base(0x65d51c) → mid(0x65eecc) → blob(0x65ecdc) or a two-subobject
-  layout; exact inheritance order unconfirmed.
+- **0x462110** — see Batch 6 correction: this is the mid-class **dtor
+  body**, not a ctor (early misread; members are released, not built).
+
+## Batch 6 — correction + mid class (vtable 0x65eecc, paired members)
+
+**Correction to Batch 5:** 0x462110 is a destructor body, and 0x44ebe0 is
+a release, not a member ctor. The 0x462xxx functions that end with
+0x44ebc0 (installing vptr 0x65ecdc) are teardown paths stepping the vptr
+down the hierarchy.
+
+- **0x44ebe0** `SWAT_FN_BLOB_MEMBER_RELEASE` — refcount release variant:
+  `--[this+0x14]`; at zero `vtable[0](1)`. The refcounted members of the
+  mid class carry their count at +0x14 (vs +4 in SWAT_FN_REF_RELEASE's
+  class — different object layout, same idiom).
+- **Mid class** (vtable 0x65eecc, 10 slots) holds two refcounted member
+  pointers at +0x18 and +0x1c and forwards most virtuals to them:
+  - slot0 **0x4620f0** `SWAT_FN_MID_SCALAR_DELETING_DTOR` — calls dtor
+    body 0x462110, frees if flag.
+  - **0x462110** `SWAT_FN_BLOB_MID_DTOR_BODY` — vptr=mid; release both
+    members via 0x44ebe0; vptr=blob (0x44ebc0).
+  - slot2 **0x464100** `SWAT_FN_MID_CLEAR` — forward slot2 to both
+    members, then `[this+4]=0`.
+  - slot3 = 0x406300 return-0 (activate disabled at this level).
+  - slot4 **0x4621b0** `SWAT_FN_MID_ANY_PRED` — `memberA.slot4(x) +
+    memberB.slot4(x) > 0`.
+  - slot5 **0x462050** `SWAT_FN_MID_FWD_A5` — forward slot5 (+0x14) to
+    +0x18 member only.
+  - slot7 **0x462060** `SWAT_FN_MID_FWD_A7` — forward slot7 (+0x1c) to
+    +0x18 member only.
+  - slot8 **0x462070** `SWAT_FN_MID_FWD_B8` — if +0x1c member null
+    return 0, else forward slot8 (+0x20) to it.
+  - slot9 **0x462080** `SWAT_FN_MID_FWD_BOTH9` — forward slot9 (+0x24)
+    with 4 params to both members.
+  - Inherited: slot1 set-enabled, slot6 get-enabled.
+- Sibling teardown **0x4625b0** (vptr 0x65ef18 → 0x65ef64 members,
+  Winsock global refcount `DAT_006c4010` → `WSACleanup()` at zero) shows
+  a further-derived class with network members — same dtor shape.
+  Hierarchy so far: cloneable base (0x65d51c) → blob (0x65ecdc) → mid
+  paired-member (0x65eecc) → net member class (0x65ef18).
 
 ## Patterns worth remembering
 

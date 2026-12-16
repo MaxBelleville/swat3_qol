@@ -129,7 +129,15 @@ static const uintptr_t SWAT_FN_BLOB_APPEND = 0x44e710;            // set header 
 static const uintptr_t SWAT_FN_BLOB_SET_VPTR = 0x44ebc0;          // *this = &SWAT_VT_406E10_FINAL (ctor tail)
 static const uintptr_t SWAT_FN_BLOB_SCALAR_DELETING_DTOR = 0x44eba0; // vptr=final; free-if-flag (buffer not freed here)
 static const uintptr_t SWAT_FN_BLOB_CLEAR = 0x44eec0;             // [this+4] = 0 (derived slot-2 override)
-static const uintptr_t SWAT_FN_BLOB_CTOR = 0x462110;              // example ctor: mid vptr, 2 member ctors, blob vptr tail
+static const uintptr_t SWAT_FN_BLOB_MID_DTOR_BODY = 0x462110;     // mid dtor: mid vptr, release 2 members, blob vptr tail
+static const uintptr_t SWAT_FN_BLOB_MEMBER_RELEASE = 0x44ebe0;    // refcount release variant (count at +0x14)
+static const uintptr_t SWAT_FN_MID_SCALAR_DELETING_DTOR = 0x4620f0; // mid slot0: dtor body + free-if-flag
+static const uintptr_t SWAT_FN_MID_CLEAR = 0x464100;              // mid slot2: clear both members, [this+4]=0
+static const uintptr_t SWAT_FN_MID_ANY_PRED = 0x4621b0;           // mid slot4: memberA.slot4(x)+memberB.slot4(x) > 0
+static const uintptr_t SWAT_FN_MID_FWD_A5 = 0x462050;             // mid slot5: forward to +0x18 member slot5
+static const uintptr_t SWAT_FN_MID_FWD_A7 = 0x462060;             // mid slot7: forward to +0x18 member slot7
+static const uintptr_t SWAT_FN_MID_FWD_B8 = 0x462070;             // mid slot8: forward to +0x1c member slot8 (null -> 0)
+static const uintptr_t SWAT_FN_MID_FWD_BOTH9 = 0x462080;          // mid slot9: forward 4 params to both members slot9
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket
