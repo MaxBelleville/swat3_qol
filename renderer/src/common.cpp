@@ -226,7 +226,7 @@ void ConfigLoad() {
     c.argMonoLMaps = IniInt("Arguments", "MonoLMaps", c.argMonoLMaps);
     c.argNoMultitex = IniInt("Arguments", "NoMultitex", c.argNoMultitex);
     IniStr("Arguments", "OfficerName", "", c.argOfficerName, sizeof(c.argOfficerName));
-    IniStr("Arguments", "ScreenSize", "", c.argScreenSize, sizeof(c.argScreenSize));
+    IniStrL("Display", "ScreenSize", "", c.argScreenSize, sizeof(c.argScreenSize), "Arguments");   // [Display] now; old inis keep it in [Arguments]
     c.argNoP2P = IniInt("Arguments", "NoP2P", c.argNoP2P);
     IniStr("Arguments", "Host", "", c.argHost, sizeof(c.argHost));
     c.argDeathmatch = IniInt("Arguments", "Deathmatch", c.argDeathmatch);

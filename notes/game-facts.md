@@ -368,9 +368,13 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
 - Native `-screensize <w> <h>` is itself broken: the parser `atoi`s both ints, validates
   `> 0`, sets a bool, then post-loop copies globals `0x6c0d60/0x6c0d64` (never written by
   the parse - still their `.data` zeros, or the immediates seeded at ctor start) into
-  `eng+0x534/0x538`. The parsed values are discarded. QoL's `[Arguments] ScreenSize`
-  therefore writes those two globals + engine fields directly at first device creation
-  (`GameFixInstall`), which is the timing the engine's own write would have had.
+  `eng+0x534/0x538`. The parsed values are discarded. QoL's `ScreenSize` (ini `[Display]`
+  since 2026-12-15 evening, moved from `[Arguments]` with a legacy fallback read; it also
+  drives the menu tier + tier-res mount, so it outgrew the arguments link) therefore writes
+  those two globals + engine fields directly at first device creation (`GameFixInstall`),
+  which is the timing the engine's own write would have had. (`OutputWidth/OutputHeight`
+  stay in `[Display]` alongside it: they set the final present/swapchain size in fullscreen,
+  a different job from ScreenSize's engine display size.)
 - Audit vs furrycat's pages (2026-12-15): the exe's flags are exactly the union above **plus**
   `-screensize <w> <h>` (two int args; sets the display size - the working resolution switch
   furrycat missed while documenting the nonexistent `-resolution`) and `-nop2p` (sets global
