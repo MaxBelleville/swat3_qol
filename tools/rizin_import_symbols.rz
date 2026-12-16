@@ -4774,6 +4774,81 @@ f+ SWAT_FN_BIG_4B3450 1 @ 0x4b3450
 s 0x4b3920; afr SWAT_FN_BIG_4B3920
 CC big UI/update fn  10847  @ 0x4b3920
 f+ SWAT_FN_BIG_4B3920 1 @ 0x4b3920
+s 0x4b40b0; afr SWAT_FN_BIG_4B40B0
+CC big fn  4279  @ 0x4b40b0
+f+ SWAT_FN_BIG_4B40B0 1 @ 0x4b40b0
+s 0x4b4360; afr SWAT_FN_4B4360
+CC fn  2165  @ 0x4b4360
+f+ SWAT_FN_4B4360 1 @ 0x4b4360
+s 0x4b4510; afr SWAT_FN_TMPL_4B4510
+CC identical 1529-unit fn A @ 0x4b4510
+f+ SWAT_FN_TMPL_4B4510 1 @ 0x4b4510
+s 0x4b4630; afr SWAT_FN_TMPL_4B4630
+CC identical 1529-unit fn B @ 0x4b4630
+f+ SWAT_FN_TMPL_4B4630 1 @ 0x4b4630
+s 0x4b4750; afr SWAT_FN_TMPL_4B4750
+CC identical 1529-unit fn C @ 0x4b4750
+f+ SWAT_FN_TMPL_4B4750 1 @ 0x4b4750
+s 0x4b4890; afr SWAT_FN_4B4890
+CC fn  1953, string param  @ 0x4b4890
+f+ SWAT_FN_4B4890 1 @ 0x4b4890
+s 0x4b4a70; afr SWAT_FN_DTOR_6614C4
+CC dtor  vptr 0x6614c4  @ 0x4b4a70
+f+ SWAT_FN_DTOR_6614C4 1 @ 0x4b4a70
+s 0x4b4e90; afr SWAT_FN_DISPATCH_NAME_4B4E90
+CC find + name handler @ 0x4b4e90
+f+ SWAT_FN_DISPATCH_NAME_4B4E90 1 @ 0x4b4e90
+s 0x4b4ed0; afr SWAT_FN_4B4ED0
+CC name compare handler  844  @ 0x4b4ed0
+f+ SWAT_FN_4B4ED0 1 @ 0x4b4ed0
+s 0x4b51c0; afr SWAT_FN_SET_NAME_4B51C0
+CC set name  default     @ 0x4b51c0
+f+ SWAT_FN_SET_NAME_4B51C0 1 @ 0x4b51c0
+s 0x4b5220; afr SWAT_FN_TICK_4B5220
+CC tick  GetTickCount  @ 0x4b5220
+f+ SWAT_FN_TICK_4B5220 1 @ 0x4b5220
+s 0x4b53a0; afr SWAT_FN_SEND_4B53A0
+CC send-style method  100-byte buf  @ 0x4b53a0
+f+ SWAT_FN_SEND_4B53A0 1 @ 0x4b53a0
+s 0x4b5500; afr SWAT_FN_DTOR_66152C
+CC dtor  vptr 0x66152c  @ 0x4b5500
+f+ SWAT_FN_DTOR_66152C 1 @ 0x4b5500
+s 0x4b5690; afr SWAT_FN_METHOD_4B5690
+CC command method  3 ptr params  @ 0x4b5690
+f+ SWAT_FN_METHOD_4B5690 1 @ 0x4b5690
+s 0x4b5790; afr SWAT_FN_DTOR_661594
+CC dtor  vptr 0x661594  @ 0x4b5790
+f+ SWAT_FN_DTOR_661594 1 @ 0x4b5790
+s 0x4b59e0; afr SWAT_FN_SEND_4B59E0
+CC send-style method  5 params  @ 0x4b59e0
+f+ SWAT_FN_SEND_4B59E0 1 @ 0x4b59e0
+s 0x4b5ba0; afr SWAT_FN_DTOR_6615FC
+CC dtor  vptr 0x6615fc  @ 0x4b5ba0
+f+ SWAT_FN_DTOR_6615FC 1 @ 0x4b5ba0
+s 0x4b5d60; afr SWAT_FN_METHOD_4B5D60
+CC command method  char param  @ 0x4b5d60
+f+ SWAT_FN_METHOD_4B5D60 1 @ 0x4b5d60
+s 0x4b5ec0; afr SWAT_FN_DTOR_661664
+CC dtor  vptr 0x661664  @ 0x4b5ec0
+f+ SWAT_FN_DTOR_661664 1 @ 0x4b5ec0
+s 0x4b5fc0; afr SWAT_FN_METHOD_4B5FC0
+CC command method  6 params  @ 0x4b5fc0
+f+ SWAT_FN_METHOD_4B5FC0 1 @ 0x4b5fc0
+s 0x4b6130; afr SWAT_FN_DTOR_6616CC
+CC dtor  vptr 0x6616cc  @ 0x4b6130
+f+ SWAT_FN_DTOR_6616CC 1 @ 0x4b6130
+s 0x4b6370; afr SWAT_FN_METHOD_4B6370
+CC command method  char param  @ 0x4b6370
+f+ SWAT_FN_METHOD_4B6370 1 @ 0x4b6370
+s 0x4b6500; afr SWAT_FN_DTOR_661734
+CC dtor  vptr 0x661734  @ 0x4b6500
+f+ SWAT_FN_DTOR_661734 1 @ 0x4b6500
+s 0x4b6980; afr SWAT_FN_BIG_4B6980
+CC big fn  6394  @ 0x4b6980
+f+ SWAT_FN_BIG_4B6980 1 @ 0x4b6980
+s 0x4b6f90; afr SWAT_FN_METHOD_4B6F90
+CC command method  6 params  @ 0x4b6f90
+f+ SWAT_FN_METHOD_4B6F90 1 @ 0x4b6f90
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

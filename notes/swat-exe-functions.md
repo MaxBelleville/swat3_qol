@@ -2660,6 +2660,27 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
   `0x4b3450` (5934), `0x4b3920` (10847).
 - Out-param helper `0x4b33a0` (996 units, returns param_1).
 
+## Batch 74 — sweep 0x4b4000–0x4b7000 (command class family)
+
+25 listed; gaps deferred.
+
+- **Command-class family** (each with its own vtable and a big method
+  taking the same param shapes): dtors `0x4b4a70` (0x6614c4),
+  `0x4b5500` (0x66152c), `0x4b5790` (0x661594), `0x4b5ba0`
+  (0x6615fc), `0x4b5ec0` (0x661664), `0x4b6130` (0x6616cc),
+  `0x4b6500` (0x661734); matching methods `0x4b5690`, `0x4b5d60`,
+  `0x4b5fc0`, `0x4b6370`, `0x4b6f90` (all `(param…, char, param…)`
+  send-style shape with 100-byte buffers), plus `0x4b53a0` and
+  `0x4b59e0`.
+- **Name dispatch** `0x4b4e90`: `0x4a2bb0` (selection container get)
+  then `0x4b4ed0` (name compare handler); `0x4b51c0` set-name with
+  empty-string default.
+- **Tick** `0x4b5220` (GetTickCount, unreachable block removed by
+  analysis) and big `0x4b6980` (6394 units).
+- **Three identical 1529-unit functions** `0x4b4510`, `0x4b4630`,
+  `0x4b4750`; big `0x4b40b0` (4279), `0x4b4360` (2165),
+  `0x4b4890` (1953).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
