@@ -1702,6 +1702,40 @@ with a Ghidra containing-procedure walk before concluding it's data.
   (0x65eca4), subclass dtors `0x44dca0` (0x65ec90 chain),
   `0x44de80` (0x65ecb4 chain).
 
+## Batch 40 — sweep 0x44f000–0x451fd0 (wheel payloads, big buffer, loadout tables)
+
+- **Wheel net payloads**: `0x44f3d0` (build packet from `0x472780`
+  4-arg init: `0x431720` + `0x44ec90(9, …, 8, …)` + per-entry
+  append), `0x44f590` (variant: `0x44fc00` buffer writes + `-1`
+  marker), dispatched by `0x44f130`/`0x44f170`; `0x44f970`
+  (`0x450de0` send wrapper w/ 0x65e38c member), `0x44f7d0`
+  (blob-buffer ctor).
+- **Big growable buffer** `0x44fc00` `SWAT_FN_BIGBUF_WRITE` —
+  grow-by-request (alloc size+used+chunk, copy, free) then append.
+- **Entry table manager** (vptr 0x65ed34): ctor `0x44f7d0`,
+  dtor `0x44fdf0`, per-entry ops `0x44f0d0` (remove matching),
+  `0x44f210` (keyed find-or-create), `0x44f2b0` (age update /
+  expiry remove), `0x44f330` (validate against server-side actor
+  table, remove invalid), sub-dtors `0x44f1b0` (0x65ed2c),
+  `0x44fb20`, `0x44fba0` (0x65ed24).
+- **String table find** `0x44fea0` (numeric key BST, entry[0]
+  compare, "entry %s not found" log).
+- **Loadout table** (item class): `0x4511a0` ctor (vptr 0x65ed7c,
+  arrays via `0x62a5a5(…,0x5b5940)`), `0x451430` dtor,
+  `0x4517e0` member dtor, `0x451880` init/defaults (fields 7/0x13/
+  0x14, pulls gun/char tables `0x42d9c0`/`0x42d570`), `0x451ae0`
+  copy-in from record, `0x451b80` per-slot loader (ini get, table
+  find), `0x4515f0` reset.
+- **Slot meta array** (0x1c-stride, `0x451fd0` index resolver incl.
+  roster-aware remap of ids 0x44+): `0x451ef0` set byte, `0x451f20`
+  get byte, `0x451f50` threshold checks by category.
+- **Item buffer** (0x800 default): `0x450b80` ctor reset,
+  `0x450bd0` release, `0x450bf0` fill from param record,
+  `0x451fd0`-adjacent readers; `0x450350` two-string dtor,
+  `0x4503d0` file-line parser (300-byte tokens, font create),
+  `0x4509f0` BST insert (numeric names), `0x450de0` big sender
+  (`0x44e710` blob + `0x44ee60`), `0x450990` sub-dtor.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

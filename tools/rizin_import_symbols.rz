@@ -1459,6 +1459,111 @@ f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_K 1 @ 0x44dca0
 s 0x44de80; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_L
 CC subclass dtor  65ecb4 chain  @ 0x44de80
 f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_L 1 @ 0x44de80
+s 0x44f0d0; afr SWAT_FN_ENTRY_REMOVE_MATCH
+CC entry table: remove matching entries @ 0x44f0d0
+f+ SWAT_FN_ENTRY_REMOVE_MATCH 1 @ 0x44f0d0
+s 0x44f130; afr SWAT_FN_WHEEL_PAYLOAD_SEND_A
+CC wheel payload dispatch A @ 0x44f130
+f+ SWAT_FN_WHEEL_PAYLOAD_SEND_A 1 @ 0x44f130
+s 0x44f170; afr SWAT_FN_WHEEL_PAYLOAD_SEND_B
+CC wheel payload dispatch B @ 0x44f170
+f+ SWAT_FN_WHEEL_PAYLOAD_SEND_B 1 @ 0x44f170
+s 0x44f1b0; afr SWAT_FN_SUBOBJ_DTOR_65ED2C
+CC sub-object dtor  vptr 0x65ed2c  @ 0x44f1b0
+f+ SWAT_FN_SUBOBJ_DTOR_65ED2C 1 @ 0x44f1b0
+s 0x44f210; afr SWAT_FN_ENTRY_FIND_OR_CREATE
+CC entry table find-or-create  keyed  @ 0x44f210
+f+ SWAT_FN_ENTRY_FIND_OR_CREATE 1 @ 0x44f210
+s 0x44f2b0; afr SWAT_FN_ENTRY_AGE_UPDATE
+CC entry age update / expiry removal @ 0x44f2b0
+f+ SWAT_FN_ENTRY_AGE_UPDATE 1 @ 0x44f2b0
+s 0x44f330; afr SWAT_FN_ENTRY_VALIDATE_SERVER
+CC validate entries vs server actor table @ 0x44f330
+f+ SWAT_FN_ENTRY_VALIDATE_SERVER 1 @ 0x44f330
+s 0x44f3d0; afr SWAT_FN_WHEEL_PAYLOAD_BUILD_A
+CC wheel payload build A  packet init + entries  @ 0x44f3d0
+f+ SWAT_FN_WHEEL_PAYLOAD_BUILD_A 1 @ 0x44f3d0
+s 0x44f590; afr SWAT_FN_WHEEL_PAYLOAD_BUILD_B
+CC wheel payload build B  buffer writes  @ 0x44f590
+f+ SWAT_FN_WHEEL_PAYLOAD_BUILD_B 1 @ 0x44f590
+s 0x44f7d0; afr SWAT_FN_BLOBBUF_CTOR
+CC blob-buffer ctor  vptr 0x65e234  @ 0x44f7d0
+f+ SWAT_FN_BLOBBUF_CTOR 1 @ 0x44f7d0
+s 0x44f970; afr SWAT_FN_WHEEL_SEND_WRAP
+CC wheel send wrapper  0x450de0 + member  @ 0x44f970
+f+ SWAT_FN_WHEEL_SEND_WRAP 1 @ 0x44f970
+s 0x44fb20; afr SWAT_FN_SUBOBJ_DTOR_65ED2C_B
+CC sub-object dtor  vptr 0x65ed2c  twin @ 0x44fb20
+f+ SWAT_FN_SUBOBJ_DTOR_65ED2C_B 1 @ 0x44fb20
+s 0x44fba0; afr SWAT_FN_SUBOBJ_DTOR_65ED24
+CC sub-object dtor  vptr 0x65ed24  @ 0x44fba0
+f+ SWAT_FN_SUBOBJ_DTOR_65ED24 1 @ 0x44fba0
+s 0x44fc00; afr SWAT_FN_BIGBUF_WRITE
+CC big growable buffer write  grow+append  @ 0x44fc00
+f+ SWAT_FN_BIGBUF_WRITE 1 @ 0x44fc00
+s 0x44fdf0; afr SWAT_FN_ENTRYTABLE_DTOR
+CC entry table dtor  vptr 0x65ed34  @ 0x44fdf0
+f+ SWAT_FN_ENTRYTABLE_DTOR 1 @ 0x44fdf0
+s 0x44fea0; afr SWAT_FN_STRINGTABLE_FIND
+CC numeric-key BST find  entry 0   @ 0x44fea0
+f+ SWAT_FN_STRINGTABLE_FIND 1 @ 0x44fea0
+s 0x450350; afr SWAT_FN_TWOSTRING_DTOR15
+CC two-string dtor  5 releases  @ 0x450350
+f+ SWAT_FN_TWOSTRING_DTOR15 1 @ 0x450350
+s 0x4503d0; afr SWAT_FN_FILELINE_PARSE2
+CC file line parser  font create  @ 0x4503d0
+f+ SWAT_FN_FILELINE_PARSE2 1 @ 0x4503d0
+s 0x450990; afr SWAT_FN_SUBOBJ_DTOR_65ED48
+CC sub-object dtor  vptr 0x65ed48  @ 0x450990
+f+ SWAT_FN_SUBOBJ_DTOR_65ED48 1 @ 0x450990
+s 0x4509f0; afr SWAT_FN_BST_INSERT_NUM2
+CC BST insert  numeric names  @ 0x4509f0
+f+ SWAT_FN_BST_INSERT_NUM2 1 @ 0x4509f0
+s 0x450b80; afr SWAT_FN_ITEMBUF_RESET
+CC item buffer ctor/reset  0x800 default  @ 0x450b80
+f+ SWAT_FN_ITEMBUF_RESET 1 @ 0x450b80
+s 0x450bd0; afr SWAT_FN_ITEMBUF_RELEASE
+CC item buffer release @ 0x450bd0
+f+ SWAT_FN_ITEMBUF_RELEASE 1 @ 0x450bd0
+s 0x450bf0; afr SWAT_FN_ITEMBUF_FILL
+CC item buffer fill from record @ 0x450bf0
+f+ SWAT_FN_ITEMBUF_FILL 1 @ 0x450bf0
+s 0x450de0; afr SWAT_FN_BIG_SEND
+CC big sender  blob + 0x44ee60  @ 0x450de0
+f+ SWAT_FN_BIG_SEND 1 @ 0x450de0
+s 0x4511a0; afr SWAT_FN_LOADOUT_CTOR
+CC loadout table ctor  vptr 0x65ed7c  @ 0x4511a0
+f+ SWAT_FN_LOADOUT_CTOR 1 @ 0x4511a0
+s 0x451430; afr SWAT_FN_LOADOUT_DTOR
+CC loadout table dtor @ 0x451430
+f+ SWAT_FN_LOADOUT_DTOR 1 @ 0x451430
+s 0x4515f0; afr SWAT_FN_LOADOUT_RESET
+CC loadout reset @ 0x4515f0
+f+ SWAT_FN_LOADOUT_RESET 1 @ 0x4515f0
+s 0x4517e0; afr SWAT_FN_MEMBER_DTOR_4517E0
+CC member dtor  0x65ed84 + 0x65ea2c  @ 0x4517e0
+f+ SWAT_FN_MEMBER_DTOR_4517E0 1 @ 0x4517e0
+s 0x451880; afr SWAT_FN_LOADOUT_INIT
+CC loadout init/defaults  pulls tables  @ 0x451880
+f+ SWAT_FN_LOADOUT_INIT 1 @ 0x451880
+s 0x451ae0; afr SWAT_FN_LOADOUT_COPY_IN
+CC loadout copy-in from record @ 0x451ae0
+f+ SWAT_FN_LOADOUT_COPY_IN 1 @ 0x451ae0
+s 0x451b80; afr SWAT_FN_LOADOUT_SLOT_LOAD
+CC per-slot loader  ini + table find  @ 0x451b80
+f+ SWAT_FN_LOADOUT_SLOT_LOAD 1 @ 0x451b80
+s 0x451ef0; afr SWAT_FN_SLOT_BYTE_SET
+CC slot meta byte set  0x1c stride  @ 0x451ef0
+f+ SWAT_FN_SLOT_BYTE_SET 1 @ 0x451ef0
+s 0x451f20; afr SWAT_FN_SLOT_BYTE_GET
+CC slot meta byte get @ 0x451f20
+f+ SWAT_FN_SLOT_BYTE_GET 1 @ 0x451f20
+s 0x451f50; afr SWAT_FN_SLOT_THRESHOLD
+CC slot threshold check by category @ 0x451f50
+f+ SWAT_FN_SLOT_THRESHOLD 1 @ 0x451f50
+s 0x451fd0; afr SWAT_FN_SLOT_INDEX_RESOLVE
+CC slot index resolver  roster-aware  @ 0x451fd0
+f+ SWAT_FN_SLOT_INDEX_RESOLVE 1 @ 0x451fd0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
