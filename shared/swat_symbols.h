@@ -83,6 +83,29 @@ static const uintptr_t SWAT_FN_GROWBUF_CTOR = 0x409a90;         // growbuf ctor 
 static const uintptr_t SWAT_FN_GROWBUF_DTOR = 0x409ac0;         // growbuf dtor (free buffer when deleting flag)
 static const uintptr_t SWAT_FN_NAME_TABLE_GET = 0x40a040;       // 3x42-entry name tables at +0x2c/+0xd4/+0x17c (bullet-hit caller only)
 static const uintptr_t SWAT_FN_PURECALL_STUB = 0x629ec7;        // MSVC pure-virtual trap (__amsg_exit 0x19)
+// cloneable base class (vtable SWAT_VT_406E10_BASE), batch 3
+static const uintptr_t SWAT_FN_CLONEABLE_SET_ENABLED = 0x406c40;   // [this+4] = 1
+static const uintptr_t SWAT_FN_CLONEABLE_GET_ENABLED = 0x406c50;   // return [this+4]
+static const uintptr_t SWAT_FN_CLONEABLE_GET_NAME = 0x406c60;      // return &SWAT_STR_EMPTY
+static const uintptr_t SWAT_FN_CLONEABLE_CLEAR_18 = 0x406cc0;      // [this+0x18] = 0
+static const uintptr_t SWAT_FN_CLONEABLE_ACTIVATE = 0x406cd0;      // if enabled: vec_push(Clone()); return 1
+static const uintptr_t SWAT_FN_CLONEABLE_INVOKE = 0x406db0;        // call vtable[6]() discard result
+static const uintptr_t SWAT_FN_CLONEABLE_RETURN1 = 0x406dc0;       // return 1 (default-true predicate)
+static const uintptr_t SWAT_FN_CLONEABLE_SCALAR_DELETING_DTOR = 0x406df0; // dtor 0x406e10 + free-if-flag
+static const uintptr_t SWAT_FN_CLONEABLE_CLONE = 0x406d00;         // clone factory: new 0x28, copy fields, construct
+static const uintptr_t SWAT_FN_VEC_PUSH_BACK = 0x555d10;          // generic dword-vector push_back (growbuf list)
+// MSVC CRT helpers (statically linked runtime, batch 3)
+static const uintptr_t SWAT_FN_CRT_FPU_CTRL_WORD = 0x638965;      // fstcw getter
+static const uintptr_t SWAT_FN_CRT_FPU_STATUS_WORD_A = 0x638948;  // fnstsw getter (twin of _B)
+static const uintptr_t SWAT_FN_CRT_FPU_STATUS_WORD_B = 0x638956;  // fnstsw getter (twin of _A)
+static const uintptr_t SWAT_FN_CRT_BIGNUM_SHR1 = 0x637e30;        // 96-bit integer >>1 across 3 dwords
+static const uintptr_t SWAT_FN_CRT_BIGNUM_SHL1 = 0x637e02;        // 96-bit integer <<1 across 3 dwords
+static const uintptr_t SWAT_FN_CRT_ADD_CARRY = 0x637d83;          // overflow-checked u32 add (returns carry)
+static const uintptr_t SWAT_FN_CRT_TABLE_FIND = 0x637d46;         // linear search 12-byte records by key@+4
+static const uintptr_t SWAT_FN_CRT_ISCTYPE = 0x637a8d;            // ctype bit predicate (tables 0x742280/0x6bda62)
+static const uintptr_t SWAT_FN_CRT_FPCLASSIFY = 0x6378bd;         // double fpclassify by exp/mantissa bits
+static const uintptr_t SWAT_FN_CRT_LDEXP_HELPER = 0x637894;       // rebuild double with biased exponent
+static const uintptr_t SWAT_FN_CRT_UNLOCK_HELPER = 0x637547;      // LeaveCriticalSection on CRT lock table
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket

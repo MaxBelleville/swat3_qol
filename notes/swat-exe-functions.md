@@ -150,6 +150,56 @@ material/body/sound name lists indexed by hit IDs.
 `__amsg_exit(0x19)` — the pure-virtual-function trap. Vtable slots
 pointing here (e.g. slots 1–3 of vtable 0x65d3b4) are pure virtuals.
 
+## Batch 3 — the 0x65d51c vtable cluster + CRT helpers
+
+### Vtable 0x65d51c — a small cloneable base class (proposed prefix SWAT_FN_CLONEABLE_*)
+
+All eight slots, no direct callers (pure vtable dispatch):
+
+| slot | addr | behavior |
+|---|---|---|
+| 0 | 0x406df0 | scalar deleting dtor (calls 0x406e10, frees if flag) |
+| 1 | 0x406c40 | `[this+4] = 1` (set enabled) |
+| 2 | 0x406cc0 | `[this+0x18] = 0` (clear field) |
+| 3 | 0x406cd0 | if `vtable[6]()` (enabled) { `push(Clone())`; return 1 } return 0 |
+| 4 | 0x406db0 | call `vtable[6]()` and discard (invoke/no-op wrapper) |
+| 5 | 0x406dc0 | `return 1` (default-true predicate) |
+| 6 | 0x406c50 | `return [this+4]` (get enabled) |
+| 7 | 0x406c60 | `return &SWAT_STR_EMPTY` (default name "") |
+
+Helpers: **0x406d00** = Clone factory — allocates 0x28 bytes
+(`FUN_00555a50` = operator new), copies fields `[0..5]` (vtable, flag,
++8, +0xc u16 pair, +0x10, +0x14), zeroes +0x10/+0x14/+0x18, sets +0x1c =
+0x80, constructs via 0x44e710. **0x555d10** = generic dword-vector
+push_back (`{+4 data, +8 count, +0xc capacity, +0x10 grow}` — same
+0x80-floor / ×4+4 growth as VEC8; ~200 callers). So slot 3 is
+"if enabled, clone self and append clone to a list" — a spawnable/
+command-object base. Derived vtable 0x65ecdc overrides slot0 (0x44eba0)
+and slot2 (0x44eec0), inherits the rest.
+
+### CRT batch (0x637xxx–0x638xxx) — MSVC runtime, statically linked
+
+- **0x638965** `CRT_FPU_CTRL_WORD` — returns FPU control word
+  (`fstcw`); caller 0x6371b8.
+- **0x638948 / 0x638956** `CRT_FPU_STATUS_WORD_A/B` — both return FPU
+  status word (`fnstsw`); twin accessors used by 0x638453.
+- **0x637e30 / 0x637e02** `CRT_BIGNUM_SHR1/SHL1` — shift a 3-dword
+  (96-bit) integer by 1 across limbs; long-double/bignum helpers
+  (callers 0x637e5d, 0x637f24, 0x6381c0).
+- **0x637d83** `CRT_ADD_CARRY` — overflow-checked unsigned add:
+  stores sum, returns 1 on carry.
+- **0x637d46** `CRT_TABLE_FIND` — linear search of 12-byte records
+  (`{?, key@+4, ?}`) bounded by global count at 0x6c02a4; returns
+  record ptr or 0.
+- **0x637a8d** `CRT_ISCTYPE` — ctype predicate: bit test in table at
+  0x742280, mask table at 0x6bda62.
+- **0x6378bd** `CRT_FPCLASSIFY` — double classification by exponent/
+  mantissa bits (0 finite, 1 +inf, 2 −inf, 3 NaN, 4 denormal-ish).
+- **0x637894** `CRT_LDEXP_HELPER` — rebuilds a double with biased
+  exponent `exp + 0x3fe` (ldexp/scalbn core).
+- **0x637547** `CRT_UNLOCK_HELPER` — `LeaveCriticalSection` on the
+  CRT lock table (`DAT_007423a0[(id>>5)] + 0xc + (id&0x1f)*0x24`).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

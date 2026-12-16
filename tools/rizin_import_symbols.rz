@@ -103,6 +103,69 @@ f+ SWAT_FN_NAME_TABLE_GET 1 @ 0x40a040
 s 0x629ec7; afr SWAT_FN_PURECALL_STUB
 CC MSVC pure-virtual trap (__amsg_exit 0x19) @ 0x629ec7
 f+ SWAT_FN_PURECALL_STUB 1 @ 0x629ec7
+s 0x406c40; afr SWAT_FN_CLONEABLE_SET_ENABLED
+CC [this+4] = 1 @ 0x406c40
+f+ SWAT_FN_CLONEABLE_SET_ENABLED 1 @ 0x406c40
+s 0x406c50; afr SWAT_FN_CLONEABLE_GET_ENABLED
+CC return [this+4] @ 0x406c50
+f+ SWAT_FN_CLONEABLE_GET_ENABLED 1 @ 0x406c50
+s 0x406c60; afr SWAT_FN_CLONEABLE_GET_NAME
+CC return  SWAT_STR_EMPTY @ 0x406c60
+f+ SWAT_FN_CLONEABLE_GET_NAME 1 @ 0x406c60
+s 0x406cc0; afr SWAT_FN_CLONEABLE_CLEAR_18
+CC [this+0x18] = 0 @ 0x406cc0
+f+ SWAT_FN_CLONEABLE_CLEAR_18 1 @ 0x406cc0
+s 0x406cd0; afr SWAT_FN_CLONEABLE_ACTIVATE
+CC if enabled: vec_push(Clone())  return 1 @ 0x406cd0
+f+ SWAT_FN_CLONEABLE_ACTIVATE 1 @ 0x406cd0
+s 0x406db0; afr SWAT_FN_CLONEABLE_INVOKE
+CC call vtable[6]() discard result @ 0x406db0
+f+ SWAT_FN_CLONEABLE_INVOKE 1 @ 0x406db0
+s 0x406dc0; afr SWAT_FN_CLONEABLE_RETURN1
+CC return 1 (default-true predicate) @ 0x406dc0
+f+ SWAT_FN_CLONEABLE_RETURN1 1 @ 0x406dc0
+s 0x406df0; afr SWAT_FN_CLONEABLE_SCALAR_DELETING_DTOR
+CC dtor 0x406e10 + free-if-flag @ 0x406df0
+f+ SWAT_FN_CLONEABLE_SCALAR_DELETING_DTOR 1 @ 0x406df0
+s 0x406d00; afr SWAT_FN_CLONEABLE_CLONE
+CC clone factory: new 0x28, copy fields, construct @ 0x406d00
+f+ SWAT_FN_CLONEABLE_CLONE 1 @ 0x406d00
+s 0x555d10; afr SWAT_FN_VEC_PUSH_BACK
+CC generic dword-vector push_back (growbuf list) @ 0x555d10
+f+ SWAT_FN_VEC_PUSH_BACK 1 @ 0x555d10
+s 0x638965; afr SWAT_FN_CRT_FPU_CTRL_WORD
+CC fstcw getter @ 0x638965
+f+ SWAT_FN_CRT_FPU_CTRL_WORD 1 @ 0x638965
+s 0x638948; afr SWAT_FN_CRT_FPU_STATUS_WORD_A
+CC fnstsw getter (twin of _B) @ 0x638948
+f+ SWAT_FN_CRT_FPU_STATUS_WORD_A 1 @ 0x638948
+s 0x638956; afr SWAT_FN_CRT_FPU_STATUS_WORD_B
+CC fnstsw getter (twin of _A) @ 0x638956
+f+ SWAT_FN_CRT_FPU_STATUS_WORD_B 1 @ 0x638956
+s 0x637e30; afr SWAT_FN_CRT_BIGNUM_SHR1
+CC 96-bit integer   1 across 3 dwords @ 0x637e30
+f+ SWAT_FN_CRT_BIGNUM_SHR1 1 @ 0x637e30
+s 0x637e02; afr SWAT_FN_CRT_BIGNUM_SHL1
+CC 96-bit integer   1 across 3 dwords @ 0x637e02
+f+ SWAT_FN_CRT_BIGNUM_SHL1 1 @ 0x637e02
+s 0x637d83; afr SWAT_FN_CRT_ADD_CARRY
+CC overflow-checked u32 add (returns carry) @ 0x637d83
+f+ SWAT_FN_CRT_ADD_CARRY 1 @ 0x637d83
+s 0x637d46; afr SWAT_FN_CRT_TABLE_FIND
+CC linear search 12-byte records by key +4 @ 0x637d46
+f+ SWAT_FN_CRT_TABLE_FIND 1 @ 0x637d46
+s 0x637a8d; afr SWAT_FN_CRT_ISCTYPE
+CC ctype bit predicate (tables 0x742280/0x6bda62) @ 0x637a8d
+f+ SWAT_FN_CRT_ISCTYPE 1 @ 0x637a8d
+s 0x6378bd; afr SWAT_FN_CRT_FPCLASSIFY
+CC double fpclassify by exp/mantissa bits @ 0x6378bd
+f+ SWAT_FN_CRT_FPCLASSIFY 1 @ 0x6378bd
+s 0x637894; afr SWAT_FN_CRT_LDEXP_HELPER
+CC rebuild double with biased exponent @ 0x637894
+f+ SWAT_FN_CRT_LDEXP_HELPER 1 @ 0x637894
+s 0x637547; afr SWAT_FN_CRT_UNLOCK_HELPER
+CC LeaveCriticalSection on CRT lock table @ 0x637547
+f+ SWAT_FN_CRT_UNLOCK_HELPER 1 @ 0x637547
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered(name) hash lookup (Enhanced) @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
@@ -565,8 +628,6 @@ s 0x555aa0; afr SWAT_FN_EM_FREE
 CC _EMFree @ 0x555aa0
 f+ SWAT_FN_EM_FREE 1 @ 0x555aa0
 f+ SWAT_FN_M68_FREE 1 @ 0x555aa0
-s 0x555d10; afr SWAT_FN_M68_CONV_PTR_ARRAY_OPS_ADD
-CC  Add M68ConvPtrArrayOps  QAEXPAUM68ConvState   Z @ 0x555d10
 f+ SWAT_FN_M68_CONV_PTR_ARRAY_OPS_ADD 1 @ 0x555d10
 s 0x555f30; afr SWAT_FN_M68_CONV_PTR_ARRAY_OPS_REMOVE
 CC  Remove M68ConvPtrArrayOps  QAEXPAUM68ConvState   Z @ 0x555f30
