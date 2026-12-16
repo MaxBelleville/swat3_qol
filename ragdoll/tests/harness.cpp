@@ -259,6 +259,7 @@ static float HeadTwist() {   // how far the head has turned on the neck since th
 }
 static float MinBoneY() { float m = 1e9f; for (int i = 0; i < 37; i++) if (g_bones[i].world.t.y < m) m = g_bones[i].world.t.y; return m; }
 static int g_worstBone, g_worstBoneEver; static float g_worstEver;
+static int g_jumpBone, g_jumpFrame; static float g_jumpWorst;
 static float Stretch() {   // worst change of a bone's distance to its parent (should stay ~0)
     static float rest[37]; static bool have;
     float worst = 0;
@@ -276,6 +277,7 @@ extern "C" int main(int argc, char** argv) {
     int scenario = argc > 1 ? argv[1][0] - '0' : 0;
     extern int g_dbgOff;
     if (argc > 3) { g_dbgOff = 0; for (const char* c = argv[3]; *c; c++) g_dbgOff = g_dbgOff * 10 + (*c - '0'); }
+    if (argc > 7) g_rc.finalLimits = argv[7][0] - '0';   // A/B the Step-tail limits pass alone
     const char* out = argc > 2 ? argv[2] : "frames.bin";
     g_fd = sys3(5, (int)out, 01 | 0100 | 01000, 0644);
     Setup();
@@ -298,6 +300,22 @@ extern "C" int main(int argc, char** argv) {
         if (scenario == 5 && (f == 25 || f == 40 || f == 60)) Shoot(V3(30, 40 + f * 0.3f, 200), V3(-30, 50, -200), V3(0, 50, 0));
         if (scenario == 4 && f == 120) Shoot(V3(-100, 30, -30), V3(100, 0, -30), V3(0, 6, -30));
         Frame(scenario == 8 ? 1.0f / 165 : scenario == 9 ? 1.0f / 30 : (f % 3 == 0 ? 0.020f : 0.0155f));
+        {   // teleport / disappearance detector: per-frame bone jump, NaN, or bone flung far away
+            static V3 pj[37]; static bool haveP = false;
+            for (int i = 0; i < 37; i++) {
+                V3 t = g_bones[i].world.t;
+                if (t.x != t.x || t.y != t.y || t.z != t.z) Print("NAN f %d bone %s\n", f, kDefs[i].name);
+                else if (t.x * t.x + t.y * t.y + t.z * t.z > 4e8f) Print("FAR f %d bone %s at %.0f %.0f %.0f\n", f, kDefs[i].name, t.x, t.y, t.z);
+                if (haveP) {
+                    float jd = Len(t - pj[i]);
+                    bool major = i <= 5 || (i >= 9 && i <= 11) || (i >= 19 && i <= 21) || i >= 29;
+                    if (major && jd > g_jumpWorst) { g_jumpWorst = jd; g_jumpBone = i; g_jumpFrame = f; }
+                    if (major && jd > 25.f && (t.x == t.x)) Print("JUMP f %d bone %s delta %.1f from %.0f %.0f %.0f to %.0f %.0f %.0f\n", f, kDefs[i].name, jd, pj[i].x, pj[i].y, pj[i].z, t.x, t.y, t.z);
+                }
+                pj[i] = t;
+            }
+            haveP = true;
+        }
         float s = Stretch(); if (s > worst) { worst = s; g_worstBoneEver = g_worstBone; }
         if (argc > 4 && argv[4][0] == 's' && s > 2) Print("f %d stretch %.1f bone %s\n", f, s, kDefs[g_worstBone].name);
         {
@@ -326,7 +344,7 @@ extern "C" int main(int argc, char** argv) {
         float m = MinBoneY(); if (m < lowest) lowest = m;
     }
     Print("worst stretched bone %s (frame), ", kDefs[g_worstBoneEver].name);
-    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, feet moved on the floor %.0f, traces %d\n", worst, lowest, twist, glide, g_traces);
+    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, feet moved on the floor %.0f, traces %d, worst jump %.1f (bone %s f %d), finalLimits %d\n", worst, lowest, twist, glide, g_traces, g_jumpWorst, kDefs[g_jumpBone].name, g_jumpFrame, g_rc.finalLimits);
     sys3(6, g_fd, 0, 0);
     return 0;
 }

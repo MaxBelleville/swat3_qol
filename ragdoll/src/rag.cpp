@@ -925,8 +925,17 @@ void Step(Body* b, float h) {
     Lengths(b);   // a point put back on the near side of a wall drags its limb along
     // Finish on the joint limits: the pull-backs above (safety trace, shape match) can
     // re-break a hinge after the loop checked it - re-check once more before velocities.
-    if (g_rc.finalLimits && !DBG_OFF(1)) JointLimits(b);
-    Lengths(b);
+    {
+        V3 pre[NP]; bool havePre = false;
+        if (g_rc.finalLimits && !DBG_OFF(1)) { for (int i = 0; i < NP; i++) pre[i] = b->p[i]; havePre = true; JointLimits(b); }
+        Lengths(b);
+        if (havePre) {   // [RAGDBG] how far the final pass itself moves points (teleport suspect)
+            static int dbgLeft = 20;
+            float worst = 0; int wi = -1;
+            for (int i = 0; i < NP; i++) { float m = Len(b->p[i] - pre[i]); if (m > worst) { worst = m; wi = i; } }
+            if (worst > 15.f && dbgLeft > 0) { dbgLeft--; Log("[RAGDBG] '%s' final pass moved pt %d by %.1f u (sim %.2f)", b->name, wi, worst, b->simTime); }
+        }
+    }
     // speeds from the motion; points on a surface lose the push into it and slide with friction
     float slide = Pow(1 - g_rc.friction, h * 30);
     for (int i = 0; i < NP; i++) {
@@ -1243,6 +1252,20 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
             int n = (int)ceil(dt * 120); if (n < 1) n = 1; if (n > 6) n = 6;
             for (int s = 0; s < n; s++) Step(b, dt / n);
             if (!Sane(b)) {
+                int bad = -1; float bd = 0; bool bn = false;
+                for (int i = 0; i < NP; i++) {
+                    if (!Finite(b->p[i]) || !Finite(b->v[i])) { bad = i; bn = true; break; }
+                    float d = Len(b->p[i] - b->p[P_PELVIS]);
+                    if (d > bd) { bd = d; bad = i; }
+                }
+                bool snapOk = true;
+                for (int i = 0; i < NP; i++) if (!Finite(b->snap[i])) { snapOk = false; break; }
+                if (snapOk) {   // snap[] only ever holds sane poses: freeze there instead of abandoning the body (S_OFF leaves it to the game's finished death anim, where it can vanish into the terrain)
+                    for (int i = 0; i < NP; i++) { b->p[i] = b->snap[i]; b->v[i] = V3(); }
+                    b->state = S_REST; b->stillCount = 0; b->stillTime = 0;
+                    Log("[RAGDBG] '%s': simulation went wrong (pt %d %s dist %.0f) - restored last sane pose and resting", b->name, bad, bn ? "non-finite" : "too far from pelvis", bd);
+                    WritePose(b); *(int*)(skin + 0xb4) = 0; return;
+                }
                 Log("'%s': simulation went wrong - body left to the game", b->name);
                 b->state = S_OFF; return;
             }
