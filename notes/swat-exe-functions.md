@@ -2549,6 +2549,28 @@ Gaps deferred (notably ~3.5 KB after 0x4a0300) for the second pass.
 - Ctor `0x4a1680` (vptr 0x6612ec, member 0x661354), dtor
   `0x4a0300` (vptr 0x661284), sub-dtor `0x4a1ef0` (0x661354).
 
+## Batch 68 — sweep 0x4a2000–0x4a5000 (selection container, 28 iterators, template run)
+
+- **Selection container** (index at +0x3c, entry array at +0x24,
+  entry field +0xb0): set index `0x4a2350` (returns 1),
+  resolve-selection `0x4a2a60` (2088 units, find-or-insert by name),
+  get-by-index `0x4a2bb0`, get-selected `0x4a2c10`, selected name
+  `0x4a2c60`, name find `0x4a2280` (1500 units), dtor `0x4a20c0`
+  (vptr 0x661380).
+- **28 identical selection getters** `0x4a2360`–`0x4a2a20` (28 ×
+  ~60 bytes, same body: `if (idx >= 0) entry = array[idx]; if
+  (entry[0xb0] == -1) return entry[...]`). These are the
+  begin/end/iterator methods consumed by batch 67's walkers
+  (`0x4a23e0`/`0x4a2420` pair, `0x4a2960`/`0x4a29a0` pair).
+  Registered `SWAT_FN_SELECTION_GET_1..28` in address order.
+- Ctor `0x4a3000` (1583), dtor `0x4a31e0` (vptr 0x6613xx), dtor
+  `0x4a2ff0` (vptr 0x661380), big `0x4a32a0` (4823 units, many
+  stack params) and `0x4a37c0` (4122, char param).
+- **Nine near-identical template instantiations** `0x4a3b00`,
+  `0x4a3d60`, `0x4a3fc0`, `0x4a4220`, `0x4a4480`, `0x4a46e0`,
+  `0x4a4940`, `0x4a4ba0`, `0x4a4e00` (~600 bytes each, 2693–2744
+  units, same u16-loop body) — registered as `SWAT_FN_TMPL_<addr>`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

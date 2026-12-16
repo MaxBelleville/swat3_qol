@@ -4300,6 +4300,153 @@ f+ SWAT_FN_BIG_4A1D40 1 @ 0x4a1d40
 s 0x4a1ef0; afr SWAT_FN_SUBOBJ_DTOR_661354
 CC sub-object dtor  vptr 0x661354  @ 0x4a1ef0
 f+ SWAT_FN_SUBOBJ_DTOR_661354 1 @ 0x4a1ef0
+s 0x4a20c0; afr SWAT_FN_DTOR_661380_A
+CC selection container dtor  vptr 0x661380  @ 0x4a20c0
+f+ SWAT_FN_DTOR_661380_A 1 @ 0x4a20c0
+s 0x4a2280; afr SWAT_FN_NAME_FIND_4A2280
+CC name find  1500 units  @ 0x4a2280
+f+ SWAT_FN_NAME_FIND_4A2280 1 @ 0x4a2280
+s 0x4a2350; afr SWAT_FN_SET_SELECTION_3C
+CC set selection index  +0x3c , returns 1 @ 0x4a2350
+f+ SWAT_FN_SET_SELECTION_3C 1 @ 0x4a2350
+s 0x4a2360; afr SWAT_FN_SELECTION_GET_1
+CC selection getter  iterator  1 @ 0x4a2360
+f+ SWAT_FN_SELECTION_GET_1 1 @ 0x4a2360
+s 0x4a23a0; afr SWAT_FN_SELECTION_GET_2
+CC selection getter 2 @ 0x4a23a0
+f+ SWAT_FN_SELECTION_GET_2 1 @ 0x4a23a0
+s 0x4a23e0; afr SWAT_FN_SELECTION_GET_3
+CC selection getter 3  begin, used by 0x49f120  @ 0x4a23e0
+f+ SWAT_FN_SELECTION_GET_3 1 @ 0x4a23e0
+s 0x4a2420; afr SWAT_FN_SELECTION_GET_4
+CC selection getter 4  end, used by 0x49f120  @ 0x4a2420
+f+ SWAT_FN_SELECTION_GET_4 1 @ 0x4a2420
+s 0x4a2460; afr SWAT_FN_SELECTION_GET_5
+CC selection getter 5 @ 0x4a2460
+f+ SWAT_FN_SELECTION_GET_5 1 @ 0x4a2460
+s 0x4a24a0; afr SWAT_FN_SELECTION_GET_6
+CC selection getter 6 @ 0x4a24a0
+f+ SWAT_FN_SELECTION_GET_6 1 @ 0x4a24a0
+s 0x4a24e0; afr SWAT_FN_SELECTION_GET_7
+CC selection getter 7 @ 0x4a24e0
+f+ SWAT_FN_SELECTION_GET_7 1 @ 0x4a24e0
+s 0x4a2520; afr SWAT_FN_SELECTION_GET_8
+CC selection getter 8 @ 0x4a2520
+f+ SWAT_FN_SELECTION_GET_8 1 @ 0x4a2520
+s 0x4a2560; afr SWAT_FN_SELECTION_GET_9
+CC selection getter 9  begin, used by 0x49f490  @ 0x4a2560
+f+ SWAT_FN_SELECTION_GET_9 1 @ 0x4a2560
+s 0x4a25a0; afr SWAT_FN_SELECTION_GET_10
+CC selection getter 10 @ 0x4a25a0
+f+ SWAT_FN_SELECTION_GET_10 1 @ 0x4a25a0
+s 0x4a25e0; afr SWAT_FN_SELECTION_GET_11
+CC selection getter 11 @ 0x4a25e0
+f+ SWAT_FN_SELECTION_GET_11 1 @ 0x4a25e0
+s 0x4a2620; afr SWAT_FN_SELECTION_GET_12
+CC selection getter 12 @ 0x4a2620
+f+ SWAT_FN_SELECTION_GET_12 1 @ 0x4a2620
+s 0x4a2660; afr SWAT_FN_SELECTION_GET_13
+CC selection getter 13 @ 0x4a2660
+f+ SWAT_FN_SELECTION_GET_13 1 @ 0x4a2660
+s 0x4a26a0; afr SWAT_FN_SELECTION_GET_14
+CC selection getter 14 @ 0x4a26a0
+f+ SWAT_FN_SELECTION_GET_14 1 @ 0x4a26a0
+s 0x4a26e0; afr SWAT_FN_SELECTION_GET_15
+CC selection getter 15 @ 0x4a26e0
+f+ SWAT_FN_SELECTION_GET_15 1 @ 0x4a26e0
+s 0x4a2720; afr SWAT_FN_SELECTION_GET_16
+CC selection getter 16 @ 0x4a2720
+f+ SWAT_FN_SELECTION_GET_16 1 @ 0x4a2720
+s 0x4a2760; afr SWAT_FN_SELECTION_GET_17
+CC selection getter 17 @ 0x4a2760
+f+ SWAT_FN_SELECTION_GET_17 1 @ 0x4a2760
+s 0x4a27a0; afr SWAT_FN_SELECTION_GET_18
+CC selection getter 18 @ 0x4a27a0
+f+ SWAT_FN_SELECTION_GET_18 1 @ 0x4a27a0
+s 0x4a27e0; afr SWAT_FN_SELECTION_GET_19
+CC selection getter 19 @ 0x4a27e0
+f+ SWAT_FN_SELECTION_GET_19 1 @ 0x4a27e0
+s 0x4a2820; afr SWAT_FN_SELECTION_GET_20
+CC selection getter 20 @ 0x4a2820
+f+ SWAT_FN_SELECTION_GET_20 1 @ 0x4a2820
+s 0x4a2860; afr SWAT_FN_SELECTION_GET_21
+CC selection getter 21 @ 0x4a2860
+f+ SWAT_FN_SELECTION_GET_21 1 @ 0x4a2860
+s 0x4a28a0; afr SWAT_FN_SELECTION_GET_22
+CC selection getter 22 @ 0x4a28a0
+f+ SWAT_FN_SELECTION_GET_22 1 @ 0x4a28a0
+s 0x4a28e0; afr SWAT_FN_SELECTION_GET_23
+CC selection getter 23 @ 0x4a28e0
+f+ SWAT_FN_SELECTION_GET_23 1 @ 0x4a28e0
+s 0x4a2920; afr SWAT_FN_SELECTION_GET_24
+CC selection getter 24 @ 0x4a2920
+f+ SWAT_FN_SELECTION_GET_24 1 @ 0x4a2920
+s 0x4a2960; afr SWAT_FN_SELECTION_GET_25
+CC selection getter 25  begin, used by 0x4a0250  @ 0x4a2960
+f+ SWAT_FN_SELECTION_GET_25 1 @ 0x4a2960
+s 0x4a29a0; afr SWAT_FN_SELECTION_GET_26
+CC selection getter 26  end, used by 0x4a0250  @ 0x4a29a0
+f+ SWAT_FN_SELECTION_GET_26 1 @ 0x4a29a0
+s 0x4a29e0; afr SWAT_FN_SELECTION_GET_27
+CC selection getter 27  begin, used by 0x4a11a0  @ 0x4a29e0
+f+ SWAT_FN_SELECTION_GET_27 1 @ 0x4a29e0
+s 0x4a2a20; afr SWAT_FN_SELECTION_GET_28
+CC selection getter 28 @ 0x4a2a20
+f+ SWAT_FN_SELECTION_GET_28 1 @ 0x4a2a20
+s 0x4a2a60; afr SWAT_FN_RESOLVE_SELECTION
+CC find-or-insert by name  2088 units  @ 0x4a2a60
+f+ SWAT_FN_RESOLVE_SELECTION 1 @ 0x4a2a60
+s 0x4a2bb0; afr SWAT_FN_GET_BY_INDEX
+CC get by index  resolve when selected  @ 0x4a2bb0
+f+ SWAT_FN_GET_BY_INDEX 1 @ 0x4a2bb0
+s 0x4a2c10; afr SWAT_FN_GET_SELECTED
+CC get selected item @ 0x4a2c10
+f+ SWAT_FN_GET_SELECTED 1 @ 0x4a2c10
+s 0x4a2c60; afr SWAT_FN_GET_SELECTED_NAME
+CC selected entry name @ 0x4a2c60
+f+ SWAT_FN_GET_SELECTED_NAME 1 @ 0x4a2c60
+s 0x4a2ff0; afr SWAT_FN_DTOR_661380_B
+CC dtor  vptr 0x661380  @ 0x4a2ff0
+f+ SWAT_FN_DTOR_661380_B 1 @ 0x4a2ff0
+s 0x4a3000; afr SWAT_FN_CTOR_4A3000
+CC ctor  1583 units  @ 0x4a3000
+f+ SWAT_FN_CTOR_4A3000 1 @ 0x4a3000
+s 0x4a31e0; afr SWAT_FN_DTOR_4A31E0
+CC dtor @ 0x4a31e0
+f+ SWAT_FN_DTOR_4A31E0 1 @ 0x4a31e0
+s 0x4a32a0; afr SWAT_FN_BIG_4A32A0
+CC big fn  many stack params  @ 0x4a32a0
+f+ SWAT_FN_BIG_4A32A0 1 @ 0x4a32a0
+s 0x4a37c0; afr SWAT_FN_BIG_4A37C0
+CC big fn  char param  @ 0x4a37c0
+f+ SWAT_FN_BIG_4A37C0 1 @ 0x4a37c0
+s 0x4a3b00; afr SWAT_FN_TMPL_4A3B00
+CC template instantiation  u16 loop  @ 0x4a3b00
+f+ SWAT_FN_TMPL_4A3B00 1 @ 0x4a3b00
+s 0x4a3d60; afr SWAT_FN_TMPL_4A3D60
+CC template instantiation @ 0x4a3d60
+f+ SWAT_FN_TMPL_4A3D60 1 @ 0x4a3d60
+s 0x4a3fc0; afr SWAT_FN_TMPL_4A3FC0
+CC template instantiation @ 0x4a3fc0
+f+ SWAT_FN_TMPL_4A3FC0 1 @ 0x4a3fc0
+s 0x4a4220; afr SWAT_FN_TMPL_4A4220
+CC template instantiation @ 0x4a4220
+f+ SWAT_FN_TMPL_4A4220 1 @ 0x4a4220
+s 0x4a4480; afr SWAT_FN_TMPL_4A4480
+CC template instantiation @ 0x4a4480
+f+ SWAT_FN_TMPL_4A4480 1 @ 0x4a4480
+s 0x4a46e0; afr SWAT_FN_TMPL_4A46E0
+CC template instantiation @ 0x4a46e0
+f+ SWAT_FN_TMPL_4A46E0 1 @ 0x4a46e0
+s 0x4a4940; afr SWAT_FN_TMPL_4A4940
+CC template instantiation @ 0x4a4940
+f+ SWAT_FN_TMPL_4A4940 1 @ 0x4a4940
+s 0x4a4ba0; afr SWAT_FN_TMPL_4A4BA0
+CC template instantiation @ 0x4a4ba0
+f+ SWAT_FN_TMPL_4A4BA0 1 @ 0x4a4ba0
+s 0x4a4e00; afr SWAT_FN_TMPL_4A4E00
+CC template instantiation @ 0x4a4e00
+f+ SWAT_FN_TMPL_4A4E00 1 @ 0x4a4e00
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
