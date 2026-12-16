@@ -795,6 +795,59 @@ those "vtables" are short (2–3 methods) with data following.
   (engine+0x4d8, when roster active), 0x60 → `0x4491e0`
   (engine+0x770, vtbl+0x58 called, list-registered, +0x38=6).
 
+## Batch 19 — sweep 0x4071d0–0x4093f0 (lazy data tables, stop/mission flow)
+
+**Lazy data-table getters** on the engine object — two patterns:
+
+- Pattern A (`0x459a30(1, "<X>DataTable", 0)` + TEXT_SET(filename) +
+  vtbl+0x10(1)/vtbl+4 load): `0x4076a0` StringDataTable
+  ("strings.dat", +0x7dc), `0x407750` MenuStrings ("menustrings.dat",
+  +0x7e0), `0x4077c0` ConfigDataTable ("config.dat", +0x7f4),
+  `0x407830` DialogDataTable ("Dialog.dat", +0x7c8), `0x4078f0`
+  MapLoadDataTable ("Maps.dat", +0x7e8), `0x407950` OfficerDataTable
+  ("Officers.dat", +0x7ec), `0x407ba0` CharDataTable
+  ("characters.dat", +0x7f0). Optional post-load hooks gated by flag
+  at +0x7f8 (`0x42a4a0`/`0x42a680`/`0x42a7f0`).
+- Pattern B (`0x433c30("<X>DataTable", "<file>")` + loader call):
+  `0x4079b0` Ammo ("ammodefs.dat", +0x7c0), `0x4079f0` Gun
+  ("guns.dat", +0x7cc), `0x407a30` Armor ("default", +0x7d0),
+  `0x407a60` Skin ("skins.dat", +0x7b8), `0x407aa0` Effect
+  ("effects.dat", +0x7c4), `0x407ae0` Sprite ("sprites.dat", +0x7bc),
+  `0x407b20` Camo ("camo.dat", +0x7d4), `0x407b60` MPModel
+  ("mpmodels.dat", +0x7d8).
+- Trivial getters: `0x407c00` → [this+0x7f8], `0x407c10` → [+0x7fc],
+  `0x407c20` → [+0x7ac]. Destroy pair: `0x407710` releases the
+  String + Config tables.
+
+**Stop/mission flow:**
+
+- `0x4071d0` `SWAT_FN_STOP_GAME` — log "Stopping game", destroy the
+  +0x4d8/+0x4d4 world objects (list-remove + destroy + zero), roster
+  cleanup (0x4368b0/0x436910/0x45f0e0). Callers: STATE_ENTER,
+  DISCONNECT, 0x44a780.
+- `0x407430` `SWAT_FN_STOP_GAME_CLEANUP` / `0x4075a0`
+  `SWAT_FN_MENU_TEARDOWN` — release +0x4f8 pair, destroy +0x4c8 menu
+  object (ControlDataTable unload via `0x433d80("menu.dat")`), zero
+  the table fields +0x7b0…+0x7d8 (the lazy-table slots above).
+- `0x407410` — tail-thunk forwarding 3 args to `0x449a90`.
+- `0x4081a0` `SWAT_FN_ENSURE_MENU_SCREEN` — create Menu.dat screen
+  (0x98 via `0x4b4890("Menu.dat")`) if absent, register, activate;
+  push a `prompt_nosound` prompt screen once (flag +0x1e2).
+- `0x408a30`/`0x408ad0` — two-string entry ctor (type=5)/dtor pair.
+- `0x408b50` `SWAT_FN_DISCONNECT_TO_MENU` — STOP_GAME → STATE_ENTER(0)
+  → drain screens → SET_MODE → roster reset; LAN drop →
+  `"run lanlobby_con"`; shows BOOTED / LostServerConn /
+  LostGameConn prompt (0x78 alloc → `0x5474c0` → screen push).
+- `0x408c90` `SWAT_FN_RETURN_TO_MENU` — drain screens, SET_MODE,
+  state resolution by roster/mission probes → STATE_ENTER(2/3/13/14)
+  or mission reload path (`0x4548f0`, name check at 0x696558).
+- `0x409070` `SWAT_FN_BUILD_DEBRIEF_SCREEN` — mission-end probes
+  (`0x42e1f0/230/250`); picks CareerDebrief / CareerDead /
+  CareerLoseDebrief screens by casualty state checks.
+- `0x4093f0` `SWAT_FN_POST_MISSION_DISPATCH` (tentative) — probes
+  mission state; world byte 3/4 → queues a 0x1c command object
+  (vptr 0x65d568) via `0x55fe30`, else 0x74 alloc path `0x54c6c0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
