@@ -142,6 +142,7 @@ extern "C" void __cdecl InitializeASI() {
     EnhancedInstallRadio();        // [Gameplay.Radio]
     EnhancedInstallShootDistance(); // [Misc] ShootDistance
     EnhancedInstallRandomMission(); // [Multiplayer] RandomMission
+    EnhancedInstallDoors();         // [Gameplay.Doors] Incremental
     if (g_qolApi) {
         g_qolApi->onWindow(AsiWindowCb);
         g_qolApi->setPresentCallback(QolPresentFrame);
