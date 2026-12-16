@@ -108,6 +108,7 @@ struct Body {
     int stepFoot; float stepT, stepDur, stepLift; V3 stepFrom, stepTo; int steps;
     bool planted[2]; V3 plantAnkle[2], plantToe[2];   // a foot standing on the floor stays where it is
     V3 snap[NP]; float snapTime; int stillCount;   // resting test: compare with a quarter second ago
+    float finWorst; int finPt;   // [RAGDBG] worst final-pass point move this body (log at rest)
     V3 startPelvis; float startHips;
 };
 
@@ -659,7 +660,7 @@ bool Activate(Body* b, bool byHit) {
     }
     UpdateBoneRotations(b);
     for (int i = 0; i < NP; i++) b->contact[i] = false;
-    b->simTime = 0; b->stillTime = 0; b->stillCount = 0; b->snapTime = 0;
+    b->simTime = 0; b->stillTime = 0; b->stillCount = 0; b->snapTime = 0; b->finWorst = 0; b->finPt = -1;
     for (int i = 0; i < NP; i++) b->snap[i] = b->p[i];
     b->startPelvis = b->p[P_PELVIS]; b->startHips = hips;
     // standing when it died: the muscles try to keep it up for a moment
@@ -929,11 +930,8 @@ void Step(Body* b, float h) {
         V3 pre[NP]; bool havePre = false;
         if (g_rc.finalLimits && !DBG_OFF(1)) { for (int i = 0; i < NP; i++) pre[i] = b->p[i]; havePre = true; JointLimits(b); }
         Lengths(b);
-        if (havePre) {   // [RAGDBG] how far the final pass itself moves points (teleport suspect)
-            static int dbgLeft = 20;
-            float worst = 0; int wi = -1;
-            for (int i = 0; i < NP; i++) { float m = Len(b->p[i] - pre[i]); if (m > worst) { worst = m; wi = i; } }
-            if (worst > 15.f && dbgLeft > 0) { dbgLeft--; Log("[RAGDBG] '%s' final pass moved pt %d by %.1f u (sim %.2f)", b->name, wi, worst, b->simTime); }
+        if (havePre) {   // [RAGDBG] track how far the final pass itself moves points (teleport suspect)
+            for (int i = 0; i < NP; i++) { float m = Len(b->p[i] - pre[i]); if (m > b->finWorst) { b->finWorst = m; b->finPt = i; } }
         }
     }
     // speeds from the motion; points on a surface lose the push into it and slide with friction
@@ -1276,9 +1274,10 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
                 b->snapTime = b->simTime;
             }
             if ((b->simTime > 1 && b->stillCount >= 2) || b->simTime > 8) {
+                bool timeout = b->simTime > 8;
                 b->state = S_REST;
-                Log("'%s': came to rest after %.1f s, %.0f units from where it started, hips %.1f lower, %d steps", b->name, b->simTime,
-                    Len(b->p[P_PELVIS] - b->startPelvis), b->startPelvis.y - b->p[P_PELVIS].y, b->steps);
+                Log("'%s': came to rest after %.1f s%s, %.0f units from where it started, hips %.1f lower, %d steps, final-pass worst %.1f u pt %d", b->name, b->simTime, timeout ? " (timeout)" : "",
+                    Len(b->p[P_PELVIS] - b->startPelvis), b->startPelvis.y - b->p[P_PELVIS].y, b->steps, b->finWorst, b->finPt);
             }
         }
         WritePose(b);
