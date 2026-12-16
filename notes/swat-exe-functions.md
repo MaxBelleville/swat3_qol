@@ -1313,6 +1313,74 @@ with a Ghidra containing-procedure walk before concluding it's data.
   `0x42dc20` (dual vec3 out), default-string index `0x42dbf0`,
   stringmap forward `0x42dc00`, vptr reset pair `0x42f6d0`.
 
+## Batch 31 — sweep 0x430010–0x433fb0 (entity iterators, font/text, table factory)
+
+- **Prefix classifiers**: `0x430010`/`0x430080` — 2-char strnicmp
+  chains over DAT_0069a868… returning enum indices (actor/name
+  prefix classification).
+- **Actor iterators** (world lists via `0x4728xx` next-fns, gated by
+  `engine+0x4d8` presence): find-first variants `0x430790`,
+  `0x430830`, `0x430880`, `0x4308e0`, `0x430940`, `0x4309b0`
+  (predicates `0x434780`/`0x4347c0`/`0x434750`+strcmp), nearest
+  `0x430b40` (dist test via `0x46f550`, 1e8 sentinel), nearest-by-
+  pos `0x430c80` (squared-distance min), init-iterate twins
+  `0x430cf0`/`0x430e40`, thunk `0x430f90`, find-by-id/class
+  `0x430fa0`/`0x430fe0`/`0x431020`. Slot predicate `0x4300f0`
+  (id<10 + field+0x14 nonzero).
+- **Physics touch**: `0x430130` (get obj `0x443ca0`, texture
+  `0x55db90`, conditional `0x430320`), `0x4302a0` wrapper,
+  `0x430320` apply (velocity/timeout setters `0x55de00/20`,
+  `0x55df20`), micro-forwards `0x430450` (→55deb0),
+  `0x430470` (bool 55df40==0), `0x430490` (→55de50), get-or-create
+  `0x4304b0` (55df40→55de70). Stats bump `0x4304e0` (TraceRay
+  counters DAT_6c0d9c/a0/a4 + find `0x55e860`).
+- **World forwards**: `0x430620` (guarded TEXT_SET + `0x499d30`),
+  `0x4306c0` (→55e9a0), getter `0x430720` (world+0xc114), chooser
+  `0x430770` (472920 vs 472880 by world presence).
+- **Entity base**: ctor `0x4310a0` (0x88, three `0x555bd0(0x14)`
+  members vptr 0x65e5b0, main 0x65e5ac), dtors `0x4311e0`
+  (0x65e5ac chain) / `0x431160` (0x65e5b8), release `0x4312c0`
+  (--[+0xc] → destroy at 0), push-or-add `0x4312f0` (555d10 →
+  ENTITYLIST_ADD), `0x431320` (push or `0x460c00`).
+- **Entity forwards** on [this+0x34] sub-object: `0x4313d0`
+  (+0x14 + collect), thunks `0x431420` (+0x18), `0x431430` (+0x1c),
+  `0x431440` (+0x28), `0x431490` (+0x24), `0x4316d0` (+0x4c);
+  broadcasts over [+0x70] list `0x431450` (+0x1c(…,1) then +0x20),
+  `0x431570` (+0x1c(…,0) then +0x44); id==65000 specials
+  `0x4314a0`/`0x4315b0` (→`0x471110` + refresh), plain `0x4314e0`
+  (→471110), `0x431500` (→471070(p,10,p,3)); dual-path apply
+  `0x431350`; target-name set `0x431390` ("TargetName" ini →
+  strncpy +0x12, vtbl+0x10); timestamped refresh `0x431520`/
+  `0x431650` (vtbl+0x40 + timeGetTime stamp +0x38 + collect);
+  u16-pair init `0x4316f0`, 4×u16 copy `0x431720`.
+- **Data-file loop** `0x4319b0` (tentative; 3000-char line reader
+  core), linear name find `0x431b70` (entry+0xc), params parse
+  `0x431cb0` (sscanf 4 tokens → `0x44d2a0`).
+- **Font/text system**: load `0x431e70` (alloc 0x1824, TEXT_SET name,
+  create `0x55f110`, build metrics `0x431fa0`), reload `0x431f10`,
+  release `0x431ef0`, glyph metric getters `0x431f40` (+0x18 table)
+  / `0x431f70` (+0x1c), width measure `0x432920`, layout engine
+  `0x4329b0` (word-wrap), draw cores `0x432410`/`0x432600` with
+  wrappers `0x4323d0`/`0x4325b0`, segment draw `0x432b60`/`0x432c00`,
+  getters `0x432b20` (+8) / `0x432b30` (rect via `0x55f4b0`),
+  thunk `0x432990`.
+- **Table factory**: exists-check `0x433b70`, create-or-find
+  `0x433c30` (459a30 create + TEXT_SET file + load + push + BST
+  insert), unload-by-name `0x433d80`, loaded-tables report
+  `0x433f50` ("Loaded game data tables:…"), BST insert `0x433fb0`.
+- **Scheduler**: enqueue `0x433810` (timed-action list insert used
+  by TIMED_ACTION/THROTTLED_DISPATCH), conditional forwards
+  `0x433980` (vtbl+0x18 test → +0xc else fallback obj),
+  seq-numbered `0x4339c0`/`0x433a30` (short counter at +100 →
+  `0x450de0`/`0x44f970`), dual forward `0x433aa0`, can-continue
+  `0x433ad0`.
+- **Base/sub dtors**: `0x432d20` base ctor tail (65d6cc),
+  `0x432de0` subclass dtor (65e5e0: destroy members + 2 releases),
+  refcounted setters `0x432ed0` (triple), `0x432f90` (+0x78),
+  `0x432fc0` (+0x7c), `0x432ff0` (+0x80); sub-dtors `0x431770`
+  (0x65e5b8), `0x4318a0` (0x65e5c0), `0x431df0` (0x65e5d4);
+  two-string dtors `0x431c50`, `0x412410`-family.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
