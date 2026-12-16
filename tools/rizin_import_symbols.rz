@@ -607,6 +607,45 @@ f+ SWAT_FN_BUILD_DEBRIEF_SCREEN 1 @ 0x409070
 s 0x4093f0; afr SWAT_FN_POST_MISSION_DISPATCH
 CC post-mission probes + command queue  tentative  @ 0x4093f0
 f+ SWAT_FN_POST_MISSION_DISPATCH 1 @ 0x4093f0
+s 0x409680; afr SWAT_FN_POSTMISSION_ACTOR_MARK
+CC actor flag marking by table byte  tentative  @ 0x409680
+f+ SWAT_FN_POSTMISSION_ACTOR_MARK 1 @ 0x409680
+s 0x4098d0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_C
+CC sub-object dtor  vptr 0x65d4fc  @ 0x4098d0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_C 1 @ 0x4098d0
+s 0x409980; afr SWAT_FN_VEC8_SUBOBJ_DTOR_D
+CC sub-object dtor  vptr 0x65d4f4  @ 0x409980
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_D 1 @ 0x409980
+s 0x409a30; afr SWAT_FN_VEC8_SUBOBJ_DTOR_E
+CC sub-object dtor  vptr 0x65d4d4  @ 0x409a30
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_E 1 @ 0x409a30
+s 0x409af0; afr SWAT_FN_GROWBUF_SUBCTOR
+CC growbuf member ctor  vptr 0x65d4f4  @ 0x409af0
+f+ SWAT_FN_GROWBUF_SUBCTOR 1 @ 0x409af0
+s 0x409b10; afr SWAT_FN_RMSTRING_RESERVE
+CC smart-string ensure/assign core @ 0x409b10
+f+ SWAT_FN_RMSTRING_RESERVE 1 @ 0x409b10
+s 0x409c30; afr SWAT_FN_RMSTRING_ALLOC
+CC rounded-up string buffer alloc + register @ 0x409c30
+f+ SWAT_FN_RMSTRING_ALLOC 1 @ 0x409c30
+s 0x40a0a0; afr SWAT_FN_NAME_TABLE_GET2
+CC name-table getter II  +0x80/+0x128/+0x1d0  bullet-hit caller  @ 0x40a0a0
+f+ SWAT_FN_NAME_TABLE_GET2 1 @ 0x40a0a0
+s 0x40a120; afr SWAT_FN_LISTOBJ_DTOR
+CC ptr-list dtor  entries  9 , special  0xe   @ 0x40a120
+f+ SWAT_FN_LISTOBJ_DTOR 1 @ 0x40a120
+s 0x40a280; afr SWAT_FN_ARMOR_FIND_OR_LOAD
+CC armor table find-or-load from armor.dat @ 0x40a280
+f+ SWAT_FN_ARMOR_FIND_OR_LOAD 1 @ 0x40a280
+s 0x40a9d0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_F
+CC sub-object dtor  vptr 0x65d5bc  @ 0x40a9d0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_F 1 @ 0x40a9d0
+s 0x40aa70; afr SWAT_FN_NAMETABLE_DTOR
+CC destroy six 21-entry string arrays @ 0x40aa70
+f+ SWAT_FN_NAMETABLE_DTOR 1 @ 0x40aa70
+s 0x40ad20; afr SWAT_FN_FONT_TABLE_LOAD
+CC font description loader  tentative  calls 0x40bee0  @ 0x40ad20
+f+ SWAT_FN_FONT_TABLE_LOAD 1 @ 0x40ad20
 s 0x55aeb0; afr SWAT_FN_FILEMGR_FROM_INI
 CC build file-manager chain from swat.ini paths @ 0x55aeb0
 f+ SWAT_FN_FILEMGR_FROM_INI 1 @ 0x55aeb0

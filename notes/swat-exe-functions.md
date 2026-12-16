@@ -848,6 +848,41 @@ those "vtables" are short (2–3 methods) with data following.
   mission state; world byte 3/4 → queues a 0x1c command object
   (vptr 0x65d568) via `0x55fe30`, else 0x74 alloc path `0x54c6c0`.
 
+## Batch 20 — sweep 0x409680–0x40bee0 (smart-string core, name tables, font loader)
+
+- **0x409680** `SWAT_FN_POSTMISSION_ACTOR_MARK` (tentative; only caller
+  0x4093f0) — iterates actors via `0x430fe0`, matches byte+0xb1c
+  against a 0x28-stride table at 0x6952bc, sets +0xa90 flags.
+- **Vec8-subobject dtors** (one-liners, vptr step-down + conditional
+  free): `0x4098d0` (0x65d4fc), `0x409980` (0x65d4f4), `0x409a30`
+  (0x65d4d4), `0x40a9d0` (0x65d5bc); list dtor `0x40a120` (destroys
+  ptr-list at [9]/count[0xa], special [0xe] entry, buffer [4]).
+- **0x409af0** `SWAT_FN_GROWBUF_SUBCTOR` — growbuf member ctor
+  (`0x555bd0(param)`, vptr 0x65d4f4); engine ctor calls both
+  0x409a90 and this for its two growbuf members.
+- **Smart-string core**: **0x409b10** `SWAT_FN_RMSTRING_RESERVE` —
+  ensure/assign buffer (refcount byte at data[-1], small-string
+  ≤0x20 inline fast path, mode byte semantics); **0x409c30**
+  `SWAT_FN_RMSTRING_ALLOC` — rounded-up allocation ((n|0x1f)+2) via
+  `0x555a50` + registry `0x409cb0`.
+- **0x409d40–0x409e00** — block of thirteen 5-byte **forwarder
+  thunks** (sample 0x409d40 tail-jumps `vtable+0x3c`): UI element
+  action forwarders, one per slot. Not individually registered.
+- **0x40a0a0** `SWAT_FN_NAME_TABLE_GET2` — sibling of 0x40a040 with
+  arrays at +0x80/+0x128/+0x1d0; *only caller is again the bullet-hit
+  handler* — the handler consults two such three-array tables.
+- **0x40aa70** `SWAT_FN_NAMETABLE_DTOR` — destroys six 21-entry
+  string arrays (offsets +0x17…+0x80 dwords) via `0x62a4c7`.
+- **0x40a280** `SWAT_FN_ARMOR_FIND_OR_LOAD` — BST find in
+  ArmorDataTable; on miss, checks `"%s\\armor.dat"` exists (engine+4
+  vtbl+0xc), inserts via slot1, re-finds; fallback = default entry
+  [0xe]. Caller 0x42dac0.
+- **0x40ad20** `SWAT_FN_FONT_TABLE_LOAD` (tentative) — huge, poor
+  decompile: interns strings, loads font descriptions
+  (`"Arial 15pt WHITE Vest"`, `"Hel 11pt Tan inventory"`), calls the
+  8.4 KB **0x40bee0** (not decompiled; only caller is 0x40ad20 —
+  likely the font-table parser body). Font-loader pair, low priority.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
