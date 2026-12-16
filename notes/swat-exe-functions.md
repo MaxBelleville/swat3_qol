@@ -640,6 +640,38 @@ literals, so nothing observable happens). In a debug build the same
 call sites presumably printed. Either way: treat NOOP_A/B call sites
 as log statements when reading decompiles.
 
+## Batch 15 — 0x436a10 is a JoinRoster entry (not a generic subsystem)
+
+The 0x374-byte object at engine+0x4dc is a **JoinRoster entry**
+(per-player/server roster slot; renamed from the placeholder
+`SWAT_FN_SUBSYSTEM_CTOR`, kept as alias):
+
+- Ctor `0x436a10`: embedded members (vptrs 0x65e750 @+0x28,
+  0x65d78c @+0x54, 0x65e748 @+0x310, 0x65e440 @+0x340/+0x358),
+  a 13-entry × 0x24-byte sub-array at +0x120, flags at
+  +0x3c/+0x98/+0x9c/+0x324/+0x354/+0x36c, field +0x48 seeded from
+  engine+0x558, +0xa8 = -1.
+- Sub-entry init **0x436bc0** `SWAT_FN_JOIN_ROSTER_SUBENTRY_CTOR`:
+  zeroes the 0x24-byte entry, `[6]=-1`, RMText field := empty.
+- **Field cross-check:** `SWAT_FN_ENGINE_COMMAND` case 0x12 writes
+  entry+0x84=1, +0x88=0, +0x8c=value — the same fields
+  `SWAT_FN_JOIN_ROSTER_READ_MISSION` (0x436fc0) manages (+0x84=0,
+  +0x88=1 on mission read). The engine holds one entry directly at
+  +0x4dc (local roster slot); remote entries live in the manager's
+  pointer-list.
+- **0x43eec0** `SWAT_FN_ROSTER_FIND_OR_CREATE` — packet handler on
+  the roster manager (list at +0xc3c, count +0xc40): message type
+  must be 0xc (else log "Ignoring invalid game version %r…");
+  searches entries by name (+0x40) / id (+0x78) / second name
+  (+0x50); on miss allocates 0x374 → ctor 0x436a10 → push_back
+  (`0x555d10`) → register (`0x483fe0`); then applies
+  (`0x4377e0(...,1)`), sets +0x84=0/+0x88=1, and stamps
+  +0xac = timeGetTime() + manager timeout (+0x40).
+
+Vtable-adjacent data: the floats between the member tables
+(0x3c888889 ≈ 1/60, 0x478ca000) are embedded constants, not slots —
+those "vtables" are short (2–3 methods) with data following.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

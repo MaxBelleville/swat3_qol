@@ -196,7 +196,10 @@ static const uintptr_t SWAT_FN_RENDERER_SCALAR_DELETING_DTOR = 0x57ad30; // shar
 static const uintptr_t SWAT_FN_RENDERER_DTOR_BODY = 0x57ad50;     // vptr=base, destroy 100-elem array member
 static const uintptr_t SWAT_FN_ARRAY_CONSTRUCT = 0x62a5a5;        // array construct helper (elem size/count/ctor/dtor)
 static const uintptr_t SWAT_FN_ARRAY_DESTROY = 0x62a4c7;          // array destroy helper (dtor loop + cleanup)
-static const uintptr_t SWAT_FN_SUBSYSTEM_CTOR = 0x436a10;         // 0x374 composite subsystem ctor (engine+0x4dc)
+static const uintptr_t SWAT_FN_JOIN_ROSTER_ENTRY_CTOR = 0x436a10; // JoinRoster entry ctor (0x374; engine+0x4dc + manager list)
+static const uintptr_t SWAT_FN_SUBSYSTEM_CTOR = SWAT_FN_JOIN_ROSTER_ENTRY_CTOR; // alias (early placeholder name)
+static const uintptr_t SWAT_FN_JOIN_ROSTER_SUBENTRY_CTOR = 0x436bc0; // 0x24-byte sub-entry init (13-entry array at +0x120)
+static const uintptr_t SWAT_FN_ROSTER_FIND_OR_CREATE = 0x43eec0;  // packet type 0xc: find-or-create roster entry
 static const uintptr_t SWAT_GUID_DDRAW4 = 0x66b900;               // IID_IDirectDraw4 (9C59509A-39BD-11D1-8C4A-00C04FD930C5)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;          // driver GUID buffer (BSS, enumeration-filled)
 static const uintptr_t SWAT_FN_ENGINE_VIDEO_START = 0x4049a0;     // mode pick (global or engine+0x664) -> VIDEO_INIT -> SET_MODE -> splash

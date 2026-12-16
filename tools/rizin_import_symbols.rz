@@ -390,9 +390,16 @@ f+ SWAT_FN_ARRAY_CONSTRUCT 1 @ 0x62a5a5
 s 0x62a4c7; afr SWAT_FN_ARRAY_DESTROY
 CC array destroy helper  dtor loop + cleanup  @ 0x62a4c7
 f+ SWAT_FN_ARRAY_DESTROY 1 @ 0x62a4c7
-s 0x436a10; afr SWAT_FN_SUBSYSTEM_CTOR
-CC 0x374 composite subsystem ctor  engine+0x4dc  @ 0x436a10
+s 0x436a10; afr SWAT_FN_JOIN_ROSTER_ENTRY_CTOR
+CC JoinRoster entry ctor  0x374  engine+0x4dc + manager list  @ 0x436a10
+f+ SWAT_FN_JOIN_ROSTER_ENTRY_CTOR 1 @ 0x436a10
 f+ SWAT_FN_SUBSYSTEM_CTOR 1 @ 0x436a10
+s 0x436bc0; afr SWAT_FN_JOIN_ROSTER_SUBENTRY_CTOR
+CC 0x24-byte sub-entry init  13-entry array at +0x120  @ 0x436bc0
+f+ SWAT_FN_JOIN_ROSTER_SUBENTRY_CTOR 1 @ 0x436bc0
+s 0x43eec0; afr SWAT_FN_ROSTER_FIND_OR_CREATE
+CC packet type 0xc: find-or-create roster entry @ 0x43eec0
+f+ SWAT_FN_ROSTER_FIND_OR_CREATE 1 @ 0x43eec0
 f+ SWAT_GUID_DDRAW4 1 @ 0x66b900
 f+ SWAT_G_DD_DRIVER_GUID 4 @ 0x6cae18
 s 0x4049a0; afr SWAT_FN_ENGINE_VIDEO_START
