@@ -5101,6 +5101,228 @@ f+ SWAT_FN_AI_CMD_4C2D80 1 @ 0x4c2d80
 s 0x4c2ec0; afr SWAT_FN_AI_CMD_4C2EC0
 CC AI command fn  5266, tentative  @ 0x4c2ec0
 f+ SWAT_FN_AI_CMD_4C2EC0 1 @ 0x4c2ec0
+s 0x4c7060; afr SWAT_FN_TEXT_INPUT_4C7060
+CC text/key handler  1319, tentative  @ 0x4c7060
+f+ SWAT_FN_TEXT_INPUT_4C7060 1 @ 0x4c7060
+s 0x4c7100; afr SWAT_FN_TEXT_INPUT_4C7100
+CC text/key handler  1338, tentative  @ 0x4c7100
+f+ SWAT_FN_TEXT_INPUT_4C7100 1 @ 0x4c7100
+s 0x4c71d0; afr SWAT_FN_TEXT_INPUT_4C71D0
+CC text/key handler  2632, tentative  @ 0x4c71d0
+f+ SWAT_FN_TEXT_INPUT_4C71D0 1 @ 0x4c71d0
+s 0x4c72f0; afr SWAT_FN_CHAR_CLASS_LOOKUP
+CC char class lookup  0..8  @ 0x4c72f0
+f+ SWAT_FN_CHAR_CLASS_LOOKUP 1 @ 0x4c72f0
+s 0x4c7310; afr SWAT_FN_CHAR_BIT_TEST
+CC bit-test allowed @ 0x4c7310
+f+ SWAT_FN_CHAR_BIT_TEST 1 @ 0x4c7310
+s 0x4c7340; afr SWAT_FN_TEXT_INPUT_4C7340
+CC text/key handler  974, tentative  @ 0x4c7340
+f+ SWAT_FN_TEXT_INPUT_4C7340 1 @ 0x4c7340
+s 0x4c73c0; afr SWAT_FN_TEXT_INPUT_4C73C0
+CC text/key handler  856, tentative  @ 0x4c73c0
+f+ SWAT_FN_TEXT_INPUT_4C73C0 1 @ 0x4c73c0
+s 0x4c7460; afr SWAT_FN_TEXT_INPUT_4C7460
+CC text/key handler  1088, tentative  @ 0x4c7460
+f+ SWAT_FN_TEXT_INPUT_4C7460 1 @ 0x4c7460
+s 0x4c7530; afr SWAT_FN_TEXT_INPUT_4C7530
+CC text/key handler  2032, tentative  @ 0x4c7530
+f+ SWAT_FN_TEXT_INPUT_4C7530 1 @ 0x4c7530
+s 0x4c7690; afr SWAT_FN_TEXT_STATE_4C7690
+CC input state helper  895, tentative  @ 0x4c7690
+f+ SWAT_FN_TEXT_STATE_4C7690 1 @ 0x4c7690
+s 0x4c7740; afr SWAT_FN_COPY3_DWORDS_4C7740
+CC copy 3 dwords @ 0x4c7740
+f+ SWAT_FN_COPY3_DWORDS_4C7740 1 @ 0x4c7740
+s 0x4c7760; afr SWAT_FN_TEXT_INPUT_4C7760
+CC text/key handler  3777, tentative  @ 0x4c7760
+f+ SWAT_FN_TEXT_INPUT_4C7760 1 @ 0x4c7760
+s 0x4c7b50; afr SWAT_FN_TEXT_INPUT_4C7B50
+CC text/key handler  2299, tentative  @ 0x4c7b50
+f+ SWAT_FN_TEXT_INPUT_4C7B50 1 @ 0x4c7b50
+s 0x4c7d00; afr SWAT_FN_TEXT_INPUT_4C7D00
+CC text/key handler  808, tentative  @ 0x4c7d00
+f+ SWAT_FN_TEXT_INPUT_4C7D00 1 @ 0x4c7d00
+s 0x4c7da0; afr SWAT_FN_TEXT_INPUT_4C7DA0
+CC text/key handler  1076, tentative  @ 0x4c7da0
+f+ SWAT_FN_TEXT_INPUT_4C7DA0 1 @ 0x4c7da0
+s 0x4c7e40; afr SWAT_FN_TEXT_INPUT_4C7E40
+CC text helper  705, tentative  @ 0x4c7e40
+f+ SWAT_FN_TEXT_INPUT_4C7E40 1 @ 0x4c7e40
+s 0x4c7ee0; afr SWAT_FN_TEXT_INPUT_4C7EE0
+CC text layout calc  1026, tentative  @ 0x4c7ee0
+f+ SWAT_FN_TEXT_INPUT_4C7EE0 1 @ 0x4c7ee0
+s 0x4c7fe0; afr SWAT_FN_TEXT_INPUT_4C7FE0
+CC text layout calc  1246, tentative  @ 0x4c7fe0
+f+ SWAT_FN_TEXT_INPUT_4C7FE0 1 @ 0x4c7fe0
+s 0x4c8110; afr SWAT_FN_TEXT_INPUT_4C8110
+CC text helper  683, tentative  @ 0x4c8110
+f+ SWAT_FN_TEXT_INPUT_4C8110 1 @ 0x4c8110
+s 0x4c81c0; afr SWAT_FN_TEXT_INPUT_4C81C0
+CC text helper  603, tentative  @ 0x4c81c0
+f+ SWAT_FN_TEXT_INPUT_4C81C0 1 @ 0x4c81c0
+s 0x4c8240; afr SWAT_FN_WRAP_BOOL_4E72C0
+CC bool wrapper for 0x4e72c0 @ 0x4c8240
+f+ SWAT_FN_WRAP_BOOL_4E72C0 1 @ 0x4c8240
+s 0x4c8270; afr SWAT_FN_VCALL_SLOT18_4C8270
+CC vcall   +0x18  if slot set @ 0x4c8270
+f+ SWAT_FN_VCALL_SLOT18_4C8270 1 @ 0x4c8270
+s 0x4c8290; afr SWAT_FN_TEXT_INPUT_4C8290
+CC big text/key handler  6584, tentative  @ 0x4c8290
+f+ SWAT_FN_TEXT_INPUT_4C8290 1 @ 0x4c8290
+s 0x4c87e0; afr SWAT_FN_TEXT_INPUT_4C87E0
+CC text/key handler  942, tentative  @ 0x4c87e0
+f+ SWAT_FN_TEXT_INPUT_4C87E0 1 @ 0x4c87e0
+s 0x4c89e0; afr SWAT_FN_GRID_FIND_BY_PARAM
+CC find element by param  0x42ebd0  @ 0x4c89e0
+f+ SWAT_FN_GRID_FIND_BY_PARAM 1 @ 0x4c89e0
+s 0x4c8a20; afr SWAT_FN_GRID_CONTAINS_ID
+CC contains id @ 0x4c8a20
+f+ SWAT_FN_GRID_CONTAINS_ID 1 @ 0x4c8a20
+s 0x4c8a50; afr SWAT_FN_GRID_INDEX_OF
+CC index of / lookup @ 0x4c8a50
+f+ SWAT_FN_GRID_INDEX_OF 1 @ 0x4c8a50
+s 0x4c8aa0; afr SWAT_FN_GRID_APPLY_ALL
+CC apply to all entries @ 0x4c8aa0
+f+ SWAT_FN_GRID_APPLY_ALL 1 @ 0x4c8aa0
+s 0x4c8bf0; afr SWAT_FN_GRID_RESET_4C8BF0
+CC reset  9999999 sentinels  @ 0x4c8bf0
+f+ SWAT_FN_GRID_RESET_4C8BF0 1 @ 0x4c8bf0
+s 0x4c8c20; afr SWAT_FN_GRID_SELECT_4C8C20
+CC grid/select  4590, tentative  @ 0x4c8c20
+f+ SWAT_FN_GRID_SELECT_4C8C20 1 @ 0x4c8c20
+s 0x4c8fe0; afr SWAT_FN_FTOL_4C8FE0
+CC ftol helper @ 0x4c8fe0
+f+ SWAT_FN_FTOL_4C8FE0 1 @ 0x4c8fe0
+s 0x4c9020; afr SWAT_FN_GRID_INIT_TABLE_4C9020
+CC init table @ 0x4c9020
+f+ SWAT_FN_GRID_INIT_TABLE_4C9020 1 @ 0x4c9020
+s 0x4c9100; afr SWAT_FN_GRID_INIT_4C9100
+CC big init  5564, tentative  @ 0x4c9100
+f+ SWAT_FN_GRID_INIT_4C9100 1 @ 0x4c9100
+s 0x4c94e0; afr SWAT_FN_STORE_3_SHORTS_4C94E0
+CC store 3 shorts @ 0x4c94e0
+f+ SWAT_FN_STORE_3_SHORTS_4C94E0 1 @ 0x4c94e0
+s 0x4c9500; afr SWAT_FN_GRID_ITER_APPLY_4C9500
+CC iterate/apply  1436, tentative  @ 0x4c9500
+f+ SWAT_FN_GRID_ITER_APPLY_4C9500 1 @ 0x4c9500
+s 0x4c95e0; afr SWAT_FN_GRID_QUERY_4C95E0
+CC grid query  4212, tentative  @ 0x4c95e0
+f+ SWAT_FN_GRID_QUERY_4C95E0 1 @ 0x4c95e0
+s 0x4c9930; afr SWAT_FN_GRID_OP_4C9930
+CC grid op  4044, tentative  @ 0x4c9930
+f+ SWAT_FN_GRID_OP_4C9930 1 @ 0x4c9930
+s 0x4c9c80; afr SWAT_FN_GRID_OP_4C9C80
+CC big grid op  8173, tentative  @ 0x4c9c80
+f+ SWAT_FN_GRID_OP_4C9C80 1 @ 0x4c9c80
+s 0x4ca1e0; afr SWAT_FN_CHAR_OFFSET_4CA1E0
+CC char offset helper @ 0x4ca1e0
+f+ SWAT_FN_CHAR_OFFSET_4CA1E0 1 @ 0x4ca1e0
+s 0x4ca200; afr SWAT_FN_BIT_UNPACK_4CA200
+CC bit unpack @ 0x4ca200
+f+ SWAT_FN_BIT_UNPACK_4CA200 1 @ 0x4ca200
+s 0x4ca2e0; afr SWAT_FN_BOUNDS_CHECK_3SHORT
+CC bounds check 3 shorts @ 0x4ca2e0
+f+ SWAT_FN_BOUNDS_CHECK_3SHORT 1 @ 0x4ca2e0
+s 0x4ca320; afr SWAT_FN_GRID_NEAREST_4CA320
+CC nearest/score  1192, tentative  @ 0x4ca320
+f+ SWAT_FN_GRID_NEAREST_4CA320 1 @ 0x4ca320
+s 0x4ca430; afr SWAT_FN_GRID_SCORE_4CA430
+CC score helper  820, tentative  @ 0x4ca430
+f+ SWAT_FN_GRID_SCORE_4CA430 1 @ 0x4ca430
+s 0x4ca4e0; afr SWAT_FN_GRID_SEARCH_4CA4E0
+CC grid search  5000, tentative  @ 0x4ca4e0
+f+ SWAT_FN_GRID_SEARCH_4CA4E0 1 @ 0x4ca4e0
+s 0x4caa50; afr SWAT_FN_UI_TWO_CALL_4CAA50
+CC calls 0x4d6b60/0x4d7340 @ 0x4caa50
+f+ SWAT_FN_UI_TWO_CALL_4CAA50 1 @ 0x4caa50
+s 0x4caa80; afr SWAT_FN_COPY_3_SHORTS_4CAA80
+CC copy 3 shorts @ 0x4caa80
+f+ SWAT_FN_COPY_3_SHORTS_4CAA80 1 @ 0x4caa80
+s 0x4caaa0; afr SWAT_FN_GRID_FN_4CAAA0
+CC grid fn  2396, tentative  @ 0x4caaa0
+f+ SWAT_FN_GRID_FN_4CAAA0 1 @ 0x4caaa0
+s 0x4cac70; afr SWAT_FN_GRID_FN_4CAC70
+CC grid fn  2230, tentative  @ 0x4cac70
+f+ SWAT_FN_GRID_FN_4CAC70 1 @ 0x4cac70
+s 0x4caeb0; afr SWAT_FN_GRID_FN_4CAEB0
+CC grid fn  4211, tentative  @ 0x4caeb0
+f+ SWAT_FN_GRID_FN_4CAEB0 1 @ 0x4caeb0
+s 0x4cb2b0; afr SWAT_FN_GRID_FN_4CB2B0
+CC grid fn  7136, tentative  @ 0x4cb2b0
+f+ SWAT_FN_GRID_FN_4CB2B0 1 @ 0x4cb2b0
+s 0x4cb990; afr SWAT_FN_GRID_FN_4CB990
+CC grid fn  1888, tentative  @ 0x4cb990
+f+ SWAT_FN_GRID_FN_4CB990 1 @ 0x4cb990
+s 0x4cbab0; afr SWAT_FN_GRID_FN_4CBAB0
+CC grid fn  1757, tentative  @ 0x4cbab0
+f+ SWAT_FN_GRID_FN_4CBAB0 1 @ 0x4cbab0
+s 0x4cbc70; afr SWAT_FN_LINEAR_INDEX_3SHORT
+CC linear index from 3 shorts @ 0x4cbc70
+f+ SWAT_FN_LINEAR_INDEX_3SHORT 1 @ 0x4cbc70
+s 0x4cbcb0; afr SWAT_FN_INDEX_VIA_DECOMPOSE
+CC index via decompose @ 0x4cbcb0
+f+ SWAT_FN_INDEX_VIA_DECOMPOSE 1 @ 0x4cbcb0
+s 0x4cbd10; afr SWAT_FN_COORD_DECOMPOSE
+CC coord decompose  3 shorts  @ 0x4cbd10
+f+ SWAT_FN_COORD_DECOMPOSE 1 @ 0x4cbd10
+s 0x4cbe80; afr SWAT_FN_COORD_COMPOSE
+CC coord compose @ 0x4cbe80
+f+ SWAT_FN_COORD_COMPOSE 1 @ 0x4cbe80
+s 0x4cbfe0; afr SWAT_FN_GRID_QUERY_4CBFE0
+CC grid query  2142, tentative  @ 0x4cbfe0
+f+ SWAT_FN_GRID_QUERY_4CBFE0 1 @ 0x4cbfe0
+s 0x4cc160; afr SWAT_FN_3SHORT_LT
+CC 3-short less-than compare @ 0x4cc160
+f+ SWAT_FN_3SHORT_LT 1 @ 0x4cc160
+s 0x4cc190; afr SWAT_FN_GRID_QUERY_4CC190
+CC grid query  3254, tentative  @ 0x4cc190
+f+ SWAT_FN_GRID_QUERY_4CC190 1 @ 0x4cc190
+s 0x4cc4a0; afr SWAT_FN_GRID_QUERY_4CC4A0
+CC grid query  2744, tentative  @ 0x4cc4a0
+f+ SWAT_FN_GRID_QUERY_4CC4A0 1 @ 0x4cc4a0
+s 0x4cc6d0; afr SWAT_FN_PATH_MOVE_4CC6D0
+CC big path/move  5993, tentative  @ 0x4cc6d0
+f+ SWAT_FN_PATH_MOVE_4CC6D0 1 @ 0x4cc6d0
+s 0x4ccbc0; afr SWAT_FN_NORMALIZE_IDX_TRIPLE_4CCBC0
+CC normalize 3-int 9999999 triple @ 0x4ccbc0
+f+ SWAT_FN_NORMALIZE_IDX_TRIPLE_4CCBC0 1 @ 0x4ccbc0
+s 0x4ccc90; afr SWAT_FN_PATH_FN_4CCC90
+CC path fn  5714, tentative  @ 0x4ccc90
+f+ SWAT_FN_PATH_FN_4CCC90 1 @ 0x4ccc90
+s 0x4cd180; afr SWAT_FN_PATH_FN_4CD180
+CC path fn  2945, tentative  @ 0x4cd180
+f+ SWAT_FN_PATH_FN_4CD180 1 @ 0x4cd180
+s 0x4cd380; afr SWAT_FN_PATH_FN_4CD380
+CC path fn  993, tentative  @ 0x4cd380
+f+ SWAT_FN_PATH_FN_4CD380 1 @ 0x4cd380
+s 0x4cd430; afr SWAT_FN_PATH_FN_4CD430
+CC path fn  5439, tentative  @ 0x4cd430
+f+ SWAT_FN_PATH_FN_4CD430 1 @ 0x4cd430
+s 0x4cd880; afr SWAT_FN_PATH_FN_4CD880
+CC path fn  6025, tentative  @ 0x4cd880
+f+ SWAT_FN_PATH_FN_4CD880 1 @ 0x4cd880
+s 0x4cddb0; afr SWAT_FN_PATH_FN_4CDDB0
+CC path fn  3665, tentative  @ 0x4cddb0
+f+ SWAT_FN_PATH_FN_4CDDB0 1 @ 0x4cddb0
+s 0x4ce0b0; afr SWAT_FN_PATH_FN_4CE0B0
+CC path fn  3104, tentative  @ 0x4ce0b0
+f+ SWAT_FN_PATH_FN_4CE0B0 1 @ 0x4ce0b0
+s 0x4ce360; afr SWAT_FN_PATH_FN_4CE360
+CC path fn  4335, tentative  @ 0x4ce360
+f+ SWAT_FN_PATH_FN_4CE360 1 @ 0x4ce360
+s 0x4ce760; afr SWAT_FN_PATH_FN_4CE760
+CC big path fn  7661, tentative  @ 0x4ce760
+f+ SWAT_FN_PATH_FN_4CE760 1 @ 0x4ce760
+s 0x4cedc0; afr SWAT_FN_COPY_6DWORDS_BYTE_4CEDC0
+CC copy 6 dwords + byte @ 0x4cedc0
+f+ SWAT_FN_COPY_6DWORDS_BYTE_4CEDC0 1 @ 0x4cedc0
+s 0x4cee10; afr SWAT_FN_LIST_COLLECT_4CEE10
+CC collect/select from list  1715, tentative  @ 0x4cee10
+f+ SWAT_FN_LIST_COLLECT_4CEE10 1 @ 0x4cee10
+s 0x4cef60; afr SWAT_FN_LIST_QUERY_4CEF60
+CC list query  1655, tentative  @ 0x4cef60
+f+ SWAT_FN_LIST_QUERY_4CEF60 1 @ 0x4cef60
 s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
 CC AI command fn  3547, tentative  @ 0x4c3320
 f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320

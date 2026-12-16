@@ -2727,6 +2727,14 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **`0x4c39e0`** (6398 bytes, 39159 units) is an analysis-merged blob — marker only.
 - **Wheel/UI helpers**: `0x4c5f90` wheel/action dispatch (DAT_006c9888, param2/3/4 cases); `0x4c6330` trig vector calc (fsin, builds vec); `0x4c63b0` reset+setup (471250/472670); `0x4c64c0` init/copy from params (sets +0x18/0x1a etc.); `0x4c6610` char-allowed check (backspace/range); `0x4c6660` text input handler (3498); `0x4c68f0` small state step (7->8->9, calls 0x4d69e0); `0x4c6920` text input/validate (4089); `0x4c6c60` text input helper (2457); `0x4c6e60` text parse/advance (2645).
 
+## Batch 79 — sweep 0x4c7000–0x4cf000 (text input/char handling + grid/coord/path helpers)
+
+74 functions (0x8000 window; classified via rizin disasm, no trivial thunks/dtors found; REA decompiled in parallel). Gaps deferred.
+
+- **Text/char input (0x4c7060–0x4c8290):** `0x4c7060/7100/71d0/7340/73c0/7460/7530/7760/7b50/7d00/7da0/7e40/7ee0/7fe0/8110/81c0/8290/87e0` text-field/key handlers (char codes 8/9/backspace/tab, local buffers; tentative). Helpers: `0x4c72f0` char-class lookup, `0x4c7310` bit-test allowed, `0x4c7690` input state helper, `0x4c7740` copy 3 dwords, `0x4c8240` bool wrapper for `0x4e72c0`, `0x4c8270` vcall `[*+0x18]` if slot set.
+- **Element/grid selection (0x4c89e0–0x4cc4a0):** `0x4c89e0` find by param (`0x42ebd0`), `0x4c8a20` contains-id, `0x4c8a50` index-of, `0x4c8aa0` apply-to-all, `0x4c8bf0` reset (9999999 sentinels), `0x4c8c20` big grid/select (4590), `0x4c8fe0` ftol helper, `0x4c9020` init table (loops/LAB), `0x4c9100` big init (5564), `0x4c94e0` store 3 shorts, `0x4c9500` iterate/apply, `0x4c95e0` big query (4212), `0x4c9930/9c80` big grid ops (4044/8173), `0x4ca1e0` char offset, `0x4ca200` bit unpack, `0x4ca2e0` bounds check 3 shorts, `0x4ca320/ a430/a4e0` nearest/score helpers, `0x4caa50` two-call helper (0x4d6b60/0x4d7340), `0x4caa80` copy 3 shorts, `0x4caaa0/cac70/aeb0/b2b0/b990/bab0` grid/path search fns (tentative), `0x4cbc70` linear index (3 shorts), `0x4cbcb0` index via decompose, `0x4cbd10/be80` coord decompose/compose, `0x4cbfe0/c190/c4a0` grid query fns, `0x4cc160` 3-short lt compare.
+- **Path/visibility/AI movement (0x4cc6d0–0x4cef60):** `0x4cc6d0` big path/move (5993), `0x4ccbc0` normalize 3-int 9999999 triple, `0x4ccc90` big path fn (5714), `0x4cd180/380/430/880/ddb0/e0b0/e360/e760` path/LOS/step functions (tentative), `0x4cedc0` copy 6 dwords+byte, `0x4cee10/ef60` collect/select from list.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
