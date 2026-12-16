@@ -160,6 +160,39 @@ f+ SWAT_FN_VEC8_BASE_DTOR 1 @ 0x402020
 s 0x402080; afr SWAT_FN_BST_INSERT
 CC BST insert u16 node  loader index builder  @ 0x402080
 f+ SWAT_FN_BST_INSERT 1 @ 0x402080
+s 0x402610; afr SWAT_FN_ANIMATION_SECTION_LOAD
+CC  Animation  section loader  fatal if missing  @ 0x402610
+f+ SWAT_FN_ANIMATION_SECTION_LOAD 1 @ 0x402610
+s 0x4029c0; afr SWAT_FN_ANIMATION_ENTRY_CTOR
+CC animation entry ctor  sub-vptr 0x65d3fc  @ 0x4029c0
+f+ SWAT_FN_ANIMATION_ENTRY_CTOR 1 @ 0x4029c0
+s 0x402a40; afr SWAT_FN_ANIMATION_ENTRY_DTOR
+CC animation entry dtor  member releases  @ 0x402a40
+f+ SWAT_FN_ANIMATION_ENTRY_DTOR 1 @ 0x402a40
+s 0x402b00; afr SWAT_FN_ANIMATION_LINE_PARSE
+CC sscanf line parse  region/type enums  @ 0x402b00
+f+ SWAT_FN_ANIMATION_LINE_PARSE 1 @ 0x402b00
+s 0x4024d0; afr SWAT_FN_DATATABLE_FIND_EX
+CC BST find variant w/ optional index out-param @ 0x4024d0
+f+ SWAT_FN_DATATABLE_FIND_EX 1 @ 0x4024d0
+s 0x402310; afr SWAT_FN_VEC8_SUBCLASS_DTOR_A
+CC vec8 subclass dtor  vptrs 0x65d390/0x65d3ac  @ 0x402310
+f+ SWAT_FN_VEC8_SUBCLASS_DTOR_A 1 @ 0x402310
+s 0x402fe0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_A
+CC sub-object dtor  vptr 0x65d3fc  @ 0x402fe0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_A 1 @ 0x402fe0
+s 0x4030f0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_B
+CC sub-object dtor  vptr 0x65d3ec  @ 0x4030f0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_B 1 @ 0x4030f0
+s 0x4031a0; afr SWAT_FN_VEC8_SUBCLASS_DTOR_B
+CC vec8 subclass dtor  vptrs 0x65d3d8/0x65d3f4  @ 0x4031a0
+f+ SWAT_FN_VEC8_SUBCLASS_DTOR_B 1 @ 0x4031a0
+s 0x403730; afr SWAT_FN_SMARTOBJ_RESET
+CC release +0x10 refcounted obj + +4 smart-string, zero fields @ 0x403730
+f+ SWAT_FN_SMARTOBJ_RESET 1 @ 0x403730
+s 0x4043b0; afr SWAT_FN_INI_GET_STRING
+CC ini string getter  key -  value object  @ 0x4043b0
+f+ SWAT_FN_INI_GET_STRING 1 @ 0x4043b0
 s 0x638965; afr SWAT_FN_CRT_FPU_CTRL_WORD
 CC fstcw getter @ 0x638965
 f+ SWAT_FN_CRT_FPU_CTRL_WORD 1 @ 0x638965

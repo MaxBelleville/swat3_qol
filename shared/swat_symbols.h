@@ -108,6 +108,18 @@ static const uintptr_t SWAT_FN_AMMODEFS_CLEANUP = 0x401c30;           // destroy
 static const uintptr_t SWAT_FN_AMMODEFS_LINE_PARSE = 0x401ca0;        // 9-token AmmoDefs line parser
 static const uintptr_t SWAT_FN_VEC8_BASE_DTOR = 0x402020;             // VEC8 base dtor (vptr SWAT_VT_VEC8_BASE)
 static const uintptr_t SWAT_FN_BST_INSERT = 0x402080;                 // BST insert u16 node (loader index builder)
+// animation section loader + vec8 subclasses + ini getter, batch 17
+static const uintptr_t SWAT_FN_ANIMATION_SECTION_LOAD = 0x402610;     // [Animation] section loader (fatal if missing)
+static const uintptr_t SWAT_FN_ANIMATION_ENTRY_CTOR = 0x4029c0;       // animation entry ctor (sub-vptr 0x65d3fc)
+static const uintptr_t SWAT_FN_ANIMATION_ENTRY_DTOR = 0x402a40;       // animation entry dtor (member releases)
+static const uintptr_t SWAT_FN_ANIMATION_LINE_PARSE = 0x402b00;       // sscanf line parse (region/type enums)
+static const uintptr_t SWAT_FN_DATATABLE_FIND_EX = 0x4024d0;          // BST find variant w/ optional index out-param
+static const uintptr_t SWAT_FN_VEC8_SUBCLASS_DTOR_A = 0x402310;       // vec8 subclass dtor (vptrs 0x65d390/0x65d3ac)
+static const uintptr_t SWAT_FN_VEC8_SUBOBJ_DTOR_A = 0x402fe0;         // sub-object dtor (vptr 0x65d3fc)
+static const uintptr_t SWAT_FN_VEC8_SUBOBJ_DTOR_B = 0x4030f0;         // sub-object dtor (vptr 0x65d3ec)
+static const uintptr_t SWAT_FN_VEC8_SUBCLASS_DTOR_B = 0x4031a0;       // vec8 subclass dtor (vptrs 0x65d3d8/0x65d3f4)
+static const uintptr_t SWAT_FN_SMARTOBJ_RESET = 0x403730;             // release +0x10 refcounted obj + +4 smart-string, zero fields
+static const uintptr_t SWAT_FN_INI_GET_STRING = 0x4043b0;             // ini string getter (key -> value object)
 // MSVC CRT helpers (statically linked runtime, batch 3)
 static const uintptr_t SWAT_FN_CRT_FPU_CTRL_WORD = 0x638965;      // fstcw getter
 static const uintptr_t SWAT_FN_CRT_FPU_STATUS_WORD_A = 0x638948;  // fnstsw getter (twin of _B)

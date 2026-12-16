@@ -704,6 +704,42 @@ those "vtables" are short (2–3 methods) with data following.
   names via object table at +0x1c/+0x2a0), linking parent/child
   (`[2]`/`[3]` slots) — the builder counterpart to DATATABLE_FIND.
 
+## Batch 17 — sweep 0x402310–0x4043b0 (animation loader + vec8 subclasses)
+
+- **0x402610** `SWAT_FN_ANIMATION_SECTION_LOAD` — reads lines until the
+  `Animation` section header (fatal `"Section [Animation] not found"`
+  / `"Error reading animation data line %d"` via `0x556e70`), then per
+  line: alloc → entry ctor `0x4029c0` → line parse `0x402b00` →
+  BST-register (`0x4340b0`) + `SWAT_FN_VEC8_PUSH_BACK`. Cleanup via
+  entry dtor `0x402a40` + `0x555aa0`.
+- **0x4029c0** `SWAT_FN_ANIMATION_ENTRY_CTOR` — zeroes fields, member
+  `0x555bd0(2)`, sub-vptr `0x65d3fc` at +0x18, `[0xb]=1`.
+- **0x402a40** `SWAT_FN_ANIMATION_ENTRY_DTOR` — releases members
+  (`0x460f90` ×5), sub-vptr reset, conditional frees.
+- **0x402b00** `SWAT_FN_ANIMATION_LINE_PARSE` — sscanf
+  `"%s %s %s %s %d %s %s %s %s %s %s %s"` (expects 11 conversions):
+  name fields (TEXT_SET, `"0"` skipped), equality flag at +0x1c,
+  **region** enum at +8 (`full`=0, `lower`=1, `upper`=2; else
+  `"invalid animation region"`), **type** enum at +0xc
+  (`0`=0, `run`=1, `walk`=2, `aim`=3, `abs`=4, `rel`=5; else
+  `"invalid animation type"`), remaining fields follow in the tail.
+- **0x4024d0** `SWAT_FN_DATATABLE_FIND_EX` — BST find variant:
+  names via object-first-dword (vs +0x2a0 in 0x401350), optional
+  node-index out-param. Callers: 0x42d630, 0x5e2650, 0x5eaa30,
+  0x61a1f0, 0x622dc0.
+- **VEC8 subclass dtors** (all step vptrs down to 0x65d3b4 and call
+  `0x460f90`): `0x402310` (vptrs 0x65d390/0x65d3ac, frees [4]),
+  `0x4031a0` (0x65d3d8/0x65d3f4), plus sub-object dtors `0x402fe0`
+  (0x65d3fc) and `0x4030f0` (0x65d3ec) — paired-member classes around
+  the animation entries.
+- **0x403730** `SWAT_FN_SMARTOBJ_RESET` — release refcounted object at
+  +0x10 (InterlockedDecrement → vtbl[0](1)) and smart-string at +4,
+  zero +4/+8/+0xc. Many CRT-template callers (0x639xxx–0x650xxx).
+- **0x4043b0** `SWAT_FN_INI_GET_STRING` — ini string getter: TEXT_SET
+  key name, `0x461010` reads the value, returns the string object.
+  Callers incl. engine ctor, 0x4049a0, keymap apply/reset
+  (0x4400a0/0x4401e0), 0x446190/0x446530.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
