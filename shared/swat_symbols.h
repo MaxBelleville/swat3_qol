@@ -370,6 +370,54 @@ static const uintptr_t SWAT_FN_FACTORY_41AFF0 = 0x41aff0;         // alloc 0x60 
 static const uintptr_t SWAT_FN_DUALOBJ6_DTOR = 0x4170e0;          // dualobj6 teardown (0x65db98 chain)
 static const uintptr_t SWAT_FN_TWOSTRING_DTOR6 = 0x417400;        // two-string dtor (vptr 0x65d56c)
 static const uintptr_t SWAT_FN_MULTI_VPTR_RESET = 0x41aab0;       // set 7 sub-vptrs to 0x65d56c, main 0x65dcdc
+// world/session + actors + vec helpers, batch 25
+static const uintptr_t SWAT_FN_KEYED_ENTRY_UPSERT = 0x41b0f0;     // 5-dword entry find-or-append by string key
+static const uintptr_t SWAT_FN_TABLE_LOOKUP_A = 0x41b1b0;         // 0x10-stride table lookup (out flag byte)
+static const uintptr_t SWAT_FN_TABLE_LOOKUP_B = 0x41b240;         // 0x10-stride table lookup (out dword)
+static const uintptr_t SWAT_FN_TABLE_FIND_RECURSIVE = 0x41b2d0;   // recursive parent-chain table find
+static const uintptr_t SWAT_FN_TABLE_APPLY_ALL = 0x41b340;        // apply 0x4711e0(byte,byte) per entry
+static const uintptr_t SWAT_FN_ENTRY5_INIT = 0x41b390;            // 5-field entry ctor {p1,p2,i+1,b4,b5}
+static const uintptr_t SWAT_FN_FORWARD_VT24 = 0x41b3c0;           // *(param1+*[this+4]) vtbl+0x24 (p2,p3)
+static const uintptr_t SWAT_FN_WORLD_CTOR = 0x41b4e0;             // world object ctor (0xc14c, vptr 0x65e140)
+static const uintptr_t SWAT_FN_WORLD_DTOR = 0x41b640;             // world object dtor
+static const uintptr_t SWAT_FN_WORLD_CLEANUP_PARTS = 0x41b730;    // world cleanup helper (432ed0/ff0/fc0 + 44ef50)
+static const uintptr_t SWAT_FN_MISSION_START_SEQUENCE = 0x41b780; // swt_start/char_start loops + session begin
+static const uintptr_t SWAT_FN_WHEEL_SEND_2D = 0x41b900;          // thunk: WHEEL_CLIENT_SEND(0x2d,0,0,0,0,1)
+static const uintptr_t SWAT_FN_CLIENT_STOPPED = 0x41b920;         // log "Client %d Stopped" + clear flag
+static const uintptr_t SWAT_FN_WORLD_BLOB_ATTACH = 0x41b950;      // blob attach step (tentative)
+static const uintptr_t SWAT_FN_VEC8_SUBOBJ_DTOR_J = 0x41bef0;     // sub-object dtor (vptr 0x65e234)
+static const uintptr_t SWAT_FN_WORLD_JOIN_STEP = 0x41bf40;        // world join/session step (tentative)
+static const uintptr_t SWAT_FN_BLOB_INIT = 0x41c2b0;              // blob init wrapper (zero fields, chunk 0x80, append)
+static const uintptr_t SWAT_FN_ROSTER_UNLINK = 0x41c9d0;          // dual-list index unlink + 1000ms stamp
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_A = 0x41ca60;         // spawn by packet type param[3]
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_B = 0x41cb80;         // spawn by packet type param[2]
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_BY_NAME = 0x41cca0;   // spawn by classname lookup
+static const uintptr_t SWAT_FN_WORLD_FWD_54 = 0x41cdf0;           // [this+0xc0b0] vtbl+0x54 forward (null-guarded)
+static const uintptr_t SWAT_FN_WORLD_FWD_58 = 0x41ce00;           // [this+0xc0b0] vtbl+0x58 forward (null-guarded)
+static const uintptr_t SWAT_FN_WORLD_TICK = 0x41ce10;             // world/session per-frame update (tentative)
+static const uintptr_t SWAT_FN_VEC3_ADD_SCALAR = 0x41d380;        // out = vec + scalar (component-wise)
+static const uintptr_t SWAT_FN_CHANNEL_SET_FLAG = 0x41d3d0;       // byte at this+0xc0d0+idx = val (+notify)
+static const uintptr_t SWAT_FN_MESH_RESOLVE = 0x41d400;           // string->mesh resolve + create/push (tentative)
+static const uintptr_t SWAT_FN_GATHER_STRINGS = 0x41d5d0;         // concat list strings into global buffers
+static const uintptr_t SWAT_FN_WHEEL_SEND_11 = 0x41d670;          // thunk: WHEEL_CLIENT_SEND(0x11,...)
+static const uintptr_t SWAT_FN_COPY10 = 0x41d890;                 // 10-byte record copy
+static const uintptr_t SWAT_FN_ACTOR_PREDICATE = 0x41dd10;        // actor filter (kind gate + per-type tests)
+static const uintptr_t SWAT_FN_ACTOR_FIND_BY_NAME_ID = 0x41df20;  // find actor by type-name + id field
+static const uintptr_t SWAT_FN_ACTOR_FIND_BY_KIND = 0x41df90;     // find actor by kind byte (+0xaf4)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E288 = 0x41e0b0;     // sub-object dtor (vptr 0x65e288)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E22C = 0x41e140;     // sub-object dtor (vptr 0x65e22c)
+static const uintptr_t SWAT_FN_FORWARD_472530 = 0x41e1a0;         // thunk: FUN_472530(0,0)
+static const uintptr_t SWAT_FN_ACTOR_MOVE_STEP = 0x41e240;        // actor movement/steering step
+static const uintptr_t SWAT_FN_ACTOR_INTEGRATE = 0x41e500;        // actor integrate (type switch)
+static const uintptr_t SWAT_FN_LOS_CACHE_LOOKUP = 0x41e890;       // segment cache find/insert (bidirectional)
+static const uintptr_t SWAT_FN_VEC3_SUB = 0x41e950;               // out = a - b (fastcall this=a)
+static const uintptr_t SWAT_FN_VEC3_LENGTH = 0x41e980;            // vec3 length (ST0 return; decompile empty)
+static const uintptr_t SWAT_FN_VEC3_ASSIGN = 0x41e9c0;            // vec3 assign w/ dirty-check invalidate
+static const uintptr_t SWAT_FN_VEC2S_COPY = 0x41e9f0;             // u16-pair copy
+static const uintptr_t SWAT_FN_ACTOR_CTOR = 0x41ea10;             // actor/world entry ctor (vptr 0x65e2a0)
+static const uintptr_t SWAT_FN_ACTOR_DTOR = 0x41eb90;             // actor/world entry dtor
+static const uintptr_t SWAT_FN_TIMED_ACTION = 0x41ec40;           // schedule timed action via 0x433810 (tentative)
+static const uintptr_t SWAT_FN_PERIODIC_UPDATE = 0x41ec80;        // throttled periodic update (tentative)
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)

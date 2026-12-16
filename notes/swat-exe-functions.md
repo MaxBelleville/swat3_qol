@@ -1043,6 +1043,54 @@ Other functions in range: `0x4170e0` `SWAT_FN_DUALOBJ6_DTOR`
 `0x41aab0` `SWAT_FN_MULTI_VPTR_RESET` (sets seven sub-vptrs to
 0x65d56c, main vptr 0x65dcdc).
 
+## Batch 25 — sweep 0x41b0f0–0x41ec80 (world/session, actors, vec helpers)
+
+This range is live game logic (world object at engine+0x4d4):
+
+- **World object**: ctor `0x41b4e0` `SWAT_FN_WORLD_CTOR` (0xc14c,
+  vptrs 0x65e140/0x65e22c, `+0x88` u16 = 0x721 — port/flags seed),
+  dtor `0x41b640`, cleanup parts `0x41b730` (called by STOP_GAME and
+  mission-start paths), `0x41b780` `SWAT_FN_MISSION_START_SEQUENCE`
+  ("swt_start"/"char_start" loops over string tables), blob attach
+  `0x41b950` and join step `0x41bf40` (both UndefinedFunction-named
+  gap finds; blob append + list register), blob init wrapper
+  `0x41c2b0` (zero buffer fields, chunk 0x80, `SWAT_FN_BLOB_APPEND`).
+- **Entity spawn**: twins `0x41ca60`/`0x41cb80` + by-name
+  `0x41cca0` — alloc 0x88 (`0x4310a0` ctor), create-by-type
+  `0x459a30`, unknown type → log "Ignoring unknown entity type %u",
+  GameEventSender registration (`0x434780` IS_KIND_OF check,
+  `0x42c0a0`, 1000 ms stamp `0x4347c0`). Roster unlink `0x41c9d0`.
+- **World tick** `0x41ce10` `SWAT_FN_WORLD_TICK` (tentative) — screen
+  clear + list release + actor iteration (`0x430fe0`) + vec math.
+- **Vec helpers**: `0x41d380` add-scalar, `0x41e950` sub,
+  `0x41e980` length (empty decompile — ST0 return lost),
+  `0x41e9c0` assign w/ dirty-check, `0x41e9f0` u16-pair copy,
+  `0x41d890` 10-byte copy. Channel flag setter `0x41d3d0`
+  (byte at +0xc0d0+idx + world notify `0x499730`).
+- **Actor queries**: predicate filter `0x41dd10` (kind byte+0xaf4
+  gate, per-type tests), find-by-name+id `0x41df20`, find-by-kind
+  `0x41df90`; movement step `0x41e240`, integrate `0x41e500`
+  (type-switch with predicate `0x411d10` gate), LOS segment cache
+  `0x41e890` (bidirectional segment match in global table
+  0x6c2f96/0x6c3390).
+- **Table finds**: twins `0x41b1b0`/`0x41b240` (0x10-stride entries,
+  parent-chain fallback `0x41b2d0` recursive), upsert `0x41b0f0`
+  (5-dword entries keyed by string), apply-all `0x41b340`,
+  entry5 ctor `0x41b390`, vtbl+0x24 forwarder `0x41b3c0`.
+- **Actor object**: ctor `0x41ea10` (vptr 0x65e2a0, TEXT_SET name,
+  `0x44eed0` alloc), dtor `0x41eb90`; timed action `0x41ec40`
+  (`0x433810` schedule), periodic updater `0x41ec80` (throttled by
+  +0xb4 interval, `0x44f7d0`/`0x44f170` work calls).
+- Wheel-net thunks `0x41b900` (code 0x2d) / `0x41d670` (code 0x11)
+  forward to `SWAT_FN_WHEEL_CLIENT_SEND`; world forwarders
+  `0x41cdf0`/`0x41ce00` (vtbl+0x54/+0x58 on [this+0xc0b0]);
+  sub-dtors `0x41bef0` (0x65e234), `0x41e0b0` (0x65e288),
+  `0x41e140` (0x65e22c); `0x41e1a0` forward to `0x472530`.
+- `0x41d5d0` `SWAT_FN_GATHER_STRINGS` — concatenates list strings
+  into global buffers (0x6c1f54/0x6c1754) and publishes via `0x55e690`.
+- `0x41d400` `SWAT_FN_MESH_RESOLVE` (tentative) — string→mesh lookup
+  (`0x42d810`) + member ctors + create/push.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

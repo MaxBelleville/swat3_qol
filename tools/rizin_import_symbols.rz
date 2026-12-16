@@ -883,6 +883,147 @@ f+ SWAT_FN_TWOSTRING_DTOR6 1 @ 0x417400
 s 0x41aab0; afr SWAT_FN_MULTI_VPTR_RESET
 CC set 7 sub-vptrs to 0x65d56c, main 0x65dcdc @ 0x41aab0
 f+ SWAT_FN_MULTI_VPTR_RESET 1 @ 0x41aab0
+s 0x41b0f0; afr SWAT_FN_KEYED_ENTRY_UPSERT
+CC 5-dword entry find-or-append by string key @ 0x41b0f0
+f+ SWAT_FN_KEYED_ENTRY_UPSERT 1 @ 0x41b0f0
+s 0x41b1b0; afr SWAT_FN_TABLE_LOOKUP_A
+CC 0x10-stride table lookup  out flag byte  @ 0x41b1b0
+f+ SWAT_FN_TABLE_LOOKUP_A 1 @ 0x41b1b0
+s 0x41b240; afr SWAT_FN_TABLE_LOOKUP_B
+CC 0x10-stride table lookup  out dword  @ 0x41b240
+f+ SWAT_FN_TABLE_LOOKUP_B 1 @ 0x41b240
+s 0x41b2d0; afr SWAT_FN_TABLE_FIND_RECURSIVE
+CC recursive parent-chain table find @ 0x41b2d0
+f+ SWAT_FN_TABLE_FIND_RECURSIVE 1 @ 0x41b2d0
+s 0x41b340; afr SWAT_FN_TABLE_APPLY_ALL
+CC apply 0x4711e0 byte,byte  per entry @ 0x41b340
+f+ SWAT_FN_TABLE_APPLY_ALL 1 @ 0x41b340
+s 0x41b390; afr SWAT_FN_ENTRY5_INIT
+CC 5-field entry ctor  p1,p2,i+1,b4,b5  @ 0x41b390
+f+ SWAT_FN_ENTRY5_INIT 1 @ 0x41b390
+s 0x41b3c0; afr SWAT_FN_FORWARD_VT24
+CC   param1+  this+4   vtbl+0x24  p2,p3  @ 0x41b3c0
+f+ SWAT_FN_FORWARD_VT24 1 @ 0x41b3c0
+s 0x41b4e0; afr SWAT_FN_WORLD_CTOR
+CC world object ctor  0xc14c, vptr 0x65e140  @ 0x41b4e0
+f+ SWAT_FN_WORLD_CTOR 1 @ 0x41b4e0
+s 0x41b640; afr SWAT_FN_WORLD_DTOR
+CC world object dtor @ 0x41b640
+f+ SWAT_FN_WORLD_DTOR 1 @ 0x41b640
+s 0x41b730; afr SWAT_FN_WORLD_CLEANUP_PARTS
+CC world cleanup helper  432ed0/ff0/fc0 + 44ef50  @ 0x41b730
+f+ SWAT_FN_WORLD_CLEANUP_PARTS 1 @ 0x41b730
+s 0x41b780; afr SWAT_FN_MISSION_START_SEQUENCE
+CC swt_start/char_start loops + session begin @ 0x41b780
+f+ SWAT_FN_MISSION_START_SEQUENCE 1 @ 0x41b780
+s 0x41b900; afr SWAT_FN_WHEEL_SEND_2D
+CC thunk: WHEEL_CLIENT_SEND 0x2d,0,0,0,0,1  @ 0x41b900
+f+ SWAT_FN_WHEEL_SEND_2D 1 @ 0x41b900
+s 0x41b920; afr SWAT_FN_CLIENT_STOPPED
+CC log  Client %d Stopped  + clear flag @ 0x41b920
+f+ SWAT_FN_CLIENT_STOPPED 1 @ 0x41b920
+s 0x41b950; afr SWAT_FN_WORLD_BLOB_ATTACH
+CC blob attach step  tentative  @ 0x41b950
+f+ SWAT_FN_WORLD_BLOB_ATTACH 1 @ 0x41b950
+s 0x41bef0; afr SWAT_FN_VEC8_SUBOBJ_DTOR_J
+CC sub-object dtor  vptr 0x65e234  @ 0x41bef0
+f+ SWAT_FN_VEC8_SUBOBJ_DTOR_J 1 @ 0x41bef0
+s 0x41bf40; afr SWAT_FN_WORLD_JOIN_STEP
+CC world join/session step  tentative  @ 0x41bf40
+f+ SWAT_FN_WORLD_JOIN_STEP 1 @ 0x41bf40
+s 0x41c2b0; afr SWAT_FN_BLOB_INIT
+CC blob init wrapper  zero fields, chunk 0x80, append  @ 0x41c2b0
+f+ SWAT_FN_BLOB_INIT 1 @ 0x41c2b0
+s 0x41c9d0; afr SWAT_FN_ROSTER_UNLINK
+CC dual-list index unlink + 1000ms stamp @ 0x41c9d0
+f+ SWAT_FN_ROSTER_UNLINK 1 @ 0x41c9d0
+s 0x41ca60; afr SWAT_FN_ENTITY_SPAWN_A
+CC spawn by packet type param 3  @ 0x41ca60
+f+ SWAT_FN_ENTITY_SPAWN_A 1 @ 0x41ca60
+s 0x41cb80; afr SWAT_FN_ENTITY_SPAWN_B
+CC spawn by packet type param 2  @ 0x41cb80
+f+ SWAT_FN_ENTITY_SPAWN_B 1 @ 0x41cb80
+s 0x41cca0; afr SWAT_FN_ENTITY_SPAWN_BY_NAME
+CC spawn by classname lookup @ 0x41cca0
+f+ SWAT_FN_ENTITY_SPAWN_BY_NAME 1 @ 0x41cca0
+s 0x41cdf0; afr SWAT_FN_WORLD_FWD_54
+CC  this+0xc0b0  vtbl+0x54 forward  null-guarded  @ 0x41cdf0
+f+ SWAT_FN_WORLD_FWD_54 1 @ 0x41cdf0
+s 0x41ce00; afr SWAT_FN_WORLD_FWD_58
+CC  this+0xc0b0  vtbl+0x58 forward  null-guarded  @ 0x41ce00
+f+ SWAT_FN_WORLD_FWD_58 1 @ 0x41ce00
+s 0x41ce10; afr SWAT_FN_WORLD_TICK
+CC world/session per-frame update  tentative  @ 0x41ce10
+f+ SWAT_FN_WORLD_TICK 1 @ 0x41ce10
+s 0x41d380; afr SWAT_FN_VEC3_ADD_SCALAR
+CC out = vec + scalar  component-wise  @ 0x41d380
+f+ SWAT_FN_VEC3_ADD_SCALAR 1 @ 0x41d380
+s 0x41d3d0; afr SWAT_FN_CHANNEL_SET_FLAG
+CC byte at this+0xc0d0+idx = val  +notify  @ 0x41d3d0
+f+ SWAT_FN_CHANNEL_SET_FLAG 1 @ 0x41d3d0
+s 0x41d400; afr SWAT_FN_MESH_RESOLVE
+CC string- mesh resolve + create/push  tentative  @ 0x41d400
+f+ SWAT_FN_MESH_RESOLVE 1 @ 0x41d400
+s 0x41d5d0; afr SWAT_FN_GATHER_STRINGS
+CC concat list strings into global buffers @ 0x41d5d0
+f+ SWAT_FN_GATHER_STRINGS 1 @ 0x41d5d0
+s 0x41d670; afr SWAT_FN_WHEEL_SEND_11
+CC thunk: WHEEL_CLIENT_SEND 0x11,...  @ 0x41d670
+f+ SWAT_FN_WHEEL_SEND_11 1 @ 0x41d670
+s 0x41d890; afr SWAT_FN_COPY10
+CC 10-byte record copy @ 0x41d890
+f+ SWAT_FN_COPY10 1 @ 0x41d890
+s 0x41dd10; afr SWAT_FN_ACTOR_PREDICATE
+CC actor filter  kind gate + per-type tests  @ 0x41dd10
+f+ SWAT_FN_ACTOR_PREDICATE 1 @ 0x41dd10
+s 0x41df20; afr SWAT_FN_ACTOR_FIND_BY_NAME_ID
+CC find actor by type-name + id field @ 0x41df20
+f+ SWAT_FN_ACTOR_FIND_BY_NAME_ID 1 @ 0x41df20
+s 0x41df90; afr SWAT_FN_ACTOR_FIND_BY_KIND
+CC find actor by kind byte  +0xaf4  @ 0x41df90
+f+ SWAT_FN_ACTOR_FIND_BY_KIND 1 @ 0x41df90
+s 0x41e0b0; afr SWAT_FN_SUBOBJ_DTOR_65E288
+CC sub-object dtor  vptr 0x65e288  @ 0x41e0b0
+f+ SWAT_FN_SUBOBJ_DTOR_65E288 1 @ 0x41e0b0
+s 0x41e140; afr SWAT_FN_SUBOBJ_DTOR_65E22C
+CC sub-object dtor  vptr 0x65e22c  @ 0x41e140
+f+ SWAT_FN_SUBOBJ_DTOR_65E22C 1 @ 0x41e140
+s 0x41e1a0; afr SWAT_FN_FORWARD_472530
+CC thunk: FUN_472530 0,0  @ 0x41e1a0
+f+ SWAT_FN_FORWARD_472530 1 @ 0x41e1a0
+s 0x41e240; afr SWAT_FN_ACTOR_MOVE_STEP
+CC actor movement/steering step @ 0x41e240
+f+ SWAT_FN_ACTOR_MOVE_STEP 1 @ 0x41e240
+s 0x41e500; afr SWAT_FN_ACTOR_INTEGRATE
+CC actor integrate  type switch  @ 0x41e500
+f+ SWAT_FN_ACTOR_INTEGRATE 1 @ 0x41e500
+s 0x41e890; afr SWAT_FN_LOS_CACHE_LOOKUP
+CC segment cache find/insert  bidirectional  @ 0x41e890
+f+ SWAT_FN_LOS_CACHE_LOOKUP 1 @ 0x41e890
+s 0x41e950; afr SWAT_FN_VEC3_SUB
+CC out = a - b  fastcall this=a  @ 0x41e950
+f+ SWAT_FN_VEC3_SUB 1 @ 0x41e950
+s 0x41e980; afr SWAT_FN_VEC3_LENGTH
+CC vec3 length  ST0 return  decompile empty  @ 0x41e980
+f+ SWAT_FN_VEC3_LENGTH 1 @ 0x41e980
+s 0x41e9c0; afr SWAT_FN_VEC3_ASSIGN
+CC vec3 assign w/ dirty-check invalidate @ 0x41e9c0
+f+ SWAT_FN_VEC3_ASSIGN 1 @ 0x41e9c0
+s 0x41e9f0; afr SWAT_FN_VEC2S_COPY
+CC u16-pair copy @ 0x41e9f0
+f+ SWAT_FN_VEC2S_COPY 1 @ 0x41e9f0
+s 0x41ea10; afr SWAT_FN_ACTOR_CTOR
+CC actor/world entry ctor  vptr 0x65e2a0  @ 0x41ea10
+f+ SWAT_FN_ACTOR_CTOR 1 @ 0x41ea10
+s 0x41eb90; afr SWAT_FN_ACTOR_DTOR
+CC actor/world entry dtor @ 0x41eb90
+f+ SWAT_FN_ACTOR_DTOR 1 @ 0x41eb90
+s 0x41ec40; afr SWAT_FN_TIMED_ACTION
+CC schedule timed action via 0x433810  tentative  @ 0x41ec40
+f+ SWAT_FN_TIMED_ACTION 1 @ 0x41ec40
+s 0x41ec80; afr SWAT_FN_PERIODIC_UPDATE
+CC throttled periodic update  tentative  @ 0x41ec80
+f+ SWAT_FN_PERIODIC_UPDATE 1 @ 0x41ec80
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000
