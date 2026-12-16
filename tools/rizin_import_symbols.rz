@@ -2164,6 +2164,87 @@ f+ SWAT_FN_4FIELD_RESET 1 @ 0x463f00
 s 0x463f20; afr SWAT_FN_SESSION_HELPER_CTOR
 CC session helper ctor  vptr 0x65efc4  @ 0x463f20
 f+ SWAT_FN_SESSION_HELPER_CTOR 1 @ 0x463f20
+s 0x464050; afr SWAT_FN_DTOR_464050
+CC dtor: vptr 0x65efc4 + 2 releases + base @ 0x464050
+f+ SWAT_FN_DTOR_464050 1 @ 0x464050
+s 0x464180; afr SWAT_FN_NETOBJ_CTOR2
+CC WON net object ctor  Winsock refcount  @ 0x464180
+f+ SWAT_FN_NETOBJ_CTOR2 1 @ 0x464180
+s 0x464230; afr SWAT_FN_NETOBJ_DTOR2
+CC WON net object dtor  close + WSACleanup  @ 0x464230
+f+ SWAT_FN_NETOBJ_DTOR2 1 @ 0x464230
+s 0x4646a0; afr SWAT_FN_NETOBJECT_CREATE
+CC global net-object create  critical section  @ 0x4646a0
+f+ SWAT_FN_NETOBJECT_CREATE 1 @ 0x4646a0
+s 0x464800; afr SWAT_FN_NETOBJECT_RELEASE
+CC global net-object release @ 0x464800
+f+ SWAT_FN_NETOBJECT_RELEASE 1 @ 0x464800
+s 0x4648b0; afr SWAT_FN_NETOBJ_CTOR_4648B0
+CC net helper ctor  vptr 0x65f05c  @ 0x4648b0
+f+ SWAT_FN_NETOBJ_CTOR_4648B0 1 @ 0x4648b0
+s 0x464950; afr SWAT_FN_NETOBJ_DTOR_464950
+CC net helper dtor @ 0x464950
+f+ SWAT_FN_NETOBJ_DTOR_464950 1 @ 0x464950
+s 0x464f90; afr SWAT_FN_SOCKET_RECV
+CC socket recv handler  big, WSA errors  @ 0x464f90
+f+ SWAT_FN_SOCKET_RECV 1 @ 0x464f90
+s 0x4650b0; afr SWAT_FN_SOCKET_SEND
+CC socket send handler  big  @ 0x4650b0
+f+ SWAT_FN_SOCKET_SEND 1 @ 0x4650b0
+s 0x4653f0; afr SWAT_FN_REFOBJ_CTOR
+CC refcounted object ctor  vptr 0x666588  @ 0x4653f0
+f+ SWAT_FN_REFOBJ_CTOR 1 @ 0x4653f0
+s 0x465460; afr SWAT_FN_REFOBJ_DTOR
+CC refcounted object dtor @ 0x465460
+f+ SWAT_FN_REFOBJ_DTOR 1 @ 0x465460
+s 0x4654f0; afr SWAT_FN_STRING_COPY_ASSIGN
+CC smart-string copy assign @ 0x4654f0
+f+ SWAT_FN_STRING_COPY_ASSIGN 1 @ 0x4654f0
+s 0x465650; afr SWAT_FN_STRING_RELEASE_HELPER
+CC smart-string release helper @ 0x465650
+f+ SWAT_FN_STRING_RELEASE_HELPER 1 @ 0x465650
+s 0x4659b0; afr SWAT_FN_STRING_ERASE
+CC smart-string erase range @ 0x4659b0
+f+ SWAT_FN_STRING_ERASE 1 @ 0x4659b0
+s 0x465bc0; afr SWAT_FN_REF_ASSIGN
+CC refcounted ptr assign  dec old/inc new  @ 0x465bc0
+f+ SWAT_FN_REF_ASSIGN 1 @ 0x465bc0
+s 0x465c20; afr SWAT_FN_STRING_ERASE_TAIL
+CC smart-string erase tail @ 0x465c20
+f+ SWAT_FN_STRING_ERASE_TAIL 1 @ 0x465c20
+s 0x465d00; afr SWAT_FN_STRING_SET_LEN
+CC set length + terminator @ 0x465d00
+f+ SWAT_FN_STRING_SET_LEN 1 @ 0x465d00
+s 0x465d20; afr SWAT_FN_STRING_TRUNCATE
+CC smart-string truncate/reserve @ 0x465d20
+f+ SWAT_FN_STRING_TRUNCATE 1 @ 0x465d20
+s 0x465f10; afr SWAT_FN_FIND_465F10
+CC table find wrapper  +0x24 array  @ 0x465f10
+f+ SWAT_FN_FIND_465F10 1 @ 0x465f10
+s 0x465f40; afr SWAT_FN_FIND_BY_NAME_WILDCARD
+CC find by name  wildcard-aware  @ 0x465f40
+f+ SWAT_FN_FIND_BY_NAME_WILDCARD 1 @ 0x465f40
+s 0x4660e0; afr SWAT_FN_BIGLIST_DTOR2
+CC big list dtor  0x65f0bc chain  @ 0x4660e0
+f+ SWAT_FN_BIGLIST_DTOR2 1 @ 0x4660e0
+s 0x466620; afr SWAT_FN_SMALLLIST_DTOR
+CC small list dtor @ 0x466620
+f+ SWAT_FN_SMALLLIST_DTOR 1 @ 0x466620
+s 0x466690; afr SWAT_FN_ENTRY_CLEAR
+CC entry clear  release + zero  @ 0x466690
+f+ SWAT_FN_ENTRY_CLEAR 1 @ 0x466690
+s 0x4666b0; afr SWAT_FN_LINE_PARSE_4666B0
+CC two-string sscanf line parser @ 0x4666b0
+f+ SWAT_FN_LINE_PARSE_4666B0 1 @ 0x4666b0
+s 0x4667d0; afr SWAT_FN_BST_INSERT6
+CC BST insert flavor 6  entry+8 names  @ 0x4667d0
+f+ SWAT_FN_BST_INSERT6 1 @ 0x4667d0
+s 0x4669c0; afr SWAT_FN_SUBOBJ_DTOR_65F0D0
+CC sub-object dtor  vptr 0x65f0d0  @ 0x4669c0
+f+ SWAT_FN_SUBOBJ_DTOR_65F0D0 1 @ 0x4669c0
+s 0x466a40; afr SWAT_FN_FORMAT_10
+CC format into global buffer  base 10  @ 0x466a40
+f+ SWAT_FN_FORMAT_10 1 @ 0x466a40
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

@@ -1922,6 +1922,33 @@ with a Ghidra containing-procedure walk before concluding it's data.
   net/session helper), `0x463e20` small tagged ctor (vptr 0x65efbc),
   `0x463f00` 4-field reset.
 
+## Batch 47 — sweep 0x464050–0x466fb0 (WON sockets, smart-string ops)
+
+- **WON net objects**: `0x464180` ctor (Winsock refcount, socket
+  fields = -1, vptr 0x65f010), `0x464230` dtor (shutdown+close,
+  WSACleanup when refcount hits 0), `0x4646a0` global net-object
+  create under critical section (`DAT_006c4018`) via `0x5af3f0`,
+  `0x464800` release counterpart, `0x4648b0` helper ctor
+  (vptr 0x65f05c), `0x464950` helper dtor, `0x464f90`/`0x4650b0`
+  big socket send/recv handlers (WSA error paths `0x556e70`).
+- **Smart-string ops**: `0x4654f0` copy-assign, `0x4659b0`
+  replace/erase range, `0x465c20` erase tail, `0x465d00` set length
+  + terminator, `0x465d20` truncate/reserve, `0x465f10` table find
+  wrapper (+0x24 array), `0x465f40` find by name (wildcard `*`
+  handling).
+- **Refcounted object**: ctor `0x4653f0` (vptr 0x666588, refcounted
+  param at +0x54), dtor `0x465460`, `0x465650` string release
+  helper, `0x465bc0` ref assign (dec old/inc new).
+- **Session helper**: `0x4648b0`/`0x464950` above,
+  `0x465800` alloc 0x7c session object (vptr 0x65f05c chain),
+  `0x4660e0` big dtor (0x65f0bc chain), `0x466620` small list dtor,
+  `0x466690` entry clear.
+- **Line parser** `0x4666b0` (sscanf two 300-byte strings +
+  fields, defaults -1.0f/100), BST insert `0x4667d0` (names via
+  entry+8), sub-dtor `0x4669c0` (0x65f0d0), small formatter
+  `0x466a40` (`0x62c3d9` into global buffer 0x6c4040, base 10).
+- `0x466fb0` (5 bytes) has no Ghidra procedure (thunk) — noted.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
