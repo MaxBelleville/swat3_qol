@@ -25,7 +25,7 @@ struct Config {
     int vsync = 1;
     int msaa = 0;
     int anisotropy = 8;
-    int renderScale = 100;                 // percent of output-fit size to render at: < 100 upscales (spatial filter), > 100 supersamples and downsamples
+    int renderScale = 150;                 // percent of output-fit size to render at: < 100 upscales (spatial filter), > 100 supersamples and downsamples (150 = shipped default; costs ~nothing on a 1999 game)
     int mipmaps = 1;
     int upscaleKernel = 0;                // spatial upscale (RenderScale < 100): 0 = Catmull-Rom, 1 = Lanczos-2 (sharper)
     float mipBias = 0.f;                   // sampler LOD bias: negative = sharper textures at distance (can shimmer)
@@ -40,11 +40,11 @@ struct Config {
     float lightmapBlur = 0.f;              // gaussian soften of lightmaps at sample time, percent
     float lightmapTonemap = 0.f;           // filmic curve on the lightmap product, percent (lifts dark areas)
     int lightmapDeband = 0;               // ordered noise proportional to the lightmap's local step (kills 5/6-bit bands)
-    int ambientOcclusion = 0;              // soft shading where surfaces meet
+    int ambientOcclusion = 1;              // soft shading where surfaces meet
     int aoStrength = 100;                  // percent
-    int aoRadius = 32;                     // game units (about inches)
+    int aoRadius = 14;                     // game units (about inches; small radius keeps distant translucent quads out of reach)
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
-    int aoTranslucentSkip = 0;             // experimental: attenuate AO behind translucent surfaces (off = standard SSAO)
+    int aoTranslucentSkip = 1;             // attenuate AO behind translucent surfaces (off = standard SSAO)
     int flashlightFix = 0;                 // per-pixel player flashlight (sharper pool)
     int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only, 5 game diffuse only, 6 game specular only, 7 stage-1 lightmap texture only
     int loadingScreens = 1;                // stretch top-left 1:1 loading-screen blits to the full virtual screen
@@ -63,8 +63,8 @@ struct Config {
     int colorGrade = 0;                    // present colour grade: saturation 1.15 + contrast 1.06
     int vignette = 0;                      // present vignette (multiplicative, gently: corners ~0.88)
     int fxaa = 0;                          // FXAA-style single-pass AA on the scene RT (native scale only)
-    int smaa = 0;                         // SMAA 1x instead of FXAA (needs the area/search LUTs; native scale only)
-    int bloom = 0;                         // bloom on the scene RT (bright pass + half-res blur, added in present)
+    int smaa = 1;                         // SMAA 1x instead of FXAA (needs the area/search LUTs; native scale only)
+    int bloom = 1;                         // bloom on the scene RT (bright pass + half-res blur, added in present; threshold tuned so daylight skies stay put)
     int bloomView = 0;                     // debug: 1 = blurred bloom, 2 = bright pass, 3 = horizontal blur (needs Bloom=1)
     // Modifier chords: storage is swat.cfg encoded lines (modIndex*256+keyVk, 1=Shift 2=Ctrl
     // 3=Alt) REPLACING the action's plain line, plus legacy [Chords] ini entries merged at
