@@ -1894,6 +1894,34 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - **0x460f90** `SWAT_FN_RMTEXT_RELEASE` `{ EM_FREE(*this) }` —
   partner of `SWAT_FN_TEXT_SET` (RMText release).
 
+## Batch 46 — sweep 0x461010–0x463f20 (net client object, WSA errors)
+
+- **Smart-string append** `0x461010` (grow by old+new length,
+  copy, free old) and `0x4610c0` (replace pointer).
+- **String table find** `0x461240` (entry[0] compare, "entry %s not
+  found" logged twice via log + console).
+- **Table pair holder**: ctor `0x4617a0` (two 2-elem arrays),
+  dtor `0x461820` (array destroys).
+- **Net client object** (the class with `WSAStartup` at
+  `FUN_00462460`, vptr 0x65ef18): `0x462460` ctor (Winsock refcount +
+  two members 0x65ef64), `0x4625b0` dtor (WSA cleanup refcount
+  decrement path), `0x462690` socket cleanup (shutdown+close main
+  socket and per-connection sockets), `0x4621e0` **WSA error text
+  formatter** (switch over WSAGetLastError codes → human strings,
+  logs via `0x556e70`), `0x462410` address formatter
+  (`inet_ntoa` + optional ":port" append), `SWAT_FN_RESOLVE_NET_HOST`
+  (0x462350) and `SWAT_FN_GET_LOCAL_NET_HOST_NAME` (0x4623b0).
+- Ctor helper `0x461fa0` (builds the 0x54/0x5c sub-objects
+  `0x463330`/`0x462460`), line parser `0x4618b0` (sscanf 4 tokens),
+  BST node remove helper `0x461dc0`.
+- **Refcounted smart pointers**: get-with-incref `0x463c20`
+  ([this+0x60]), set-with-incref `0x463df0`.
+- Sub-dtors `0x461d60` (0x65eebc), `0x461f00` (0x65eea8 chain),
+  `0x463290` (0x65ef64), `0x463330` (0x65ef6c region),
+  `0x4633d0` (0x65ef6c dtor), `0x463f20` (0x65efc4 ctor of
+  net/session helper), `0x463e20` small tagged ctor (vptr 0x65efbc),
+  `0x463f00` 4-field reset.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
