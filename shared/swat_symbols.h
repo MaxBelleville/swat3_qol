@@ -655,6 +655,34 @@ static const uintptr_t SWAT_FN_RECT_OFFSET_COPY = 0x454ea0;      // rect+offset 
 static const uintptr_t SWAT_FN_GET_8C8 = 0x454f70;               // return [this+0x8c8]
 static const uintptr_t SWAT_FN_SLOT_TO_SCREEN = 0x454f80;        // slot -> screen coords pair
 static const uintptr_t SWAT_FN_BIG_WHEEL_MODE_SWITCH = 0x454ff0; // big wheel/mode switch (tentative)
+// weapons/loadout stats + leadership, batch 42
+static const uintptr_t SWAT_FN_ELEM_FIND_ID = 0x455770;          // element table find by id (+8)
+static const uintptr_t SWAT_FN_ELEM_FIND_NAME = 0x4557b0;        // element table find by name
+static const uintptr_t SWAT_FN_ELEM_FIELD_PACK = 0x455800;       // element record byte pack + validity
+static const uintptr_t SWAT_FN_STAT_AGGREGATE = 0x4559a0;        // stat aggregation big switch
+static const uintptr_t SWAT_FN_ELEM_AGG_DEFAULT = 0x455d80;      // aggregate with default element
+static const uintptr_t SWAT_FN_CURRENT_ELEM_STAT = 0x455e30;     // current element stat (cached +0x38)
+static const uintptr_t SWAT_FN_SLOT_SNAPSHOT_SET = 0x455f40;     // snapshot copy to +0xb14/+0xb18
+static const uintptr_t SWAT_FN_SLOT_SNAPSHOT_DUMP = 0x455fd0;    // snapshot dump per element
+static const uintptr_t SWAT_FN_BIG_STAT_INIT = 0x4560e0;         // stat init big function (tentative)
+static const uintptr_t SWAT_FN_FONT_FROM_SNAPSHOT = 0x456860;    // font loader call with snapshot
+static const uintptr_t SWAT_FN_CURRENT_ELEM_ENSURE = 0x456900;   // ensure current element data (out flags)
+static const uintptr_t SWAT_FN_STAT_PAIR_GET = 0x456c70;         // stat pair/triple get (param or table)
+static const uintptr_t SWAT_FN_ELEM_LOOKUP = 0x456fc0;           // name/type element lookup (session-gated)
+static const uintptr_t SWAT_FN_STAT_SUM_TYPE = 0x457090;         // sum u16+0x18 by type
+static const uintptr_t SWAT_FN_COUNT_FLAG_10 = 0x457100;         // count type + +0x10 flag + zero vals
+static const uintptr_t SWAT_FN_ELEM_SCAN_MATCH = 0x457190;       // scan list match w/ fallback
+static const uintptr_t SWAT_FN_COUNT_TYPE_SUB = 0x457330;        // count {type, sub} matches (fallback chain)
+static const uintptr_t SWAT_FN_COUNT_TYPE_SUB2 = 0x4573e0;       // count {type, sub} matches
+static const uintptr_t SWAT_FN_COUNT_TYPE_SUB3 = 0x457440;       // count {type, sub} matches on entry
+static const uintptr_t SWAT_FN_COUNT_TYPE6 = 0x457490;           // type-6 count with sub compare
+static const uintptr_t SWAT_FN_COUNT_FLAG_15 = 0x457520;         // count +0x15 flag entries
+static const uintptr_t SWAT_FN_COUNT_FLAG_11 = 0x4575c0;         // count +0x11 flag entries
+static const uintptr_t SWAT_FN_COUNT_SUM_BYTES = 0x457650;       // count entries with byte sum != 0
+static const uintptr_t SWAT_FN_LEADERSHIP_INIT = 0x4576d0;       // leadership stats init (ini)
+static const uintptr_t SWAT_FN_LEADERSHIP_UPDATE = 0x457730;     // leadership lazy recompute + ftol
+static const uintptr_t SWAT_FN_BIG_FILE_ENTRIES = 0x4579b0;      // file open + entries big fn (tentative)
+static const uintptr_t SWAT_FN_BIG_STRINGTABLE_BUILD = 0x457e90; // string table build big fn (tentative)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

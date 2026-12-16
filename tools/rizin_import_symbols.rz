@@ -1723,6 +1723,87 @@ f+ SWAT_FN_SLOT_TO_SCREEN 1 @ 0x454f80
 s 0x454ff0; afr SWAT_FN_BIG_WHEEL_MODE_SWITCH
 CC big wheel/mode switch  tentative  @ 0x454ff0
 f+ SWAT_FN_BIG_WHEEL_MODE_SWITCH 1 @ 0x454ff0
+s 0x455770; afr SWAT_FN_ELEM_FIND_ID
+CC element table find by id  +8  @ 0x455770
+f+ SWAT_FN_ELEM_FIND_ID 1 @ 0x455770
+s 0x4557b0; afr SWAT_FN_ELEM_FIND_NAME
+CC element table find by name @ 0x4557b0
+f+ SWAT_FN_ELEM_FIND_NAME 1 @ 0x4557b0
+s 0x455800; afr SWAT_FN_ELEM_FIELD_PACK
+CC element record byte pack + validity @ 0x455800
+f+ SWAT_FN_ELEM_FIELD_PACK 1 @ 0x455800
+s 0x4559a0; afr SWAT_FN_STAT_AGGREGATE
+CC stat aggregation big switch @ 0x4559a0
+f+ SWAT_FN_STAT_AGGREGATE 1 @ 0x4559a0
+s 0x455d80; afr SWAT_FN_ELEM_AGG_DEFAULT
+CC aggregate with default element @ 0x455d80
+f+ SWAT_FN_ELEM_AGG_DEFAULT 1 @ 0x455d80
+s 0x455e30; afr SWAT_FN_CURRENT_ELEM_STAT
+CC current element stat  cached +0x38  @ 0x455e30
+f+ SWAT_FN_CURRENT_ELEM_STAT 1 @ 0x455e30
+s 0x455f40; afr SWAT_FN_SLOT_SNAPSHOT_SET
+CC snapshot copy to +0xb14/+0xb18 @ 0x455f40
+f+ SWAT_FN_SLOT_SNAPSHOT_SET 1 @ 0x455f40
+s 0x455fd0; afr SWAT_FN_SLOT_SNAPSHOT_DUMP
+CC snapshot dump per element @ 0x455fd0
+f+ SWAT_FN_SLOT_SNAPSHOT_DUMP 1 @ 0x455fd0
+s 0x4560e0; afr SWAT_FN_BIG_STAT_INIT
+CC stat init big function  tentative  @ 0x4560e0
+f+ SWAT_FN_BIG_STAT_INIT 1 @ 0x4560e0
+s 0x456860; afr SWAT_FN_FONT_FROM_SNAPSHOT
+CC font loader call with snapshot @ 0x456860
+f+ SWAT_FN_FONT_FROM_SNAPSHOT 1 @ 0x456860
+s 0x456900; afr SWAT_FN_CURRENT_ELEM_ENSURE
+CC ensure current element data  out flags  @ 0x456900
+f+ SWAT_FN_CURRENT_ELEM_ENSURE 1 @ 0x456900
+s 0x456c70; afr SWAT_FN_STAT_PAIR_GET
+CC stat pair/triple get  param or table  @ 0x456c70
+f+ SWAT_FN_STAT_PAIR_GET 1 @ 0x456c70
+s 0x456fc0; afr SWAT_FN_ELEM_LOOKUP
+CC name/type element lookup  session-gated  @ 0x456fc0
+f+ SWAT_FN_ELEM_LOOKUP 1 @ 0x456fc0
+s 0x457090; afr SWAT_FN_STAT_SUM_TYPE
+CC sum u16+0x18 by type @ 0x457090
+f+ SWAT_FN_STAT_SUM_TYPE 1 @ 0x457090
+s 0x457100; afr SWAT_FN_COUNT_FLAG_10
+CC count type + +0x10 flag + zero vals @ 0x457100
+f+ SWAT_FN_COUNT_FLAG_10 1 @ 0x457100
+s 0x457190; afr SWAT_FN_ELEM_SCAN_MATCH
+CC scan list match w/ fallback @ 0x457190
+f+ SWAT_FN_ELEM_SCAN_MATCH 1 @ 0x457190
+s 0x457330; afr SWAT_FN_COUNT_TYPE_SUB
+CC count  type, sub  matches  fallback chain  @ 0x457330
+f+ SWAT_FN_COUNT_TYPE_SUB 1 @ 0x457330
+s 0x4573e0; afr SWAT_FN_COUNT_TYPE_SUB2
+CC count  type, sub  matches @ 0x4573e0
+f+ SWAT_FN_COUNT_TYPE_SUB2 1 @ 0x4573e0
+s 0x457440; afr SWAT_FN_COUNT_TYPE_SUB3
+CC count  type, sub  matches on entry @ 0x457440
+f+ SWAT_FN_COUNT_TYPE_SUB3 1 @ 0x457440
+s 0x457490; afr SWAT_FN_COUNT_TYPE6
+CC type-6 count with sub compare @ 0x457490
+f+ SWAT_FN_COUNT_TYPE6 1 @ 0x457490
+s 0x457520; afr SWAT_FN_COUNT_FLAG_15
+CC count +0x15 flag entries @ 0x457520
+f+ SWAT_FN_COUNT_FLAG_15 1 @ 0x457520
+s 0x4575c0; afr SWAT_FN_COUNT_FLAG_11
+CC count +0x11 flag entries @ 0x4575c0
+f+ SWAT_FN_COUNT_FLAG_11 1 @ 0x4575c0
+s 0x457650; afr SWAT_FN_COUNT_SUM_BYTES
+CC count entries with byte sum  = 0 @ 0x457650
+f+ SWAT_FN_COUNT_SUM_BYTES 1 @ 0x457650
+s 0x4576d0; afr SWAT_FN_LEADERSHIP_INIT
+CC leadership stats init  ini  @ 0x4576d0
+f+ SWAT_FN_LEADERSHIP_INIT 1 @ 0x4576d0
+s 0x457730; afr SWAT_FN_LEADERSHIP_UPDATE
+CC leadership lazy recompute + ftol @ 0x457730
+f+ SWAT_FN_LEADERSHIP_UPDATE 1 @ 0x457730
+s 0x4579b0; afr SWAT_FN_BIG_FILE_ENTRIES
+CC file open + entries big fn  tentative  @ 0x4579b0
+f+ SWAT_FN_BIG_FILE_ENTRIES 1 @ 0x4579b0
+s 0x457e90; afr SWAT_FN_BIG_STRINGTABLE_BUILD
+CC string table build big fn  tentative  @ 0x457e90
+f+ SWAT_FN_BIG_STRINGTABLE_BUILD 1 @ 0x457e90
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

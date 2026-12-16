@@ -1775,6 +1775,35 @@ with a Ghidra containing-procedure walk before concluding it's data.
   rect+offset copy, `0x454f70` return +0x8c8, `0x454f80`
   slot→screen coords pair.
 
+## Batch 42 — sweep 0x455770–0x457e90 (weapons/loadout stats, leadership)
+
+- **Element table finders**: by id `0x455770` (+8), by name
+  `0x4557b0` (strcmp).
+- **Stat aggregation** `0x4559a0` (big switch: field id → table
+  finders `0x456fc0`, sum via `0x457090`/`0x457100`/`0x457520`/
+  `0x4575c0`/`0x457650`); field-pack `0x455800` (byte fields from
+  element record + validity switch); aggregate-with-default
+  `0x455d80`; current-element stat `0x455e30` (cached at +0x38,
+  recompute via `0x456900` + pack `0x455800`).
+- **Element finders by mode/flag**: `0x457090` (sum ushort+0x18 for
+  type), `0x457100` (+0x14/+0x13==0, +0x10 flag), `0x457520`
+  (+0x15 flag), `0x4575c0` (+0x11 flag), `0x457650` (sum bytes
+  +0x13/+0x14), `0x457490` (type 6 special), `0x457330`/
+  `0x4573e0`/`0x457440` (count entries matching {type, sub}).
+- **Name-based element lookup** `0x456fc0` (find by name/type with
+  session gates) + `0x457190` (scan list, match, fallback
+  `0x457440`).
+- **Big aggregators (tentative)**: `0x4560e0` (11.9k units, stat
+  init), `0x4579b0` (6.7k, file open 0x55ff40 + entries read),
+  `0x457e90` (12.2k, string table build).
+- **Leadership stats** `0x4576d0`/`0x457730` — ini-backed init of
+  five stats ("Leadership_Init_Surv/Force/Respect/Rescue") with
+  lazy recompute guard and `__ftol`.
+- **Slot element snapshot** `0x455f40` (copy 4 dwords to +0xb14,
+  realloc pair array +0xb18) and dump `0x455fd0` (per-element pack
+  into fresh array); `0x456860` calls the font-table loader
+  `0x40ad20` with the snapshot.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
