@@ -18,6 +18,7 @@ done
 $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field \
   -DQOL_LOG_NAME='"SwatLastResortASI"' -DQOL_LOG_SUBDIR='"plugins\\"' -DQOL_LOG_TITLE='"SwatLastResortASI"' \
   -I../renderer/src -I../shared -c ../renderer/src/common.cpp -o build/common.o
+if [ -n "$SWAT_EXE" ]; then python3 ../tools/verify_hooks.py --exe "$SWAT_EXE" || exit 1; else echo "patch verifier skipped (set SWAT_EXE=<swat.exe path> to verify patch sites)"; fi
 clang --target=i686-w64-windows-gnu -fuse-ld=lld -nostdlib -shared -o build/SwatLastResortASI.asi \
   $OBJS build/common.o build/asi_res.o $RT/cxx.o $RT/rt.o \
   src/SwatLastResortASI.def -L$L -lkernel32 -luser32 -lgdi32 -lmsvcrt -lole32 -lwinmm \

@@ -1,2 +1,19 @@
 # swat3_qol
-A QoL mod for SWAT 3 that includes a new launcher, new renderer, and several new features including QoL additions as well as an optional ragdoll mod.
+
+SWAT 3 QoL / Last Resort enhancement project. Install layout in the game folder:
+
+| File | What |
+|---|---|
+| `ddraw.dll` + `swat3d11.ini` | Direct3D 11 renderer (graphics only, exports the renderer API) |
+| `winmm.dll` + `plugins\SwatLastResortASI.asi` (+ `plugins\global.ini`, `swat3ragdoll.ini`) | Ultimate ASI Loader + the SwatLastResortASI plugin: all game patches, QoL features, ragdoll, and the ported SWAT3Enhanced features |
+| `SWAT3Launcher.exe` | Settings/launcher front-end for the above |
+
+Folders: `renderer/` (ddraw.dll), `asi/` (SwatLastResortASI.asi),
+`launcher/` (SWAT3Launcher.exe), `shared/` (SWAT exe address registry —
+never hard-code a new hex address in code), `tools/` (build toolchain +
+patch-site verifier), `ragdoll/tests/` (offline physics tests),
+`notes/` (reverse-engineering notes and the ASI rework plan).
+
+Builds are cross-compiled in WSL with llvm-mingw (see CLAUDE.md).
+Set `SWAT_EXE=<path to swat.exe>` before building to run the patch-site
+verifier (`tools/verify_hooks.py`) against your exe.

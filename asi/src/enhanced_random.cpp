@@ -230,7 +230,7 @@ static RMTable* PickerTable(RMApp* app, const RMCall* call) {
         onlyNode.parent = onlyNode.left = onlyNode.right = 0xffff;
         picker.root = 0;
         picker.nodes = &onlyNode;
-        if (pc < 0x530000)
+        if (pc < SWAT_PICKRET_CUSTOM_BASE)
             Log("random mission: hidden selection restored source=%x map=Mission%c", pc, tagged[7]);
     } else {
         // The arrow handlers have normalized their index before the second

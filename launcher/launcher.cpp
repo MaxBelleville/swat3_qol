@@ -59,6 +59,13 @@ static Opt g_opts[] = {
     {TAB_QOL, T_CHECK, F_RENDER, "Restrain instantly, without taking out the cuffs", "QuickRestrain", "Direct", "1"},
     {TAB_QOL, T_CHECK, F_RENDER, "Blood on walls behind people who are shot", "Misc.Blood", "WallSplatter", "1"},
     {TAB_QOL, T_CHECK, F_RENDER, "Officers leave blood too", "Misc.Blood", "IncludeOfficers", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Chosen Stealth/Dynamic mode is never overridden by alerts", "Gameplay.ManualMode", "Enabled", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Radio reports wait for each other (no overlap)", "Gameplay.Radio", "QueueReports", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Ignore repeat compliance calls from the same speaker", "Gameplay.Radio", "LimitCompliance", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Mouse-wheel door opening (in 12 steps)", "Gameplay.Doors", "Incremental", "1"},
+    {TAB_QOL, T_COMBO, F_RENDER, "Longest first bullet hit", "Misc", "ShootDistance", "6000", "3600|Stock range;4200|4200;4800|4800;5400|5400;6000|6000 (far)"},
+    {TAB_QOL, T_CHECK, F_RENDER, "\"Random\" mission in the map pickers", "Multiplayer", "RandomMission", "1"},
+    {TAB_QOL, T_CHECK, F_RENDER, "Multiplayer: require identical build on every PC", "Multiplayer", "RequireSameBuild", "1"},
 
     {TAB_RAGDOLL, T_CHECK, F_RAGDOLL, "Ragdoll physics for characters who die", "Ragdoll", "Enabled", "1"},
     {TAB_RAGDOLL, T_COMBO, F_RAGDOLL, "Death animation before physics takes over", "Ragdoll", "Delay", "0.3", "0|None (collapse at once);0.3|Short (0.3 s);0.6|Medium (0.6 s);1.0|Long (1 s)"},
@@ -556,11 +563,25 @@ static void Build() {
     for (int i = 0; i < TAB_COUNT; i++) { TCITEMA ti = {}; ti.mask = TCIF_TEXT; ti.pszText = (char*)tabs[i]; SendMessageA(g_tab, TCM_INSERTITEMA, i, (LPARAM)&ti); }
     int row[TAB_COUNT] = {0};
     bool haveRender = Exists(Path("ddraw.dll")), haveRag = Exists(Path("swat3ragdoll.ini"));   // ragdoll lives in SwatLastResortASI.asi since ASI phase 3
+    bool haveAsi = Exists(Path("winmm.dll")) && Exists(Path("plugins\\SwatLastResortASI.asi"));
+    bool leftoverDsound = Exists(Path("dsound.dll"));
+    bool leftoverEnhanced = Exists(Path("plugins\\SWAT3Enhanced.asi"));
+    auto warnRow = [&](int tab, const char* text) {
+        Make("STATIC", text, tab == TAB_DISPLAY ? WS_VISIBLE : 0, 22, top + row[tab] * rowH, W - 44, 18, tab);
+        row[tab]++;
+    };
     if (!haveRender) {
-        Make("STATIC", "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.", WS_VISIBLE, 22, top, W - 44, 18, TAB_DISPLAY);
-        Make("STATIC", "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.", 0, 22, top, W - 44, 18, TAB_QOL);
-        row[TAB_DISPLAY] = row[TAB_QOL] = 1;
+        warnRow(TAB_DISPLAY, "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.");
+        warnRow(TAB_QOL, "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.");
     }
+    if (!haveAsi) {
+        warnRow(TAB_DISPLAY, "The QoL plugin (winmm.dll + plugins\\SwatLastResortASI.asi) is not in this folder. QoL/gameplay settings need it.");
+        warnRow(TAB_QOL, "The QoL plugin (winmm.dll + plugins\\SwatLastResortASI.asi) is not in this folder. QoL/gameplay settings need it.");
+    }
+    if (leftoverDsound)
+        warnRow(TAB_DISPLAY, "WARNING: an old dsound.dll (pre-ASI ragdoll) is still in this folder - delete it; ragdoll now lives in SwatLastResortASI.asi.");
+    if (leftoverEnhanced)
+        warnRow(TAB_DISPLAY, "WARNING: SWAT3Enhanced.asi is still in plugins - delete it; its features are built into SwatLastResortASI.asi now (double-loading conflicts).");
     if (!haveRag) { Make("STATIC", "The ragdoll add-on (in SwatLastResortASI.asi; settings in swat3ragdoll.ini) is not installed in this folder.", 0, 22, top, W - 44, 18, TAB_RAGDOLL); row[TAB_RAGDOLL] = 1; }
     for (int i = 0; i < kNumOpts; i++) {
         Opt& o = g_opts[i];

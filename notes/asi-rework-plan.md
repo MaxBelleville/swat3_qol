@@ -451,11 +451,22 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   cause not fully isolated (stock game likely has the same latent
   attract-mode race — stock DirectDraw cannot run on modern Windows
   here to baseline). Marvin to confirm in mission playtests.
-- **Phase 5 — packaging/docs.** Combined ZIP layout (§4), launcher
-  updates (§9), README/CLAUDE/INI docs refreshed, verifier wired
-  into builds, final matrix: original + each variant exe,
-  single-player + MP host/client, doors wheel, random mission MP,
-  same-build reject/accept, ASI-absent fallback.
+- **Phase 5 — packaging/docs (DONE 2026-12-15).** Launcher: seven new
+  toggles (manual mode, radio ×2, doors, shoot distance combo, random
+  mission, require-same-build) + presence warnings (missing renderer/
+  ASI, leftover dsound.dll, leftover SWAT3Enhanced.asi); built static
+  with mingw64 and verified via LAUNCHER_TEST -flip/-save (new launcher
+  deployed to the game folder). Verifier: `tools/verify_hooks.py` +
+  `tools/patch_manifest.json` (66 sites generated from the original
+  exe by `tools/gen_patch_manifest.py`) — checks all five exes (66/66
+  each) and audits sources for undefined SWAT_* names / stray address
+  literals; wired into asi+renderer builds behind `$SWAT_EXE`.
+  Packaging: asi/package.sh (loader + LICENSE + plugins + ragdoll ini)
+  and renderer/package.sh verified; renderer ZIP entry renamed to
+  SWAT3-Renderer-README.txt after it clobbered the game's ReadMe.txt
+  in testing (placeholder note left in its place — restore via Steam
+  verify). Final matrix beyond boot/install logs (MP host/client,
+  doors wheel feel, random draw) needs Marvin's playtest.
 
 Rollback at every phase: previous ZIPs still work (old `ddraw.dll`
 + old `dsound.dll` pair); removing `winmm.dll` disables the ASI

@@ -12,6 +12,7 @@ for f in src/*.cpp; do
   $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -I../shared -c $f -o $o
   OBJS="$OBJS $o"
 done
+if [ -n "$SWAT_EXE" ]; then python3 ../tools/verify_hooks.py --exe "$SWAT_EXE" || exit 1; else echo "patch verifier skipped (set SWAT_EXE=<swat.exe path> to verify patch sites)"; fi
 clang --target=i686-w64-windows-gnu -fuse-ld=lld -nostdlib -shared -o build/ddraw.dll $OBJS $RT/cxx.o $RT/rt.o \
   src/ddraw.def -L$L -lkernel32 -luser32 -lgdi32 -lmsvcrt -lole32 -Wl,--entry,_DllMainCRTStartup@12 -Wl,--kill-at 2>&1
 echo "built build/ddraw.dll"

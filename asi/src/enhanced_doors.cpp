@@ -341,7 +341,7 @@ static void __thiscall DoorsClientTick(void* selfPtr, float dt) {
     u8 previous = *((u8*)self + 0x4B8);
     if (previous != self->state && previous && !(previous == 7 && self->Tagged()))
         Log("doors: client door=%x state=%d->%d flags=%x angleBits=%x", (unsigned)self, previous, self->state, self->flags.value, *(u32*)&self->angle);
-    if (self->vtable != 0x668914 || !self->Tagged() || self->state != 5) {
+    if (self->vtable != SWAT_VT_WHEEL_DOOR || !self->Tagged() || self->state != 5) {
         CallStockClientTick(self, dt);
         return;
     }
@@ -464,7 +464,7 @@ static void __thiscall DoorsReceive(void* selfPtr, WheelInputPacket* packet, int
     if (!DoorsEnabled()) return;
     if (control.door.generation) {
         WheelDoor* old = (WheelDoor*)control.door.ResolveServer();
-        if (!old || old->vtable != 0x668914 || !old->Tagged() || old->state != 5 ||
+        if (!old || old->vtable != SWAT_VT_WHEEL_DOOR || !old->Tagged() || old->state != 5 ||
             ((old->flags.value >> 16) & 255) == Held ||
             old->angle == old->limit * (int)((old->flags.value >> 16) & 255) / Steps) {
             control.door.generation = 0;
@@ -490,7 +490,7 @@ static void __thiscall DoorsReceive(void* selfPtr, WheelInputPacket* packet, int
         return;
     }
     WheelDoor* door = TraceDoor(actor, packet->heading, packet->pitch);
-    if (!door || door->vtable != 0x668914) {
+    if (!door || door->vtable != SWAT_VT_WHEEL_DOOR) {
         Log("doors: aim missed regular door, hit=%x type=%x", (unsigned)door, door ? door->vtable : 0);
         return;
     }

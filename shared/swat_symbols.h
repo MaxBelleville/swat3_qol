@@ -47,6 +47,7 @@ static const uintptr_t SWAT_VT_EPROMPT = 0x663b04;          // prompt element (n
 static const uintptr_t SWAT_VT_KEYMAP_PROMPT = 0x664420;    // Keyboard Mapping capture prompt
 static const uintptr_t SWAT_VT_MENU_ELEMENT = 0x65ff9c;     // game's own command-menu HUD element
 static const uintptr_t SWAT_VT_FLASHLIGHT_LIGHT = 0x6659fc; // player flashlight light object (152 bytes)
+static const uintptr_t SWAT_VT_WHEEL_DOOR = 0x668914;       // regular door vtable (incremental doors check)
 static const uintptr_t SWAT_VT_RM_FIELD_IMAGE = 0x663aec;   // briefing image field vtable (RMField::Apply)
 static const uintptr_t SWAT_VT_RM_FIELD_TEXT = 0x663d88;    // briefing text field vtable
 
@@ -72,6 +73,7 @@ static const uintptr_t SWAT_FN_SKIN_UPDATE = 0x5744c0;      // skin instance upd
 static const uintptr_t SWAT_FN_SKELETON_FK = 0x573bb0;      // skeleton forward kinematics (ragdoll)
 static const uintptr_t SWAT_FN_BULLET_HIT_HANDLER = 0x61cbb0;
 static const uintptr_t SWAT_FN_SEH_BULLET_HIT = 0x65bb8c;   // SEH handler pushed by that handler's prologue
+static const uintptr_t SWAT_FN_SEH_CLIENT_TICK = 0x6593ea;  // SEH handler pushed by WheelDoor::ClientTick prologue
 static const uintptr_t SWAT_FN_DX_ERROR_HANDLER = 0x559100; // DirectX error reporter (movie screen)
 static const uintptr_t SWAT_FN_VSPRINTF = 0x62bb60;         // game's vsprintf (FatalError formatting; Enhanced _vsprintf_0062BB60)
 static const uintptr_t SWAT_FN_SET_MODE = 0x407c30;         // display-mode setter (slot-patched by HookSetMode)
@@ -160,8 +162,11 @@ static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL2 = 0x497014;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET2 = 0x49701a;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL3 = 0x49bc71;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET3 = 0x49bc77;
+static const uintptr_t SWAT_SITE_NET_FORWARD_CALLER = 0x540b74; // sole caller return addr of NetForward (modcheck stub)
+static const uintptr_t SWAT_FN_NET_FORWARD_BODY = 0x541dc0;     // original NetForward body continuation
 // Map-picker GetMaps return addresses (Enhanced PickerTable dispatch; the
 // picker exposes its extra "Random" slot only to these callers).
+static const uintptr_t SWAT_PICKRET_CUSTOM_BASE = 0x530000;     // Custom screen code region bound
 static const uintptr_t SWAT_PICKRET_CUSTOM_1 = 0x530907;   // Custom arrows (first read)
 static const uintptr_t SWAT_PICKRET_CUSTOM_2 = 0x530a1d;   // Custom title
 static const uintptr_t SWAT_PICKRET_CUSTOM_3 = 0x530abf;   // Custom picture

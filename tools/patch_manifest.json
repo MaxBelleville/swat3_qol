@@ -1,0 +1,467 @@
+{
+ "source_exe": "swat_original.exe",
+ "sites": [
+  {
+   "name": "diagnostics.fatal_error",
+   "symbol": "SWAT_FN_FATAL_ERROR",
+   "address": "0x556e70",
+   "length": 5,
+   "expect": "b870170000"
+  },
+  {
+   "name": "manualmode.release_side",
+   "symbol": "SWAT_FN_MODE_PANEL_RELEASE_SIDE",
+   "address": "0x507680",
+   "length": 5,
+   "expect": "8b44240453"
+  },
+  {
+   "name": "manualmode.refresh",
+   "symbol": "SWAT_FN_MODE_WORLD_REFRESH",
+   "address": "0x4defb0",
+   "length": 5,
+   "expect": "53568bf157"
+  },
+  {
+   "name": "manualmode.cover_think",
+   "symbol": "SWAT_FN_COVER_CHOICE_THINK",
+   "address": "0x4f45b0",
+   "length": 5,
+   "expect": "5153568bf1"
+  },
+  {
+   "name": "radio.update",
+   "symbol": "SWAT_FN_DIALOG_PLAYER_OPS_UPDATE",
+   "address": "0x6035c0",
+   "length": 5,
+   "expect": "83ec105556"
+  },
+  {
+   "name": "radio.add_conversation",
+   "symbol": "SWAT_FN_DIALOG_PLAYER_OPS_ADD_CONVERSATION",
+   "address": "0x6037f0",
+   "length": 5,
+   "expect": "83ec08a14c"
+  },
+  {
+   "name": "shoot.trace_and_fire",
+   "symbol": "SWAT_FN_BULLET_TRACE_AND_FIRE",
+   "address": "0x61ac10",
+   "length": 5,
+   "expect": "81eca80000"
+  },
+  {
+   "name": "random.set_map",
+   "symbol": "SWAT_FN_RM_OPTIONS_SET_MAP",
+   "address": "0x452a20",
+   "length": 5,
+   "expect": "568bf18b4c"
+  },
+  {
+   "name": "random.get_maps",
+   "symbol": "SWAT_FN_RM_APP_GET_MAPS",
+   "address": "0x407890",
+   "length": 5,
+   "expect": "568bf18b86"
+  },
+  {
+   "name": "random.field_apply",
+   "symbol": "SWAT_FN_RM_FIELD_APPLY",
+   "address": "0x53f710",
+   "length": 5,
+   "expect": "8b410483c1"
+  },
+  {
+   "name": "doors.wheel_up",
+   "symbol": "SWAT_FN_WHEEL_GAME_WHEEL_UP",
+   "address": "0x405d00",
+   "length": 5,
+   "expect": "83ec088b44"
+  },
+  {
+   "name": "doors.wheel_down",
+   "symbol": "SWAT_FN_WHEEL_GAME_WHEEL_DOWN",
+   "address": "0x405d70",
+   "length": 5,
+   "expect": "83ec088b44"
+  },
+  {
+   "name": "doors.send_input",
+   "symbol": "SWAT_FN_WHEEL_SEND_INPUT",
+   "address": "0x42f2a0",
+   "length": 5,
+   "expect": "8b0ddc0d6c"
+  },
+  {
+   "name": "doors.open",
+   "symbol": "SWAT_FN_WHEEL_DOOR_OPEN",
+   "address": "0x5fd300",
+   "length": 5,
+   "expect": "64a1000000"
+  },
+  {
+   "name": "doors.close",
+   "symbol": "SWAT_FN_WHEEL_DOOR_CLOSE",
+   "address": "0x5fd5d0",
+   "length": 5,
+   "expect": "64a1000000"
+  },
+  {
+   "name": "doors.tick",
+   "symbol": "SWAT_FN_WHEEL_DOOR_TICK",
+   "address": "0x5fcb90",
+   "length": 5,
+   "expect": "64a1000000"
+  },
+  {
+   "name": "doors.client_tick",
+   "symbol": "SWAT_FN_WHEEL_DOOR_CLIENT_TICK",
+   "address": "0x5fe150",
+   "length": 5,
+   "expect": "6aff68ea93"
+  },
+  {
+   "name": "doors.receive",
+   "symbol": "SWAT_FN_WHEEL_PEER_RECEIVE",
+   "address": "0x41f980",
+   "length": 5,
+   "expect": "64a1000000"
+  },
+  {
+   "name": "modcheck.enabled_count",
+   "symbol": "SWAT_FN_MOD_SOURCES_ENABLED_COUNT",
+   "address": "0x4277b0",
+   "length": 5,
+   "expect": "8b513c33c0"
+  },
+  {
+   "name": "modcheck.enabled_at",
+   "symbol": "SWAT_FN_MOD_SOURCES_ENABLED_AT",
+   "address": "0x4277d0",
+   "length": 5,
+   "expect": "8b513c5333"
+  },
+  {
+   "name": "modcheck.find",
+   "symbol": "SWAT_FN_MOD_SOURCES_FIND",
+   "address": "0x42ac60",
+   "length": 5,
+   "expect": "5356578bf9"
+  },
+  {
+   "name": "modcheck.write_names",
+   "symbol": "SWAT_FN_MOD_SOURCES_WRITE_NAMES",
+   "address": "0x427810",
+   "length": 5,
+   "expect": "83ec288b41"
+  },
+  {
+   "name": "modcheck.forward",
+   "symbol": "SWAT_FN_NET_ROSTER_FORWARD",
+   "address": "0x548c40",
+   "length": 5,
+   "expect": "8b44240c8b"
+  },
+  {
+   "name": "modcheck.apply_online",
+   "symbol": "SWAT_FN_JOIN_RESULT_APPLY_ONLINE",
+   "address": "0x554810",
+   "length": 5,
+   "expect": "83ec08568b"
+  },
+  {
+   "name": "modcheck.apply_lan",
+   "symbol": "SWAT_FN_JOIN_RESULT_APPLY_LAN",
+   "address": "0x546210",
+   "length": 5,
+   "expect": "81ec080100"
+  },
+  {
+   "name": "gamefix.menu_fallback_w",
+   "symbol": "SWAT_SITE_MENU_FALLBACK_W_INSTR",
+   "address": "0x403490",
+   "length": 1,
+   "expect": "b8"
+  },
+  {
+   "name": "gamefix.menu_fallback_h",
+   "symbol": "SWAT_SITE_MENU_FALLBACK_H_INSTR",
+   "address": "0x403495",
+   "length": 1,
+   "expect": "b9"
+  },
+  {
+   "name": "gamefix.debrief_h",
+   "symbol": "SWAT_SITE_DEBRIEF_RES_H_INSTR",
+   "address": "0x522ecd",
+   "length": 1,
+   "expect": "68"
+  },
+  {
+   "name": "gamefix.debrief_w",
+   "symbol": "SWAT_SITE_DEBRIEF_RES_W_INSTR",
+   "address": "0x522ed2",
+   "length": 1,
+   "expect": "68"
+  },
+  {
+   "name": "gamefix.drawdistance_push",
+   "symbol": "SWAT_SITE_DRAWDIST_PUSH",
+   "address": "0x4064f5",
+   "length": 1,
+   "expect": "68"
+  },
+  {
+   "name": "gamefix.drawdistance_lea",
+   "symbol": "SWAT_SITE_DRAWDIST_LEA",
+   "address": "0x4064fa",
+   "length": 1,
+   "expect": "8d"
+  },
+  {
+   "name": "gamefix.mode_filter",
+   "symbol": "SWAT_SITE_MODE_FILTER",
+   "address": "0x55cff1",
+   "length": 8,
+   "expect": "81f9800200007507"
+  },
+  {
+   "name": "gamefix.fov_call",
+   "symbol": "SWAT_SITE_FOV_CALL",
+   "address": "0x55aca7",
+   "length": 5,
+   "expect": "e884e30100"
+  },
+  {
+   "name": "gamefix.16bit_check",
+   "symbol": "SWAT_SITE_16BIT_CHECK",
+   "address": "0x55bd55",
+   "length": 5,
+   "expect": "83f8107410"
+  },
+  {
+   "name": "gamefix.keybind_prologue",
+   "symbol": "SWAT_FN_TEXT_SET",
+   "address": "0x460fa0",
+   "length": 5,
+   "expect": "538bd9568b"
+  },
+  {
+   "name": "gamefix.cfg_save_prologue",
+   "symbol": "SWAT_FN_CFG_SAVE",
+   "address": "0x4420e0",
+   "length": 5,
+   "expect": "5156578bf9"
+  },
+  {
+   "name": "gamefix.prompt_msg_prologue",
+   "symbol": "SWAT_FN_PROMPT_MSG",
+   "address": "0x536fa0",
+   "length": 5,
+   "expect": "538b5c2408"
+  },
+  {
+   "name": "gamefix.keymap_reset",
+   "symbol": "SWAT_FN_KEYMAP_RESET",
+   "address": "0x4400a0",
+   "length": 6,
+   "expect": "64a100000000"
+  },
+  {
+   "name": "gamefix.bucket_guard",
+   "symbol": "SWAT_FN_CFG_SET_BUCKET",
+   "address": "0x422a20",
+   "length": 9,
+   "expect": "8b44240c8b54240850"
+  },
+  {
+   "name": "hit.handler_entry",
+   "symbol": "SWAT_FN_BULLET_HIT_HANDLER",
+   "address": "0x61cbb0",
+   "length": 7,
+   "expect": "6aff688cbb6500"
+  },
+  {
+   "name": "hit.decal_spawn_check",
+   "symbol": "SWAT_FN_DECAL_SPAWN",
+   "address": "0x517120",
+   "length": 4,
+   "expect": "8b4c2404"
+  },
+  {
+   "name": "gamefix.scene_name",
+   "symbol": "SWAT_FN_OPEN_SCENE",
+   "address": "0x428540",
+   "length": 6,
+   "expect": "81ecfc000000"
+  },
+  {
+   "name": "gamefix.lm32_entry",
+   "symbol": "SWAT_SITE_LM32_PATCH1",
+   "address": "0x57fcd1",
+   "length": 5,
+   "expect": "660fb65601"
+  },
+  {
+   "name": "gamefix.lm32_dst_lea",
+   "symbol": "SWAT_SITE_LM32_DST_LEA",
+   "address": "0x57fc4e",
+   "length": 8,
+   "expect": "8d3c50a148046b00"
+  },
+  {
+   "name": "gamefix.setmode_slot",
+   "symbol": "SWAT_SITE_SETMODE_SLOT",
+   "address": "0x65d4c8",
+   "length": 4,
+   "expect": "307c4000"
+  },
+  {
+   "name": "gamefix.tex_create_cmp_w",
+   "symbol": "SWAT_SITE_TEX_CREATE_CMP_W",
+   "address": "0x565f80",
+   "length": 2,
+   "expect": "81ff"
+  },
+  {
+   "name": "gamefix.tex_create_cmp_h",
+   "symbol": "SWAT_SITE_TEX_CREATE_CMP_H",
+   "address": "0x565f88",
+   "length": 2,
+   "expect": "81fb"
+  },
+  {
+   "name": "gamefix.tex_create_msg",
+   "symbol": "SWAT_SITE_TEX_CREATE_MSG_INSTR",
+   "address": "0x565f96",
+   "length": 1,
+   "expect": "68"
+  },
+  {
+   "name": "gamefix.tex_load_cmp_w",
+   "symbol": "SWAT_SITE_TEX_LOAD_CMP_W",
+   "address": "0x566276",
+   "length": 2,
+   "expect": "81fe"
+  },
+  {
+   "name": "gamefix.tex_load_cmp_h",
+   "symbol": "SWAT_SITE_TEX_LOAD_CMP_H",
+   "address": "0x56627e",
+   "length": 2,
+   "expect": "81fb"
+  },
+  {
+   "name": "gamefix.tex_load_msg",
+   "symbol": "SWAT_SITE_TEX_LOAD_MSG_INSTR",
+   "address": "0x56628b",
+   "length": 1,
+   "expect": "68"
+  },
+  {
+   "name": "gamefix.tex_tga_cmp_w",
+   "symbol": "SWAT_SITE_TEX_TGA_CMP_W",
+   "address": "0x5844b1",
+   "length": 3,
+   "expect": "6681f9"
+  },
+  {
+   "name": "gamefix.tex_tga_cmp_h",
+   "symbol": "SWAT_SITE_TEX_TGA_CMP_H",
+   "address": "0x5844c2",
+   "length": 2,
+   "expect": "663d"
+  },
+  {
+   "name": "qol.hud_call",
+   "symbol": "SWAT_SITE_HUD_DRAW_CALL",
+   "address": "0x4999da",
+   "length": 5,
+   "expect": "8b11ff5260"
+  },
+  {
+   "name": "qol.speech_wrapper",
+   "symbol": "SWAT_FN_SPEECH_WRAPPER",
+   "address": "0x603320",
+   "length": 6,
+   "expect": "81eca8000000"
+  },
+  {
+   "name": "qol.world_trace",
+   "symbol": "SWAT_FN_WORLD_TRACE",
+   "address": "0x46f8b0",
+   "length": 6,
+   "expect": "81ec88000000"
+  },
+  {
+   "name": "console.execute_entry",
+   "symbol": "SWAT_FN_CONSOLE_EXECUTE",
+   "address": "0x4218d0",
+   "length": 5,
+   "expect": "b818140000"
+  },
+  {
+   "name": "console.cheat_entry",
+   "symbol": "SWAT_FN_CONSOLE_CHEAT_CHECK",
+   "address": "0x421c40",
+   "length": 6,
+   "expect": "558bec83e4f8"
+  },
+  {
+   "name": "ragdoll.skin",
+   "symbol": "SWAT_FN_SKIN_UPDATE",
+   "address": "0x5744c0",
+   "length": 8,
+   "expect": "83ec34568b74243c"
+  },
+  {
+   "name": "ragdoll.is_kind_of",
+   "symbol": "SWAT_FN_IS_KIND_OF",
+   "address": "0x434780",
+   "length": 4,
+   "expect": "8b015657"
+  },
+  {
+   "name": "ragdoll.skeleton_fk",
+   "symbol": "SWAT_FN_SKELETON_FK",
+   "address": "0x573bb0",
+   "length": 8,
+   "expect": "64a1000000006aff"
+  },
+  {
+   "name": "quickcuff.secure",
+   "symbol": "SWAT_FN_CHAR_SECURE",
+   "address": "0x5e5580",
+   "length": 4,
+   "expect": "538b5c24"
+  },
+  {
+   "name": "quickcuff.notify",
+   "symbol": "SWAT_FN_NOTIFY_SECURE",
+   "address": "0x42f7e0",
+   "length": 6,
+   "expect": "8b0d88986c00"
+  },
+  {
+   "name": "movie.timeformat_push",
+   "symbol": "SWAT_SITE_MOVIE_TIMEFORMAT_PUSH",
+   "address": "0x57c0ef",
+   "length": 1,
+   "expect": "50"
+  },
+  {
+   "name": "movie.timeformat_call",
+   "symbol": "SWAT_SITE_MOVIE_TIMEFORMAT_CALL",
+   "address": "0x57c0f0",
+   "length": 5,
+   "expect": "e80bd0fdff"
+  },
+  {
+   "name": "movie.dx_error_ret",
+   "symbol": "SWAT_SITE_DX_ERROR_RET",
+   "address": "0x5591df",
+   "length": 1,
+   "expect": "c3"
+  }
+ ]
+}

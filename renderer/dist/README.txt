@@ -1,5 +1,13 @@
 SWAT 3 Direct3D 11 renderer 0.17.0
 ==================================
+IMPORTANT (0.17.0 split): the command menu, nametags, quick restrain and the
+other QoL/gameplay features no longer live in this DLL. They moved to the
+SwatLastResortASI plugin (a separate zip: winmm.dll + plugins\SwatLastResortASI.asi).
+Install BOTH zips for the full experience. This DLL alone still runs the game
+with the new renderer and the movie fix; without the ASI there are no QoL
+features. If an old dsound.dll (pre-ASI ragdoll) is still in the folder,
+delete it - ragdoll now lives in the ASI too.
+
 Same as 0.15.1 (command menu, team selection, nametags, quick restrain), with the ambient
 occlusion experiment switched off and taken out of the settings file.
 Also in this build (not yet in the settings file defaults): an optional sharper flashlight
@@ -33,7 +41,11 @@ are rejected by the game's loader at any size.
 Install
   1. Back up your current ddraw.dll and swat3d11.ini.
   2. Copy this ddraw.dll and swat3d11.ini into the SWAT 3 folder.
-  3. To go back, restore your backed-up files.
+  3. Also install the SwatLastResortASI zip (winmm.dll in the folder,
+     SwatLastResortASI.asi + global.ini in plugins\, swat3ragdoll.ini
+     next to swat.exe), and delete any old dsound.dll.
+  4. To go back, restore your backed-up files and remove winmm.dll +
+     the plugins folder.
 
 Optional: transcoded movies (swatavifix.res)
   The game's movies are Indeo 5, which modern Windows can no longer decode: the movie
