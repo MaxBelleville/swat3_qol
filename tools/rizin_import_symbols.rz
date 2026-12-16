@@ -73,10 +73,10 @@ s 0x4022d0; afr SWAT_FN_VEC8_RESET_VPTR
 CC  this = 0  vtable slot only  @ 0x4022d0
 f+ SWAT_FN_VEC8_RESET_VPTR 1 @ 0x4022d0
 s 0x403300; afr SWAT_FN_NOOP_A
-CC empty stub   180 callers  @ 0x403300
+CC empty stub   180 callers  retail log-macro sink  @ 0x403300
 f+ SWAT_FN_NOOP_A 1 @ 0x403300
 s 0x405940; afr SWAT_FN_NOOP_B
-CC second empty stub   70 callers  @ 0x405940
+CC second empty stub   70 callers  retail log-macro sink  @ 0x405940
 f+ SWAT_FN_NOOP_B 1 @ 0x405940
 s 0x4037c0; afr SWAT_FN_REF_RELEASE
 CC refcount release: -- this+1 , at 0 call vtbl 0  1  @ 0x4037c0
@@ -401,6 +401,19 @@ f+ SWAT_FN_ENGINE_VIDEO_START 1 @ 0x4049a0
 s 0x405810; afr SWAT_FN_SPLASH_DIALOG_PROC
 CC dialog 242 proc  Loading Game Files splash  tentative  @ 0x405810
 f+ SWAT_FN_SPLASH_DIALOG_PROC 1 @ 0x405810
+s 0x55aeb0; afr SWAT_FN_FILEMGR_FROM_INI
+CC build file-manager chain from swat.ini paths @ 0x55aeb0
+f+ SWAT_FN_FILEMGR_FROM_INI 1 @ 0x55aeb0
+s 0x5574e0; afr SWAT_FN_REGISTER_FILEMGR
+CC hand file-manager object to framework @ 0x5574e0
+f+ SWAT_FN_REGISTER_FILEMGR 1 @ 0x5574e0
+s 0x42d8b0; afr SWAT_FN_INI_GET_INT
+CC ini int getter with default  memory limits  @ 0x42d8b0
+f+ SWAT_FN_INI_GET_INT 1 @ 0x42d8b0
+s 0x4082e0; afr SWAT_FN_STATE_ENTER
+CC enter initial state  1 normal / 8 nointro-map  @ 0x4082e0
+f+ SWAT_FN_STATE_ENTER 1 @ 0x4082e0
+f+ SWAT_G_SPLASH_HWND 4 @ 0x6c0de8
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

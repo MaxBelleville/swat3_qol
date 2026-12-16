@@ -588,6 +588,58 @@ engine window: the "Loading Game Files.." splash. It loads string
 before the bulk of startup (the remaining ~24k units of decompile:
 data/menu loading).
 
+## Batch 14 — rest of 0x4049a0 startup (after the splash)
+
+Ordered sequence after `VIDEO_INIT` + `SET_MODE` + splash creation:
+
+1. **File managers from Swat.ini**: small object via `0x55ada0`
+   (0x20 alloc), then `0x55aeb0("swat.ini", callback 0x4057e0, 3,
+   pathbuf, 1)` builds the file-manager chain. Failure is fatal:
+   log `"No file managers found. Check SW..."` + `exit(0)`
+   (`0x62acf9`). Success hands the object to the framework
+   (`0x5574e0`).
+2. **Subsystem constructions** (each `new` + ctor, stored into engine
+   fields): `0x446190` (0x34) → +0x734, `0x446530` (0x34) → +0x738,
+   `0x421040` (0x107c, console), alloc → `0x447320`, `0x427190`,
+   `0x427390`, ini readers `0x45b740`/`0x45bb50` (second swat.ini
+   pass), `0x46eb00`, alloc → `0x54bfa0`, alloc → `0x4511a0`,
+   `0x410d30`+`0x410e40` pair. Console banner printed:
+   `"Welcome to SWAT3 EE build %s"` / `"Nov 12 2001"` (via
+   `SWAT_FN_CONSOLE_PRINT` 0x421e50). Three vector registrations
+   (`0x556070` + push_back `0x555d10` + `0x5560a0`).
+3. **Adapter re-apply + console script**: config adapter re-read
+   (`0x4043b0` → `0x441210`), then console-execute `0x4218d0` runs
+   `"run console_con"`.
+4. **Second argv pass** (stricmp `0x6389e0`): `-start_single %s` /
+   `-script` → console `"run %s"`; `-ptfile %s` → `"ptfile %s"`;
+   texture forcing (`-lowrestex`/`-hirestex` log lines), `-lineskip`,
+   `-nomirrors`, `-join`/`-host`, `-monolmaps`, `-deathmatch`,
+   `-paintball`, `-modem N`, `-seed N` (atoi), `-verifyanims`,
+   `-nointro`, `-nomultitex`, adapter re-apply, `-window`/
+   `-fullscreen`, `-screensize W H` (invalid →
+   `"Error: invalid size specified..."`), `-primarygun`/`-skinname`/
+   `-officername`/`-camoname` (next arg via TEXT_SET), `-wonunreliable`,
+   `-udpreliable`, `-nop2p`, `-editprompts`, `-nosysmsg`, `-handsup`;
+   anything else → `"Invalid command line parameter '%s'"`.
+5. **Memory limits from ini** (`0x42d8b0` = ini int getter with
+   default): `LightmapCacheSize` (tier-scaled ×1/×2/×4, clamped),
+   `SpriteMemLimit2D` (24 MB), `SpriteMemLimit3D` (4 MB),
+   `SkelAnimMemLimit` (4 MB) → engine fields.
+6. **Finish**: `0x5377e0("Heat_Cue", …)`, dismiss splash
+   (`SendMessageA(splash, WM_COMMAND, 2)`), enter initial state via
+   `0x4082e0(1)` — or state 8 when nointro/map global set (skipped
+   entirely for join/host), `0x4420e0()`, and seed:
+   `srand((subsystem+0xa8 == -1) ? timeGetTime() & 0x7fff : stored)`
+   via `SWAT_FN_SRAND`.
+
+**Noop-stub insight:** `SWAT_FN_NOOP_A/B` are called all over this
+function with printf-style arguments (`"Forcing low res textures"`,
+error formats) despite having empty bodies — in the retail build
+they are debug-log macros compiled to no-op calls (arguments are
+literals, so nothing observable happens). In a debug build the same
+call sites presumably printed. Either way: treat NOOP_A/B call sites
+as log statements when reading decompiles.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
