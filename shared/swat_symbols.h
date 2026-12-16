@@ -463,6 +463,26 @@ static const uintptr_t SWAT_FN_BROADCAST_VT48 = 0x425160;         // list broadc
 static const uintptr_t SWAT_FN_BROADCAST_VT58 = 0x4251e0;         // list broadcast vtbl+0x58 (void)
 static const uintptr_t SWAT_FN_BROADCAST_VT54 = 0x425210;         // list broadcast vtbl+0x54 (void)
 static const uintptr_t SWAT_FN_TEXT_LAYOUT = 0x425260;            // text measure/layout into RECT (tentative)
+// file managers + SCI messages, batch 28
+static const uintptr_t SWAT_FN_COMPOSITE_KEY_FIND = 0x425780;     // sprintf-composed key BST lookup
+static const uintptr_t SWAT_FN_BIGLIST_DTOR = 0x425900;           // nested-list dtor (0x65e454 chain)
+static const uintptr_t SWAT_FN_SCI_MESSAGE_PARSE = 0x426650;      // SCI message file parser (state +0x50)
+static const uintptr_t SWAT_FN_LISTOBJ_DTOR2 = 0x426ad0;          // list-object dtor (0x65e480)
+static const uintptr_t SWAT_FN_LIST_CLEAR = 0x426b80;             // clear list entries via 0x55e250
+static const uintptr_t SWAT_FN_DIALOG_LINE_CHECK = 0x426bc0;      // last-char '!' name test (tentative)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E480 = 0x426c20;     // sub-object dtor (vptr 0x65e480)
+static const uintptr_t SWAT_FN_BST_FIND_INDEX = 0x426ca0;         // BST find -> u16 index or -1
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E468 = 0x426d70;     // sub-object dtor (vptr 0x65e468)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E470 = 0x426e60;     // sub-object dtor (vptr 0x65e470)
+static const uintptr_t SWAT_FN_TWOSTRING_DTOR8 = 0x426ee0;        // two-string entry dtor (3 releases)
+static const uintptr_t SWAT_FN_OBJ65E488_CTOR = 0x426f80;         // ctor (vptr 0x65e488, member 0x65e440)
+static const uintptr_t SWAT_FN_OBJ65E488_DTOR = 0x427030;         // dtor for 0x426f80 class (8 releases)
+static const uintptr_t SWAT_FN_INDEXED_STRING_COPY = 0x427140;    // copy list[idx] string to buffer
+static const uintptr_t SWAT_FN_STARTUP_MEMBER_CTOR2 = 0x427190;   // startup member ctor (0x65e48c family)
+static const uintptr_t SWAT_FN_STARTUP_MEMBER_DTOR2 = 0x4272d0;   // startup member dtor
+static const uintptr_t SWAT_FN_FILEMGR_BUILD = 0x427390;          // startup: exe-dir paths + open + register dirs
+static const uintptr_t SWAT_FN_REGISTER_SEARCH_DIRS = 0x427670;  // strtok search-dir registration
+static const uintptr_t SWAT_FN_FILEMGR_OPEN = 0x4278f0;           // file-manager open/search implementation
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)

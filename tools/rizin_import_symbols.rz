@@ -1147,6 +1147,63 @@ f+ SWAT_FN_BROADCAST_VT54 1 @ 0x425210
 s 0x425260; afr SWAT_FN_TEXT_LAYOUT
 CC text measure/layout into RECT  tentative  @ 0x425260
 f+ SWAT_FN_TEXT_LAYOUT 1 @ 0x425260
+s 0x425780; afr SWAT_FN_COMPOSITE_KEY_FIND
+CC sprintf-composed key BST lookup @ 0x425780
+f+ SWAT_FN_COMPOSITE_KEY_FIND 1 @ 0x425780
+s 0x425900; afr SWAT_FN_BIGLIST_DTOR
+CC nested-list dtor  0x65e454 chain  @ 0x425900
+f+ SWAT_FN_BIGLIST_DTOR 1 @ 0x425900
+s 0x426650; afr SWAT_FN_SCI_MESSAGE_PARSE
+CC SCI message file parser  state +0x50  @ 0x426650
+f+ SWAT_FN_SCI_MESSAGE_PARSE 1 @ 0x426650
+s 0x426ad0; afr SWAT_FN_LISTOBJ_DTOR2
+CC list-object dtor  0x65e480  @ 0x426ad0
+f+ SWAT_FN_LISTOBJ_DTOR2 1 @ 0x426ad0
+s 0x426b80; afr SWAT_FN_LIST_CLEAR
+CC clear list entries via 0x55e250 @ 0x426b80
+f+ SWAT_FN_LIST_CLEAR 1 @ 0x426b80
+s 0x426bc0; afr SWAT_FN_DIALOG_LINE_CHECK
+CC last-char     name test  tentative  @ 0x426bc0
+f+ SWAT_FN_DIALOG_LINE_CHECK 1 @ 0x426bc0
+s 0x426c20; afr SWAT_FN_SUBOBJ_DTOR_65E480
+CC sub-object dtor  vptr 0x65e480  @ 0x426c20
+f+ SWAT_FN_SUBOBJ_DTOR_65E480 1 @ 0x426c20
+s 0x426ca0; afr SWAT_FN_BST_FIND_INDEX
+CC BST find -  u16 index or -1 @ 0x426ca0
+f+ SWAT_FN_BST_FIND_INDEX 1 @ 0x426ca0
+s 0x426d70; afr SWAT_FN_SUBOBJ_DTOR_65E468
+CC sub-object dtor  vptr 0x65e468  @ 0x426d70
+f+ SWAT_FN_SUBOBJ_DTOR_65E468 1 @ 0x426d70
+s 0x426e60; afr SWAT_FN_SUBOBJ_DTOR_65E470
+CC sub-object dtor  vptr 0x65e470  @ 0x426e60
+f+ SWAT_FN_SUBOBJ_DTOR_65E470 1 @ 0x426e60
+s 0x426ee0; afr SWAT_FN_TWOSTRING_DTOR8
+CC two-string entry dtor  3 releases  @ 0x426ee0
+f+ SWAT_FN_TWOSTRING_DTOR8 1 @ 0x426ee0
+s 0x426f80; afr SWAT_FN_OBJ65E488_CTOR
+CC ctor  vptr 0x65e488, member 0x65e440  @ 0x426f80
+f+ SWAT_FN_OBJ65E488_CTOR 1 @ 0x426f80
+s 0x427030; afr SWAT_FN_OBJ65E488_DTOR
+CC dtor for 0x426f80 class  8 releases  @ 0x427030
+f+ SWAT_FN_OBJ65E488_DTOR 1 @ 0x427030
+s 0x427140; afr SWAT_FN_INDEXED_STRING_COPY
+CC copy list idx  string to buffer @ 0x427140
+f+ SWAT_FN_INDEXED_STRING_COPY 1 @ 0x427140
+s 0x427190; afr SWAT_FN_STARTUP_MEMBER_CTOR2
+CC startup member ctor  0x65e48c family  @ 0x427190
+f+ SWAT_FN_STARTUP_MEMBER_CTOR2 1 @ 0x427190
+s 0x4272d0; afr SWAT_FN_STARTUP_MEMBER_DTOR2
+CC startup member dtor @ 0x4272d0
+f+ SWAT_FN_STARTUP_MEMBER_DTOR2 1 @ 0x4272d0
+s 0x427390; afr SWAT_FN_FILEMGR_BUILD
+CC startup: exe-dir paths + open + register dirs @ 0x427390
+f+ SWAT_FN_FILEMGR_BUILD 1 @ 0x427390
+s 0x427670; afr SWAT_FN_REGISTER_SEARCH_DIRS
+CC strtok search-dir registration @ 0x427670
+f+ SWAT_FN_REGISTER_SEARCH_DIRS 1 @ 0x427670
+s 0x4278f0; afr SWAT_FN_FILEMGR_OPEN
+CC file-manager open/search implementation @ 0x4278f0
+f+ SWAT_FN_FILEMGR_OPEN 1 @ 0x4278f0
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000

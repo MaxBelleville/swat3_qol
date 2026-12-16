@@ -1168,6 +1168,40 @@ with a Ghidra containing-procedure walk before concluding it's data.
   layout into a RECT via font metrics (`0x55f520`, `0x568710`).
 - Sub-dtors: `0x424e00` (0x65e438); two-string dtors `0x424e80`.
 
+## Batch 28 — sweep 0x425780–0x4278f0 (file managers, SCI messages)
+
+- **File-manager subsystem** (startup path): `0x427390`
+  `SWAT_FN_FILEMGR_BUILD` (caller 0x4049a0) — exe-dir path build
+  (trailing backslash fix), allocs, opens via `0x4278f0`
+  `SWAT_FN_FILEMGR_OPEN` (findfirst `0x62ae5f`, register `0x5688c0`/
+  `0x568ae0`), registers dirs via `0x427670`
+  `SWAT_FN_REGISTER_SEARCH_DIRS` (strtok on `","`, trim, trailing
+  backslash strip; clears + re-adds the search list, then teardown
+  calls `0x4075a0`/`0x407710`/`0x55df70`/`0x55e310`).
+- **0x426650** `SWAT_FN_SCI_MESSAGE_PARSE` — Sierra SCI message-file
+  parser: line reader via vtbl+0x28 (2999 chars), state field +0x50
+  (EOF→5), formfeed/`"SCI Message Editor"` header skip, per-line
+  sscanf into message entries. Caller 0x425ac0. (SWAT 3 dialog text
+  uses SCI message resources.)
+- **0x425780** `SWAT_FN_COMPOSITE_KEY_FIND` — sprintf-composed key
+  (`"%s%s%s%s"`) BST lookup returning object + index out-param.
+- **0x426ca0** `SWAT_FN_BST_FIND_INDEX` — BST find returning u16
+  index or −1 (names at object+4).
+- **0x426bc0** `SWAT_FN_DIALOG_LINE_CHECK` (tentative) — last-char
+  `'!'` test on a name string (dialog priority marker?).
+- **0x427140** `SWAT_FN_INDEXED_STRING_COPY` — bounded copy of
+  list[idx] string to caller buffer.
+- **Startup members**: ctor `0x427190` (two `0x555bd0(0x14)` members,
+  vptrs 0x65e4a0/0x65e498/0x65e490, root u16 0xffff) — called from
+  engine-startup 0x4049a0; dtor `0x4272d0`. Ctor `0x426f80`
+  (vptr 0x65e488) / dtor `0x427030`.
+- **Dtors**: big list dtor `0x425900` (0x65e454 chain, nested list
+  `0x55e250` per entry), `0x426ad0` (0x65e480), clear helper
+  `0x426b80`, sub-dtors `0x426c20` (0x65e480), `0x426d70` (0x65e468),
+  `0x426e60` (0x65e470), two-string dtors `0x426ee0`.
+- `0x426f40` (8 bytes) has no Ghidra procedure (mid-function/thunk) —
+  noted, not registered.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
