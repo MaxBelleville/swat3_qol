@@ -707,6 +707,35 @@ static const uintptr_t SWAT_FN_RANDOM_ELEMENT = 0x45a4b0;        // random eleme
 static const uintptr_t SWAT_FN_CONDITION_LIST_PARSE = 0x45a4d0;  // condition list tokenizer parser
 static const uintptr_t SWAT_FN_BIG_SCRIPT_PARSE = 0x45a5c0;      // big script/condition parser (tentative)
 static const uintptr_t SWAT_FN_TOKEN_SPLIT = 0x45ade0;            // strtok pair splitter
+// deathmatch scoring + entity factories, batch 44
+static const uintptr_t SWAT_FN_DM_SCORES_INIT_A = 0x45b040;      // deathmatch score ini init A (+0x118..)
+static const uintptr_t SWAT_FN_DM_SCORES_INIT_B = 0x45baf0;      // deathmatch score ini init B (+0x28..)
+static const uintptr_t SWAT_FN_DM_SCORES_CTOR = 0x45b740;        // deathmatch score object ctor (0x65edb0)
+static const uintptr_t SWAT_FN_RANDOM_SPAWN_PICK = 0x45b250;     // random spawn point pick
+static const uintptr_t SWAT_FN_ENTITY_FACTORY_CTOR = 0x45b7f0;  // entity factory ctor (0x65edb0 chain)
+static const uintptr_t SWAT_FN_ENTITY_FACTORY_DTOR = 0x45b980;  // entity factory dtor
+static const uintptr_t SWAT_FN_SPAWN_BUILD_A = 0x45b2e0;        // spawn builder A (entries push)
+static const uintptr_t SWAT_FN_SPAWN_BUILD_B = 0x45b540;        // spawn builder B
+static const uintptr_t SWAT_FN_REGION_LOG = 0x45b0b0;           // origin/angle region log
+static const uintptr_t SWAT_FN_SPAWN_TABLE_BUILD = 0x45bb50;    // spawn table build (big)
+static const uintptr_t SWAT_FN_ACTOR_DESC_CTOR = 0x45be10;      // actor descriptor ctor (0x12c)
+static const uintptr_t SWAT_FN_NAME_LINKED_LIST = 0x45bfe0;      // name-linked list find/set
+static const uintptr_t SWAT_FN_ENTRY_CREATE_45C060 = 0x45c060;  // entry create (tentative)
+static const uintptr_t SWAT_FN_BIG_45C2B0 = 0x45c2b0;           // big function (tentative)
+static const uintptr_t SWAT_FN_REBUILD_DM_LIST = 0x45c830;      // rebuild list + deathmatch init
+static const uintptr_t SWAT_FN_ACTOR_SPAWN_BIG = 0x45c9e0;      // actor spawn big function
+static const uintptr_t SWAT_FN_BIG_45CD00 = 0x45cd00;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_45CEB0 = 0x45ceb0;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_45D210 = 0x45d210;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_45D720 = 0x45d720;           // big function (tentative)
+static const uintptr_t SWAT_FN_BIG_45DA00 = 0x45da00;           // big function (tentative)
+static const uintptr_t SWAT_FN_ENTITY_CREATE_PARAMS = 0x45dce0; // entity create from params (6.3k)
+
+// misc one-liners
+static const uintptr_t SWAT_FN_IDX_GET_1C = 0x45bad0;            // return [[this+0x1c]+4][idx]
+static const uintptr_t SWAT_FN_INIT_9999999 = 0x45c7c0;          // triple init 9999999 + [3]=0
+static const uintptr_t SWAT_FN_INIT_MINUS1 = 0x45c7e0;           // init {-1} record
+static const uintptr_t SWAT_FN_INDEX_STRIDE_3A0 = 0x45c800;      // idx*0x3a0 + base
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

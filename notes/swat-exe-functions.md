@@ -1830,6 +1830,35 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - Big registered tentatively: `0x45a260` (format into 13 buffers +
   keyvalue parse), `0x45a400` (substring find across records).
 
+## Batch 44 — sweep 0x45b040–0x45dce0 (deathmatch scoring, entity factories)
+
+- **Deathmatch score config** (ini getters `0x42d8b0`): init-A
+  `0x45b040` (+0x118…+0x128: EnemyKill=1, FriendlyKill=-1,
+  UnarmedKill=-1, Capture=2, Death=-1), init-B `0x45baf0`
+  (+0x28…+0x38 same keys), ctor `0x45b740` (vptr 0x65edb0,
+  inline copies of the same ini reads).
+- **Random spawn-point pick** `0x45b250` (static string guard,
+  list[param] → random element of entry's list).
+- **Entity factory family** (vptr 0x65edb0/0x65edb8/0x65edc0):
+  ctor `0x45b7f0` (members 0x60/0x48 vptr 0x65edc0, 0x30 vptr
+  0x65edb8, `0x45e360`), dtor `0x45b980`, spawn builders
+  `0x45b2e0`/`0x45b540` (alloc entries via `0x45e320`, vptr
+  0x65e440, push_back), region log `0x45b0b0` ("Origin (%f,%f,%f)"
+  / "Angle %f" formats).
+- **Actor descriptor ctor** `0x45be10` (0x12c alloc, five member
+  ctors `0x45e340/440/570` via CALL_N_TIMES `0x401f40`, deathmatch
+  scores `0x45b040`, big script parse `0x45a5c0`).
+- **Spawn-table build** `0x45bb50` (big: parse tables, `0x469ba0…`).
+- **Name-linked list** `0x45bfe0` (find by name chain, set +0x1c).
+- **Big functions (tentative)**: `0x45c060` (entry create), `0x45c2b0`
+  (6k units), `0x45c830` (rebuild list + deathmatch init), `0x45c9e0`
+  (actor spawn big), `0x45cd00`, `0x45ceb0`, `0x45d210` (6.3k),
+  `0x45d720`, `0x45da00` (4.2k), `0x45dce0` (6.3k, entity create
+  from params).
+- Small: `0x45bad0` indexed getter (+0x1c list), `0x45c7c0` init
+  9999999 triple, `0x45c7e0` init {-1}, `0x45c800` index*0x3a0 +
+  base.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

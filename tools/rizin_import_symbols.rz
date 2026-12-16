@@ -1873,6 +1873,84 @@ f+ SWAT_FN_BIG_SCRIPT_PARSE 1 @ 0x45a5c0
 s 0x45ade0; afr SWAT_FN_TOKEN_SPLIT
 CC strtok pair splitter @ 0x45ade0
 f+ SWAT_FN_TOKEN_SPLIT 1 @ 0x45ade0
+s 0x45b040; afr SWAT_FN_DM_SCORES_INIT_A
+CC deathmatch score ini init A  +0x118..  @ 0x45b040
+f+ SWAT_FN_DM_SCORES_INIT_A 1 @ 0x45b040
+s 0x45baf0; afr SWAT_FN_DM_SCORES_INIT_B
+CC deathmatch score ini init B  +0x28..  @ 0x45baf0
+f+ SWAT_FN_DM_SCORES_INIT_B 1 @ 0x45baf0
+s 0x45b740; afr SWAT_FN_DM_SCORES_CTOR
+CC deathmatch score object ctor  0x65edb0  @ 0x45b740
+f+ SWAT_FN_DM_SCORES_CTOR 1 @ 0x45b740
+s 0x45b250; afr SWAT_FN_RANDOM_SPAWN_PICK
+CC random spawn point pick @ 0x45b250
+f+ SWAT_FN_RANDOM_SPAWN_PICK 1 @ 0x45b250
+s 0x45b7f0; afr SWAT_FN_ENTITY_FACTORY_CTOR
+CC entity factory ctor  0x65edb0 chain  @ 0x45b7f0
+f+ SWAT_FN_ENTITY_FACTORY_CTOR 1 @ 0x45b7f0
+s 0x45b980; afr SWAT_FN_ENTITY_FACTORY_DTOR
+CC entity factory dtor @ 0x45b980
+f+ SWAT_FN_ENTITY_FACTORY_DTOR 1 @ 0x45b980
+s 0x45b2e0; afr SWAT_FN_SPAWN_BUILD_A
+CC spawn builder A  entries push  @ 0x45b2e0
+f+ SWAT_FN_SPAWN_BUILD_A 1 @ 0x45b2e0
+s 0x45b540; afr SWAT_FN_SPAWN_BUILD_B
+CC spawn builder B @ 0x45b540
+f+ SWAT_FN_SPAWN_BUILD_B 1 @ 0x45b540
+s 0x45b0b0; afr SWAT_FN_REGION_LOG
+CC origin/angle region log @ 0x45b0b0
+f+ SWAT_FN_REGION_LOG 1 @ 0x45b0b0
+s 0x45bb50; afr SWAT_FN_SPAWN_TABLE_BUILD
+CC spawn table build  big  @ 0x45bb50
+f+ SWAT_FN_SPAWN_TABLE_BUILD 1 @ 0x45bb50
+s 0x45be10; afr SWAT_FN_ACTOR_DESC_CTOR
+CC actor descriptor ctor  0x12c  @ 0x45be10
+f+ SWAT_FN_ACTOR_DESC_CTOR 1 @ 0x45be10
+s 0x45bfe0; afr SWAT_FN_NAME_LINKED_LIST
+CC name-linked list find/set @ 0x45bfe0
+f+ SWAT_FN_NAME_LINKED_LIST 1 @ 0x45bfe0
+s 0x45c060; afr SWAT_FN_ENTRY_CREATE_45C060
+CC entry create  tentative  @ 0x45c060
+f+ SWAT_FN_ENTRY_CREATE_45C060 1 @ 0x45c060
+s 0x45c2b0; afr SWAT_FN_BIG_45C2B0
+CC big function  tentative  @ 0x45c2b0
+f+ SWAT_FN_BIG_45C2B0 1 @ 0x45c2b0
+s 0x45c830; afr SWAT_FN_REBUILD_DM_LIST
+CC rebuild list + deathmatch init @ 0x45c830
+f+ SWAT_FN_REBUILD_DM_LIST 1 @ 0x45c830
+s 0x45c9e0; afr SWAT_FN_ACTOR_SPAWN_BIG
+CC actor spawn big function @ 0x45c9e0
+f+ SWAT_FN_ACTOR_SPAWN_BIG 1 @ 0x45c9e0
+s 0x45cd00; afr SWAT_FN_BIG_45CD00
+CC big function  tentative  @ 0x45cd00
+f+ SWAT_FN_BIG_45CD00 1 @ 0x45cd00
+s 0x45ceb0; afr SWAT_FN_BIG_45CEB0
+CC big function  tentative  @ 0x45ceb0
+f+ SWAT_FN_BIG_45CEB0 1 @ 0x45ceb0
+s 0x45d210; afr SWAT_FN_BIG_45D210
+CC big function  tentative  @ 0x45d210
+f+ SWAT_FN_BIG_45D210 1 @ 0x45d210
+s 0x45d720; afr SWAT_FN_BIG_45D720
+CC big function  tentative  @ 0x45d720
+f+ SWAT_FN_BIG_45D720 1 @ 0x45d720
+s 0x45da00; afr SWAT_FN_BIG_45DA00
+CC big function  tentative  @ 0x45da00
+f+ SWAT_FN_BIG_45DA00 1 @ 0x45da00
+s 0x45dce0; afr SWAT_FN_ENTITY_CREATE_PARAMS
+CC entity create from params  6.3k  @ 0x45dce0
+f+ SWAT_FN_ENTITY_CREATE_PARAMS 1 @ 0x45dce0
+s 0x45bad0; afr SWAT_FN_IDX_GET_1C
+CC return   this+0x1c +4  idx  @ 0x45bad0
+f+ SWAT_FN_IDX_GET_1C 1 @ 0x45bad0
+s 0x45c7c0; afr SWAT_FN_INIT_9999999
+CC triple init 9999999 +  3 =0 @ 0x45c7c0
+f+ SWAT_FN_INIT_9999999 1 @ 0x45c7c0
+s 0x45c7e0; afr SWAT_FN_INIT_MINUS1
+CC init  -1  record @ 0x45c7e0
+f+ SWAT_FN_INIT_MINUS1 1 @ 0x45c7e0
+s 0x45c800; afr SWAT_FN_INDEX_STRIDE_3A0
+CC idx 0x3a0 + base @ 0x45c800
+f+ SWAT_FN_INDEX_STRIDE_3A0 1 @ 0x45c800
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
