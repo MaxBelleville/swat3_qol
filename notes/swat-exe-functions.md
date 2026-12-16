@@ -561,6 +561,33 @@ appears to have only 7 method slots (0x57ad30, 0x57ad70, 0x57ae80,
   at engine+0xc on mode change. Renderer objects are stateless
   converters (color tables / HW blit dispatch) plus the element array.
 
+## Batch 13 — "who picks 1/2/3": engine video start (0x4049a0)
+
+`FUN_004049a0` opens with the mode decision, verbatim:
+
+```c
+iVar5 = DAT_006c0de4;                 // adapter-mode global
+if (DAT_006c0de4 == 0) iVar5 = in_ECX[0x199];   // engine+0x664 (config-derived)
+FUN_0055b6a0(iVar5);                  // SWAT_FN_VIDEO_INIT(mode)
+```
+
+So the mode comes from exactly two places, both set in the engine ctor
+(0x403dd0): the cmdline switches `-secondary` (1) / `-primary` (2) /
+`-software` (3) write global `0x6c0de4`; when that stays 0, the config
+adapter-name apply (`0x441210(name, 1)`) seeds engine field +0x664.
+No probing/heuristic at video-start time — the choice is made in the
+ctor, the start merely consumes it.
+
+Immediately after `VIDEO_INIT`, `0x4049a0` calls vtable+0x84
+(`SWAT_FN_SET_MODE`) with the configured resolution
+(`DAT_006c0d68/6c`) — or **640×480 fallback when the nointro/map
+global `DAT_0069525c` is set** — then creates dialog resource 242
+(proc `0x405810`, `SWAT_FN_SPLASH_DIALOG_PROC` tentative) on the
+engine window: the "Loading Game Files.." splash. It loads string
+1001 into it (`0x557010`) and allocates a small `0x55ada0` object
+before the bulk of startup (the remaining ~24k units of decompile:
+data/menu loading).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

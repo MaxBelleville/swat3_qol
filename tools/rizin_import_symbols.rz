@@ -395,6 +395,12 @@ CC 0x374 composite subsystem ctor  engine+0x4dc  @ 0x436a10
 f+ SWAT_FN_SUBSYSTEM_CTOR 1 @ 0x436a10
 f+ SWAT_GUID_DDRAW4 1 @ 0x66b900
 f+ SWAT_G_DD_DRIVER_GUID 4 @ 0x6cae18
+s 0x4049a0; afr SWAT_FN_ENGINE_VIDEO_START
+CC mode pick  global or engine+0x664  -  VIDEO_INIT -  SET_MODE -  splash @ 0x4049a0
+f+ SWAT_FN_ENGINE_VIDEO_START 1 @ 0x4049a0
+s 0x405810; afr SWAT_FN_SPLASH_DIALOG_PROC
+CC dialog 242 proc  Loading Game Files splash  tentative  @ 0x405810
+f+ SWAT_FN_SPLASH_DIALOG_PROC 1 @ 0x405810
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
