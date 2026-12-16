@@ -928,6 +928,51 @@ section parsers:
   `0x40ffd0` cycle-to-next-selection (predicate `0x411d10`, apply
   on change).
 
+## Batch 22 — sweep 0x410120–0x413470 (campaigns loader, dualobj subclasses)
+
+- **Campaigns**: `0x410e40` `SWAT_FN_CAMPAIGNS_SCAN` (startup caller
+  0x4049a0) — `_findfirst(".\\campaigns\\*.dat")` loop building the
+  campaign list (string objects + push_back), loading each via
+  `0x411450`. `0x411110` load-by-index, `0x411140`/`0x4118b0`
+  open/load variants (path `".\\campaigns\\" + name + suffix`,
+  open `0x55ff40`, construct vptr 0x65d7b4/0x65d7d8 objects),
+  `0x410120` `SWAT_FN_CAMPAIGNS_FILE_LOAD` (per-file line parser,
+  128-byte token buffers, push_back entries), `0x411720` select +
+  nested apply (`0x40fd00`) + "PlayerInfoCustomCareer" string.
+  Sub-dtors: triplet `0x410b30/b80/bd0` (vptr 0x65d77c),
+  `0x411090` (0x65d78c list class), `0x4112f0` (0x65d7b4),
+  `0x4116a0` (0x65d7d8), `0x411d00` vptr setter.
+- **Engine member**: ctor `0x410d30` (startup) / dtor `0x410d60`
+  (engine dtor) — member with vptr 0x65d784, sub-object chain
+  0x65d73c.
+- **0x410c20** `SWAT_FN_NESTEDLIST_APPLY2` (tentative) — nested-list
+  match + alloc/push of matching entries.
+- **0x411d10** `SWAT_FN_ENTRY_PREDICATE` — flag-inverted
+  `vtable[0]()` boolean (used by CYCLE_SELECTION).
+- **0x411d50** `SWAT_FN_STRING_ASSIGN_OR_EMPTY` — TEXT_SET(param or
+  empty) + release helper.
+- **0x411db0** `SWAT_FN_SMARTOBJ_DESTROY` — destroy *this via
+  slot+4(1) + string release.
+- **0x412340** `SWAT_FN_PICK_RANDOM_FILTERED` — collect ≤100 entries
+  passing two predicate helpers (`0x430080`/`0x430010` on +0x1c),
+  excluding a given index list, return `rand() % count` pick.
+- **0x412480** `SWAT_FN_WEAPON_LINE_PARSE` (tentative) — sscanf
+  `"%s %s %d %d %d %d %d %s %s %c…"` with bounds (<12, <11, <11,
+  <0x29), `"0"`→empty normalization, `$`-resolve; error
+  `"Invalid parameter"`. Caller 0x411ff0.
+- **Dualobj subclasses**: ctor2 `0x4127e0` (vptr 0x65d828, sscanf line
+  into +0x40… fields, STRING_INTERN name), ctor3 `0x413470`
+  (0x65d9f0); subclass ctors `0x412f70` (0x65d898), `0x4131f0`
+  (0x65d910), `0x413310` (0x65d980) all tail-call ctor2; dtors
+  `0x412740`, `0x413020`, and twins `0x4129a0`/`0x413230`/`0x413350`;
+  sub-dtors `0x411b20` (0x65d784), `0x411ba0` (0x65d734),
+  `0x411c20` (0x65d73c), `0x412690` (0x65d818).
+- **0x412de0** `SWAT_FN_SCROLL_CLAMP_ADJUST` (tentative) — clamped
+  counter += param against `[vtbl+0x68() − base]` range.
+- **0x4130f0** `SWAT_FN_TIMED_ENTRY_STAMP` — find-or-create entry by
+  id (+0x24), stamp name (strncpy 0x20) + `timeGetTime()`; if the
+  stamp slot is already set, destroy the entry instead (toggle).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

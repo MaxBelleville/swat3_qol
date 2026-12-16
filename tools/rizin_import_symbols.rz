@@ -646,6 +646,123 @@ f+ SWAT_FN_NAMETABLE_DTOR 1 @ 0x40aa70
 s 0x40ad20; afr SWAT_FN_FONT_TABLE_LOAD
 CC font description loader  tentative  calls 0x40bee0  @ 0x40ad20
 f+ SWAT_FN_FONT_TABLE_LOAD 1 @ 0x40ad20
+s 0x410120; afr SWAT_FN_CAMPAIGNS_FILE_LOAD
+CC per-file campaign line parser  tentative  @ 0x410120
+f+ SWAT_FN_CAMPAIGNS_FILE_LOAD 1 @ 0x410120
+s 0x410b30; afr SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_A
+CC campaign sub-object dtor  vptr 0x65d77c  @ 0x410b30
+f+ SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_A 1 @ 0x410b30
+s 0x410b80; afr SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_B
+CC campaign sub-object dtor twin B @ 0x410b80
+f+ SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_B 1 @ 0x410b80
+s 0x410bd0; afr SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_C
+CC campaign sub-object dtor twin C @ 0x410bd0
+f+ SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_C 1 @ 0x410bd0
+s 0x410c20; afr SWAT_FN_NESTEDLIST_APPLY2
+CC nested-list match alloc/push  tentative  @ 0x410c20
+f+ SWAT_FN_NESTEDLIST_APPLY2 1 @ 0x410c20
+s 0x410d30; afr SWAT_FN_ENGINE_MEMBER_CTOR
+CC startup member ctor  vptr 0x65d784  @ 0x410d30
+f+ SWAT_FN_ENGINE_MEMBER_CTOR 1 @ 0x410d30
+s 0x410d60; afr SWAT_FN_ENGINE_MEMBER_DTOR
+CC engine member dtor  subobj chain 0x65d73c  @ 0x410d60
+f+ SWAT_FN_ENGINE_MEMBER_DTOR 1 @ 0x410d60
+s 0x410e40; afr SWAT_FN_CAMPAIGNS_SCAN
+CC .\\campaigns\\ .dat directory scan + load @ 0x410e40
+f+ SWAT_FN_CAMPAIGNS_SCAN 1 @ 0x410e40
+s 0x411090; afr SWAT_FN_CAMPAIGN_LIST_DTOR
+CC campaign list class dtor  vptr 0x65d78c  @ 0x411090
+f+ SWAT_FN_CAMPAIGN_LIST_DTOR 1 @ 0x411090
+s 0x411110; afr SWAT_FN_CAMPAIGN_LOAD_BY_INDEX
+CC load campaign by list index  name -  load  @ 0x411110
+f+ SWAT_FN_CAMPAIGN_LOAD_BY_INDEX 1 @ 0x411110
+s 0x411140; afr SWAT_FN_CAMPAIGN_OPEN_LOAD
+CC campaign open+construct  path builder  @ 0x411140
+f+ SWAT_FN_CAMPAIGN_OPEN_LOAD 1 @ 0x411140
+s 0x4112f0; afr SWAT_FN_CAMPAIGN_OBJ_DTOR_A
+CC campaign object dtor  vptr 0x65d7b4  @ 0x4112f0
+f+ SWAT_FN_CAMPAIGN_OBJ_DTOR_A 1 @ 0x4112f0
+s 0x411450; afr SWAT_FN_CAMPAIGN_LOAD
+CC campaign load/parse @ 0x411450
+f+ SWAT_FN_CAMPAIGN_LOAD 1 @ 0x411450
+s 0x4116a0; afr SWAT_FN_CAMPAIGN_OBJ_DTOR_B
+CC campaign object dtor  vptr 0x65d7d8  @ 0x4116a0
+f+ SWAT_FN_CAMPAIGN_OBJ_DTOR_B 1 @ 0x4116a0
+s 0x411720; afr SWAT_FN_CAMPAIGN_SELECT_APPLY
+CC select campaign + nested apply  tentative  @ 0x411720
+f+ SWAT_FN_CAMPAIGN_SELECT_APPLY 1 @ 0x411720
+s 0x4118b0; afr SWAT_FN_CAMPAIGN_LOAD2
+CC campaign load variant  static-init guard  @ 0x4118b0
+f+ SWAT_FN_CAMPAIGN_LOAD2 1 @ 0x4118b0
+s 0x411b20; afr SWAT_FN_SUBOBJ_DTOR_65D784
+CC sub-object dtor  vptr 0x65d784  @ 0x411b20
+f+ SWAT_FN_SUBOBJ_DTOR_65D784 1 @ 0x411b20
+s 0x411ba0; afr SWAT_FN_SUBOBJ_DTOR_65D734
+CC sub-object dtor  vptr 0x65d734  @ 0x411ba0
+f+ SWAT_FN_SUBOBJ_DTOR_65D734 1 @ 0x411ba0
+s 0x411c20; afr SWAT_FN_SUBOBJ_DTOR_65D73C
+CC sub-object dtor  vptr 0x65d73c  @ 0x411c20
+f+ SWAT_FN_SUBOBJ_DTOR_65D73C 1 @ 0x411c20
+s 0x411d00; afr SWAT_FN_CAMPAIGN_SET_VPTR
+CC vptr = 0x65d77c setter @ 0x411d00
+f+ SWAT_FN_CAMPAIGN_SET_VPTR 1 @ 0x411d00
+s 0x411d10; afr SWAT_FN_ENTRY_PREDICATE
+CC flag-inverted vtable 0    boolean @ 0x411d10
+f+ SWAT_FN_ENTRY_PREDICATE 1 @ 0x411d10
+s 0x411d50; afr SWAT_FN_STRING_ASSIGN_OR_EMPTY
+CC TEXT_SET param or empty  + release @ 0x411d50
+f+ SWAT_FN_STRING_ASSIGN_OR_EMPTY 1 @ 0x411d50
+s 0x411db0; afr SWAT_FN_SMARTOBJ_DESTROY
+CC destroy  this via slot+4 1  @ 0x411db0
+f+ SWAT_FN_SMARTOBJ_DESTROY 1 @ 0x411db0
+s 0x412340; afr SWAT_FN_PICK_RANDOM_FILTERED
+CC filtered random index pick   =100 candidates  @ 0x412340
+f+ SWAT_FN_PICK_RANDOM_FILTERED 1 @ 0x412340
+s 0x412410; afr SWAT_FN_TWOSTRING_DTOR4
+CC two-string entry dtor  4 releases  @ 0x412410
+f+ SWAT_FN_TWOSTRING_DTOR4 1 @ 0x412410
+s 0x412480; afr SWAT_FN_WEAPON_LINE_PARSE
+CC bounded sscanf line parse  tentative  @ 0x412480
+f+ SWAT_FN_WEAPON_LINE_PARSE 1 @ 0x412480
+s 0x412690; afr SWAT_FN_SUBOBJ_DTOR_65D818
+CC sub-object dtor  vptr 0x65d818  @ 0x412690
+f+ SWAT_FN_SUBOBJ_DTOR_65D818 1 @ 0x412690
+s 0x412740; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR
+CC dualobj subclass dtor  65d804 chain  @ 0x412740
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR 1 @ 0x412740
+s 0x4127e0; afr SWAT_FN_DUALOBJ_CTOR2
+CC dualobj ctor 2  vptr 0x65d828, sscanf line  @ 0x4127e0
+f+ SWAT_FN_DUALOBJ_CTOR2 1 @ 0x4127e0
+s 0x4129a0; afr SWAT_FN_DUALOBJ_DTOR_C
+CC dualobj dtor twin C @ 0x4129a0
+f+ SWAT_FN_DUALOBJ_DTOR_C 1 @ 0x4129a0
+s 0x412de0; afr SWAT_FN_SCROLL_CLAMP_ADJUST
+CC clamped counter adjust  tentative  @ 0x412de0
+f+ SWAT_FN_SCROLL_CLAMP_ADJUST 1 @ 0x412de0
+s 0x412f70; afr SWAT_FN_DUALOBJ_SUBCLASS_CTOR_A
+CC subclass ctor  vptr 0x65d898  @ 0x412f70
+f+ SWAT_FN_DUALOBJ_SUBCLASS_CTOR_A 1 @ 0x412f70
+s 0x413020; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_A
+CC subclass dtor A @ 0x413020
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_A 1 @ 0x413020
+s 0x4130f0; afr SWAT_FN_TIMED_ENTRY_STAMP
+CC find-or-create stamped entry  toggle  @ 0x4130f0
+f+ SWAT_FN_TIMED_ENTRY_STAMP 1 @ 0x4130f0
+s 0x4131f0; afr SWAT_FN_DUALOBJ_SUBCLASS_CTOR_B
+CC subclass ctor  vptr 0x65d910  @ 0x4131f0
+f+ SWAT_FN_DUALOBJ_SUBCLASS_CTOR_B 1 @ 0x4131f0
+s 0x413230; afr SWAT_FN_DUALOBJ_DTOR_D
+CC dualobj dtor twin D @ 0x413230
+f+ SWAT_FN_DUALOBJ_DTOR_D 1 @ 0x413230
+s 0x413310; afr SWAT_FN_DUALOBJ_SUBCLASS_CTOR_C
+CC subclass ctor  vptr 0x65d980  @ 0x413310
+f+ SWAT_FN_DUALOBJ_SUBCLASS_CTOR_C 1 @ 0x413310
+s 0x413350; afr SWAT_FN_DUALOBJ_DTOR_E
+CC dualobj dtor twin E @ 0x413350
+f+ SWAT_FN_DUALOBJ_DTOR_E 1 @ 0x413350
+s 0x413470; afr SWAT_FN_DUALOBJ_CTOR3
+CC dualobj ctor 3  vptr 0x65d9f0  @ 0x413470
+f+ SWAT_FN_DUALOBJ_CTOR3 1 @ 0x413470
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000

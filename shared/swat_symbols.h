@@ -288,6 +288,46 @@ static const uintptr_t SWAT_FN_ARMOR_FIND_OR_LOAD = 0x40a280;     // armor table
 static const uintptr_t SWAT_FN_VEC8_SUBOBJ_DTOR_F = 0x40a9d0;     // sub-object dtor (vptr 0x65d5bc)
 static const uintptr_t SWAT_FN_NAMETABLE_DTOR = 0x40aa70;         // destroy six 21-entry string arrays
 static const uintptr_t SWAT_FN_FONT_TABLE_LOAD = 0x40ad20;        // font description loader (tentative; calls 0x40bee0)
+// campaigns loader + dualobj subclasses, batch 22
+static const uintptr_t SWAT_FN_CAMPAIGNS_FILE_LOAD = 0x410120;    // per-file campaign line parser (tentative)
+static const uintptr_t SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_A = 0x410b30; // campaign sub-object dtor (vptr 0x65d77c)
+static const uintptr_t SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_B = 0x410b80; // campaign sub-object dtor twin B
+static const uintptr_t SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_C = 0x410bd0; // campaign sub-object dtor twin C
+static const uintptr_t SWAT_FN_NESTEDLIST_APPLY2 = 0x410c20;      // nested-list match alloc/push (tentative)
+static const uintptr_t SWAT_FN_ENGINE_MEMBER_CTOR = 0x410d30;     // startup member ctor (vptr 0x65d784)
+static const uintptr_t SWAT_FN_ENGINE_MEMBER_DTOR = 0x410d60;     // engine member dtor (subobj chain 0x65d73c)
+static const uintptr_t SWAT_FN_CAMPAIGNS_SCAN = 0x410e40;         // .\\campaigns\\*.dat directory scan + load
+static const uintptr_t SWAT_FN_CAMPAIGN_LIST_DTOR = 0x411090;     // campaign list class dtor (vptr 0x65d78c)
+static const uintptr_t SWAT_FN_CAMPAIGN_LOAD_BY_INDEX = 0x411110; // load campaign by list index (name -> load)
+static const uintptr_t SWAT_FN_CAMPAIGN_OPEN_LOAD = 0x411140;     // campaign open+construct (path builder)
+static const uintptr_t SWAT_FN_CAMPAIGN_OBJ_DTOR_A = 0x4112f0;    // campaign object dtor (vptr 0x65d7b4)
+static const uintptr_t SWAT_FN_CAMPAIGN_LOAD = 0x411450;          // campaign load/parse
+static const uintptr_t SWAT_FN_CAMPAIGN_OBJ_DTOR_B = 0x4116a0;    // campaign object dtor (vptr 0x65d7d8)
+static const uintptr_t SWAT_FN_CAMPAIGN_SELECT_APPLY = 0x411720;  // select campaign + nested apply (tentative)
+static const uintptr_t SWAT_FN_CAMPAIGN_LOAD2 = 0x4118b0;         // campaign load variant (static-init guard)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D784 = 0x411b20;     // sub-object dtor (vptr 0x65d784)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D734 = 0x411ba0;     // sub-object dtor (vptr 0x65d734)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D73C = 0x411c20;     // sub-object dtor (vptr 0x65d73c)
+static const uintptr_t SWAT_FN_CAMPAIGN_SET_VPTR = 0x411d00;      // vptr = 0x65d77c setter
+static const uintptr_t SWAT_FN_ENTRY_PREDICATE = 0x411d10;        // flag-inverted vtable[0]() boolean
+static const uintptr_t SWAT_FN_STRING_ASSIGN_OR_EMPTY = 0x411d50; // TEXT_SET(param or empty) + release
+static const uintptr_t SWAT_FN_SMARTOBJ_DESTROY = 0x411db0;       // destroy *this via slot+4(1)
+static const uintptr_t SWAT_FN_PICK_RANDOM_FILTERED = 0x412340;   // filtered random index pick (<=100 candidates)
+static const uintptr_t SWAT_FN_TWOSTRING_DTOR4 = 0x412410;        // two-string entry dtor (4 releases)
+static const uintptr_t SWAT_FN_WEAPON_LINE_PARSE = 0x412480;      // bounded sscanf line parse (tentative)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D818 = 0x412690;     // sub-object dtor (vptr 0x65d818)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR = 0x412740;  // dualobj subclass dtor (65d804 chain)
+static const uintptr_t SWAT_FN_DUALOBJ_CTOR2 = 0x4127e0;          // dualobj ctor 2 (vptr 0x65d828, sscanf line)
+static const uintptr_t SWAT_FN_DUALOBJ_DTOR_C = 0x4129a0;         // dualobj dtor twin C
+static const uintptr_t SWAT_FN_SCROLL_CLAMP_ADJUST = 0x412de0;    // clamped counter adjust (tentative)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_CTOR_A = 0x412f70; // subclass ctor (vptr 0x65d898)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR_A = 0x413020; // subclass dtor A
+static const uintptr_t SWAT_FN_TIMED_ENTRY_STAMP = 0x4130f0;      // find-or-create stamped entry (toggle)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_CTOR_B = 0x4131f0; // subclass ctor (vptr 0x65d910)
+static const uintptr_t SWAT_FN_DUALOBJ_DTOR_D = 0x413230;         // dualobj dtor twin D
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_CTOR_C = 0x413310; // subclass ctor (vptr 0x65d980)
+static const uintptr_t SWAT_FN_DUALOBJ_DTOR_E = 0x413350;         // dualobj dtor twin E
+static const uintptr_t SWAT_FN_DUALOBJ_CTOR3 = 0x413470;          // dualobj ctor 3 (vptr 0x65d9f0)
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)
