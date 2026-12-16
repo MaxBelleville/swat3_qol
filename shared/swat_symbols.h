@@ -184,6 +184,14 @@ static const uintptr_t SWAT_FN_ENGINE_MESSAGE = 0x405900;         // vtbl+0x74: 
 static const uintptr_t SWAT_FN_ENGINE_COMMAND = 0x407d10;         // vtbl slot1: menu/command switch (lanlobby/wonhq/modes)
 static const uintptr_t SWAT_FN_ENGINE_ERROR_POPUP = 0x557040;     // vtbl slot21: MessageBox + deferred cleanup
 static const uintptr_t SWAT_G_GAME_TIME = 0x6b044c;               // accumulated game-time seconds (frame update)
+// stock DirectDraw video init (batch 10)
+static const uintptr_t SWAT_FN_VIDEO_INIT = 0x55b6a0;             // mode select + DirectDrawCreate + QI IDD4 + renderer alloc
+static const uintptr_t SWAT_FN_VIDEO_ENUM_MODES = 0x55d690;       // EnumDisplayModes + per-mode surface probes
+static const uintptr_t SWAT_FN_RENDERER_MODE3_CTOR = 0x57ab10;    // mode-3 renderer ctor (0x240ee8 alloc)
+static const uintptr_t SWAT_FN_RENDERER_STD_CTOR = 0x57a3e0;      // mode 1/2 renderer ctor (0x11fefc alloc)
+static const uintptr_t SWAT_FN_SUBSYSTEM_CTOR = 0x436a10;         // 0x374 composite subsystem ctor (engine+0x4dc)
+static const uintptr_t SWAT_GUID_DDRAW4 = 0x66b900;               // IID_IDirectDraw4 (9C59509A-39BD-11D1-8C4A-00C04FD930C5)
+static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;          // driver GUID buffer (BSS, enumeration-filled)
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket

@@ -481,6 +481,39 @@ Engine vtable 0x65d444 slots of note: slot5/+0x14 = NOOP_B, slots
 11–12 = RETURN0_STUB, slot33/+0x84 = `SWAT_FN_SET_MODE` (0x407c30),
 slot36–38 = 0x409a10/0x409890/0x4099e0 (growbuf-adjacent, batch 2 class).
 
+## Batch 10 — real DirectDraw init (0x55b6a0)
+
+Found via `DirectDrawCreate` import xrefs (thunk at 0x639282; callers
+0x55b6a0 and 0x55d690). This is the stock-engine video path our D3D11
+renderer replaces.
+
+- **0x55b6a0** `SWAT_FN_VIDEO_INIT` — mode select + DD create. Mode
+  resolution from param/fields (+0x3ec, +0x3e8, current +0x244): modes
+  1/2/3. `DirectDrawCreate(guid, &dd, 0)` with driver GUID buffer at
+  0x6cae18 (BSS, filled by enumeration; used only when flag 0x6cae38
+  set and mode==1, else NULL=default driver). On success QI's the
+  object for **IID_IDirectDraw4** (GUID at 0x66b900 =
+  9C59509A-39BD-11D1-8C4A-00C04FD930C5, verified against Wine's
+  ddraw.h) into `this+0x41c`. Then destroys the old renderer at
+  engine+0xc and allocates a new one: mode 3 → 0x240ee8 bytes via
+  `0x57ab10` (`SWAT_FN_RENDERER_MODE3_CTOR`); modes 1/2 → 0x11fefc via
+  `0x57a3e0` (`SWAT_FN_RENDERER_STD_CTOR`). Callers: 0x4049a0
+  (engine method), 0x440af0.
+- **0x55d690** `SWAT_FN_VIDEO_ENUM_MODES` — sets mode (+0x244,
+  DAT_6cae3c), creates DD again, calls vtbl+0x20 =
+  `EnumDisplayModes(desc@+0x3cc, flags=0, ctx, callback 0x55cfa0)`
+  collecting modes into the list at +0x3d0/+0x3d4, then tests each
+  mode with `0x55b890(w, h, ...)` surface probes (cleanup via
+  `0x555f30` on failure), finalizes via `0x55ba20`. Only caller:
+  0x55b4b0.
+- **0x436a10** `SWAT_FN_SUBSYSTEM_CTOR` — the 0x374-byte composite
+  subsystem from the engine ctor (engine+0x4dc): four embedded members
+  (`0x555bd0(0x14)` ctors, vptrs 0x65e750/0x65d78c/0x65e748/0x65e440),
+  a 13-entry × 0x24-byte array at +0x120 with cleanup callbacks
+  (0x436bc0 / thunk 0x460f90), assorted flags, seeded from
+  engine+0x558. Also constructed at 0x43eec0 / 0x43f660. Not video —
+  role still open (session/world-scale object).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
