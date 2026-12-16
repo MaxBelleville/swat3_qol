@@ -32,6 +32,7 @@ f+ SWAT_VT_GROWBUF 1 @ 0x65d4ec
 f+ SWAT_VT_406E10_BASE 1 @ 0x65d51c
 f+ SWAT_VT_406E10_FINAL 1 @ 0x65ecdc
 f+ SWAT_VT_BLOB_MID 1 @ 0x65eecc
+f+ SWAT_VT_ENGINE 1 @ 0x65d444
 s 0x434780; afr SWAT_FN_IS_KIND_OF
 CC M71HitEntity::IsKindOf cls   Enhanced  @ 0x434780
 f+ SWAT_FN_IS_KIND_OF 1 @ 0x434780
@@ -257,6 +258,34 @@ f+ SWAT_FN_MID_FWD_B8 1 @ 0x462070
 s 0x462080; afr SWAT_FN_MID_FWD_BOTH9
 CC mid slot9: forward 4 params to both members slot9 @ 0x462080
 f+ SWAT_FN_MID_FWD_BOTH9 1 @ 0x462080
+s 0x62cb1d; afr SWAT_FN_CRT_ENTRY
+CC MSVC WinMainCRTStartup  PE entry point  @ 0x62cb1d
+f+ SWAT_FN_CRT_ENTRY 1 @ 0x62cb1d
+s 0x4034d0; afr SWAT_FN_WINMAIN
+CC WinMain: mutex, preflight dialog, cmdline, framework run @ 0x4034d0
+f+ SWAT_FN_WINMAIN 1 @ 0x4034d0
+s 0x4037e0; afr SWAT_FN_WINMAIN_PREFLIGHT
+CC video capability preflight  0 ok, -1/-2 dialog  @ 0x4037e0
+f+ SWAT_FN_WINMAIN_PREFLIGHT 1 @ 0x4037e0
+s 0x4039c0; afr SWAT_FN_PREFLIGHT_DIALOG_PROC
+CC dialog resource 237 proc  retry/cancel  @ 0x4039c0
+f+ SWAT_FN_PREFLIGHT_DIALOG_PROC 1 @ 0x4039c0
+s 0x557a20; afr SWAT_FN_FRAMEWORK_RUN
+CC register class, create window, argv, message loop @ 0x557a20
+f+ SWAT_FN_FRAMEWORK_RUN 1 @ 0x557a20
+s 0x5578c0; afr SWAT_FN_FRAMEWORK_SHUTDOWN
+CC post-loop teardown + DestroyWindow @ 0x5578c0
+f+ SWAT_FN_FRAMEWORK_SHUTDOWN 1 @ 0x5578c0
+s 0x557f80; afr SWAT_FN_FRAMEWORK_WNDPROC
+CC default WndProc forwarding to engine vtable @ 0x557f80
+f+ SWAT_FN_FRAMEWORK_WNDPROC 1 @ 0x557f80
+s 0x403d60; afr SWAT_FN_APP_INIT
+CC new 0x804  + engine ctor wrapper @ 0x403d60
+f+ SWAT_FN_APP_INIT 1 @ 0x403d60
+s 0x403dd0; afr SWAT_FN_ENGINE_CTOR
+CC engine ctor  argv switches, winsock, video obj  @ 0x403dd0
+f+ SWAT_FN_ENGINE_CTOR 1 @ 0x403dd0
+f+ SWAT_STR_WINDOW_CLASS 1 @ 0x69556c
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

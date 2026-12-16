@@ -312,6 +312,76 @@ down the hierarchy.
   Hierarchy so far: cloneable base (0x65d51c) → blob (0x65ecdc) → mid
   paired-member (0x65eecc) → net member class (0x65ef18).
 
+## Startup chain: entry → WinMain → engine ctor → message loop
+
+Mapped top-down from the PE entry point (0x62cb1d):
+
+1. **entry (0x62cb1d, `SWAT_FN_CRT_ENTRY`)** — MSVC WinMainCRTStartup:
+   OS version globals, heap/lock init, `_acmdln`, `GetStartupInfoA`
+   (our ASI hooks here), then calls WinMain and the CRT exit path.
+2. **WinMain (0x4034d0, `SWAT_FN_WINMAIN`)**:
+   - Single-instance: `CreateMutexA("Swat3Window")`; if
+     ERROR_ALREADY_EXISTS, `FindWindow` + raise existing window, exit.
+   - Loop: preflight `0x4037e0`; on failure show dialog resource 237
+     (proc 0x4039c0 — retry/cancel; cancel exits).
+   - Defaults into engine globals (`SWAT_G_PENGINE` fields: w/h at
+     +0x6c/+0x70 from `DAT_006c0d68/6c`, fullscreen flag at +100 = 1).
+   - Parses lpCmdLine tokens (delim `" ,\t"`): `-window` → +100=0,
+     `-fullscreen` → +100=1, `-screensize W H` (atoi pair, sanity
+     >319×>239) → `SWAT_G_SCREENSIZE_W/H` (0x6c0d60/64).
+   - Calls framework `0x557a20(..., init=0x403d60, ..., titleRes=1000,
+     0xdf, "Swat3Window")`, then shutdown `0x5578c0`.
+3. **Preflight 0x4037e0** (`SWAT_FN_WINMAIN_PREFLIGHT`) — video/DDraw
+   capability test chain (`0x5a3620` init, `0x5a42c0(2)` probe,
+   `0x5a4490` probe) with smart-pointer releases; returns 0 / -1 / -2.
+4. **Framework run 0x557a20** (`SWAT_FN_FRAMEWORK_RUN`):
+   - `RegisterClassA("Swat3Window", style=CS_HREDRAW|CS_VREDRAW,
+     WndProc=0x557f80)` — note: the *default* proc, not WinMain's
+     callback. Window sized fullscreen (WS_POPUP|WS_EX_TOPMOST) or
+     centered windowed per engine+100; title from string resource 1000
+     into engine+0x74.
+   - Tokenizes lpCmdLine (delim `" \t"`) into argv[20], calls the app
+     callback `0x403d60(argv, argc)` → stores result in
+     `*SWAT_G_PENGINE` (the engine/app object).
+   - **Message loop**: PeekMessage pump (accelerators, WM_QUIT 0x12);
+     per iteration, if app+0x23c flag set and app+0x238 < 1:
+     cursor update (`0x557ec0`), app **vtable slot +0x58** (per-frame
+     tick), `0x5571a0`, frame counters engine+0x50/+0x4c++. Else
+     `WaitMessage()`. On quit: app vtbl[0](1), free engine+8, return.
+5. **App init 0x403d60** — `new(0x804)` → engine ctor `0x403dd0`.
+6. **Engine ctor 0x403dd0** (`SWAT_FN_ENGINE_CTOR`, obj size 0x804,
+   vtable 0x65d444 `SWAT_VT_ENGINE`, published to `SWAT_G_ENGINE`):
+   - Members: two vptr objects (0x65d4e4 at +0x488/+0x4a0), growbuf at
+     +0x500 (`0x409a90(0x14)`), `0x43f930` call, fields at +0x740 area
+     (vtable 0x65d4dc, sizes), another member vptr 0x65d4d4 at +0x7d8.
+   - Deletes old `swat.log`, `timeGetTime()` stamp at +0x4e8, float 1.0
+     at +0x4e4, argv/argc stored at +0x4ec/+0x4f0.
+   - Alloc 0x374 subsystem object via `0x436a10` → +0x4dc.
+   - Winsock: dummy 1-byte alloc, global refcount `DAT_006c4010` →
+     `WSAStartup(2.0)` on first.
+   - Switch parse over argv: `-secondary`→adapter mode 1, `-software`→3,
+     `-primary`→2 (global 0x6c0de4), `-nomultitex`→field+0x390=0,
+     `-nointro` **and** `-map` → global 0x69525c=0, `-console`→
+     +0x4e3... (field flags), `-noai`→clear flag.
+   - If adapter mode still 0: read adapter name from config
+     (`0x4043b0`) and apply via `0x441210(name, 1)`.
+   - Final member: alloc 0xd8 → `0x5aeb80(1,1,0)` (video/DD object)
+     stored at +0x800.
+7. **Default WndProc 0x557f80** (`SWAT_FN_FRAMEWORK_WNDPROC`):
+   WM_DESTROY→PostQuitMessage; fullscreen paint msgs swallowed via
+   ValidateRect; every message first offered to app **vtable+0x74**
+   (return 1 = handled); mouse messages 0x201–0x209 (except 0x200
+   move, swallowed) forwarded to vtable slots +0x34/+0x38 (L), +0x68/
+   +0x6c (R), +0x3c/+0x40 (M), wheel 0x20a → +0x5c (up, no args) /
+   +0x60 (down), X-buttons 0x20b/0x20c → +0x44/+0x48 or +0x4c/+0x50;
+   keys: 0x101→+0x24, syskey F10 special-cased to +0x20/+0x24, others
+   +0x28/+0x2c/+0x30; WM_CHAR localized via `GetKeyboardLayout`
+   (German/Spanish/French/Italian remaps) → +0x1c. Coordinates via
+   `ClientToScreen` + `0x557ec0` when app+0x23c set.
+8. **Shutdown 0x5578c0** (`SWAT_FN_FRAMEWORK_SHUTDOWN`) — fullscreen
+   deactivate sub-object at app+0x41c (slot+0x28), app vtbl[0](1),
+   DestroyWindow(app HWND at +0x10).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

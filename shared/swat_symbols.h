@@ -55,6 +55,7 @@ static const uintptr_t SWAT_VT_GROWBUF = 0x65d4ec;          // growable-buffer c
 static const uintptr_t SWAT_VT_406E10_BASE = 0x65d51c;      // base vtable set by ctor 0x406e10
 static const uintptr_t SWAT_VT_406E10_FINAL = 0x65ecdc;     // final vtable installed by 0x44ebc0 in that ctor chain
 static const uintptr_t SWAT_VT_BLOB_MID = 0x65eecc;         // intermediate vptr set first by blob ctor 0x462110
+static const uintptr_t SWAT_VT_ENGINE = 0x65d444;           // engine/app object vtable (ctor 0x403dd0)
 
 // ---- functions we call / hook ----------------------------------------------
 static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
@@ -138,6 +139,17 @@ static const uintptr_t SWAT_FN_MID_FWD_A5 = 0x462050;             // mid slot5: 
 static const uintptr_t SWAT_FN_MID_FWD_A7 = 0x462060;             // mid slot7: forward to +0x18 member slot7
 static const uintptr_t SWAT_FN_MID_FWD_B8 = 0x462070;             // mid slot8: forward to +0x1c member slot8 (null -> 0)
 static const uintptr_t SWAT_FN_MID_FWD_BOTH9 = 0x462080;          // mid slot9: forward 4 params to both members slot9
+// startup chain: entry -> WinMain -> engine ctor -> framework loop (notes/swat-exe-functions.md)
+static const uintptr_t SWAT_FN_CRT_ENTRY = 0x62cb1d;              // MSVC WinMainCRTStartup (PE entry point)
+static const uintptr_t SWAT_FN_WINMAIN = 0x4034d0;                // WinMain: mutex, preflight dialog, cmdline, framework run
+static const uintptr_t SWAT_FN_WINMAIN_PREFLIGHT = 0x4037e0;      // video capability preflight (0 ok, -1/-2 dialog)
+static const uintptr_t SWAT_FN_PREFLIGHT_DIALOG_PROC = 0x4039c0;  // dialog resource 237 proc (retry/cancel)
+static const uintptr_t SWAT_FN_FRAMEWORK_RUN = 0x557a20;          // register class, create window, argv, message loop
+static const uintptr_t SWAT_FN_FRAMEWORK_SHUTDOWN = 0x5578c0;     // post-loop teardown + DestroyWindow
+static const uintptr_t SWAT_FN_FRAMEWORK_WNDPROC = 0x557f80;      // default WndProc forwarding to engine vtable
+static const uintptr_t SWAT_FN_APP_INIT = 0x403d60;               // new(0x804) + engine ctor wrapper
+static const uintptr_t SWAT_FN_ENGINE_CTOR = 0x403dd0;            // engine ctor (argv switches, winsock, video obj)
+static const uintptr_t SWAT_STR_WINDOW_CLASS = 0x69556c;          // "Swat3Window" (class + mutex name)
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket
