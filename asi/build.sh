@@ -12,10 +12,10 @@ OBJS=""
 for f in src/*.cpp; do
   o=build/$(basename $f .cpp).o
   EXTRA=""; case $f in src/rag.cpp|src/enhanced_shoot.cpp) EXTRA="-fno-builtin";; esac   # keep ceil()/sin()/cos() double (msvcrt has no ceilf/sincos)
-  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field $EXTRA -Isrc -I../renderer/src -I../shared -c $f -o $o
+  $W -g -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field $EXTRA -Isrc -I../renderer/src -I../shared -c $f -o $o
   OBJS="$OBJS $o"
 done
-$W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field \
+$W -g -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field \
   -DQOL_LOG_NAME='"SwatLastResortASI"' -DQOL_LOG_SUBDIR='"plugins\\"' -DQOL_LOG_TITLE='"SwatLastResortASI"' \
   -I../renderer/src -I../shared -c ../renderer/src/common.cpp -o build/common.o
 if [ -n "$SWAT_EXE" ]; then python3 ../tools/verify_hooks.py --exe "$SWAT_EXE" || exit 1; else echo "patch verifier skipped (set SWAT_EXE=<swat.exe path> to verify patch sites)"; fi

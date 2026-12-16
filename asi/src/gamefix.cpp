@@ -219,6 +219,22 @@ void ApplyLastResortMount(int mode) {
 }
 
 // ---- early fixes (run at DLL load, before the game reads its command line or sets anything up) --
+// A missing root Swat.ini (e.g. after Steam "verify integrity" removes it) leaves
+// the engine's paths object null: the startup cfg save then faults reading
+// [engine+0x154] and intermittently dies unhandled at the "Loading Game Files"
+// splash. Recreate the retail default before the engine reads it.
+void EnsureSwatIni() {
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sSwat.ini", g_dir);
+    if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) return;
+    FILE* f = fopen(path, "wb");
+    if (!f) return;
+    fputs("[SWAT]\r\n\r\npaths=.\\;.\\campaigns;.\\swatdata.res;.\\sound.res;.\\scenes.res\r\n"
+          "RegisterApp=AccountWizard.exe\r\nTakeDownStudioURL=http://www.activision.com\r\n", f);
+    fclose(f);
+    Log("Swat.ini was missing - recreated retail default (startup cfg-save crash guard)");
+}
+
 void GameFixEarly() {
     uint32_t esp0 = 0;
     asm volatile("movl %%esp, %0" : "=r"(esp0));
@@ -227,6 +243,7 @@ void GameFixEarly() {
     QolMarker("early: enter");
     if (g_cfg.argEditPrompts) { *(int*)SWAT_G_EDIT_PROMPTS = 1; Log("arguments: -editprompts enabled"); }
     if (g_cfg.argNoP2P) { *(int*)SWAT_G_NO_P2P = 1; Log("arguments: -nop2p set"); }
+    EnsureSwatIni();
     // Menu resolution must land before engine init reads the fallback immediates
     // and swat.cfg (the main menu is laid out from those values during init).
     PatchMenuResolution();

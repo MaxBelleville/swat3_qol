@@ -9,7 +9,7 @@ python3 tools/gen_stubs.py /home/claude/deps/sysroot32/include src/stubs.h >/dev
 OBJS=""
 for f in src/*.cpp; do
   o=build/$(basename $f .cpp).o
-  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -I../shared -c $f -o $o
+  $W -g -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -I../shared -c $f -o $o
   OBJS="$OBJS $o"
 done
 if [ -n "$SWAT_EXE" ]; then python3 ../tools/verify_hooks.py --exe "$SWAT_EXE" || exit 1; else echo "patch verifier skipped (set SWAT_EXE=<swat.exe path> to verify patch sites)"; fi
