@@ -671,8 +671,8 @@ bool Activate(Body* b, bool byHit) {
     }
     b->state = S_SIM;
     QueryPerformanceCounter(&b->lastQpc);
-    Log("'%s': ragdoll started (hips %.0f above the floor%s%s; skeleton check %.4f)", b->name, hips,
-        byHit ? ", shot while lying" : "", b->muscleTime > 0 ? ", stumbling" : "", err);
+    Log("'%s': ragdoll started (hips %.0f above the floor%s%s; head %+.0f rel pelvis; skeleton check %.4f)", b->name, hips,
+        byHit ? ", shot while lying" : "", b->muscleTime > 0 ? ", stumbling" : "", b->p[P_HEAD].y - b->p[P_PELVIS].y, err);
     return true;
 }
 

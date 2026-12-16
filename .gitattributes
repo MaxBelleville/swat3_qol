@@ -1,0 +1,2 @@
+# Shell scripts run under WSL sh, which chokes on CRLF (set -e\r aborts the build).
+*.sh text eol=lf
