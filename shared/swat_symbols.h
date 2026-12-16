@@ -418,6 +418,9 @@ static const uintptr_t SWAT_FN_ACTOR_CTOR = 0x41ea10;             // actor/world
 static const uintptr_t SWAT_FN_ACTOR_DTOR = 0x41eb90;             // actor/world entry dtor
 static const uintptr_t SWAT_FN_TIMED_ACTION = 0x41ec40;           // schedule timed action via 0x433810 (tentative)
 static const uintptr_t SWAT_FN_PERIODIC_UPDATE = 0x41ec80;        // throttled periodic update (tentative)
+// analyzer-gap finds (batch 25 addendum)
+static const uintptr_t SWAT_FN_VEC8_SUBCLASS_CTOR = 0x401000;     // first .text function: 0x65d390-class ctor (static init)
+static const uintptr_t SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234 = 0x41bf20; // scalar-deleting wrapper for 0x41bef0 body
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)

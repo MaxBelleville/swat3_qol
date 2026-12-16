@@ -1024,6 +1024,12 @@ f+ SWAT_FN_TIMED_ACTION 1 @ 0x41ec40
 s 0x41ec80; afr SWAT_FN_PERIODIC_UPDATE
 CC throttled periodic update  tentative  @ 0x41ec80
 f+ SWAT_FN_PERIODIC_UPDATE 1 @ 0x41ec80
+s 0x401000; afr SWAT_FN_VEC8_SUBCLASS_CTOR
+CC first .text function: 0x65d390-class ctor  static init  @ 0x401000
+f+ SWAT_FN_VEC8_SUBCLASS_CTOR 1 @ 0x401000
+s 0x41bf20; afr SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234
+CC scalar-deleting wrapper for 0x41bef0 body @ 0x41bf20
+f+ SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234 1 @ 0x41bf20
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000

@@ -1091,6 +1091,26 @@ This range is live game logic (world object at engine+0x4d4):
 - `0x41d400` `SWAT_FN_MESH_RESOLVE` (tentative) — string→mesh lookup
   (`0x42d810`) + member ctors + create/push.
 
+## Coverage caveat — analyzer gaps
+
+Rizin project analysis misses whole regions (notably most of
+0x417450–0x41aab0 in Batch 24, plus 0x41b950/0x41bf40 in Batch 25);
+Ghidra also misses unreferenced entry-adjacent functions. Gap finds
+by containing-procedure walk:
+
+- **0x401000** `SWAT_FN_VEC8_SUBCLASS_CTOR` — first function in
+  `.text` (SEH frame, alloc 0x38, vptr chain 0x65d3b4 → sub-objects
+  0x65d3ac/0x65d3a4 → 0x65d390, root index 0xffff, +0x34=1). The ctor
+  for the class whose dtor is `SWAT_FN_VEC8_SUBCLASS_DTOR_A`
+  (0x402310). No callers — likely a static/global initializer
+  referenced only from CRT init tables. Neither analyzer created a
+  procedure here; found by raw-byte inspection + forced `af`.
+- **0x41bf20** `SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234` — scalar-deleting
+  wrapper for dtor body 0x41bef0 (vptr 0x65e234), missed by Rizin.
+
+Sweep method note: when a range looks sparse in Rizin's `afl`, verify
+with a Ghidra containing-procedure walk before concluding it's data.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
