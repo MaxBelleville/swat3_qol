@@ -368,8 +368,8 @@ Mapped top-down from the PE entry point (0x62cb1d):
      +0x4e3... (field flags), `-noai`→clear flag.
    - If adapter mode still 0: read adapter name from config
      (`0x4043b0`) and apply via `0x441210(name, 1)`.
-   - Final member: alloc 0xd8 → `0x5aeb80(1,1,0)` (video/DD object)
-     stored at +0x800.
+   - Final member: alloc 0xd8 → `0x5aeb80(1,1,0)` (WON.net client
+     object — see Batch 8; **not** video, an early misread) at +0x800.
 7. **Default WndProc 0x557f80** (`SWAT_FN_FRAMEWORK_WNDPROC`):
    WM_DESTROY→PostQuitMessage; fullscreen paint msgs swallowed via
    ValidateRect; every message first offered to app **vtable+0x74**
@@ -410,6 +410,41 @@ Mapped top-down from the PE entry point (0x62cb1d):
   `SWAT_FN_RMSTRING_RELEASE` — the refcounted smart-string class used
   for the cached key (refcount byte at data[-1]; its empty sentinel is
   `DAT_0065f0b0`, distinct from RMText's `SWAT_STR_EMPTY`).
+
+## Batch 8 — WON.net client object (engine+0x800, not video)
+
+**Correction:** the 0xd8 object at engine+0x800 (`0x5aeb80`) is Sierra's
+WON.net network client, not a video/DD object (the Batch 5/startup
+wording inherited the same misread as the CD-key preflight).
+
+- **0x5aeb80** `SWAT_FN_WON_CLIENT_CTOR` — ctor (params are feature
+  bytes). Base ctors `0x5b6c50`/`0x5b77a0`/`0x5b9a90`, embedded sub-object
+  vptr `0x666648` at +0xc0, main vptr `0x666638` (`SWAT_VT_WON_CLIENT`,
+  slot1 = Initialize 0x5aef40), flag bytes at +0x9d/+0x9e. Backend at
+  +0x98 chosen by param3: 0 → list backend (0x48 bytes, vtable 0x666608,
+  self-linked 0x14-byte sentinel nodes, critical section at +0x18 via
+  ctor 0x5b40f0); ≠0 → full backend (0xe0 bytes, ctor 0x5b4850: four
+  container inits via 0x62a5a5, vtable 0x666794). Engine ctor passes
+  (1,1,0) → list backend.
+- **0x5aeaa0** `SWAT_FN_WON_CLIENT_SETUP` — copies global string
+  `DAT_006b3b20` into member +0xa4 (smart-string assign), publishes
+  `DAT_0073f768 = this` (`SWAT_G_WON_CLIENT`), sets flags, calls
+  refcounted `WSAStartup`.
+- **0x5aef40** `SWAT_FN_WON_CLIENT_INIT` (vtable slot1) — one-time init
+  (byte +0x9c): version check, ensure backend, backend+0x30 =
+  (flag+0x9d==0); flag-driven `0x5b9b20` once-invocations.
+- **0x5aee70** `SWAT_FN_WON_VERSION_CHECK` — reads `wonapiversion.txt`
+  (string at 0x6b3c10), compares markers (0x69b258 / 0x69b484), formats
+  result into member +0xa4. One-time guarded by `DAT_0073f76c`.
+- **0x5af960** `SWAT_FN_WSASTARTUP_REFCOUNTED` — `WSAStartup(0x101)`
+  (Winsock 1.1) guarded by counter `DAT_0073f794`.
+- **0x5b9b20** `SWAT_FN_ONCE_INVOKE_VT0` — if byte+5 clear: set flags,
+  call `vtable[0]()` (lazy once-init thunk).
+
+The actual DirectDraw/video initialization has **not** been located yet
+— candidates: the `0x436a10` subsystem object (engine+0x4dc) or the
+engine tick (vtable+0x58). The 0x5axxxx–0x5bxxxx region is the WON
+network library (registry reader, CD-key, smart strings, Winsock).
 
 ## Patterns worth remembering
 

@@ -56,6 +56,9 @@ static const uintptr_t SWAT_VT_406E10_BASE = 0x65d51c;      // base vtable set b
 static const uintptr_t SWAT_VT_406E10_FINAL = 0x65ecdc;     // final vtable installed by 0x44ebc0 in that ctor chain
 static const uintptr_t SWAT_VT_BLOB_MID = 0x65eecc;         // intermediate vptr set first by blob ctor 0x462110
 static const uintptr_t SWAT_VT_ENGINE = 0x65d444;           // engine/app object vtable (ctor 0x403dd0)
+static const uintptr_t SWAT_VT_WON_CLIENT = 0x666638;       // WON.net client object vtable (engine+0x800)
+static const uintptr_t SWAT_VT_WON_CLIENT_SUB = 0x666648;   // embedded secondary vptr at client+0xc0
+static const uintptr_t SWAT_VT_WON_BACKEND_LIST = 0x666608; // list backend vtable (param3=0, 0x48 bytes)
 
 // ---- functions we call / hook ----------------------------------------------
 static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
@@ -161,6 +164,16 @@ static const uintptr_t SWAT_FN_REGISTRY_FETCH = 0x5b9580;         // fetch named
 static const uintptr_t SWAT_FN_RMSTRING_ASSIGN = 0x5a3620;        // refcounted smart-string copy-assign
 static const uintptr_t SWAT_FN_RMSTRING_RELEASE = 0x484a40;       // smart-string release (refcount byte at data[-1])
 static const uintptr_t SWAT_STR_CDKEY_REGISTRY_PATH = 0x6b363c;   // "SOFTWARE\WON\CDKeys"
+// WON.net client object (engine+0x800), batch 8
+static const uintptr_t SWAT_FN_WON_CLIENT_CTOR = 0x5aeb80;        // ctor(1,1,0): base ctors, backend select by param3
+static const uintptr_t SWAT_FN_WON_CLIENT_SETUP = 0x5aeaa0;       // assign global string, publish SWAT_G_WON_CLIENT, WSAStartup
+static const uintptr_t SWAT_FN_WON_CLIENT_INIT = 0x5aef40;        // vtable slot1 one-time init
+static const uintptr_t SWAT_FN_WON_VERSION_CHECK = 0x5aee70;      // wonapiversion.txt marker check (once)
+static const uintptr_t SWAT_FN_WON_BACKEND_LIST_CTOR = 0x5b40f0;  // list backend ctor (critical section +0x18)
+static const uintptr_t SWAT_FN_WON_BACKEND_FULL_CTOR = 0x5b4850;  // full backend ctor (0xe0, containers)
+static const uintptr_t SWAT_FN_WSASTARTUP_REFCOUNTED = 0x5af960;  // WSAStartup(1.1) refcounted guard
+static const uintptr_t SWAT_FN_ONCE_INVOKE_VT0 = 0x5b9b20;        // if !byte+5: set flags, call vtable[0]()
+static const uintptr_t SWAT_G_WON_CLIENT = 0x73f768;              // published WON client ptr
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket

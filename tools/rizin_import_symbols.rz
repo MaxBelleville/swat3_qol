@@ -33,6 +33,9 @@ f+ SWAT_VT_406E10_BASE 1 @ 0x65d51c
 f+ SWAT_VT_406E10_FINAL 1 @ 0x65ecdc
 f+ SWAT_VT_BLOB_MID 1 @ 0x65eecc
 f+ SWAT_VT_ENGINE 1 @ 0x65d444
+f+ SWAT_VT_WON_CLIENT 1 @ 0x666638
+f+ SWAT_VT_WON_CLIENT_SUB 1 @ 0x666648
+f+ SWAT_VT_WON_BACKEND_LIST 1 @ 0x666608
 s 0x434780; afr SWAT_FN_IS_KIND_OF
 CC M71HitEntity::IsKindOf cls   Enhanced  @ 0x434780
 f+ SWAT_FN_IS_KIND_OF 1 @ 0x434780
@@ -310,6 +313,31 @@ s 0x484a40; afr SWAT_FN_RMSTRING_RELEASE
 CC smart-string release  refcount byte at data -1   @ 0x484a40
 f+ SWAT_FN_RMSTRING_RELEASE 1 @ 0x484a40
 f+ SWAT_STR_CDKEY_REGISTRY_PATH 1 @ 0x6b363c
+s 0x5aeb80; afr SWAT_FN_WON_CLIENT_CTOR
+CC ctor 1,1,0 : base ctors, backend select by param3 @ 0x5aeb80
+f+ SWAT_FN_WON_CLIENT_CTOR 1 @ 0x5aeb80
+s 0x5aeaa0; afr SWAT_FN_WON_CLIENT_SETUP
+CC assign global string, publish SWAT_G_WON_CLIENT, WSAStartup @ 0x5aeaa0
+f+ SWAT_FN_WON_CLIENT_SETUP 1 @ 0x5aeaa0
+s 0x5aef40; afr SWAT_FN_WON_CLIENT_INIT
+CC vtable slot1 one-time init @ 0x5aef40
+f+ SWAT_FN_WON_CLIENT_INIT 1 @ 0x5aef40
+s 0x5aee70; afr SWAT_FN_WON_VERSION_CHECK
+CC wonapiversion.txt marker check  once  @ 0x5aee70
+f+ SWAT_FN_WON_VERSION_CHECK 1 @ 0x5aee70
+s 0x5b40f0; afr SWAT_FN_WON_BACKEND_LIST_CTOR
+CC list backend ctor  critical section +0x18  @ 0x5b40f0
+f+ SWAT_FN_WON_BACKEND_LIST_CTOR 1 @ 0x5b40f0
+s 0x5b4850; afr SWAT_FN_WON_BACKEND_FULL_CTOR
+CC full backend ctor  0xe0, containers  @ 0x5b4850
+f+ SWAT_FN_WON_BACKEND_FULL_CTOR 1 @ 0x5b4850
+s 0x5af960; afr SWAT_FN_WSASTARTUP_REFCOUNTED
+CC WSAStartup 1.1  refcounted guard @ 0x5af960
+f+ SWAT_FN_WSASTARTUP_REFCOUNTED 1 @ 0x5af960
+s 0x5b9b20; afr SWAT_FN_ONCE_INVOKE_VT0
+CC if  byte+5: set flags, call vtable 0    @ 0x5b9b20
+f+ SWAT_FN_ONCE_INVOKE_VT0 1 @ 0x5b9b20
+f+ SWAT_G_WON_CLIENT 4 @ 0x73f768
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
