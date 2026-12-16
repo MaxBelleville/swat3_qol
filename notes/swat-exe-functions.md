@@ -1202,6 +1202,49 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - `0x426f40` (8 bytes) has no Ghidra procedure (mid-function/thunk) —
   noted, not registered.
 
+## Batch 29 — sweep 0x429290–0x42cfb0 (mod applicators, entity list, mission params)
+
+- **Mod-file applicators** (Pattern-B post-loads from Batch 19):
+  `0x42a200` ammo, `0x42a260` camo, `0x42a2c0` mpmodels, `0x42a320`
+  guns, `0x42a380` skins, `0x42a3e0` effects, `0x42a440` sprites,
+  `0x42a7f0` config — each walks the mod-source list
+  (this+0x38/+0x3c), finds `"mod<file>.dat"` via source vtbl+4, loads
+  it into the table (vtbl+8), releases the handle. Pattern-A
+  variants `0x42a4a0` (strings) / `0x42a680` (menustrings) use
+  `SWAT_FN_INI_GET_STRING2` + `0x46d890`. Generic:
+  `0x42ab60` `SWAT_FN_MOD_FILE_APPLY` (filename param).
+  Items variant: `0x42a850` → `0x42a8b0` `SWAT_FN_ITEMS_SECTION_PARSE`
+  (reads until `Items` header, allocs entries `0x494510`, BST-registers).
+- **Entity list** (0x1000-slot pointer array, count at +0x1001
+  dwords, mode at +0x1002): ctor `0x42bf50` (vptr 0x65e4e0; world
+  ctor builds three), dtor `0x42bfe0`, add `0x42c030` (free-slot or
+  append; full → `"Entity list is full"` fatal), set-at `0x42c0a0`,
+  remove-at `0x42c0f0`, remove-by-value `0x42c120`, index-of
+  `0x42c160`, name-find-from-cursor `0x42c190` (returns entry+0x34
+  object), plus per-entry broadcast helpers `0x42c210`
+  (gated `0x4711b0`), `0x42c270`, `0x42c2b0`, `0x42c360`, `0x42c3a0`,
+  `0x42c3e0`, `0x42c420` (gated `0x4711d0` → `0x431350`), gather
+  `0x42c4b0`, two-phase sweep `0x42c2f0` (431450 → ACTOR_SWEEP →
+  431490).
+- **Roster activate/deactivate**: `0x42acc0` (BST index → entry,
+  roster+0xc4 = entry, `0x55b2d0(1, entry+0x78)`; miss → NULL +
+  `0x55b2d0(1,0)`), `0x42ad40` (deactivate).
+- **Params parsers**: `0x42b800` (sscanf `"%s %s %s"`, '(' section
+  check, `"invalid parameters"` / `"no parameters section…"` errors),
+  `0x42cbb0` (sibling mission-params parse with trim/resolve).
+- **Misc**: mission-name matcher `0x429290` ("Mission_Main" compare
+  loop; wrapper `0x429470` = GET_FIELD_7F8 + it, callers incl.
+  `0x42d830` string resolve), BST numeric insert `0x42b060`
+  (short-key compare), find-or-error `0x42c650` (`"%s entry %s not
+  found"` → default [9]), indexed getter `0x42b320`, BST find `0x42b260`,
+  string-id resolve `0x42b9c0` (tentative), u16×4 init `0x42be30`.
+- **0x429490** (3366 bytes, 22k decompile units) exceeded fetch caps —
+  unmapped, registered tentatively as `SWAT_FN_BIG_FN_429490`.
+- Sub-dtors: `0x42ae50` (0x65e4a8), `0x42af00` (0x65e498),
+  `0x42af80` (0x65e490), `0x42bdd0` (0x65e4d0), `0x42ce80`
+  (0x65e508), `0x42cfb0` (0x65e4f8), `0x42beb0` subclass dtor,
+  `0x42bf50`-pair `0x42bfe0` above; two-string dtors `0x42afe0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

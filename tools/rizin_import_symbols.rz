@@ -1204,6 +1204,174 @@ f+ SWAT_FN_REGISTER_SEARCH_DIRS 1 @ 0x427670
 s 0x4278f0; afr SWAT_FN_FILEMGR_OPEN
 CC file-manager open/search implementation @ 0x4278f0
 f+ SWAT_FN_FILEMGR_OPEN 1 @ 0x4278f0
+s 0x429290; afr SWAT_FN_MISSION_NAME_MATCH
+CC  Mission_Main  name compare loop  tentative  @ 0x429290
+f+ SWAT_FN_MISSION_NAME_MATCH 1 @ 0x429290
+s 0x429470; afr SWAT_FN_MISSION_NAME_MATCH_WRAP
+CC GET_FIELD_7F8 + name match wrapper @ 0x429470
+f+ SWAT_FN_MISSION_NAME_MATCH_WRAP 1 @ 0x429470
+s 0x429490; afr SWAT_FN_BIG_FN_429490
+CC unmapped large function  22k decompile units  @ 0x429490
+f+ SWAT_FN_BIG_FN_429490 1 @ 0x429490
+s 0x42a1c0; afr SWAT_FN_RESETTER_42A1C0
+CC vptr=0x65d794, zero  1..3  @ 0x42a1c0
+f+ SWAT_FN_RESETTER_42A1C0 1 @ 0x42a1c0
+s 0x42a1e0; afr SWAT_FN_BIG_FN_WRAP
+CC GET_FIELD_7F8 + 0x429490 wrapper @ 0x42a1e0
+f+ SWAT_FN_BIG_FN_WRAP 1 @ 0x42a1e0
+s 0x42a200; afr SWAT_FN_MOD_APPLY_AMMO
+CC modammodefs.dat applicator @ 0x42a200
+f+ SWAT_FN_MOD_APPLY_AMMO 1 @ 0x42a200
+s 0x42a260; afr SWAT_FN_MOD_APPLY_CAMO
+CC modcamo.dat applicator @ 0x42a260
+f+ SWAT_FN_MOD_APPLY_CAMO 1 @ 0x42a260
+s 0x42a2c0; afr SWAT_FN_MOD_APPLY_MPMODELS
+CC modmpmodels.dat applicator @ 0x42a2c0
+f+ SWAT_FN_MOD_APPLY_MPMODELS 1 @ 0x42a2c0
+s 0x42a320; afr SWAT_FN_MOD_APPLY_GUNS
+CC modguns.dat applicator @ 0x42a320
+f+ SWAT_FN_MOD_APPLY_GUNS 1 @ 0x42a320
+s 0x42a380; afr SWAT_FN_MOD_APPLY_SKINS
+CC modskins.dat applicator @ 0x42a380
+f+ SWAT_FN_MOD_APPLY_SKINS 1 @ 0x42a380
+s 0x42a3e0; afr SWAT_FN_MOD_APPLY_EFFECTS
+CC modeffects.dat applicator @ 0x42a3e0
+f+ SWAT_FN_MOD_APPLY_EFFECTS 1 @ 0x42a3e0
+s 0x42a440; afr SWAT_FN_MOD_APPLY_SPRITES
+CC modsprites.dat applicator @ 0x42a440
+f+ SWAT_FN_MOD_APPLY_SPRITES 1 @ 0x42a440
+s 0x42a4a0; afr SWAT_FN_MOD_APPLY_STRINGS
+CC Pattern-A strings applicator @ 0x42a4a0
+f+ SWAT_FN_MOD_APPLY_STRINGS 1 @ 0x42a4a0
+s 0x42a680; afr SWAT_FN_MOD_APPLY_MENUSTRINGS
+CC Pattern-A menustrings applicator @ 0x42a680
+f+ SWAT_FN_MOD_APPLY_MENUSTRINGS 1 @ 0x42a680
+s 0x42a7f0; afr SWAT_FN_MOD_APPLY_CONFIG
+CC modconfig.dat applicator @ 0x42a7f0
+f+ SWAT_FN_MOD_APPLY_CONFIG 1 @ 0x42a7f0
+s 0x42a850; afr SWAT_FN_MOD_APPLY_ITEMS
+CC moditems.dat applicator wrapper @ 0x42a850
+f+ SWAT_FN_MOD_APPLY_ITEMS 1 @ 0x42a850
+s 0x42a8b0; afr SWAT_FN_ITEMS_SECTION_PARSE
+CC Items section parser @ 0x42a8b0
+f+ SWAT_FN_ITEMS_SECTION_PARSE 1 @ 0x42a8b0
+s 0x42ab60; afr SWAT_FN_MOD_FILE_APPLY
+CC generic mod-file applicator  filename param  @ 0x42ab60
+f+ SWAT_FN_MOD_FILE_APPLY 1 @ 0x42ab60
+s 0x42acc0; afr SWAT_FN_ROSTER_ACTIVATE
+CC BST index -  roster entry activate  +0xc4  @ 0x42acc0
+f+ SWAT_FN_ROSTER_ACTIVATE 1 @ 0x42acc0
+s 0x42ad40; afr SWAT_FN_ROSTER_DEACTIVATE
+CC roster+0xc4 = 0 + notify 0x55b2d0 1,0  @ 0x42ad40
+f+ SWAT_FN_ROSTER_DEACTIVATE 1 @ 0x42ad40
+s 0x42ae50; afr SWAT_FN_SUBOBJ_DTOR_65E4A8
+CC sub-object dtor  vptr 0x65e4a8  @ 0x42ae50
+f+ SWAT_FN_SUBOBJ_DTOR_65E4A8 1 @ 0x42ae50
+s 0x42af00; afr SWAT_FN_SUBOBJ_DTOR_65E498
+CC sub-object dtor  vptr 0x65e498  @ 0x42af00
+f+ SWAT_FN_SUBOBJ_DTOR_65E498 1 @ 0x42af00
+s 0x42af80; afr SWAT_FN_SUBOBJ_DTOR_65E490
+CC sub-object dtor  vptr 0x65e490  @ 0x42af80
+f+ SWAT_FN_SUBOBJ_DTOR_65E490 1 @ 0x42af80
+s 0x42afe0; afr SWAT_FN_TWOSTRING_DTOR9
+CC two-string entry dtor  5 releases  @ 0x42afe0
+f+ SWAT_FN_TWOSTRING_DTOR9 1 @ 0x42afe0
+s 0x42b060; afr SWAT_FN_BST_INSERT_NUMERIC
+CC BST insert by short key compare @ 0x42b060
+f+ SWAT_FN_BST_INSERT_NUMERIC 1 @ 0x42b060
+s 0x42b260; afr SWAT_FN_BST_FIND_OR_DEFAULT
+CC BST find w/ default fallback 0x42e120 @ 0x42b260
+f+ SWAT_FN_BST_FIND_OR_DEFAULT 1 @ 0x42b260
+s 0x42b320; afr SWAT_FN_INDEXED_GETTER2
+CC double-indirection indexed getter @ 0x42b320
+f+ SWAT_FN_INDEXED_GETTER2 1 @ 0x42b320
+s 0x42b780; afr SWAT_FN_SUBOBJ_DTOR_65E288B
+CC sub-object dtor  vptr 0x65e288, member form  @ 0x42b780
+f+ SWAT_FN_SUBOBJ_DTOR_65E288B 1 @ 0x42b780
+s 0x42b800; afr SWAT_FN_PARAMS_SECTION_PARSE
+CC parameters section sscanf parser @ 0x42b800
+f+ SWAT_FN_PARAMS_SECTION_PARSE 1 @ 0x42b800
+s 0x42b9c0; afr SWAT_FN_STRING_ID_RESOLVE
+CC string-id resolve/register  tentative  @ 0x42b9c0
+f+ SWAT_FN_STRING_ID_RESOLVE 1 @ 0x42b9c0
+s 0x42bdd0; afr SWAT_FN_SUBOBJ_DTOR_65E4D0
+CC sub-object dtor  vptr 0x65e4d0  @ 0x42bdd0
+f+ SWAT_FN_SUBOBJ_DTOR_65E4D0 1 @ 0x42bdd0
+s 0x42be30; afr SWAT_FN_U16X4_INIT
+CC four-u16 field init @ 0x42be30
+f+ SWAT_FN_U16X4_INIT 1 @ 0x42be30
+s 0x42beb0; afr SWAT_FN_ENTITYLIST_SUBCLASS_DTOR
+CC entity-list subclass dtor  0x65e4bc chain  @ 0x42beb0
+f+ SWAT_FN_ENTITYLIST_SUBCLASS_DTOR 1 @ 0x42beb0
+s 0x42bf50; afr SWAT_FN_ENTITYLIST_CTOR
+CC entity list ctor  0x1000 slots, mode param  @ 0x42bf50
+f+ SWAT_FN_ENTITYLIST_CTOR 1 @ 0x42bf50
+s 0x42bfe0; afr SWAT_FN_ENTITYLIST_DTOR
+CC entity list dtor  destroy entries if mode  @ 0x42bfe0
+f+ SWAT_FN_ENTITYLIST_DTOR 1 @ 0x42bfe0
+s 0x42c030; afr SWAT_FN_ENTITYLIST_ADD
+CC add  free slot or append  full fatal  @ 0x42c030
+f+ SWAT_FN_ENTITYLIST_ADD 1 @ 0x42c030
+s 0x42c0a0; afr SWAT_FN_ENTITYLIST_SET_AT
+CC set-at index  destroy old, grow count  @ 0x42c0a0
+f+ SWAT_FN_ENTITYLIST_SET_AT 1 @ 0x42c0a0
+s 0x42c0f0; afr SWAT_FN_ENTITYLIST_REMOVE_AT
+CC destroy + zero slot @ 0x42c0f0
+f+ SWAT_FN_ENTITYLIST_REMOVE_AT 1 @ 0x42c0f0
+s 0x42c120; afr SWAT_FN_ENTITYLIST_REMOVE_VALUE
+CC zero slot by ptr value @ 0x42c120
+f+ SWAT_FN_ENTITYLIST_REMOVE_VALUE 1 @ 0x42c120
+s 0x42c160; afr SWAT_FN_ENTITYLIST_INDEX_OF
+CC index-of ptr or -1 @ 0x42c160
+f+ SWAT_FN_ENTITYLIST_INDEX_OF 1 @ 0x42c160
+s 0x42c190; afr SWAT_FN_ENTITYLIST_FIND_NAME
+CC cursor name find -  entry+0x34 object @ 0x42c190
+f+ SWAT_FN_ENTITYLIST_FIND_NAME 1 @ 0x42c190
+s 0x42c210; afr SWAT_FN_ENTITYLIST_APPLY_A
+CC broadcast 0x4711b0 gated  entry+0x84==0  @ 0x42c210
+f+ SWAT_FN_ENTITYLIST_APPLY_A 1 @ 0x42c210
+s 0x42c270; afr SWAT_FN_ENTITYLIST_APPLY_B
+CC broadcast 0x431420 @ 0x42c270
+f+ SWAT_FN_ENTITYLIST_APPLY_B 1 @ 0x42c270
+s 0x42c2b0; afr SWAT_FN_ENTITYLIST_APPLY_C
+CC broadcast 0x431430 @ 0x42c2b0
+f+ SWAT_FN_ENTITYLIST_APPLY_C 1 @ 0x42c2b0
+s 0x42c2f0; afr SWAT_FN_ENTITYLIST_SWEEP
+CC two-phase sweep  431450 + actor sweep + 431490  @ 0x42c2f0
+f+ SWAT_FN_ENTITYLIST_SWEEP 1 @ 0x42c2f0
+s 0x42c360; afr SWAT_FN_ENTITYLIST_APPLY_D
+CC broadcast 0x4312e0 @ 0x42c360
+f+ SWAT_FN_ENTITYLIST_APPLY_D 1 @ 0x42c360
+s 0x42c3a0; afr SWAT_FN_ENTITYLIST_APPLY_E
+CC broadcast 0x431440 @ 0x42c3a0
+f+ SWAT_FN_ENTITYLIST_APPLY_E 1 @ 0x42c3a0
+s 0x42c3e0; afr SWAT_FN_ENTITYLIST_APPLY_F
+CC broadcast 0x431570 param  @ 0x42c3e0
+f+ SWAT_FN_ENTITYLIST_APPLY_F 1 @ 0x42c3e0
+s 0x42c420; afr SWAT_FN_ENTITYLIST_GATED
+CC gated broadcast 0x4711d0 -  0x431350 @ 0x42c420
+f+ SWAT_FN_ENTITYLIST_GATED 1 @ 0x42c420
+s 0x42c470; afr SWAT_FN_ENTITYLIST_APPLY_G
+CC broadcast 0x431500 p1,p2  @ 0x42c470
+f+ SWAT_FN_ENTITYLIST_APPLY_G 1 @ 0x42c470
+s 0x42c4b0; afr SWAT_FN_ENTITYLIST_GATHER
+CC gather via 0x4316d0 count advance @ 0x42c4b0
+f+ SWAT_FN_ENTITYLIST_GATHER 1 @ 0x42c4b0
+s 0x42c650; afr SWAT_FN_BST_FIND_OR_ERROR
+CC BST find  miss -  fatal-style log + default @ 0x42c650
+f+ SWAT_FN_BST_FIND_OR_ERROR 1 @ 0x42c650
+s 0x42cb20; afr SWAT_FN_MEMBER_DTOR_65E508
+CC member dtor  vptr 0x65e508 at +8  @ 0x42cb20
+f+ SWAT_FN_MEMBER_DTOR_65E508 1 @ 0x42cb20
+s 0x42cbb0; afr SWAT_FN_MISSION_PARAMS_PARSE
+CC mission params sscanf parse  tentative  @ 0x42cbb0
+f+ SWAT_FN_MISSION_PARAMS_PARSE 1 @ 0x42cbb0
+s 0x42ce80; afr SWAT_FN_SUBOBJ_DTOR_65E508
+CC sub-object dtor  vptr 0x65e508  @ 0x42ce80
+f+ SWAT_FN_SUBOBJ_DTOR_65E508 1 @ 0x42ce80
+s 0x42cfb0; afr SWAT_FN_SUBOBJ_DTOR_65E4F8
+CC sub-object dtor  vptr 0x65e4f8  @ 0x42cfb0
+f+ SWAT_FN_SUBOBJ_DTOR_65E4F8 1 @ 0x42cfb0
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000
