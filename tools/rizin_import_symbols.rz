@@ -264,11 +264,13 @@ f+ SWAT_FN_CRT_ENTRY 1 @ 0x62cb1d
 s 0x4034d0; afr SWAT_FN_WINMAIN
 CC WinMain: mutex, preflight dialog, cmdline, framework run @ 0x4034d0
 f+ SWAT_FN_WINMAIN 1 @ 0x4034d0
-s 0x4037e0; afr SWAT_FN_WINMAIN_PREFLIGHT
-CC video capability preflight  0 ok, -1/-2 dialog  @ 0x4037e0
+s 0x4037e0; afr SWAT_FN_CDKEY_PREFLIGHT
+CC CD-key check  0 ok, -1 invalid, -2 no registry  @ 0x4037e0
+f+ SWAT_FN_CDKEY_PREFLIGHT 1 @ 0x4037e0
 f+ SWAT_FN_WINMAIN_PREFLIGHT 1 @ 0x4037e0
-s 0x4039c0; afr SWAT_FN_PREFLIGHT_DIALOG_PROC
-CC dialog resource 237 proc  retry/cancel  @ 0x4039c0
+s 0x4039c0; afr SWAT_FN_CDKEY_DIALOG_PROC
+CC dialog 237: 5-segment key entry @ 0x4039c0
+f+ SWAT_FN_CDKEY_DIALOG_PROC 1 @ 0x4039c0
 f+ SWAT_FN_PREFLIGHT_DIALOG_PROC 1 @ 0x4039c0
 s 0x557a20; afr SWAT_FN_FRAMEWORK_RUN
 CC register class, create window, argv, message loop @ 0x557a20
@@ -286,6 +288,28 @@ s 0x403dd0; afr SWAT_FN_ENGINE_CTOR
 CC engine ctor  argv switches, winsock, video obj  @ 0x403dd0
 f+ SWAT_FN_ENGINE_CTOR 1 @ 0x403dd0
 f+ SWAT_STR_WINDOW_CLASS 1 @ 0x69556c
+s 0x5a42c0; afr SWAT_FN_CDKEY_REGISTRY_CHECK
+CC read SOFTWARE\WON\CDKeys, validate @ 0x5a42c0
+f+ SWAT_FN_CDKEY_REGISTRY_CHECK 1 @ 0x5a42c0
+s 0x5a3f90; afr SWAT_FN_CDKEY_VALIDATE
+CC key validator  per-segment check  @ 0x5a3f90
+f+ SWAT_FN_CDKEY_VALIDATE 1 @ 0x5a3f90
+s 0x5a4490; afr SWAT_FN_CDKEY_FLAG_GET
+CC validity flag bit from fetched registry object @ 0x5a4490
+f+ SWAT_FN_CDKEY_FLAG_GET 1 @ 0x5a4490
+s 0x5b91c0; afr SWAT_FN_REGISTRY_READER_CTOR
+CC registry reader object ctor  vtable 0x666820  @ 0x5b91c0
+f+ SWAT_FN_REGISTRY_READER_CTOR 1 @ 0x5b91c0
+s 0x5b9580; afr SWAT_FN_REGISTRY_FETCH
+CC fetch named registry value  smart object out  @ 0x5b9580
+f+ SWAT_FN_REGISTRY_FETCH 1 @ 0x5b9580
+s 0x5a3620; afr SWAT_FN_RMSTRING_ASSIGN
+CC refcounted smart-string copy-assign @ 0x5a3620
+f+ SWAT_FN_RMSTRING_ASSIGN 1 @ 0x5a3620
+s 0x484a40; afr SWAT_FN_RMSTRING_RELEASE
+CC smart-string release  refcount byte at data -1   @ 0x484a40
+f+ SWAT_FN_RMSTRING_RELEASE 1 @ 0x484a40
+f+ SWAT_STR_CDKEY_REGISTRY_PATH 1 @ 0x6b363c
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

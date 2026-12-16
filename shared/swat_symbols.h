@@ -142,14 +142,25 @@ static const uintptr_t SWAT_FN_MID_FWD_BOTH9 = 0x462080;          // mid slot9: 
 // startup chain: entry -> WinMain -> engine ctor -> framework loop (notes/swat-exe-functions.md)
 static const uintptr_t SWAT_FN_CRT_ENTRY = 0x62cb1d;              // MSVC WinMainCRTStartup (PE entry point)
 static const uintptr_t SWAT_FN_WINMAIN = 0x4034d0;                // WinMain: mutex, preflight dialog, cmdline, framework run
-static const uintptr_t SWAT_FN_WINMAIN_PREFLIGHT = 0x4037e0;      // video capability preflight (0 ok, -1/-2 dialog)
-static const uintptr_t SWAT_FN_PREFLIGHT_DIALOG_PROC = 0x4039c0;  // dialog resource 237 proc (retry/cancel)
+static const uintptr_t SWAT_FN_CDKEY_PREFLIGHT = 0x4037e0;        // CD-key check (0 ok, -1 invalid, -2 no registry)
+static const uintptr_t SWAT_FN_WINMAIN_PREFLIGHT = SWAT_FN_CDKEY_PREFLIGHT; // alias (early misnomer)
+static const uintptr_t SWAT_FN_CDKEY_DIALOG_PROC = 0x4039c0;      // dialog 237: 5-segment key entry
+static const uintptr_t SWAT_FN_PREFLIGHT_DIALOG_PROC = SWAT_FN_CDKEY_DIALOG_PROC; // alias
 static const uintptr_t SWAT_FN_FRAMEWORK_RUN = 0x557a20;          // register class, create window, argv, message loop
 static const uintptr_t SWAT_FN_FRAMEWORK_SHUTDOWN = 0x5578c0;     // post-loop teardown + DestroyWindow
 static const uintptr_t SWAT_FN_FRAMEWORK_WNDPROC = 0x557f80;      // default WndProc forwarding to engine vtable
 static const uintptr_t SWAT_FN_APP_INIT = 0x403d60;               // new(0x804) + engine ctor wrapper
 static const uintptr_t SWAT_FN_ENGINE_CTOR = 0x403dd0;            // engine ctor (argv switches, winsock, video obj)
 static const uintptr_t SWAT_STR_WINDOW_CLASS = 0x69556c;          // "Swat3Window" (class + mutex name)
+// CD-key check chain (batch 7)
+static const uintptr_t SWAT_FN_CDKEY_REGISTRY_CHECK = 0x5a42c0;   // read SOFTWARE\WON\CDKeys, validate
+static const uintptr_t SWAT_FN_CDKEY_VALIDATE = 0x5a3f90;         // key validator (per-segment check)
+static const uintptr_t SWAT_FN_CDKEY_FLAG_GET = 0x5a4490;         // validity flag bit from fetched registry object
+static const uintptr_t SWAT_FN_REGISTRY_READER_CTOR = 0x5b91c0;   // registry reader object ctor (vtable 0x666820)
+static const uintptr_t SWAT_FN_REGISTRY_FETCH = 0x5b9580;         // fetch named registry value (smart object out)
+static const uintptr_t SWAT_FN_RMSTRING_ASSIGN = 0x5a3620;        // refcounted smart-string copy-assign
+static const uintptr_t SWAT_FN_RMSTRING_RELEASE = 0x484a40;       // smart-string release (refcount byte at data[-1])
+static const uintptr_t SWAT_STR_CDKEY_REGISTRY_PATH = 0x6b363c;   // "SOFTWARE\WON\CDKeys"
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket

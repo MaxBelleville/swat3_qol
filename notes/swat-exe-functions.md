@@ -322,8 +322,8 @@ Mapped top-down from the PE entry point (0x62cb1d):
 2. **WinMain (0x4034d0, `SWAT_FN_WINMAIN`)**:
    - Single-instance: `CreateMutexA("Swat3Window")`; if
      ERROR_ALREADY_EXISTS, `FindWindow` + raise existing window, exit.
-   - Loop: preflight `0x4037e0`; on failure show dialog resource 237
-     (proc 0x4039c0 — retry/cancel; cancel exits).
+   - Loop: CD-key preflight `0x4037e0`; on failure show dialog
+     resource 237 (proc 0x4039c0 — 5-segment key entry; cancel exits).
    - Defaults into engine globals (`SWAT_G_PENGINE` fields: w/h at
      +0x6c/+0x70 from `DAT_006c0d68/6c`, fullscreen flag at +100 = 1).
    - Parses lpCmdLine tokens (delim `" ,\t"`): `-window` → +100=0,
@@ -331,9 +331,12 @@ Mapped top-down from the PE entry point (0x62cb1d):
      >319×>239) → `SWAT_G_SCREENSIZE_W/H` (0x6c0d60/64).
    - Calls framework `0x557a20(..., init=0x403d60, ..., titleRes=1000,
      0xdf, "Swat3Window")`, then shutdown `0x5578c0`.
-3. **Preflight 0x4037e0** (`SWAT_FN_WINMAIN_PREFLIGHT`) — video/DDraw
-   capability test chain (`0x5a3620` init, `0x5a42c0(2)` probe,
-   `0x5a4490` probe) with smart-pointer releases; returns 0 / -1 / -2.
+3. **CD-key preflight 0x4037e0** (`SWAT_FN_CDKEY_PREFLIGHT`) — copies
+   the cached key global (`DAT_006c0d50`, via RMString assign 0x5a3620),
+   validates it against the registry (`0x5a42c0(2)`), checks the
+   validity flag (`0x5a4490`); returns 0 ok / -1 invalid flag / -2
+   registry inaccessible. **Correction:** an early misread called this
+   a video/DirectDraw preflight — it is the CD-key check (see Batch 7).
 4. **Framework run 0x557a20** (`SWAT_FN_FRAMEWORK_RUN`):
    - `RegisterClassA("Swat3Window", style=CS_HREDRAW|CS_VREDRAW,
      WndProc=0x557f80)` — note: the *default* proc, not WinMain's
@@ -381,6 +384,32 @@ Mapped top-down from the PE entry point (0x62cb1d):
 8. **Shutdown 0x5578c0** (`SWAT_FN_FRAMEWORK_SHUTDOWN`) — fullscreen
    deactivate sub-object at app+0x41c (slot+0x28), app vtbl[0](1),
    DestroyWindow(app HWND at +0x10).
+
+## Batch 7 — CD-key check chain (the WinMain "preflight")
+
+- **0x4039c0** `SWAT_FN_CDKEY_DIALOG_PROC` — key-entry dialog (resource
+  237): WM_COMMAND EN_CHANGE auto-advances across 5 edit controls
+  (IDs 0x413/0x418/0x419/0x41a/0x41b) once a segment exceeds 3 chars;
+  IDOK concatenates the 5 segments (`"%s%s%s%s%s"`), stores into the
+  cached-key global via 0x5a3620, validates (0x5a3820), checks flag
+  (0x5a4490), saves (0x5a4120); errors: "Invalid key value." /
+  "Unable to access registry."; success path calls 0x403730.
+- **0x5a42c0** `SWAT_FN_CDKEY_REGISTRY_CHECK` — opens registry path
+  `SOFTWARE\WON\CDKeys` (string at 0x6b363c) through the reader object
+  (ctor 0x5b91c0, fetch 0x5b9580), takes fetched fields [2]/[3] into
+  validator 0x5a3f90; returns byte valid.
+- **0x5a3f90** `SWAT_FN_CDKEY_VALIDATE` — key validator (per-segment
+  check via 0x5a3720; exact checksum unconfirmed).
+- **0x5a4490** `SWAT_FN_CDKEY_FLAG_GET` — validity-flag bit test on
+  the fetched registry object (`**([this+0x10]+8) & 1`).
+- **0x5b91c0** `SWAT_FN_REGISTRY_READER_CTOR` — registry reader object
+  ctor (vtable 0x666820; opens via 0x5b9370).
+- **0x5b9580** `SWAT_FN_REGISTRY_FETCH` — fetch named value into a
+  smart object out-param (0 ok / 1 not-open / 2 error / 4 empty).
+- **0x5a3620** `SWAT_FN_RMSTRING_ASSIGN` / **0x484a40**
+  `SWAT_FN_RMSTRING_RELEASE` — the refcounted smart-string class used
+  for the cached key (refcount byte at data[-1]; its empty sentinel is
+  `DAT_0065f0b0`, distinct from RMText's `SWAT_STR_EMPTY`).
 
 ## Patterns worth remembering
 
