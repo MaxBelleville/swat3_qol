@@ -1381,6 +1381,39 @@ with a Ghidra containing-procedure walk before concluding it's data.
   (0x65e5b8), `0x4318a0` (0x65e5c0), `0x431df0` (0x65e5d4);
   two-string dtors `0x431c50`, `0x412410`-family.
 
+## Batch 32 — sweep 0x4340b0–0x436e30 (spawn registry, join entries, gun stats)
+
+- **Node helpers**: ptr getter `0x4340b0` (nodes+idx*8), set
+  `0x4340d0` (grow via vtbl+4, store pair, count=max), name/id
+  getters `0x434730`/`0x434740`/`0x434750` (+0x12 name), name setter
+  `0x434760` (strncpy 0x20), linked-list contains `0x4347c0`,
+  conditional destroy `0x4347f0` (type1 → `0x460a60` else roster
+  unlink `0x41c9d0`), special-id dispatch `0x4341f0`
+  (0xfde9→vtbl+0x34, 0xfdea→vtbl+0x3c), log helper `0x434160`
+  ("Client %s" / "Server entity %s: %s").
+- **Spawn-class registry**: init `0x4342e0` (one-time DAT_6c3878
+  guard; fills table at 0x69a93c with ctor/name pairs incl.
+  "trigger"), count-walk `0x4345a0` (collect ≤100 via vtbl+4 chain).
+- **JoinPlayer/entry**: reset `0x4351e0`, ctor `0x435430`, dtor
+  `0x4354b0`, configure `0x435b10`, assign-from-packet `0x435db0`,
+  copy-assign `0x435ee0`, big apply `0x435580`, big setter
+  `0x435210`. Roster-entry dtor `0x436c30`, reset `0x436e30`.
+- **Gun stat setters** (GunDataTable `0x443ca0` lookups, type==2
+  field pair +0x30/+0x40 vs +0x2c/+0x3c): select A `0x436070`
+  (store +0x40, clamp-apply via `0x436100`/`0x4361b0`), select B
+  `0x436260` (store +0x46, via `0x4362f0`/`0x4363a0`); dimension
+  setters `0x436450` (w: clamp 1..0x13, partner sum ≤0x14),
+  `0x4364d0` (clamp 1..10), `0x436530` (h); apply-to-entry
+  `0x4365b0` (MPModel table index → fields by roster mode);
+  camo setter `0x436840` (index → CamoDataTable name TEXT_SET).
+- **Refcounted setters**: `0x4368b0` (+0x28), `0x4368e0` (+0x2c),
+  `0x436910` (+0x30), `0x436940` (+0x34) — release/addref pattern.
+- **Buffer copy** `0x436970` (count<<5 alloc + memcpy from param+0x50),
+  string find in 0x20-stride buffer `0x4369c0`.
+- **0x4349a0** (2107 B) — big unmapped function between IS_KIND_OF
+  and the entry setters; registered tentatively.
+- Global destroy `0x434980` (DAT_6c3abc vtbl[0](1) + zero).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

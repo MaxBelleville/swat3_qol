@@ -468,6 +468,49 @@ static const uintptr_t SWAT_FN_CLIENT_PREDICATE = 0x42fbd0;       // client-pres
 static const uintptr_t SWAT_FN_ACTOR_COLOR_NAME = 0x42fc10;       // color name by actor state
 static const uintptr_t SWAT_FN_COLOR_NAME_BY_ENUM = 0x42fd20;     // enum -> color name string
 static const uintptr_t SWAT_FN_COLOR_VALUE_BY_NAME = 0x42fda0;    // name -> RGB float triple
+// spawn registry + join entries + gun stats, batch 32
+static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
+static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
+static const uintptr_t SWAT_FN_ENTITY_BASE_CTOR_TAIL = 0x434140;  // vptr=0x65e6cc + spawn-temp backlink
+static const uintptr_t SWAT_FN_ENTITY_LOG = 0x434160;             // vsprintf + Client/Server entity log
+static const uintptr_t SWAT_FN_SPECIAL_ID_DISPATCH = 0x4341f0;    // 0xfde9/0xfdea vtbl dispatch
+static const uintptr_t SWAT_FN_CLASS_REGISTRY_INIT = 0x4342e0;    // one-time spawn-class table init ("trigger"...)
+static const uintptr_t SWAT_FN_CLASS_REGISTRY_COUNT = 0x4345a0;   // walk class list (<=100)
+static const uintptr_t SWAT_FN_SUBOBJ_GET_4 = 0x434730;           // return [*this+4]+4
+static const uintptr_t SWAT_FN_SUBOBJ_GET_PACKED16 = 0x434740;    // packed u16 pair from subobj
+static const uintptr_t SWAT_FN_SUBOBJ_NAME_PTR = 0x434750;        // return [this+4]+0x12 (name)
+static const uintptr_t SWAT_FN_SUBOBJ_NAME_SET = 0x434760;        // strncpy 0x20 into name (+0x12)
+static const uintptr_t SWAT_FN_LINKED_CONTAINS = 0x4347c0;        // linked-list contains by id (+4)
+static const uintptr_t SWAT_FN_COND_DESTROY = 0x4347f0;           // type1 ? 460a60 : roster unlink
+static const uintptr_t SWAT_FN_GLOBAL_DESTROY = 0x434980;         // DAT_6c3abc vtbl[0](1) + zero
+static const uintptr_t SWAT_FN_BIG_FN_4349A0 = 0x4349a0;          // unmapped large function (tentative)
+static const uintptr_t SWAT_FN_JOINENTRY_RESET = 0x4351e0;        // join entry reset (TEXT_SET empty + zeros)
+static const uintptr_t SWAT_FN_JOINENTRY_BIGSET = 0x435210;       // join entry big setter (9 params, tentative)
+static const uintptr_t SWAT_FN_JOINENTRY_CTOR = 0x435430;         // join entry ctor (field defaults)
+static const uintptr_t SWAT_FN_JOINENTRY_DTOR = 0x4354b0;         // join entry dtor (4 releases + free +0x60)
+static const uintptr_t SWAT_FN_JOINROSTER_APPLY = 0x435580;       // roster apply big function (tentative)
+static const uintptr_t SWAT_FN_JOINENTRY_CONFIGURE = 0x435b10;    // join entry configure (9 params)
+static const uintptr_t SWAT_FN_JOINENTRY_ASSIGN = 0x435db0;       // join entry assign from packet
+static const uintptr_t SWAT_FN_JOINENTRY_COPY = 0x435ee0;         // join entry copy-assign variant
+static const uintptr_t SWAT_FN_GUN_SELECT_A = 0x436070;           // gun A select + clamp-apply
+static const uintptr_t SWAT_FN_GUN_CLAMP_A1 = 0x436100;           // gun A clamp setter 1 (type-pair fields)
+static const uintptr_t SWAT_FN_GUN_CLAMP_A2 = 0x4361b0;           // gun A clamp setter 2
+static const uintptr_t SWAT_FN_GUN_SELECT_B = 0x436260;           // gun B select + clamp-apply
+static const uintptr_t SWAT_FN_GUN_CLAMP_B1 = 0x4362f0;           // gun B clamp setter 1
+static const uintptr_t SWAT_FN_GUN_CLAMP_B2 = 0x4363a0;           // gun B clamp setter 2
+static const uintptr_t SWAT_FN_DIM_SET_W = 0x436450;              // width clamp 1..0x13 (partner sum<=0x14)
+static const uintptr_t SWAT_FN_DIM_SET_MID = 0x4364d0;            // mid clamp 1..10
+static const uintptr_t SWAT_FN_DIM_SET_H = 0x436530;              // height clamp 1..0x13 (partner sum)
+static const uintptr_t SWAT_FN_GUN_APPLY_ENTRY = 0x4365b0;        // apply gun stats to entry by MPModel index
+static const uintptr_t SWAT_FN_CAMO_SET = 0x436840;               // camo index setter -> name TEXT_SET
+static const uintptr_t SWAT_FN_REFCOUNTED_SET_28 = 0x4368b0;      // set +0x28 (release/addref)
+static const uintptr_t SWAT_FN_REFCOUNTED_SET_2C = 0x4368e0;      // set +0x2c (release/addref)
+static const uintptr_t SWAT_FN_REFCOUNTED_SET_30 = 0x436910;      // set +0x30 (release/addref)
+static const uintptr_t SWAT_FN_REFCOUNTED_SET_34 = 0x436940;      // set +0x34 (release/addref)
+static const uintptr_t SWAT_FN_BUFFER_COPY_ASSIGN = 0x436970;     // alloc count<<5 + memcpy from param+0x50
+static const uintptr_t SWAT_FN_BUFFER_STR_FIND = 0x4369c0;        // find string in 0x20-stride buffer
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_DTOR2 = 0x436c30;     // roster entry subclass dtor
+static const uintptr_t SWAT_FN_ROSTER_ENTRY_RESET = 0x436e30;     // roster entry reset (fields zero, [0x2f]=10)
 // entity iterators + font/text + table factory, batch 31
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_A = 0x430010;      // 2-char prefix classify A (strnicmp chain)
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_B = 0x430080;      // 2-char prefix classify B

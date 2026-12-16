@@ -1177,6 +1177,132 @@ f+ SWAT_FN_COLOR_NAME_BY_ENUM 1 @ 0x42fd20
 s 0x42fda0; afr SWAT_FN_COLOR_VALUE_BY_NAME
 CC name -  RGB float triple @ 0x42fda0
 f+ SWAT_FN_COLOR_VALUE_BY_NAME 1 @ 0x42fda0
+s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
+CC nodes base + idx 8 @ 0x4340b0
+f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
+s 0x4340d0; afr SWAT_FN_NODE_SET
+CC node set w/ grow  vtbl+4  @ 0x4340d0
+f+ SWAT_FN_NODE_SET 1 @ 0x4340d0
+s 0x434140; afr SWAT_FN_ENTITY_BASE_CTOR_TAIL
+CC vptr=0x65e6cc + spawn-temp backlink @ 0x434140
+f+ SWAT_FN_ENTITY_BASE_CTOR_TAIL 1 @ 0x434140
+s 0x434160; afr SWAT_FN_ENTITY_LOG
+CC vsprintf + Client/Server entity log @ 0x434160
+f+ SWAT_FN_ENTITY_LOG 1 @ 0x434160
+s 0x4341f0; afr SWAT_FN_SPECIAL_ID_DISPATCH
+CC 0xfde9/0xfdea vtbl dispatch @ 0x4341f0
+f+ SWAT_FN_SPECIAL_ID_DISPATCH 1 @ 0x4341f0
+s 0x4342e0; afr SWAT_FN_CLASS_REGISTRY_INIT
+CC one-time spawn-class table init   trigger ...  @ 0x4342e0
+f+ SWAT_FN_CLASS_REGISTRY_INIT 1 @ 0x4342e0
+s 0x4345a0; afr SWAT_FN_CLASS_REGISTRY_COUNT
+CC walk class list   =100  @ 0x4345a0
+f+ SWAT_FN_CLASS_REGISTRY_COUNT 1 @ 0x4345a0
+s 0x434730; afr SWAT_FN_SUBOBJ_GET_4
+CC return   this+4 +4 @ 0x434730
+f+ SWAT_FN_SUBOBJ_GET_4 1 @ 0x434730
+s 0x434740; afr SWAT_FN_SUBOBJ_GET_PACKED16
+CC packed u16 pair from subobj @ 0x434740
+f+ SWAT_FN_SUBOBJ_GET_PACKED16 1 @ 0x434740
+s 0x434750; afr SWAT_FN_SUBOBJ_NAME_PTR
+CC return  this+4 +0x12  name  @ 0x434750
+f+ SWAT_FN_SUBOBJ_NAME_PTR 1 @ 0x434750
+s 0x434760; afr SWAT_FN_SUBOBJ_NAME_SET
+CC strncpy 0x20 into name  +0x12  @ 0x434760
+f+ SWAT_FN_SUBOBJ_NAME_SET 1 @ 0x434760
+s 0x4347c0; afr SWAT_FN_LINKED_CONTAINS
+CC linked-list contains by id  +4  @ 0x4347c0
+f+ SWAT_FN_LINKED_CONTAINS 1 @ 0x4347c0
+s 0x4347f0; afr SWAT_FN_COND_DESTROY
+CC type1   460a60 : roster unlink @ 0x4347f0
+f+ SWAT_FN_COND_DESTROY 1 @ 0x4347f0
+s 0x434980; afr SWAT_FN_GLOBAL_DESTROY
+CC DAT_6c3abc vtbl 0  1  + zero @ 0x434980
+f+ SWAT_FN_GLOBAL_DESTROY 1 @ 0x434980
+s 0x4349a0; afr SWAT_FN_BIG_FN_4349A0
+CC unmapped large function  tentative  @ 0x4349a0
+f+ SWAT_FN_BIG_FN_4349A0 1 @ 0x4349a0
+s 0x4351e0; afr SWAT_FN_JOINENTRY_RESET
+CC join entry reset  TEXT_SET empty + zeros  @ 0x4351e0
+f+ SWAT_FN_JOINENTRY_RESET 1 @ 0x4351e0
+s 0x435210; afr SWAT_FN_JOINENTRY_BIGSET
+CC join entry big setter  9 params, tentative  @ 0x435210
+f+ SWAT_FN_JOINENTRY_BIGSET 1 @ 0x435210
+s 0x435430; afr SWAT_FN_JOINENTRY_CTOR
+CC join entry ctor  field defaults  @ 0x435430
+f+ SWAT_FN_JOINENTRY_CTOR 1 @ 0x435430
+s 0x4354b0; afr SWAT_FN_JOINENTRY_DTOR
+CC join entry dtor  4 releases + free +0x60  @ 0x4354b0
+f+ SWAT_FN_JOINENTRY_DTOR 1 @ 0x4354b0
+s 0x435580; afr SWAT_FN_JOINROSTER_APPLY
+CC roster apply big function  tentative  @ 0x435580
+f+ SWAT_FN_JOINROSTER_APPLY 1 @ 0x435580
+s 0x435b10; afr SWAT_FN_JOINENTRY_CONFIGURE
+CC join entry configure  9 params  @ 0x435b10
+f+ SWAT_FN_JOINENTRY_CONFIGURE 1 @ 0x435b10
+s 0x435db0; afr SWAT_FN_JOINENTRY_ASSIGN
+CC join entry assign from packet @ 0x435db0
+f+ SWAT_FN_JOINENTRY_ASSIGN 1 @ 0x435db0
+s 0x435ee0; afr SWAT_FN_JOINENTRY_COPY
+CC join entry copy-assign variant @ 0x435ee0
+f+ SWAT_FN_JOINENTRY_COPY 1 @ 0x435ee0
+s 0x436070; afr SWAT_FN_GUN_SELECT_A
+CC gun A select + clamp-apply @ 0x436070
+f+ SWAT_FN_GUN_SELECT_A 1 @ 0x436070
+s 0x436100; afr SWAT_FN_GUN_CLAMP_A1
+CC gun A clamp setter 1  type-pair fields  @ 0x436100
+f+ SWAT_FN_GUN_CLAMP_A1 1 @ 0x436100
+s 0x4361b0; afr SWAT_FN_GUN_CLAMP_A2
+CC gun A clamp setter 2 @ 0x4361b0
+f+ SWAT_FN_GUN_CLAMP_A2 1 @ 0x4361b0
+s 0x436260; afr SWAT_FN_GUN_SELECT_B
+CC gun B select + clamp-apply @ 0x436260
+f+ SWAT_FN_GUN_SELECT_B 1 @ 0x436260
+s 0x4362f0; afr SWAT_FN_GUN_CLAMP_B1
+CC gun B clamp setter 1 @ 0x4362f0
+f+ SWAT_FN_GUN_CLAMP_B1 1 @ 0x4362f0
+s 0x4363a0; afr SWAT_FN_GUN_CLAMP_B2
+CC gun B clamp setter 2 @ 0x4363a0
+f+ SWAT_FN_GUN_CLAMP_B2 1 @ 0x4363a0
+s 0x436450; afr SWAT_FN_DIM_SET_W
+CC width clamp 1..0x13  partner sum =0x14  @ 0x436450
+f+ SWAT_FN_DIM_SET_W 1 @ 0x436450
+s 0x4364d0; afr SWAT_FN_DIM_SET_MID
+CC mid clamp 1..10 @ 0x4364d0
+f+ SWAT_FN_DIM_SET_MID 1 @ 0x4364d0
+s 0x436530; afr SWAT_FN_DIM_SET_H
+CC height clamp 1..0x13  partner sum  @ 0x436530
+f+ SWAT_FN_DIM_SET_H 1 @ 0x436530
+s 0x4365b0; afr SWAT_FN_GUN_APPLY_ENTRY
+CC apply gun stats to entry by MPModel index @ 0x4365b0
+f+ SWAT_FN_GUN_APPLY_ENTRY 1 @ 0x4365b0
+s 0x436840; afr SWAT_FN_CAMO_SET
+CC camo index setter -  name TEXT_SET @ 0x436840
+f+ SWAT_FN_CAMO_SET 1 @ 0x436840
+s 0x4368b0; afr SWAT_FN_REFCOUNTED_SET_28
+CC set +0x28  release/addref  @ 0x4368b0
+f+ SWAT_FN_REFCOUNTED_SET_28 1 @ 0x4368b0
+s 0x4368e0; afr SWAT_FN_REFCOUNTED_SET_2C
+CC set +0x2c  release/addref  @ 0x4368e0
+f+ SWAT_FN_REFCOUNTED_SET_2C 1 @ 0x4368e0
+s 0x436910; afr SWAT_FN_REFCOUNTED_SET_30
+CC set +0x30  release/addref  @ 0x436910
+f+ SWAT_FN_REFCOUNTED_SET_30 1 @ 0x436910
+s 0x436940; afr SWAT_FN_REFCOUNTED_SET_34
+CC set +0x34  release/addref  @ 0x436940
+f+ SWAT_FN_REFCOUNTED_SET_34 1 @ 0x436940
+s 0x436970; afr SWAT_FN_BUFFER_COPY_ASSIGN
+CC alloc count  5 + memcpy from param+0x50 @ 0x436970
+f+ SWAT_FN_BUFFER_COPY_ASSIGN 1 @ 0x436970
+s 0x4369c0; afr SWAT_FN_BUFFER_STR_FIND
+CC find string in 0x20-stride buffer @ 0x4369c0
+f+ SWAT_FN_BUFFER_STR_FIND 1 @ 0x4369c0
+s 0x436c30; afr SWAT_FN_ROSTER_ENTRY_DTOR2
+CC roster entry subclass dtor @ 0x436c30
+f+ SWAT_FN_ROSTER_ENTRY_DTOR2 1 @ 0x436c30
+s 0x436e30; afr SWAT_FN_ROSTER_ENTRY_RESET
+CC roster entry reset  fields zero,  0x2f =10  @ 0x436e30
+f+ SWAT_FN_ROSTER_ENTRY_RESET 1 @ 0x436e30
 s 0x430010; afr SWAT_FN_PREFIX_CLASSIFY_A
 CC 2-char prefix classify A  strnicmp chain  @ 0x430010
 f+ SWAT_FN_PREFIX_CLASSIFY_A 1 @ 0x430010
