@@ -10,7 +10,9 @@ Mods for SWAT 3 (1999, GOG Elite Edition) by Marvin (not a coder: explain things
   2026-11-18 workspace reset; 0.15.1 confirmed working by Marvin. Wall blood was dropped on purpose.
 - `ragdoll/` - dsound.dll (swat3ragdoll.ini). Rewritten after the reset (0.5). `ragdoll/tests/run.sh`
   runs an offline physics test against a fake game (a simulation, not SWAT 3) and draws the poses.
-- `notes/` - reverse-engineering notes about swat.exe.
+- `notes/` - reverse-engineering notes about swat.exe. `notes/asi-rework-plan.md` - agreed plan
+  (2026-12-15) to move QoL+ragdoll out of ddraw/dsound hijacks into plugins\SWAT3QoL.asi
+  (Ultimate ASI Loader via winmm.dll), adopting SWAT3Enhanced's features, keeping exe variants.
 
 ## Rules
 - Commit and push after every meaningful change, so a workspace reset never loses work again.
