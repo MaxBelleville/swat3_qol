@@ -514,6 +514,34 @@ renderer replaces.
   engine+0x558. Also constructed at 0x43eec0 / 0x43f660. Not video —
   role still open (session/world-scale object).
 
+## Batch 11 — mode-3 (software) vs standard (hardware) renderer ctors
+
+Both objects share their header layout: an array of 100 × 64-byte
+elements constructed at +0x1da78 (`0x62a5a5(..., 0x40, 100, ctor
+0x57a9e0, dtor 0x403300)`), a self-pointer at +0x1020, and two buffer
+capacity fields. They differ in vtable, buffer sizes, and tail work:
+
+- **0x57ab10** `SWAT_FN_RENDERER_MODE3_CTOR` (vtable 0x665b78,
+  `SWAT_VT_RENDERER_SW`) — the **software renderer**. Capacities
+  0x200000 (2 MB). After the common header it builds the pixel-format
+  conversion tables: a 65536-entry loop translating RGB values through
+  the current mode's masks/shifts (engine fields +0x14…+0x48) into
+  tables at 0x71e3c0 / 0x6fe3c0, plus 64×64 dither tables at
+  0x6fc3c0 / 0x6fa3c0 / 0x6f83c0, finishing with float 1.0 stamps near
+  the object tail (+0x240ed8). This matches adapter mode 3 =
+  `-software` (engine ctor switch: secondary=1, primary=2, software=3).
+- **0x57a3e0** `SWAT_FN_RENDERER_STD_CTOR` (vtable 0x665b40,
+  `SWAT_VT_RENDERER_HW`) — the **hardware renderer** (modes 1/2:
+  primary/secondary DD). Capacities 0x100000 (1 MB); tail zeroes 8
+  dwords and stamps -1 ×8 near +0x11fec0. No conversion tables —
+  hardware blits do the work.
+
+Vtables: HW `0x665b40` has 16 slots read (slot0 0x57ad30 shared with
+SW, slots 10–13 = purecall stub → abstract tail). SW `0x665b78`
+appears to have only 7 method slots (0x57ad30, 0x57ad70, 0x57ae80,
+0x57b760, 0x57b780, 0x57b1b0, 0x57afa0) followed by non-code data
+(zeros / float 1.25 bits) — i.e. a shorter interface than HW.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

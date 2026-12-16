@@ -187,8 +187,10 @@ static const uintptr_t SWAT_G_GAME_TIME = 0x6b044c;               // accumulated
 // stock DirectDraw video init (batch 10)
 static const uintptr_t SWAT_FN_VIDEO_INIT = 0x55b6a0;             // mode select + DirectDrawCreate + QI IDD4 + renderer alloc
 static const uintptr_t SWAT_FN_VIDEO_ENUM_MODES = 0x55d690;       // EnumDisplayModes + per-mode surface probes
-static const uintptr_t SWAT_FN_RENDERER_MODE3_CTOR = 0x57ab10;    // mode-3 renderer ctor (0x240ee8 alloc)
-static const uintptr_t SWAT_FN_RENDERER_STD_CTOR = 0x57a3e0;      // mode 1/2 renderer ctor (0x11fefc alloc)
+static const uintptr_t SWAT_FN_RENDERER_MODE3_CTOR = 0x57ab10;    // software renderer ctor (0x240ee8, color tables)
+static const uintptr_t SWAT_FN_RENDERER_STD_CTOR = 0x57a3e0;      // hardware renderer ctor (0x11fefc, modes 1/2)
+static const uintptr_t SWAT_VT_RENDERER_SW = 0x665b78;            // software renderer vtable (7 slots)
+static const uintptr_t SWAT_VT_RENDERER_HW = 0x665b40;            // hardware renderer vtable (16 slots read)
 static const uintptr_t SWAT_FN_SUBSYSTEM_CTOR = 0x436a10;         // 0x374 composite subsystem ctor (engine+0x4dc)
 static const uintptr_t SWAT_GUID_DDRAW4 = 0x66b900;               // IID_IDirectDraw4 (9C59509A-39BD-11D1-8C4A-00C04FD930C5)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;          // driver GUID buffer (BSS, enumeration-filled)

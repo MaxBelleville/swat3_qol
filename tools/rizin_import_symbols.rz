@@ -370,11 +370,13 @@ s 0x55d690; afr SWAT_FN_VIDEO_ENUM_MODES
 CC EnumDisplayModes + per-mode surface probes @ 0x55d690
 f+ SWAT_FN_VIDEO_ENUM_MODES 1 @ 0x55d690
 s 0x57ab10; afr SWAT_FN_RENDERER_MODE3_CTOR
-CC mode-3 renderer ctor  0x240ee8 alloc  @ 0x57ab10
+CC software renderer ctor  0x240ee8, color tables  @ 0x57ab10
 f+ SWAT_FN_RENDERER_MODE3_CTOR 1 @ 0x57ab10
 s 0x57a3e0; afr SWAT_FN_RENDERER_STD_CTOR
-CC mode 1/2 renderer ctor  0x11fefc alloc  @ 0x57a3e0
+CC hardware renderer ctor  0x11fefc, modes 1/2  @ 0x57a3e0
 f+ SWAT_FN_RENDERER_STD_CTOR 1 @ 0x57a3e0
+f+ SWAT_VT_RENDERER_SW 1 @ 0x665b78
+f+ SWAT_VT_RENDERER_HW 1 @ 0x665b40
 s 0x436a10; afr SWAT_FN_SUBSYSTEM_CTOR
 CC 0x374 composite subsystem ctor  engine+0x4dc  @ 0x436a10
 f+ SWAT_FN_SUBSYSTEM_CTOR 1 @ 0x436a10
