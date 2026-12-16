@@ -2533,6 +2533,171 @@ f+ SWAT_FN_TRACE_CORE 1 @ 0x46fa90
 s 0x46fdb0; afr SWAT_FN_PATH_SEGMENT_FIND
 CC path segment find  BST + node  @ 0x46fdb0
 f+ SWAT_FN_PATH_SEGMENT_FIND 1 @ 0x46fdb0
+s 0x470360; afr SWAT_FN_TWOSTRING_DTOR18
+CC two-string dtor  2 releases  @ 0x470360
+f+ SWAT_FN_TWOSTRING_DTOR18 1 @ 0x470360
+s 0x4703b0; afr SWAT_FN_BST_INSERT9
+CC BST insert  obj+0xe names  @ 0x4703b0
+f+ SWAT_FN_BST_INSERT9 1 @ 0x4703b0
+s 0x4705d0; afr SWAT_FN_SUBOBJ_DTOR_65F5C4
+CC sub-object dtor  vptr 0x65f5c4  @ 0x4705d0
+f+ SWAT_FN_SUBOBJ_DTOR_65F5C4 1 @ 0x4705d0
+s 0x470630; afr SWAT_FN_BST_INSERT10
+CC BST insert  obj+0xe names, variant  @ 0x470630
+f+ SWAT_FN_BST_INSERT10 1 @ 0x470630
+s 0x470760; afr SWAT_FN_PAIR_COMPARE2
+CC pair strcmp comparator @ 0x470760
+f+ SWAT_FN_PAIR_COMPARE2 1 @ 0x470760
+s 0x470790; afr SWAT_FN_PAIR_GET
+CC pair getter  two strings out  @ 0x470790
+f+ SWAT_FN_PAIR_GET 1 @ 0x470790
+s 0x4707f0; afr SWAT_FN_SUBCLASS_DTOR_65F5B0
+CC subclass dtor  0x65f5b0 chain  @ 0x4707f0
+f+ SWAT_FN_SUBCLASS_DTOR_65F5B0 1 @ 0x4707f0
+s 0x470890; afr SWAT_FN_RAND_RANGE
+CC rand   in  min,max  @ 0x470890
+f+ SWAT_FN_RAND_RANGE 1 @ 0x470890
+s 0x4708c0; afr SWAT_FN_RAND_RANGE_FLOAT
+CC rand range from two floats  ftol  @ 0x4708c0
+f+ SWAT_FN_RAND_RANGE_FLOAT 1 @ 0x4708c0
+s 0x470910; afr SWAT_FN_PARSE_ENTRY_470910
+CC string -  entry fields  atof/atoi family  @ 0x470910
+f+ SWAT_FN_PARSE_ENTRY_470910 1 @ 0x470910
+s 0x470ae0; afr SWAT_FN_SUBCLASS_DTOR_65F5D4
+CC subclass dtor  0x65f5d4 chain  @ 0x470ae0
+f+ SWAT_FN_SUBCLASS_DTOR_65F5D4 1 @ 0x470ae0
+s 0x470bf0; afr SWAT_FN_FILE_LINE_LOAD
+CC file line loader  tokenizer  @ 0x470bf0
+f+ SWAT_FN_FILE_LINE_LOAD 1 @ 0x470bf0
+s 0x470da0; afr SWAT_FN_FIND_THEN_COUNT
+CC find by name then count 457330 @ 0x470da0
+f+ SWAT_FN_FIND_THEN_COUNT 1 @ 0x470da0
+s 0x470e30; afr SWAT_FN_TWOSTRING_DTOR19
+CC two-string dtor  2 releases, twin  @ 0x470e30
+f+ SWAT_FN_TWOSTRING_DTOR19 1 @ 0x470e30
+s 0x470e80; afr SWAT_FN_LINE_PARSE_VALUES
+CC sscanf line -  name/value fields @ 0x470e80
+f+ SWAT_FN_LINE_PARSE_VALUES 1 @ 0x470e80
+s 0x470fb0; afr SWAT_FN_SUBOBJ_DTOR_65F5E8
+CC sub-object dtor  vptr 0x65f5e8  @ 0x470fb0
+f+ SWAT_FN_SUBOBJ_DTOR_65F5E8 1 @ 0x470fb0
+s 0x471070; afr SWAT_FN_LIST_BROADCAST_EFC0
+CC per-entry conditional vtbl -  0x44efc0 @ 0x471070
+f+ SWAT_FN_LIST_BROADCAST_EFC0 1 @ 0x471070
+s 0x471110; afr SWAT_FN_PARSE_TYPE_STREAM
+CC u16-pair stream parse  -1 term, bounds log  @ 0x471110
+f+ SWAT_FN_PARSE_TYPE_STREAM 1 @ 0x471110
+s 0x4711b0; afr SWAT_FN_CLEAR_HIGH_BIT
+CC clear 0x8000 in every entry +0xa @ 0x4711b0
+f+ SWAT_FN_CLEAR_HIGH_BIT 1 @ 0x4711b0
+s 0x4711d0; afr SWAT_FN_RETURN1
+CC return 1 stub @ 0x4711d0
+f+ SWAT_FN_RETURN1 1 @ 0x4711d0
+s 0x4711e0; afr SWAT_FN_ENTITY_BASE_INIT
+CC entity base fields init  id, member  @ 0x4711e0
+f+ SWAT_FN_ENTITY_BASE_INIT 1 @ 0x4711e0
+s 0x4712e0; afr SWAT_FN_ARRAY_400X14
+CC array ctor 0x400 x 0x14 @ 0x4712e0
+f+ SWAT_FN_ARRAY_400X14 1 @ 0x4712e0
+s 0x471330; afr SWAT_FN_CTOR_65F5F0
+CC entity-family ctor  vptr 0x65f5f0  @ 0x471330
+f+ SWAT_FN_CTOR_65F5F0 1 @ 0x471330
+s 0x471630; afr SWAT_FN_3D_PUSH
+CC 3D push helper  0x563a10  @ 0x471630
+f+ SWAT_FN_3D_PUSH 1 @ 0x471630
+s 0x4716a0; afr SWAT_FN_CTOR_65F628
+CC entity-family ctor  vptr 0x65f628  @ 0x4716a0
+f+ SWAT_FN_CTOR_65F628 1 @ 0x4716a0
+s 0x471780; afr SWAT_FN_CTOR_65F660
+CC entity-family ctor  vptr 0x65f660  @ 0x471780
+f+ SWAT_FN_CTOR_65F660 1 @ 0x471780
+s 0x471930; afr SWAT_FN_CTOR_65F698
+CC entity-family ctor  vptr 0x65f698  @ 0x471930
+f+ SWAT_FN_CTOR_65F698 1 @ 0x471930
+s 0x4719c0; afr SWAT_FN_VPTR_SET_D56C
+CC  this = 0x65d56c @ 0x4719c0
+f+ SWAT_FN_VPTR_SET_D56C 1 @ 0x4719c0
+s 0x4719d0; afr SWAT_FN_GET_10_10
+CC return   this+0x10 +0x10  @ 0x4719d0
+f+ SWAT_FN_GET_10_10 1 @ 0x4719d0
+s 0x471ac0; afr SWAT_FN_SET_MEMBER_1C
+CC set  +0x24  + float  +0x1c  @ 0x471ac0
+f+ SWAT_FN_SET_MEMBER_1C 1 @ 0x471ac0
+s 0x471af0; afr SWAT_FN_3DDRAW_DISPATCH
+CC 3D draw dispatch  camo table -  big draw  @ 0x471af0
+f+ SWAT_FN_3DDRAW_DISPATCH 1 @ 0x471af0
+s 0x471b40; afr SWAT_FN_3DDRAW_BIG
+CC big world-space draw  matrix, sort, trace  @ 0x471b40
+f+ SWAT_FN_3DDRAW_BIG 1 @ 0x471b40
+s 0x4724c0; afr SWAT_FN_RELEASE_28
+CC release member +0x28  55e8f0  @ 0x4724c0
+f+ SWAT_FN_RELEASE_28 1 @ 0x4724c0
+s 0x4724f0; afr SWAT_FN_CLAMP_INDEX_18
+CC clamp index +0x18 @ 0x4724f0
+f+ SWAT_FN_CLAMP_INDEX_18 1 @ 0x4724f0
+s 0x472610; afr SWAT_FN_U16PAIR_FROM_OBJ
+CC copy u16 pair from object @ 0x472610
+f+ SWAT_FN_U16PAIR_FROM_OBJ 1 @ 0x472610
+s 0x472670; afr SWAT_FN_U16PAIR_SET
+CC set u16 pair @ 0x472670
+f+ SWAT_FN_U16PAIR_SET 1 @ 0x472670
+s 0x472690; afr SWAT_FN_U16PAIR_PARSE
+CC parse  u u  into pair @ 0x472690
+f+ SWAT_FN_U16PAIR_PARSE 1 @ 0x472690
+s 0x4726f0; afr SWAT_FN_U16PAIR_FORMAT
+CC format u16 pair  %u %u  @ 0x4726f0
+f+ SWAT_FN_U16PAIR_FORMAT 1 @ 0x4726f0
+s 0x472720; afr SWAT_FN_READ2_VT14
+CC read 2 bytes via vtbl+0x14 @ 0x472720
+f+ SWAT_FN_READ2_VT14 1 @ 0x472720
+s 0x472750; afr SWAT_FN_READ2_VT18
+CC read 2 bytes via vtbl+0x18 @ 0x472750
+f+ SWAT_FN_READ2_VT18 1 @ 0x472750
+s 0x472780; afr SWAT_FN_ENTITY_BY_ID
+CC entity by u16 id pair  list +0x4004  @ 0x472780
+f+ SWAT_FN_ENTITY_BY_ID 1 @ 0x472780
+s 0x4727f0; afr SWAT_FN_WORLD_ENTITY_BY_ID
+CC world entity by short id -  +0x34 @ 0x4727f0
+f+ SWAT_FN_WORLD_ENTITY_BY_ID 1 @ 0x4727f0
+s 0x472830; afr SWAT_FN_ITER_NEXT_SERVER_PLAYERS
+CC iterator: server player list @ 0x472830
+f+ SWAT_FN_ITER_NEXT_SERVER_PLAYERS 1 @ 0x472830
+s 0x472880; afr SWAT_FN_ITER_NEXT_SERVER_ACTORS
+CC iterator: server actor list @ 0x472880
+f+ SWAT_FN_ITER_NEXT_SERVER_ACTORS 1 @ 0x472880
+s 0x4728d0; afr SWAT_FN_ITER_NEXT_WORLD
+CC iterator: world entity list @ 0x4728d0
+f+ SWAT_FN_ITER_NEXT_WORLD 1 @ 0x4728d0
+s 0x472920; afr SWAT_FN_ITER_NEXT_MENU
+CC iterator: menu/world actor list @ 0x472920
+f+ SWAT_FN_ITER_NEXT_MENU 1 @ 0x472920
+s 0x472970; afr SWAT_FN_ENTITY_LOOKUP_LOG
+CC entity lookup + log @ 0x472970
+f+ SWAT_FN_ENTITY_LOOKUP_LOG 1 @ 0x472970
+s 0x472a70; afr SWAT_FN_CTOR_65E238
+CC entity-family ctor  vptr 0x65e238  @ 0x472a70
+f+ SWAT_FN_CTOR_65E238 1 @ 0x472a70
+s 0x472b10; afr SWAT_FN_EPSILON_COMPARE
+CC   +0x10 -x    eps @ 0x472b10
+f+ SWAT_FN_EPSILON_COMPARE 1 @ 0x472b10
+s 0x472be0; afr SWAT_FN_CTOR_65F6D8
+CC entity-family ctor  vptr 0x65f6d8  @ 0x472be0
+f+ SWAT_FN_CTOR_65F6D8 1 @ 0x472be0
+s 0x472ce0; afr SWAT_FN_CTOR_65F714
+CC entity-family ctor  vptr 0x65f714  @ 0x472ce0
+f+ SWAT_FN_CTOR_65F714 1 @ 0x472ce0
+s 0x472ec0; afr SWAT_FN_CTOR_65F74C
+CC entity-family ctor  vptr 0x65f74c  @ 0x472ec0
+f+ SWAT_FN_CTOR_65F74C 1 @ 0x472ec0
+s 0x472f10; afr SWAT_FN_ENTITY_ENTRY_DTOR
+CC entity list entry dtor  0x65f74c  @ 0x472f10
+f+ SWAT_FN_ENTITY_ENTRY_DTOR 1 @ 0x472f10
+s 0x472f70; afr SWAT_FN_SURFACE_ACQUIRE
+CC lazy surface acquire + forward 0x571560 @ 0x472f70
+f+ SWAT_FN_SURFACE_ACQUIRE 1 @ 0x472f70
+s 0x472fd0; afr SWAT_FN_LAZY_TABLE_INDEX
+CC lazy index from engine+0x4f4 list @ 0x472fd0
+f+ SWAT_FN_LAZY_TABLE_INDEX 1 @ 0x472fd0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

@@ -2038,6 +2038,48 @@ A family of renderer widgets built on a shared base `0x467180`
   (normalize → `0x46fa90`), trace core `0x46fa90`, path-segment
   find `0x46fdb0` (BST find + node ptr → float10).
 
+## Batch 51 — sweep 0x470000–0x472fd0 (entity iterators, entity base, 3D draw)
+
+- **Entity iterators** (the core of every actor walk): four next-fns
+  over the four entity lists, each `entity = list[idx++]` until past
+  count: `0x472830` server players ([engine+0x4d8]+0x34/0x4034),
+  `0x472880` server actors (+0x4040/0x8040), `0x4728d0` world
+  entries ([engine+0x4d4]+0x90/0x4090), `0x472920` world actors
+  (+0x409c/0x809c). Lookups: by u16 id pair `0x472780`
+  (count at +0x4004), world entry by short id `0x4727f0`
+  (→ +0x34), lookup+log `0x472970`.
+- **Entity base** (u16 id at +0, sub +2, flags word +0xa):
+  init `0x4711e0` (id from string intern, member from
+  `DAT_006c3880`), `0x4711b0` clears bit 0x8000 on every entry,
+  `0x4711d0` return 1, `0x471330` ctor (vptr 0x65f5f0), family ctors
+  `0x4716a0` (0x65f628), `0x471780` (0x65f660), `0x471930`
+  (0x65f698), `0x472a70` (0x65e238), `0x472be0` (0x65f6d8),
+  `0x472ce0` (0x65f714), `0x472ec0` (0x65f74c), `0x4719c0`
+  vptr setter, `0x472610` copy pair from object, `0x472670` set
+  pair, `0x472690` parse `"u u"`, `0x4726f0` format `"u u"`,
+  `0x472720`/`0x472750` read 2 bytes via vtbl+0x14/+0x18,
+  `0x472b10` epsilon compare (|[+0x10] − x| < eps),
+  `0x4724f0` clamp index +0x18, `0x471ac0` set member + float.
+- **Type-stream parser** `0x471110` (u16 pairs until -1; bounds check
+  logs "Client server variable types out…"), list broadcast
+  `0x471070` (per-entry conditional vtbl → `0x44efc0`), array ctor
+  `0x4712e0` (0x400 × 0x14 elements).
+- **3D draw**: `0x471af0` dispatch (camo table → big draw), `0x471b40`
+  (2430 B) the big world-space draw (matrix mul `0x46a8b0`, sort
+  `0x4764a0`, camera lock `0x472530`, world trace), `0x471630` push
+  helper (`0x563a10`).
+- **String/table helpers**: `0x4703b0`/`0x470630` BST insert
+  variants, pair comparator `0x470760`, pair getter `0x470790`,
+  file line loader `0x470bf0`, find-then-count `0x470da0`, value line
+  parse `0x470e80`, rand range `0x470890` (int) / `0x4708c0`
+  (float), entry parse `0x470910` (atof/atoi family).
+- **Dtors**: two-string dtors `0x470360`, `0x470e30`; sub-object
+  dtors `0x4705d0` (0x65f5c4), `0x470fb0` (0x65f5e8); subclass
+  dtors `0x4707f0` (0x65f5b0), `0x470ae0` (0x65f5d4).
+- **Renderer glue**: `0x472f70` (lazy surface from renderer
+  `0x55e6c0` then forward `0x571560`), `0x472fd0` (lazy index),
+  `0x4724c0` (release +0x28 via 0x55e8f0), entry dtor `0x472f10`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
