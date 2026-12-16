@@ -348,9 +348,11 @@ Mapped top-down from the PE entry point (0x62cb1d):
      `*SWAT_G_PENGINE` (the engine/app object).
    - **Message loop**: PeekMessage pump (accelerators, WM_QUIT 0x12);
      per iteration, if app+0x23c flag set and app+0x238 < 1:
-     cursor update (`0x557ec0`), app **vtable slot +0x58** (per-frame
-     tick), `0x5571a0`, frame counters engine+0x50/+0x4c++. Else
-     `WaitMessage()`. On quit: app vtbl[0](1), free engine+8, return.
+     cursor update (`0x557ec0`), app **vtable+0x58** (mouse-move
+     dispatch — Batch 9), then `0x5571a0` (calls app **vtable+0x70**
+     frame update with `timeGetTime()`), frame counters
+     engine+0x50/+0x4c++. Else `WaitMessage()`. On quit: app
+     vtbl[0](1), free engine+8, return.
 5. **App init 0x403d60** — `new(0x804)` → engine ctor `0x403dd0`.
 6. **Engine ctor 0x403dd0** (`SWAT_FN_ENGINE_CTOR`, obj size 0x804,
    vtable 0x65d444 `SWAT_VT_ENGINE`, published to `SWAT_G_ENGINE`):
@@ -445,6 +447,39 @@ The actual DirectDraw/video initialization has **not** been located yet
 — candidates: the `0x436a10` subsystem object (engine+0x4dc) or the
 engine tick (vtable+0x58). The 0x5axxxx–0x5bxxxx region is the WON
 network library (registry reader, CD-key, smart strings, Winsock).
+
+## Batch 9 — engine vtable tick chain (0x65d444 slots)
+
+- **+0x58 `0x405c90`** `SWAT_FN_ENGINE_MOUSE_TICK` — per-frame mouse
+  dispatch (called by the framework loop with `&cursorPos`): copy the
+  point; if capture holder `[this+0x4b8]` empty → broadcast via
+  `0x425070(point, 0x409d60)`; else call `0x409d60(point)` directly
+  (captured element), plus a second dispatch if `[this+0x4c4]` set.
+- **0x425070** `SWAT_FN_UI_DISPATCH_POINT` — iterate element list
+  (`this+4` array, `this+8` count), call callback on each until handled.
+- **0x409d60** `SWAT_FN_UI_ELEMENT_MOUSEMOVE` — tail-call element's
+  vtable+0x20 (slot 8).
+- **+0x70 `0x4059d0`** `SWAT_FN_ENGINE_FRAME_UPDATE` — the real frame
+  tick (via `0x5571a0` `SWAT_FN_FRAMEWORK_FRAME` with `timeGetTime()`):
+  dt clamp 0.1s, timescale float at +0x4e4 (0 = frozen), accumulates
+  `DAT_006b044c` game-time seconds (`SWAT_G_GAME_TIME`), stores random
+  to +0x3c4, calls subticks `0x424f30`/`0x424f60`, optional TraceRay
+  avg/peak stats overlay (counters 0x6c0d78…, 60 s reset, gated by
+  +0x4cc), hitch recovery (>5 s frame → reset two timers).
+- **+0x74 `0x405900`** `SWAT_FN_ENGINE_MESSAGE` — WndProc pre-dispatch:
+  WM_COMMAND only, menu id 0x9c50 → PostQuitMessage; returns 1.
+- **slot1 `0x407d10`** `SWAT_FN_ENGINE_COMMAND` — menu/command switch
+  (1..0x22): display-mode sets (0x17/0x18 via vtbl+0x84 =
+  `SWAT_FN_SET_MODE`), `run lanlobby_con` (0x14), `run wonhq_con`
+  (0x16/0x20), `createcustom_con` (0x21), ControlDataTable unload
+  (0x1f), case 2 = PostQuitMessage.
+- **slot21 `0x557040`** `SWAT_FN_ENGINE_ERROR_POPUP` — MessageBox on
+  engine HWND (+0x10) + frame-counter decrement with deferred cleanup
+  at zero (0x559590, 0x566c40, vtbl+0x7c).
+
+Engine vtable 0x65d444 slots of note: slot5/+0x14 = NOOP_B, slots
+11–12 = RETURN0_STUB, slot33/+0x84 = `SWAT_FN_SET_MODE` (0x407c30),
+slot36–38 = 0x409a10/0x409890/0x4099e0 (growbuf-adjacent, batch 2 class).
 
 ## Patterns worth remembering
 

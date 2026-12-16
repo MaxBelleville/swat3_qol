@@ -174,6 +174,16 @@ static const uintptr_t SWAT_FN_WON_BACKEND_FULL_CTOR = 0x5b4850;  // full backen
 static const uintptr_t SWAT_FN_WSASTARTUP_REFCOUNTED = 0x5af960;  // WSAStartup(1.1) refcounted guard
 static const uintptr_t SWAT_FN_ONCE_INVOKE_VT0 = 0x5b9b20;        // if !byte+5: set flags, call vtable[0]()
 static const uintptr_t SWAT_G_WON_CLIENT = 0x73f768;              // published WON client ptr
+// engine vtable tick chain (SWAT_VT_ENGINE slots), batch 9
+static const uintptr_t SWAT_FN_ENGINE_MOUSE_TICK = 0x405c90;      // vtbl+0x58: per-frame mouse dispatch (capture-aware)
+static const uintptr_t SWAT_FN_UI_DISPATCH_POINT = 0x425070;      // broadcast point to element list until handled
+static const uintptr_t SWAT_FN_UI_ELEMENT_MOUSEMOVE = 0x409d60;   // tail-call element vtable+0x20
+static const uintptr_t SWAT_FN_FRAMEWORK_FRAME = 0x5571a0;        // loop frame step: vtbl+0x70(timeGetTime) + presents
+static const uintptr_t SWAT_FN_ENGINE_FRAME_UPDATE = 0x4059d0;    // vtbl+0x70: dt/timescale/game-time/subticks/stats
+static const uintptr_t SWAT_FN_ENGINE_MESSAGE = 0x405900;         // vtbl+0x74: WM_COMMAND pre-dispatch (quit menu id)
+static const uintptr_t SWAT_FN_ENGINE_COMMAND = 0x407d10;         // vtbl slot1: menu/command switch (lanlobby/wonhq/modes)
+static const uintptr_t SWAT_FN_ENGINE_ERROR_POPUP = 0x557040;     // vtbl slot21: MessageBox + deferred cleanup
+static const uintptr_t SWAT_G_GAME_TIME = 0x6b044c;               // accumulated game-time seconds (frame update)
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket

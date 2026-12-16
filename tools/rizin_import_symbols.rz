@@ -338,6 +338,31 @@ s 0x5b9b20; afr SWAT_FN_ONCE_INVOKE_VT0
 CC if  byte+5: set flags, call vtable 0    @ 0x5b9b20
 f+ SWAT_FN_ONCE_INVOKE_VT0 1 @ 0x5b9b20
 f+ SWAT_G_WON_CLIENT 4 @ 0x73f768
+s 0x405c90; afr SWAT_FN_ENGINE_MOUSE_TICK
+CC vtbl+0x58: per-frame mouse dispatch  capture-aware  @ 0x405c90
+f+ SWAT_FN_ENGINE_MOUSE_TICK 1 @ 0x405c90
+s 0x425070; afr SWAT_FN_UI_DISPATCH_POINT
+CC broadcast point to element list until handled @ 0x425070
+f+ SWAT_FN_UI_DISPATCH_POINT 1 @ 0x425070
+s 0x409d60; afr SWAT_FN_UI_ELEMENT_MOUSEMOVE
+CC tail-call element vtable+0x20 @ 0x409d60
+f+ SWAT_FN_UI_ELEMENT_MOUSEMOVE 1 @ 0x409d60
+s 0x5571a0; afr SWAT_FN_FRAMEWORK_FRAME
+CC loop frame step: vtbl+0x70 timeGetTime  + presents @ 0x5571a0
+f+ SWAT_FN_FRAMEWORK_FRAME 1 @ 0x5571a0
+s 0x4059d0; afr SWAT_FN_ENGINE_FRAME_UPDATE
+CC vtbl+0x70: dt/timescale/game-time/subticks/stats @ 0x4059d0
+f+ SWAT_FN_ENGINE_FRAME_UPDATE 1 @ 0x4059d0
+s 0x405900; afr SWAT_FN_ENGINE_MESSAGE
+CC vtbl+0x74: WM_COMMAND pre-dispatch  quit menu id  @ 0x405900
+f+ SWAT_FN_ENGINE_MESSAGE 1 @ 0x405900
+s 0x407d10; afr SWAT_FN_ENGINE_COMMAND
+CC vtbl slot1: menu/command switch  lanlobby/wonhq/modes  @ 0x407d10
+f+ SWAT_FN_ENGINE_COMMAND 1 @ 0x407d10
+s 0x557040; afr SWAT_FN_ENGINE_ERROR_POPUP
+CC vtbl slot21: MessageBox + deferred cleanup @ 0x557040
+f+ SWAT_FN_ENGINE_ERROR_POPUP 1 @ 0x557040
+f+ SWAT_G_GAME_TIME 4 @ 0x6b044c
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0
