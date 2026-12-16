@@ -3844,6 +3844,66 @@ f+ SWAT_FN_HUD_UPDATE 1 @ 0x48cc70
 s 0x48ce20; afr SWAT_FN_SCREEN_MAIN_UPDATE
 CC main screen update  huge, by address  @ 0x48ce20
 f+ SWAT_FN_SCREEN_MAIN_UPDATE 1 @ 0x48ce20
+s 0x48dee0; afr SWAT_FN_INIT_RECT_PARAMS
+CC init rect/coords/list/count @ 0x48dee0
+f+ SWAT_FN_INIT_RECT_PARAMS 1 @ 0x48dee0
+s 0x48df50; afr SWAT_FN_HUD3D_DRAW_A
+CC 3D-ish draw/transform  tentative  @ 0x48df50
+f+ SWAT_FN_HUD3D_DRAW_A 1 @ 0x48df50
+s 0x48e340; afr SWAT_FN_DRAW_TEXT_150
+CC draw text into 150x21 rect @ 0x48e340
+f+ SWAT_FN_DRAW_TEXT_150 1 @ 0x48e340
+s 0x48e420; afr SWAT_FN_SCALAR_DTOR_48E420
+CC scalar deleting wrapper -  0x48e440 @ 0x48e420
+f+ SWAT_FN_SCALAR_DTOR_48E420 1 @ 0x48e420
+s 0x48e440; afr SWAT_FN_DTOR_48E440
+CC object dtor  vptr 0x66010c  @ 0x48e440
+f+ SWAT_FN_DTOR_48E440 1 @ 0x48e440
+s 0x48e4e0; afr SWAT_FN_MODE_DISPATCH
+CC mode-gated vtbl dispatch @ 0x48e4e0
+f+ SWAT_FN_MODE_DISPATCH 1 @ 0x48e4e0
+s 0x48e7d0; afr SWAT_FN_HUD3D_DRAW_B
+CC big draw variant  tentative  @ 0x48e7d0
+f+ SWAT_FN_HUD3D_DRAW_B 1 @ 0x48e7d0
+s 0x48ea30; afr SWAT_FN_ARR_CTOR_48EA30
+CC array construct  0xc x 0x19  @ 0x48ea30
+f+ SWAT_FN_ARR_CTOR_48EA30 1 @ 0x48ea30
+s 0x48ea60; afr SWAT_FN_OBJ_CTOR_48EA60
+CC object ctor  0x4f1300 + member  @ 0x48ea60
+f+ SWAT_FN_OBJ_CTOR_48EA60 1 @ 0x48ea60
+s 0x48eae0; afr SWAT_FN_OBJ_DTOR_48EAE0
+CC object dtor @ 0x48eae0
+f+ SWAT_FN_OBJ_DTOR_48EAE0 1 @ 0x48eae0
+s 0x48eba0; afr SWAT_FN_SUBDTOR_660344
+CC sub-object dtor  vptr 0x660344  @ 0x48eba0
+f+ SWAT_FN_SUBDTOR_660344 1 @ 0x48eba0
+s 0x48ec00; afr SWAT_FN_ARR_CTOR_48EC00
+CC array ctor  0xc x 0x19  @ 0x48ec00
+f+ SWAT_FN_ARR_CTOR_48EC00 1 @ 0x48ec00
+s 0x48eca0; afr SWAT_FN_ARR_DTOR_48ECA0
+CC array dtor @ 0x48eca0
+f+ SWAT_FN_ARR_DTOR_48ECA0 1 @ 0x48eca0
+s 0x48ed20; afr SWAT_FN_ARR_DESTROY_48ED20
+CC array destroy helper @ 0x48ed20
+f+ SWAT_FN_ARR_DESTROY_48ED20 1 @ 0x48ed20
+s 0x48ed30; afr SWAT_FN_BIG_DTOR_48ED30
+CC big dtor @ 0x48ed30
+f+ SWAT_FN_BIG_DTOR_48ED30 1 @ 0x48ed30
+s 0x48ee90; afr SWAT_FN_SCALAR_DTOR_48EE90
+CC scalar deleting wrapper -  0x48eeb0 @ 0x48ee90
+f+ SWAT_FN_SCALAR_DTOR_48EE90 1 @ 0x48ee90
+s 0x48eeb0; afr SWAT_FN_BIG_DTOR_48EEB0
+CC big dtor 2 @ 0x48eeb0
+f+ SWAT_FN_BIG_DTOR_48EEB0 1 @ 0x48eeb0
+s 0x48f510; afr SWAT_FN_RENDER_48F510
+CC big render/list function  tentative  @ 0x48f510
+f+ SWAT_FN_RENDER_48F510 1 @ 0x48f510
+s 0x48fbe0; afr SWAT_FN_RENDER_48FBE0
+CC big render w/ local tables  tentative  @ 0x48fbe0
+f+ SWAT_FN_RENDER_48FBE0 1 @ 0x48fbe0
+s 0x48fff0; afr SWAT_FN_VALID_CHECK_48FFF0
+CC sentinel validity check  9999999/global  @ 0x48fff0
+f+ SWAT_FN_VALID_CHECK_48FFF0 1 @ 0x48fff0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

@@ -1385,6 +1385,27 @@ static const uintptr_t SWAT_FN_COND_TRIO = 0x48cc00;            // conditional c
 static const uintptr_t SWAT_FN_KEY_FILTER = 0x48cc30;          // Enter/Space -> command 4
 static const uintptr_t SWAT_FN_HUD_UPDATE = 0x48cc70;           // HUD update (floats) (tentative)
 static const uintptr_t SWAT_FN_SCREEN_MAIN_UPDATE = 0x48ce20;   // main screen update (huge, by address)
+// RM draw/list objects, batch 61
+static const uintptr_t SWAT_FN_INIT_RECT_PARAMS = 0x48dee0;    // init rect/coords/list/count
+static const uintptr_t SWAT_FN_HUD3D_DRAW_A = 0x48df50;        // 3D-ish draw/transform (tentative)
+static const uintptr_t SWAT_FN_DRAW_TEXT_150 = 0x48e340;       // draw text into 150x21 rect
+static const uintptr_t SWAT_FN_SCALAR_DTOR_48E420 = 0x48e420;  // scalar deleting wrapper -> 0x48e440
+static const uintptr_t SWAT_FN_DTOR_48E440 = 0x48e440;          // object dtor (vptr 0x66010c)
+static const uintptr_t SWAT_FN_MODE_DISPATCH = 0x48e4e0;       // mode-gated vtbl dispatch
+static const uintptr_t SWAT_FN_HUD3D_DRAW_B = 0x48e7d0;        // big draw variant (tentative)
+static const uintptr_t SWAT_FN_ARR_CTOR_48EA30 = 0x48ea30;     // array construct (0xc x 0x19)
+static const uintptr_t SWAT_FN_OBJ_CTOR_48EA60 = 0x48ea60;     // object ctor (0x4f1300 + member)
+static const uintptr_t SWAT_FN_OBJ_DTOR_48EAE0 = 0x48eae0;     // object dtor
+static const uintptr_t SWAT_FN_SUBDTOR_660344 = 0x48eba0;      // sub-object dtor (vptr 0x660344)
+static const uintptr_t SWAT_FN_ARR_CTOR_48EC00 = 0x48ec00;     // array ctor (0xc x 0x19)
+static const uintptr_t SWAT_FN_ARR_DTOR_48ECA0 = 0x48eca0;     // array dtor
+static const uintptr_t SWAT_FN_ARR_DESTROY_48ED20 = 0x48ed20;  // array destroy helper
+static const uintptr_t SWAT_FN_BIG_DTOR_48ED30 = 0x48ed30;     // big dtor
+static const uintptr_t SWAT_FN_SCALAR_DTOR_48EE90 = 0x48ee90;  // scalar deleting wrapper -> 0x48eeb0
+static const uintptr_t SWAT_FN_BIG_DTOR_48EEB0 = 0x48eeb0;     // big dtor 2
+static const uintptr_t SWAT_FN_RENDER_48F510 = 0x48f510;       // big render/list function (tentative)
+static const uintptr_t SWAT_FN_RENDER_48FBE0 = 0x48fbe0;       // big render w/ local tables (tentative)
+static const uintptr_t SWAT_FN_VALID_CHECK_48FFF0 = 0x48fff0;  // sentinel validity check (9999999/global)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

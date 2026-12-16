@@ -2363,6 +2363,28 @@ The RM framework's drawing and HUD layer (28 listed, 12 more by walk).
 - `0x48c8b0` ctor (reuses `0x4493c0` base); `0x48c070` clear + draw
   call; `0x48b840`/`0x48b850`/`0x48b860` ptr getters (+4/+0x24/+0x3c).
 
+## Batch 61 — sweep 0x48d000–0x490000 (RM draw/list objects, UI elements)
+
+Rizin listed 16 of ~20; walk added the rest.
+
+- `0x48dee0` init from params (stores rect/coords + list ptr +
+  count); `0x48df50` big 3D-ish draw/transform (float math, trig,
+  matrix helpers); `0x48e340` draw text into a 150×21 rect;
+  `0x48e7d0` big draw variant.
+- Object `0x48e440` dtor (vptr 0x66010c) + scalar `0x48e420`;
+  `0x48e4e0` mode-gated vtbl dispatch (checks roster/world state
+  then calls slot +0x54/+0x58 and `0x4918d0`).
+- Array-backed UI objects (element 0xc×0x19 arrays with elem ctor
+  `0x5b5940` / dtor thunk `0x503ca0`): `0x48ea30` construct,
+  `0x48ec00` ctor, `0x48eca0` dtor, `0x48ed20` destroy helper,
+  `0x48ea60` ctor (`0x4f1300` + member vptr 0x66033c), `0x48eae0`
+  dtor, `0x48eba0` sub-dtor (0x660344), `0x48ed30`/`0x48eeb0` big
+  dtors (+scalar `0x48ee90`).
+- `0x48f510` big render/list function; `0x48fbe0` big render with
+  local tables (4576 units); `0x48fff0` validity check against the
+  9999999 sentinel and global `DAT_006c9394`.
+- `0x48ea20` is a 5-byte thunk to `0x503ca0` (not registered).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
