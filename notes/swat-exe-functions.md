@@ -1736,6 +1736,45 @@ with a Ghidra containing-procedure walk before concluding it's data.
   `0x4509f0` BST insert (numeric names), `0x450de0` big sender
   (`0x44e710` blob + `0x44ee60`), `0x450990` sub-dtor.
 
+## Batch 41 — sweep 0x452120–0x454ff0 (loadout UI slot meta, menu flow)
+
+- **Slot-meta field accessors** over the 0x1c-stride array (index via
+  `SWAT_FN_SLOT_INDEX_RESOLVE`): `0x452120`/`0x452180` ptr getters
+  (+0x178 / +0x174), `0x452150`/`0x4521b0` string setters,
+  `0x4521e0` ptr w/ roster remap, `0x452240` strncat setter,
+  `0x4522a0` byte get, `0x4522d0`/`0x452320` byte inc/dec (cap 0x28),
+  `0x452410`/`0x452490` counter inc/dec wrap 0..5,
+  `0x4523e0` dword get, `0x4523e0`-family at +0x180,
+  `0x452760` per-flag byte get.
+- **Loadout slot label/price**: `0x452370` gun-table index (+0x1c),
+  `0x4523c0` (+0x10), `0x452790` "elem_serial" label build,
+  `0x452850` "elem_years" label.
+- **Item picker UI**: `0x4528d0`/`0x452910` cycle index 7..0x12
+  (derived row fields 0x1c/20/24/28/2c/30), `0x452950` reset to 0xc,
+  `0x4529b0` set row, `0x4529e0` reverse-map 0x4e..0x55 → 0x45..0x48.
+- **Slot swap** `0x452960` (two 0x44+ slots exchange via resolve).
+- **Wheel-entry string classify** `0x452b40` (strcmp chain → RM_OPTIONS
+  table).
+- **Menu screen helpers**: `0x452c70` return +0x10 (mission name),
+  `0x452c80` store +0xc, `0x452c90`/`0x452cb0` pair set/get
+  +0x34/+0x38 (two columns), `0x452cd0` copy column string,
+  `0x452d10`/`0x452d80` column index next/prev with count wrap.
+- **Entry active flag / model dims**: `0x452e00` (+0x70 of entry),
+  `0x452e30` per-slot 0x38-stride field get, `0x452e60`/`0x452e90`
+  rotate 0..3, `0x452ec0` ring copy, `0x452f60` field selector
+  (case 6/7/8/9 → dims at +4/+8/+0xc…), setters `0x452f30`,
+  `0x453190`, `0x453200`.
+- **Big functions registered tentatively**: `0x453230` (11.5k
+  units, init from ini + sub-construct), `0x453a20` (6k, loads
+  Tables via `0x44c920`), `0x454020` (9.3k, time-delta + actor scan),
+  `0x4549e0` (6.5k, slot UI update), `0x454ff0` (11.8k, wheel/mode
+  switch big function).
+- **Misc**: `0x452510` slot render text, `0x452b40` above,
+  `0x454700`/`0x4547f0` twin load-or-fail (BST find2), `0x4548e0`
+  field setter, `0x4548f0` mission selection validate, `0x454ea0`
+  rect+offset copy, `0x454f70` return +0x8c8, `0x454f80`
+  slot→screen coords pair.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
