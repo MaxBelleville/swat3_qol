@@ -1663,6 +1663,28 @@ static const uintptr_t SWAT_FN_DEBRIEF_DISPATCH = 0x4aa9a0;     // name == "Debr
 static const uintptr_t SWAT_FN_ATTR_LOOKUP_A = 0x4aaa20;        // attribute-name resolver A ("Years")
 static const uintptr_t SWAT_FN_RETURN1_4AAC80 = 0x4aac80;       // return 1 stub
 static const uintptr_t SWAT_FN_ATTR_LOOKUP_B = 0x4aac90;        // attribute-name resolver B (3732 units)
+// officer equipment UI (toolkit/shoes), batch 71
+static const uintptr_t SWAT_FN_GET_CLASS_NAME = 0x4ab070;       // class name via 0x452e30
+static const uintptr_t SWAT_FN_GET_TOOLKIT_NAME = 0x4ab090;     // toolkit name ([+4]*2 table)
+static const uintptr_t SWAT_FN_GET_SHOES_NAME = 0x4ab0a0;       // shoes name ([+8] table)
+static const uintptr_t SWAT_FN_TOOLKIT_NEXT = 0x4ab0b0;         // toolkit next (wrap)
+static const uintptr_t SWAT_FN_TOOLKIT_PREV = 0x4ab0e0;         // toolkit prev (wrap)
+static const uintptr_t SWAT_FN_SLOT_INC = 0x4ab1a0;             // slot 0xc inc (wrap 0..5)
+static const uintptr_t SWAT_FN_SLOT_DEC = 0x4ab1d0;             // slot 0xc dec (wrap)
+static const uintptr_t SWAT_FN_SHOES_NEXT = 0x4ab210;           // shoes next (wrap)
+static const uintptr_t SWAT_FN_SHOES_PREV = 0x4ab240;           // shoes prev (wrap)
+static const uintptr_t SWAT_FN_TMPL_4AB300 = 0x4ab300;          // template instantiation (1687)
+static const uintptr_t SWAT_FN_TMPL_4AB480 = 0x4ab480;          // template instantiation (1687)
+static const uintptr_t SWAT_FN_TMPL_4AB600 = 0x4ab600;          // template instantiation (1687)
+static const uintptr_t SWAT_FN_ID_COMPARE = 0x4ab780;           // id compare (0x4529e0, 0x45/0x46)
+static const uintptr_t SWAT_FN_FORMAT_4AB8C0 = 0x4ab8c0;        // format 0x452760 value
+static const uintptr_t SWAT_FN_FORMAT_4AB930 = 0x4ab930;        // format 0x452f30 value
+static const uintptr_t SWAT_FN_FORMAT_4AB980 = 0x4ab980;        // format 0x4522a0 value
+static const uintptr_t SWAT_FN_FORMAT_4AB9D0 = 0x4ab9d0;        // format 0x4559a0 value (3 params)
+static const uintptr_t SWAT_FN_FORMAT_4ABA30 = 0x4aba30;        // format 0x455d80 value
+static const uintptr_t SWAT_FN_BIG_4ABA80 = 0x4aba80;           // 6.3 KB merged blob marker (19546 units)
+static const uintptr_t SWAT_FN_BIG_4AD310 = 0x4ad310;           // big fn (10395 units)
+static const uintptr_t SWAT_FN_4ADFC0 = 0x4adfc0;               // fn (932 units, tentative)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

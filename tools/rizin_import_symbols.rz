@@ -4648,6 +4648,69 @@ f+ SWAT_FN_RETURN1_4AAC80 1 @ 0x4aac80
 s 0x4aac90; afr SWAT_FN_ATTR_LOOKUP_B
 CC attribute-name resolver B  3732 units  @ 0x4aac90
 f+ SWAT_FN_ATTR_LOOKUP_B 1 @ 0x4aac90
+s 0x4ab070; afr SWAT_FN_GET_CLASS_NAME
+CC class name via 0x452e30 @ 0x4ab070
+f+ SWAT_FN_GET_CLASS_NAME 1 @ 0x4ab070
+s 0x4ab090; afr SWAT_FN_GET_TOOLKIT_NAME
+CC toolkit name   +4  2 table  @ 0x4ab090
+f+ SWAT_FN_GET_TOOLKIT_NAME 1 @ 0x4ab090
+s 0x4ab0a0; afr SWAT_FN_GET_SHOES_NAME
+CC shoes name   +8  table  @ 0x4ab0a0
+f+ SWAT_FN_GET_SHOES_NAME 1 @ 0x4ab0a0
+s 0x4ab0b0; afr SWAT_FN_TOOLKIT_NEXT
+CC toolkit next  wrap  @ 0x4ab0b0
+f+ SWAT_FN_TOOLKIT_NEXT 1 @ 0x4ab0b0
+s 0x4ab0e0; afr SWAT_FN_TOOLKIT_PREV
+CC toolkit prev  wrap  @ 0x4ab0e0
+f+ SWAT_FN_TOOLKIT_PREV 1 @ 0x4ab0e0
+s 0x4ab1a0; afr SWAT_FN_SLOT_INC
+CC slot 0xc inc  wrap 0..5  @ 0x4ab1a0
+f+ SWAT_FN_SLOT_INC 1 @ 0x4ab1a0
+s 0x4ab1d0; afr SWAT_FN_SLOT_DEC
+CC slot 0xc dec  wrap  @ 0x4ab1d0
+f+ SWAT_FN_SLOT_DEC 1 @ 0x4ab1d0
+s 0x4ab210; afr SWAT_FN_SHOES_NEXT
+CC shoes next  wrap  @ 0x4ab210
+f+ SWAT_FN_SHOES_NEXT 1 @ 0x4ab210
+s 0x4ab240; afr SWAT_FN_SHOES_PREV
+CC shoes prev  wrap  @ 0x4ab240
+f+ SWAT_FN_SHOES_PREV 1 @ 0x4ab240
+s 0x4ab300; afr SWAT_FN_TMPL_4AB300
+CC template instantiation  1687  @ 0x4ab300
+f+ SWAT_FN_TMPL_4AB300 1 @ 0x4ab300
+s 0x4ab480; afr SWAT_FN_TMPL_4AB480
+CC template instantiation  1687  @ 0x4ab480
+f+ SWAT_FN_TMPL_4AB480 1 @ 0x4ab480
+s 0x4ab600; afr SWAT_FN_TMPL_4AB600
+CC template instantiation  1687  @ 0x4ab600
+f+ SWAT_FN_TMPL_4AB600 1 @ 0x4ab600
+s 0x4ab780; afr SWAT_FN_ID_COMPARE
+CC id compare  0x4529e0, 0x45/0x46  @ 0x4ab780
+f+ SWAT_FN_ID_COMPARE 1 @ 0x4ab780
+s 0x4ab8c0; afr SWAT_FN_FORMAT_4AB8C0
+CC format 0x452760 value @ 0x4ab8c0
+f+ SWAT_FN_FORMAT_4AB8C0 1 @ 0x4ab8c0
+s 0x4ab930; afr SWAT_FN_FORMAT_4AB930
+CC format 0x452f30 value @ 0x4ab930
+f+ SWAT_FN_FORMAT_4AB930 1 @ 0x4ab930
+s 0x4ab980; afr SWAT_FN_FORMAT_4AB980
+CC format 0x4522a0 value @ 0x4ab980
+f+ SWAT_FN_FORMAT_4AB980 1 @ 0x4ab980
+s 0x4ab9d0; afr SWAT_FN_FORMAT_4AB9D0
+CC format 0x4559a0 value  3 params  @ 0x4ab9d0
+f+ SWAT_FN_FORMAT_4AB9D0 1 @ 0x4ab9d0
+s 0x4aba30; afr SWAT_FN_FORMAT_4ABA30
+CC format 0x455d80 value @ 0x4aba30
+f+ SWAT_FN_FORMAT_4ABA30 1 @ 0x4aba30
+s 0x4aba80; afr SWAT_FN_BIG_4ABA80
+CC 6.3 KB merged blob marker  19546 units  @ 0x4aba80
+f+ SWAT_FN_BIG_4ABA80 1 @ 0x4aba80
+s 0x4ad310; afr SWAT_FN_BIG_4AD310
+CC big fn  10395 units  @ 0x4ad310
+f+ SWAT_FN_BIG_4AD310 1 @ 0x4ad310
+s 0x4adfc0; afr SWAT_FN_4ADFC0
+CC fn  932 units, tentative  @ 0x4adfc0
+f+ SWAT_FN_4ADFC0 1 @ 0x4adfc0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

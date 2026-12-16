@@ -2609,6 +2609,27 @@ Sparse range (13 listed; most bytes are the 7.8 KB merged blob at
 - **`0x4a8790`** is a 7835-byte analysis-merged blob (36272 units) —
   registered as a blob marker only.
 
+## Batch 71 — sweep 0x4ab000–0x4ae000 (officer equipment UI: toolkit/shoes)
+
+- **Equipment name getters**: class name `0x4ab070`
+  (`PTR_DAT_006a5098[0x452e30(id)]`), toolkit `0x4ab090`
+  (`PTR_s_Toolkit_006a5040[[+4]*2]`), shoes `0x4ab0a0`
+  (`PTR_s_Shoes_006a5080[[+8]]`).
+- **Equipment cycling**: toolkit next `0x4ab0b0` / prev `0x4ab0e0`
+  (strcmp-based wrap), shoes next `0x4ab210` / prev `0x4ab240`.
+- **Slot meta 0xc cycling**: inc `0x4ab1a0` / dec `0x4ab1d0`
+  (wrap 0..5, via batch-41 `0x451f20`/`0x451ef0`).
+- **Three identical 1687-unit functions** `0x4ab300`, `0x4ab480`,
+  `0x4ab600` (same param shape) — template instantiations.
+- **Value formatting**: `0x4ab780` id compare (`0x4529e0`, special
+  ids 0x45/0x46), `0x4ab8c0` (string via `0x452760(param-10)`),
+  `0x4ab930` (`0x452f30`), `0x4ab980` (`0x4522a0`),
+  `0x4ab9d0` (`0x4559a0`, 3 params), `0x4aba30` (`0x455d80`) —
+  all format the value to decimal into a 100-byte buffer.
+- **`0x4aba80`** is a 6288-byte analysis-merged blob (19546 units) —
+  marker only. Big `0x4ad310` (10395 units) and `0x4adfc0` (932)
+  registered by address / tentative.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
