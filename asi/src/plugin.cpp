@@ -36,10 +36,50 @@ static const char* ModuleOf(void* addr, uintptr_t* off) {
     }
     return "?";
 }
+// EBP-chain walk: frame 0 is the faulting EIP, then each [ebp+4] return
+// address following [ebp] links. Validated (readable, strictly ascending)
+// so a corrupt chain stops instead of spinning; if it yields nothing
+// (FPO/no frame pointers), fall back to the raw stack-slot scan.
+static void LogStackWalk(CONTEXT* c) {
+    uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)c->Eip, &o);
+    Log("    frame+00: %08lx %s+%lx", (unsigned long)c->Eip, m, (unsigned long)o);
+    int frames = 0;
+    uintptr_t ebp = c->Ebp, prev = 0;
+    for (int i = 1; i < 32 && ebp && ebp > prev; i++) {
+        if (!Readable((void*)(uintptr_t)ebp, 8)) break;
+        uintptr_t ret = *(uintptr_t*)(uintptr_t)(ebp + 4);
+        uintptr_t next = *(uintptr_t*)(uintptr_t)ebp;
+        if (!ret) break;
+        const char* rm = ModuleOf((void*)(uintptr_t)ret, &o);
+        Log("    frame+%02d: %08lx %s+%lx", i, (unsigned long)ret, rm, (unsigned long)o);
+        frames++;
+        prev = ebp; ebp = next;
+    }
+    if (frames) return;
+    uint32_t* sp = (uint32_t*)(uintptr_t)c->Esp;
+    for (int i = 0; i < 48; i++) {
+        if (!Readable(sp + i, 4)) break;
+        const char* m2 = ModuleOf((void*)(uintptr_t)sp[i], &o);
+        if (m2[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m2, (unsigned long)o);
+    }
+}
+static void DumpException(EXCEPTION_POINTERS* e, const char* tag) {
+    EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
+    uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
+    Log("=== %s: exception %08lx at %p (%s+%lx) thread %lu", tag, r->ExceptionCode,
+        r->ExceptionAddress, mod, (unsigned long)off, (unsigned long)GetCurrentThreadId());
+    if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
+        const char* kind = r->ExceptionInformation[0] == 1 ? "writing" : r->ExceptionInformation[0] == 8 ? "executing" : "reading";
+        Log("    %s address %08lx", kind, (unsigned long)r->ExceptionInformation[1]);
+    }
+    Log("    eip=%08lx eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx ebp=%08lx esp=%08lx",
+        c->Eip, c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
+    LogStackWalk(c);
+}
 static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
     static volatile LONG busy;
     if (InterlockedExchange(&busy, 1)) return EXCEPTION_CONTINUE_SEARCH;
-    EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
+    EXCEPTION_RECORD* r = e->ExceptionRecord;
     DWORD code = r->ExceptionCode;
     if (code < 0xC0000000 || code == 0xE06D7363) { InterlockedExchange(&busy, 0); return EXCEPTION_CONTINUE_SEARCH; }
     {   // faults inside Windows / sound / driver code are usually expected and handled there
@@ -48,39 +88,14 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
         const char* en = strrchr(exe, '\\'); en = en ? en + 1 : exe;
         if (_stricmp(m, "ddraw.dll") && _stricmp(m, "SwatLastResortASI.asi") && _stricmp(m, en)) { InterlockedExchange(&busy, 0); return EXCEPTION_CONTINUE_SEARCH; }
     }
-    uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
-    Log("=== CRASH: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
-    if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
-        const char* kind = r->ExceptionInformation[0] == 1 ? "writing" : r->ExceptionInformation[0] == 8 ? "executing" : "reading";
-        Log("    %s address %08lx", kind, (unsigned long)r->ExceptionInformation[1]);
-    }
-    Log("    eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx ebp=%08lx esp=%08lx", c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
-    uint32_t* sp = (uint32_t*)(uintptr_t)c->Esp;
-    for (int i = 0; i < 48; i++) {
-        if (!Readable(sp + i, 4)) break;
-        uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)sp[i], &o);
-        if (m[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m, (unsigned long)o);
-    }
+    DumpException(e, "CRASH");
     InterlockedExchange(&busy, 0);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 static LONG WINAPI LastChanceFilter(EXCEPTION_POINTERS* e) {
     static volatile LONG busy;
     if (InterlockedExchange(&busy, 1)) return EXCEPTION_CONTINUE_SEARCH;
-    EXCEPTION_RECORD* r = e->ExceptionRecord; CONTEXT* c = e->ContextRecord;
-    uintptr_t off; const char* mod = ModuleOf(r->ExceptionAddress, &off);
-    Log("=== UNHANDLED: exception %08lx at %p (%s+%lx)", r->ExceptionCode, r->ExceptionAddress, mod, (unsigned long)off);
-    if ((r->ExceptionCode == EXCEPTION_ACCESS_VIOLATION || r->ExceptionCode == EXCEPTION_IN_PAGE_ERROR) && r->NumberParameters >= 2) {
-        const char* kind = r->ExceptionInformation[0] == 1 ? "writing" : r->ExceptionInformation[0] == 8 ? "executing" : "reading";
-        Log("    %s address %08lx", kind, (unsigned long)r->ExceptionInformation[1]);
-    }
-    Log("    eip=%08lx eax=%08lx ebx=%08lx ecx=%08lx edx=%08lx esi=%08lx edi=%08lx ebp=%08lx esp=%08lx", c->Eip, c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
-    uint32_t* sp = (uint32_t*)(uintptr_t)c->Esp;
-    for (int i = 0; i < 60; i++) {
-        if (!Readable(sp + i, 4)) break;
-        uintptr_t o; const char* m = ModuleOf((void*)(uintptr_t)sp[i], &o);
-        if (m[0] != '?') Log("    stack+%03x: %08lx %s+%lx", i * 4, (unsigned long)sp[i], m, (unsigned long)o);
-    }
+    DumpException(e, "UNHANDLED");
     return EXCEPTION_CONTINUE_SEARCH;
 }
 static void InstallCrashFilters() {
