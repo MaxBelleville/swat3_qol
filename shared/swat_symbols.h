@@ -47,6 +47,8 @@ static const uintptr_t SWAT_VT_EPROMPT = 0x663b04;          // prompt element (n
 static const uintptr_t SWAT_VT_KEYMAP_PROMPT = 0x664420;    // Keyboard Mapping capture prompt
 static const uintptr_t SWAT_VT_MENU_ELEMENT = 0x65ff9c;     // game's own command-menu HUD element
 static const uintptr_t SWAT_VT_FLASHLIGHT_LIGHT = 0x6659fc; // player flashlight light object (152 bytes)
+static const uintptr_t SWAT_VT_RM_FIELD_IMAGE = 0x663aec;   // briefing image field vtable (RMField::Apply)
+static const uintptr_t SWAT_VT_RM_FIELD_TEXT = 0x663d88;    // briefing text field vtable
 
 // ---- functions we call / hook ----------------------------------------------
 static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
@@ -158,6 +160,41 @@ static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL2 = 0x497014;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET2 = 0x49701a;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL3 = 0x49bc71;
 static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET3 = 0x49bc77;
+// Map-picker GetMaps return addresses (Enhanced PickerTable dispatch; the
+// picker exposes its extra "Random" slot only to these callers).
+static const uintptr_t SWAT_PICKRET_CUSTOM_1 = 0x530907;   // Custom arrows (first read)
+static const uintptr_t SWAT_PICKRET_CUSTOM_2 = 0x530a1d;   // Custom title
+static const uintptr_t SWAT_PICKRET_CUSTOM_3 = 0x530abf;   // Custom picture
+static const uintptr_t SWAT_PICKRET_LAN_1 = 0x520755;
+static const uintptr_t SWAT_PICKRET_LAN_2 = 0x520784;
+static const uintptr_t SWAT_PICKRET_LAN_3 = 0x52088e;
+static const uintptr_t SWAT_PICKRET_LAN_4 = 0x5208bd;
+static const uintptr_t SWAT_PICKRET_CREATE_1 = 0x520c65;
+static const uintptr_t SWAT_PICKRET_CREATE_2 = 0x520c98;   // create read (game-setup log site)
+static const uintptr_t SWAT_PICKRET_CREATE_3 = 0x520e74;
+static const uintptr_t SWAT_PICKRET_CREATE_4 = 0x520ea7;   // LAN create arrow read (lan draw site)
+static const uintptr_t SWAT_PICKRET_LOBBY_1 = 0x523338;
+static const uintptr_t SWAT_PICKRET_LOBBY_2 = 0x52336b;
+static const uintptr_t SWAT_PICKRET_LOBBY_3 = 0x5234c0;
+static const uintptr_t SWAT_PICKRET_LOBBY_4 = 0x5234f3;
+static const uintptr_t SWAT_PICKRET_IMAGE_1 = 0x5237f4;
+static const uintptr_t SWAT_PICKRET_IMAGE_2 = 0x523827;
+static const uintptr_t SWAT_PICKRET_IMAGE_3 = 0x523a01;
+static const uintptr_t SWAT_PICKRET_IMAGE_4 = 0x523a34;
+static const uintptr_t SWAT_PICKRET_PREVIEW_1 = 0x523baa;
+static const uintptr_t SWAT_PICKRET_PREVIEW_2 = 0x523bdd;
+static const uintptr_t SWAT_PICKRET_PREVIEW_3 = 0x524290;
+static const uintptr_t SWAT_PICKRET_PREVIEW_4 = 0x5242c1;  // Debrief Ops read (new-random draw site)
+static const uintptr_t SWAT_PICKRET_ARROWS_1 = 0x52485e;
+static const uintptr_t SWAT_PICKRET_ARROWS_2 = 0x52488d;   // lobby arrow read (lobby draw site)
+static const uintptr_t SWAT_PICKRET_ARROWS_3 = 0x524e24;
+static const uintptr_t SWAT_PICKRET_ARROWS_4 = 0x524e57;
+static const uintptr_t SWAT_PICKRET_FILL_1 = 0x525515;     // GameSetupPrompt::Fill
+static const uintptr_t SWAT_PICKRET_FILL_2 = 0x525544;
+static const uintptr_t SWAT_PICKRET_INDEX_1 = 0x5232b9;    // initial Index lookup
+static const uintptr_t SWAT_PICKRET_INDEX_2 = 0x524dba;    // change Index lookup
+static const uintptr_t SWAT_PICKRET_INDEX_3 = 0x524f43;    // preview Index lookup
+static const uintptr_t SWAT_PICKRET_SETMISSION_FIND = 0x43a50e; // SetMission description Find
 
 // ---- SWAT3Enhanced symbols (phase 4 port; not yet used by our code) -------------
 // From SWAT3Enhancedv1/source/game.json (decompile). Original mangled names kept
