@@ -2498,6 +2498,34 @@ Moderate gaps deferred (second pass). 28 listed.
 - `0x49a4e0` is a 5-byte thunk to the UI element dtor `0x490ea0`
   (batch 62) — not registered.
 
+## Batch 66 — sweep 0x49c000–0x49f000 (wheel HUD objects continued, fade/clamp, killcmd)
+
+Moderate gaps deferred (second pass). 23 listed.
+
+- **HUD element objects** (arrays of 4×5 strings at +0x10c torn down
+  via `0x62a4c7(..., FUN_00460f90)`): dtor tail `0x49c140`, ctor
+  `0x49c540` (vptr 0x661114, `0x406350` base), init `0x49c010`
+  (8 params) and `0x49d2b0` (8 params + ftol), update `0x49c1a0`
+  (stamp +0x190, iterate strings), big update `0x49cc00`
+  (fields +0x200/+0x204/+0x210/+0x214, calls `0x431f40` per list
+  byte), rect draw `0x49c3e0`.
+- **KillCmd dispatch** `0x49d190`: reads "KillCmd" ini string
+  (`0x42d830`), strcmp against a 256-char buffer chain.
+- **Text/layout helpers**: big `0x49cce0` (5885 units, char* params,
+  analysis removed unreachable blocks), big `0x49d7a0` (3086, calls
+  `0x56b5xx` renderer), big `0x49da30` (2235, SetRect + floats +
+  engine), `0x49dcc0` (6 params), big `0x49dfd0` (2831, gated on
+  +0x90 count), big `0x49e270` (5744, float* pairs + float),
+  big `0x49e910` (3695), `0x49ec90` (1301, iterate lists),
+  big `0x49ed90` (4734, 2 params).
+- **Fade/clamp state**: reset `0x49dc10` (zeros, scales = 1.0,
+  [0x1c] = -1), fade update `0x49dc40` ([2] += dt·[1]; below 1.0 →
+  full reset), clamp update `0x49dc90` ([8] += dt·[4]; floor 0).
+- **List release update** `0x49de80`: iterate +0x8c list, release
+  entries whose object is null (`0x555f30`, `0x497280`, `0x555aa0`).
+- Ctor `0x49e860` (0x65d6cc base tail); dtor chain `0x49d3e0`
+  (0x65d6d4 family).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

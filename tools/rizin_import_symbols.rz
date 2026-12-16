@@ -4168,6 +4168,75 @@ f+ SWAT_FN_WHEEL_SOUND_STOP_IF 1 @ 0x49bdd0
 s 0x49bdf0; afr SWAT_FN_BIG_49BDF0
 CC big fn  find 0x17, flag +0x69  @ 0x49bdf0
 f+ SWAT_FN_BIG_49BDF0 1 @ 0x49bdf0
+s 0x49c010; afr SWAT_FN_INIT_49C010
+CC HUD element init  8 params  @ 0x49c010
+f+ SWAT_FN_INIT_49C010 1 @ 0x49c010
+s 0x49c140; afr SWAT_FN_DTOR_TAIL_49C140
+CC dtor tail  4x5 string array + 0x490ea0  @ 0x49c140
+f+ SWAT_FN_DTOR_TAIL_49C140 1 @ 0x49c140
+s 0x49c1a0; afr SWAT_FN_UPDATE_49C1A0
+CC update  stamp + iterate strings  @ 0x49c1a0
+f+ SWAT_FN_UPDATE_49C1A0 1 @ 0x49c1a0
+s 0x49c3e0; afr SWAT_FN_DRAW_RECT_49C3E0
+CC rect draw @ 0x49c3e0
+f+ SWAT_FN_DRAW_RECT_49C3E0 1 @ 0x49c3e0
+s 0x49c540; afr SWAT_FN_CTOR_661114
+CC ctor  vptr 0x661114, 4x5 array  @ 0x49c540
+f+ SWAT_FN_CTOR_661114 1 @ 0x49c540
+s 0x49cc00; afr SWAT_FN_UPDATE_49CC00
+CC big update  fields + per-list byte  @ 0x49cc00
+f+ SWAT_FN_UPDATE_49CC00 1 @ 0x49cc00
+s 0x49cce0; afr SWAT_FN_BIG_49CCE0
+CC big text/layout helper  5885 units  @ 0x49cce0
+f+ SWAT_FN_BIG_49CCE0 1 @ 0x49cce0
+s 0x49d190; afr SWAT_FN_KILLCMD_DISPATCH
+CC KillCmd ini string dispatch @ 0x49d190
+f+ SWAT_FN_KILLCMD_DISPATCH 1 @ 0x49d190
+s 0x49d2b0; afr SWAT_FN_INIT_49D2B0
+CC init variant  8 params + ftol  @ 0x49d2b0
+f+ SWAT_FN_INIT_49D2B0 1 @ 0x49d2b0
+s 0x49d3e0; afr SWAT_FN_DTOR_65D6D4_C
+CC dtor chain  0x65d6d4 family  C @ 0x49d3e0
+f+ SWAT_FN_DTOR_65D6D4_C 1 @ 0x49d3e0
+s 0x49d7a0; afr SWAT_FN_BIG_49D7A0
+CC big layout fn  renderer calls  @ 0x49d7a0
+f+ SWAT_FN_BIG_49D7A0 1 @ 0x49d7a0
+s 0x49da30; afr SWAT_FN_BIG_49DA30
+CC big draw fn  SetRect + floats  @ 0x49da30
+f+ SWAT_FN_BIG_49DA30 1 @ 0x49da30
+s 0x49dc10; afr SWAT_FN_FX_RESET
+CC reset  zeros, scales 1.0, -1  @ 0x49dc10
+f+ SWAT_FN_FX_RESET 1 @ 0x49dc10
+s 0x49dc40; afr SWAT_FN_FADE_UPDATE
+CC fade update  below 1.0 -  reset  @ 0x49dc40
+f+ SWAT_FN_FADE_UPDATE 1 @ 0x49dc40
+s 0x49dc90; afr SWAT_FN_CLAMP_UPDATE
+CC clamp update  floor 0  @ 0x49dc90
+f+ SWAT_FN_CLAMP_UPDATE 1 @ 0x49dc90
+s 0x49dcc0; afr SWAT_FN_49DCC0
+CC 6-param helper @ 0x49dcc0
+f+ SWAT_FN_49DCC0 1 @ 0x49dcc0
+s 0x49de80; afr SWAT_FN_LIST_RELEASE_UPDATE
+CC iterate +0x8c list, release nulls @ 0x49de80
+f+ SWAT_FN_LIST_RELEASE_UPDATE 1 @ 0x49de80
+s 0x49dfd0; afr SWAT_FN_BIG_49DFD0
+CC big fn  gated on +0x90 count  @ 0x49dfd0
+f+ SWAT_FN_BIG_49DFD0 1 @ 0x49dfd0
+s 0x49e270; afr SWAT_FN_BIG_49E270
+CC big fn  float  pairs + float  @ 0x49e270
+f+ SWAT_FN_BIG_49E270 1 @ 0x49e270
+s 0x49e860; afr SWAT_FN_CTOR_49E860
+CC ctor  0x65d6cc base tail  @ 0x49e860
+f+ SWAT_FN_CTOR_49E860 1 @ 0x49e860
+s 0x49e910; afr SWAT_FN_BIG_49E910
+CC big fn  4 params  @ 0x49e910
+f+ SWAT_FN_BIG_49E910 1 @ 0x49e910
+s 0x49ec90; afr SWAT_FN_ITR_49EC90
+CC iterate lists @ 0x49ec90
+f+ SWAT_FN_ITR_49EC90 1 @ 0x49ec90
+s 0x49ed90; afr SWAT_FN_BIG_49ED90
+CC big fn  2 params  @ 0x49ed90
+f+ SWAT_FN_BIG_49ED90 1 @ 0x49ed90
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
