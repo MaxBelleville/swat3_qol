@@ -2416,6 +2416,123 @@ f+ SWAT_FN_BST_INSERT7 1 @ 0x46cda0
 s 0x46cfd0; afr SWAT_FN_SUBOBJ_DTOR_65F4B4
 CC sub-object dtor  vptr 0x65f4b4  @ 0x46cfd0
 f+ SWAT_FN_SUBOBJ_DTOR_65F4B4 1 @ 0x46cfd0
+s 0x46d040; afr SWAT_FN_BST_FIND_BY_NAME
+CC BST find/insert by name @ 0x46d040
+f+ SWAT_FN_BST_FIND_BY_NAME 1 @ 0x46d040
+s 0x46d120; afr SWAT_FN_MEMBER_CTOR_65F4B4
+CC member ctor  555bd0 + vptr 0x65f4b4  @ 0x46d120
+f+ SWAT_FN_MEMBER_CTOR_65F4B4 1 @ 0x46d120
+s 0x46d280; afr SWAT_FN_STRINGTABLE_FIND_TOKEN
+CC token-split then BST find  localized/config  @ 0x46d280
+f+ SWAT_FN_STRINGTABLE_FIND_TOKEN 1 @ 0x46d280
+s 0x46d3e0; afr SWAT_FN_BST_FIND_STD
+CC standard BST find idiom @ 0x46d3e0
+f+ SWAT_FN_BST_FIND_STD 1 @ 0x46d3e0
+s 0x46d470; afr SWAT_FN_IDX_STRING_GET_C
+CC indexed string getter  default  0 +4  @ 0x46d470
+f+ SWAT_FN_IDX_STRING_GET_C 1 @ 0x46d470
+s 0x46d890; afr SWAT_FN_BST_INSERT8
+CC BST insert  alloc + TEXT_SET name  @ 0x46d890
+f+ SWAT_FN_BST_INSERT8 1 @ 0x46d890
+s 0x46dac0; afr SWAT_FN_TWOSTRING_DTOR17
+CC two-string dtor  2 releases  @ 0x46dac0
+f+ SWAT_FN_TWOSTRING_DTOR17 1 @ 0x46dac0
+s 0x46db10; afr SWAT_FN_MULTILINE_PARSE
+CC multiline  tag  text parse @ 0x46db10
+f+ SWAT_FN_MULTILINE_PARSE 1 @ 0x46db10
+s 0x46dc90; afr SWAT_FN_ESCAPE_EXPAND
+CC escape sequence expander  pair table  @ 0x46dc90
+f+ SWAT_FN_ESCAPE_EXPAND 1 @ 0x46dc90
+s 0x46dd40; afr SWAT_FN_BST_FIND_NAME3
+CC BST find by name  string helpers  @ 0x46dd40
+f+ SWAT_FN_BST_FIND_NAME3 1 @ 0x46dd40
+s 0x46de60; afr SWAT_FN_SUBOBJ_DTOR_65F4D0
+CC sub-object dtor  vptr 0x65f4d0  @ 0x46de60
+f+ SWAT_FN_SUBOBJ_DTOR_65F4D0 1 @ 0x46de60
+s 0x46df10; afr SWAT_FN_WIDGET_DTOR_46DF10
+CC widget dtor  chain twin 8  @ 0x46df10
+f+ SWAT_FN_WIDGET_DTOR_46DF10 1 @ 0x46df10
+s 0x46dfb0; afr SWAT_FN_SPLIT_AT_CHAR
+CC split string at char  two out ptrs  @ 0x46dfb0
+f+ SWAT_FN_SPLIT_AT_CHAR 1 @ 0x46dfb0
+s 0x46e070; afr SWAT_FN_TOKEN_TWO_PART
+CC token into two parts @ 0x46e070
+f+ SWAT_FN_TOKEN_TWO_PART 1 @ 0x46e070
+s 0x46e130; afr SWAT_FN_STRLEN_SPLIT
+CC strchr split  length semantics  @ 0x46e130
+f+ SWAT_FN_STRLEN_SPLIT 1 @ 0x46e130
+s 0x46e160; afr SWAT_FN_STRING_DUP
+CC duplicate string  alloc+copy  @ 0x46e160
+f+ SWAT_FN_STRING_DUP 1 @ 0x46e160
+s 0x46e1f0; afr SWAT_FN_FIND_CHAR_ADVANCE
+CC find char set, advance past @ 0x46e1f0
+f+ SWAT_FN_FIND_CHAR_ADVANCE 1 @ 0x46e1f0
+s 0x46e230; afr SWAT_FN_BIG_STRING_PARSE
+CC big string/table build  tentative  @ 0x46e230
+f+ SWAT_FN_BIG_STRING_PARSE 1 @ 0x46e230
+s 0x46e5f0; afr SWAT_FN_LINE_TOKEN
+CC line token  until sep/nl  @ 0x46e5f0
+f+ SWAT_FN_LINE_TOKEN 1 @ 0x46e5f0
+s 0x46e640; afr SWAT_FN_STRIP_PREFIX
+CC strip prefix via strrev @ 0x46e640
+f+ SWAT_FN_STRIP_PREFIX 1 @ 0x46e640
+s 0x46e6d0; afr SWAT_FN_STRIP_PREFIX2
+CC strip prefix  container variant  @ 0x46e6d0
+f+ SWAT_FN_STRIP_PREFIX2 1 @ 0x46e6d0
+s 0x46e7c0; afr SWAT_FN_FIND_LINE_PREFIX
+CC find line starting with prefix @ 0x46e7c0
+f+ SWAT_FN_FIND_LINE_PREFIX 1 @ 0x46e7c0
+s 0x46e880; afr SWAT_FN_TOKEN_EXTRACT
+CC extract whitespace token  advance  @ 0x46e880
+f+ SWAT_FN_TOKEN_EXTRACT 1 @ 0x46e880
+s 0x46e8d0; afr SWAT_FN_PAREN_FLOAT_LIST2
+CC   f, f, ...   float list @ 0x46e8d0
+f+ SWAT_FN_PAREN_FLOAT_LIST2 1 @ 0x46e8d0
+s 0x46e990; afr SWAT_FN_FIND_FIRST_OF
+CC find first of several patterns @ 0x46e990
+f+ SWAT_FN_FIND_FIRST_OF 1 @ 0x46e990
+s 0x46eaa0; afr SWAT_FN_STRSTR_ANY
+CC strstr any of table @ 0x46eaa0
+f+ SWAT_FN_STRSTR_ANY 1 @ 0x46eaa0
+s 0x46eb00; afr SWAT_FN_TEXT_OBJ_CTOR
+CC text object ctor  vptr 0x65f4e0  @ 0x46eb00
+f+ SWAT_FN_TEXT_OBJ_CTOR 1 @ 0x46eb00
+s 0x46ec20; afr SWAT_FN_TEXT_OBJ_DTOR
+CC text object dtor @ 0x46ec20
+f+ SWAT_FN_TEXT_OBJ_DTOR 1 @ 0x46ec20
+s 0x46ece0; afr SWAT_FN_TEXT_MEASURE
+CC text measure via font metrics @ 0x46ece0
+f+ SWAT_FN_TEXT_MEASURE 1 @ 0x46ece0
+s 0x46ef50; afr SWAT_FN_FONT_OBJ_CTOR
+CC font object ctor  registers font  @ 0x46ef50
+f+ SWAT_FN_FONT_OBJ_CTOR 1 @ 0x46ef50
+s 0x46f080; afr SWAT_FN_FONT_OBJ_DTOR
+CC font object dtor @ 0x46f080
+f+ SWAT_FN_FONT_OBJ_DTOR 1 @ 0x46f080
+s 0x46f2d0; afr SWAT_FN_TEXT_ASSIGN_FROM
+CC TEXT_SET param 0  or empty  @ 0x46f2d0
+f+ SWAT_FN_TEXT_ASSIGN_FROM 1 @ 0x46f2d0
+s 0x46f430; afr SWAT_FN_TRACE_RESET
+CC trace result reset  1e8 defaults  @ 0x46f430
+f+ SWAT_FN_TRACE_RESET 1 @ 0x46f430
+s 0x46f450; afr SWAT_FN_TRACE_RESULT_COPY
+CC copy trace result if hit @ 0x46f450
+f+ SWAT_FN_TRACE_RESULT_COPY 1 @ 0x46f450
+s 0x46f4b0; afr SWAT_FN_TRACE_RESULT_COPY2
+CC copy trace result variant @ 0x46f4b0
+f+ SWAT_FN_TRACE_RESULT_COPY2 1 @ 0x46f4b0
+s 0x46f500; afr SWAT_FN_COPY12
+CC 12-dword copy @ 0x46f500
+f+ SWAT_FN_COPY12 1 @ 0x46f500
+s 0x46f550; afr SWAT_FN_TRACE_DISPATCH
+CC trace dispatch  normalize + core  @ 0x46f550
+f+ SWAT_FN_TRACE_DISPATCH 1 @ 0x46f550
+s 0x46fa90; afr SWAT_FN_TRACE_CORE
+CC trace core  big  @ 0x46fa90
+f+ SWAT_FN_TRACE_CORE 1 @ 0x46fa90
+s 0x46fdb0; afr SWAT_FN_PATH_SEGMENT_FIND
+CC path segment find  BST + node  @ 0x46fdb0
+f+ SWAT_FN_PATH_SEGMENT_FIND 1 @ 0x46fdb0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

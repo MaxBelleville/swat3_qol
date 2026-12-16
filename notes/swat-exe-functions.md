@@ -2007,6 +2007,37 @@ A family of renderer widgets built on a shared base `0x467180`
   BST insert `0x46cda0` (names at entry+8).
 - Sub-dtor `0x46bec0` (0x65f494), `0x46cfd0` (0x65f4b4).
 
+## Batch 50 — sweep 0x46d000–0x46fdb0 (string toolkit, trace dispatch)
+
+- **String toolkit** (used across the exe): token-aware table find
+  `0x46d280` (split via 0x46dd40, then BST; callers 0x42d860
+  localized, 0x42d900 config), BST find by name `0x46dd40`,
+  BST insert `0x46d890` (alloc + TEXT_SET name), indexed string
+  getter `0x46d470`, standard BST find `0x46d3e0`.
+  - multiline text parse `0x46db10` ("Error reading multiline text",
+    `[tag]` lines until terminator, escape-expand `0x46dc90`
+    (char-pair table → control chars)).
+  - split-at-char `0x46dfb0` (two-way separator), token into two
+    parts `0x46e070`, strchr split `0x46e130`, string duplicate
+    `0x46e160`, find-char-and-advance `0x46e1f0`, line token
+    `0x46e5f0` (copy until sep/newline), strip prefix via strrev
+    `0x46e640` / container `0x46e6d0`, find line with prefix
+    `0x46e7c0`, whitespace token extract `0x46e880` (our
+    `SWAT_FN_TOKEN_EXTRACT` counterpart used by the section parsers),
+    paren float list `0x46e8d0`, find first of patterns
+    `0x46e990`, strstr-any `0x46eaa0`, big string parse
+    `0x46e230` (builds table entries from path strings).
+- **Text/font objects**: ctor `0x46eb00` (vptr 0x65f4e0, font
+  handle `0x55f300`/`0x55f470`), dtor `0x46ec20`, measure
+  `0x46ece0` (via `0x55f520`/`0x5686b0` metrics), font object ctor
+  `0x46ef50` (registers a font via `0x431e70`) / dtor `0x46f080`,
+  text assign `0x46f2d0`.
+- **Trace result plumbing**: reset `0x46f430` (1e8 defaults),
+  copy `0x46f450` (only when distance<1e8), variant `0x46f4b0`,
+  12-dword copy `0x46f500`; dispatcher `0x46f550`
+  (normalize → `0x46fa90`), trace core `0x46fa90`, path-segment
+  find `0x46fdb0` (BST find + node ptr → float10).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
