@@ -2719,6 +2719,14 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Decision/step functions (tentative, entity+command context)**: `0x4bf140`, `0x4bf210` (4416), `0x4bf4d0` (3689), `0x4bf7a0`, `0x4bf9e0` (6028), `0x4bfe90`, `0x4bfff0`, `0x4c00f0`, `0x4c01a0` (distance/type gate), `0x4c0200`, `0x4c0920`, `0x4c0d50` (3794), `0x4c1150` (7760), `0x4c1880/1990/1af0/1bc0/1c80` (float-param selectors returning int), `0x4c1d90` (5856), `0x4c2260` (3708), `0x4c2530` (5771), `0x4c2af0` (2732), `0x4c2d80`, `0x4c2ec0` (5266).
 - This range is dense AI/command/element logic; names kept conservative (tentative) pending deeper second-pass labeling.
 
+## Batch 78 — sweep 0x4c3000–0x4c7000 (AI cmd tail + UI/text input)
+
+17 listed (0x4c5f20/0x4c5f60 already named wheel rotate). 0x4000-wide batch; gaps deferred.
+
+- **AI/command tail (tentative)**: `0x4c3320` (3547), `0x4c35e0` (3791), `0x4c5400` (1690, builds 240-byte local), `0x4c55c0` (10136, big param-heavy fn).
+- **`0x4c39e0`** (6398 bytes, 39159 units) is an analysis-merged blob — marker only.
+- **Wheel/UI helpers**: `0x4c5f90` wheel/action dispatch (DAT_006c9888, param2/3/4 cases); `0x4c6330` trig vector calc (fsin, builds vec); `0x4c63b0` reset+setup (471250/472670); `0x4c64c0` init/copy from params (sets +0x18/0x1a etc.); `0x4c6610` char-allowed check (backspace/range); `0x4c6660` text input handler (3498); `0x4c68f0` small state step (7->8->9, calls 0x4d69e0); `0x4c6920` text input/validate (4089); `0x4c6c60` text input helper (2457); `0x4c6e60` text parse/advance (2645).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

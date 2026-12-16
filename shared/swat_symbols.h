@@ -1821,6 +1821,22 @@ static const uintptr_t SWAT_FN_AI_CMD_4C2530 = 0x4c2530;        // AI command fn
 static const uintptr_t SWAT_FN_AI_CMD_4C2AF0 = 0x4c2af0;        // AI command fn (2732, tentative)
 static const uintptr_t SWAT_FN_AI_CMD_4C2D80 = 0x4c2d80;        // AI command fn (1501, tentative)
 static const uintptr_t SWAT_FN_AI_CMD_4C2EC0 = 0x4c2ec0;        // AI command fn (5266, tentative)
+// AI cmd tail + UI/text input, batch 78
+static const uintptr_t SWAT_FN_AI_CMD_4C3320 = 0x4c3320;        // AI command fn (3547, tentative)
+static const uintptr_t SWAT_FN_AI_CMD_4C35E0 = 0x4c35e0;        // AI command fn (3791, tentative)
+static const uintptr_t SWAT_FN_BIG_4C39E0 = 0x4c39e0;           // 6.4 KB merged blob marker (39159 units)
+static const uintptr_t SWAT_FN_AI_CMD_4C5400 = 0x4c5400;        // AI command fn (1690, tentative)
+static const uintptr_t SWAT_FN_AI_CMD_4C55C0 = 0x4c55c0;        // big AI command fn (10136, tentative)
+static const uintptr_t SWAT_FN_WHEEL_ACTION_DISPATCH = 0x4c5f90; // wheel/action dispatch (DAT_006c9888)
+static const uintptr_t SWAT_FN_TRIG_VECTOR_CALC = 0x4c6330;     // trig vector calc (fsin)
+static const uintptr_t SWAT_FN_UI_RESET_4C63B0 = 0x4c63b0;      // reset+setup (471250/472670)
+static const uintptr_t SWAT_FN_UI_INIT_COPY_4C64C0 = 0x4c64c0;  // init/copy params
+static const uintptr_t SWAT_FN_TEXT_CHAR_ALLOWED = 0x4c6610;    // char allowed check (backspace/range)
+static const uintptr_t SWAT_FN_TEXT_INPUT_4C6660 = 0x4c6660;    // text input handler (3498, tentative)
+static const uintptr_t SWAT_FN_TEXT_STATE_STEP_4C68F0 = 0x4c68f0; // state step (7/8/9 -> 4d69e0)
+static const uintptr_t SWAT_FN_TEXT_INPUT_4C6920 = 0x4c6920;    // text input/validate (4089, tentative)
+static const uintptr_t SWAT_FN_TEXT_INPUT_4C6C60 = 0x4c6c60;    // text input helper (2457, tentative)
+static const uintptr_t SWAT_FN_TEXT_PARSE_4C6E60 = 0x4c6e60;     // text parse/advance (2645, tentative)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

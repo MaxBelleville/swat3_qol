@@ -5101,6 +5101,51 @@ f+ SWAT_FN_AI_CMD_4C2D80 1 @ 0x4c2d80
 s 0x4c2ec0; afr SWAT_FN_AI_CMD_4C2EC0
 CC AI command fn  5266, tentative  @ 0x4c2ec0
 f+ SWAT_FN_AI_CMD_4C2EC0 1 @ 0x4c2ec0
+s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
+CC AI command fn  3547, tentative  @ 0x4c3320
+f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320
+s 0x4c35e0; afr SWAT_FN_AI_CMD_4C35E0
+CC AI command fn  3791, tentative  @ 0x4c35e0
+f+ SWAT_FN_AI_CMD_4C35E0 1 @ 0x4c35e0
+s 0x4c39e0; afr SWAT_FN_BIG_4C39E0
+CC 6.4 KB merged blob marker  39159 units  @ 0x4c39e0
+f+ SWAT_FN_BIG_4C39E0 1 @ 0x4c39e0
+s 0x4c5400; afr SWAT_FN_AI_CMD_4C5400
+CC AI command fn  1690, tentative  @ 0x4c5400
+f+ SWAT_FN_AI_CMD_4C5400 1 @ 0x4c5400
+s 0x4c55c0; afr SWAT_FN_AI_CMD_4C55C0
+CC big AI command fn  10136, tentative  @ 0x4c55c0
+f+ SWAT_FN_AI_CMD_4C55C0 1 @ 0x4c55c0
+s 0x4c5f90; afr SWAT_FN_WHEEL_ACTION_DISPATCH
+CC wheel/action dispatch  DAT_006c9888  @ 0x4c5f90
+f+ SWAT_FN_WHEEL_ACTION_DISPATCH 1 @ 0x4c5f90
+s 0x4c6330; afr SWAT_FN_TRIG_VECTOR_CALC
+CC trig vector calc  fsin  @ 0x4c6330
+f+ SWAT_FN_TRIG_VECTOR_CALC 1 @ 0x4c6330
+s 0x4c63b0; afr SWAT_FN_UI_RESET_4C63B0
+CC reset+setup  471250/472670  @ 0x4c63b0
+f+ SWAT_FN_UI_RESET_4C63B0 1 @ 0x4c63b0
+s 0x4c64c0; afr SWAT_FN_UI_INIT_COPY_4C64C0
+CC init/copy params @ 0x4c64c0
+f+ SWAT_FN_UI_INIT_COPY_4C64C0 1 @ 0x4c64c0
+s 0x4c6610; afr SWAT_FN_TEXT_CHAR_ALLOWED
+CC char allowed check  backspace/range  @ 0x4c6610
+f+ SWAT_FN_TEXT_CHAR_ALLOWED 1 @ 0x4c6610
+s 0x4c6660; afr SWAT_FN_TEXT_INPUT_4C6660
+CC text input handler  3498, tentative  @ 0x4c6660
+f+ SWAT_FN_TEXT_INPUT_4C6660 1 @ 0x4c6660
+s 0x4c68f0; afr SWAT_FN_TEXT_STATE_STEP_4C68F0
+CC state step  7/8/9 -  4d69e0  @ 0x4c68f0
+f+ SWAT_FN_TEXT_STATE_STEP_4C68F0 1 @ 0x4c68f0
+s 0x4c6920; afr SWAT_FN_TEXT_INPUT_4C6920
+CC text input/validate  4089, tentative  @ 0x4c6920
+f+ SWAT_FN_TEXT_INPUT_4C6920 1 @ 0x4c6920
+s 0x4c6c60; afr SWAT_FN_TEXT_INPUT_4C6C60
+CC text input helper  2457, tentative  @ 0x4c6c60
+f+ SWAT_FN_TEXT_INPUT_4C6C60 1 @ 0x4c6c60
+s 0x4c6e60; afr SWAT_FN_TEXT_PARSE_4C6E60
+CC text parse/advance  2645, tentative  @ 0x4c6e60
+f+ SWAT_FN_TEXT_PARSE_4C6E60 1 @ 0x4c6e60
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
