@@ -191,6 +191,11 @@ static const uintptr_t SWAT_FN_RENDERER_MODE3_CTOR = 0x57ab10;    // software re
 static const uintptr_t SWAT_FN_RENDERER_STD_CTOR = 0x57a3e0;      // hardware renderer ctor (0x11fefc, modes 1/2)
 static const uintptr_t SWAT_VT_RENDERER_SW = 0x665b78;            // software renderer vtable (7 slots)
 static const uintptr_t SWAT_VT_RENDERER_HW = 0x665b40;            // hardware renderer vtable (16 slots read)
+static const uintptr_t SWAT_VT_RENDERER_BASE = 0x665b5c;          // shared base vtable set during renderer destruction
+static const uintptr_t SWAT_FN_RENDERER_SCALAR_DELETING_DTOR = 0x57ad30; // shared slot0: body + free-if-flag
+static const uintptr_t SWAT_FN_RENDERER_DTOR_BODY = 0x57ad50;     // vptr=base, destroy 100-elem array member
+static const uintptr_t SWAT_FN_ARRAY_CONSTRUCT = 0x62a5a5;        // array construct helper (elem size/count/ctor/dtor)
+static const uintptr_t SWAT_FN_ARRAY_DESTROY = 0x62a4c7;          // array destroy helper (dtor loop + cleanup)
 static const uintptr_t SWAT_FN_SUBSYSTEM_CTOR = 0x436a10;         // 0x374 composite subsystem ctor (engine+0x4dc)
 static const uintptr_t SWAT_GUID_DDRAW4 = 0x66b900;               // IID_IDirectDraw4 (9C59509A-39BD-11D1-8C4A-00C04FD930C5)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;          // driver GUID buffer (BSS, enumeration-filled)

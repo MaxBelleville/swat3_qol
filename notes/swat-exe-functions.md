@@ -542,6 +542,25 @@ appears to have only 7 method slots (0x57ad30, 0x57ad70, 0x57ae80,
 0x57b760, 0x57b780, 0x57b1b0, 0x57afa0) followed by non-code data
 (zeros / float 1.25 bits) — i.e. a shorter interface than HW.
 
+## Batch 12 — renderer dtor (surface ownership answer)
+
+- **0x57ad30** `SWAT_FN_RENDERER_SCALAR_DELETING_DTOR` (shared slot0 of
+  both renderer vtables) — calls body 0x57ad50, frees self if flag&1.
+- **0x57ad50** `SWAT_FN_RENDERER_DTOR_BODY` — sets vptr to base vtable
+  **0x665b5c** (`SWAT_VT_RENDERER_BASE`, = HW vtable +7 slots, i.e. the
+  shared base sub-interface starting at 0x57a9f0), then destroys the
+  100-element array member at +0x1da78 via `0x62a4c7` (dtor-loop helper,
+  counterpart of construct helper `0x62a5a5`).
+- Element ctor `0x57a9e0` and dtor `SWAT_FN_NOOP_A` are both empty —
+  the 100×64-byte elements are POD; the helpers only do lifecycle
+  bookkeeping.
+- **Surface/DD ownership:** the renderer dtors release *nothing*
+  graphical — no surfaces, no IDirectDraw. Lifetime of the DD object
+  (+0x41c) and any surfaces lives in the video subsystem object behind
+  `SWAT_FN_VIDEO_INIT` (0x55b6a0), which destroys/replaces the renderer
+  at engine+0xc on mode change. Renderer objects are stateless
+  converters (color tables / HW blit dispatch) plus the element array.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

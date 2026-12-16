@@ -377,6 +377,19 @@ CC hardware renderer ctor  0x11fefc, modes 1/2  @ 0x57a3e0
 f+ SWAT_FN_RENDERER_STD_CTOR 1 @ 0x57a3e0
 f+ SWAT_VT_RENDERER_SW 1 @ 0x665b78
 f+ SWAT_VT_RENDERER_HW 1 @ 0x665b40
+f+ SWAT_VT_RENDERER_BASE 1 @ 0x665b5c
+s 0x57ad30; afr SWAT_FN_RENDERER_SCALAR_DELETING_DTOR
+CC shared slot0: body + free-if-flag @ 0x57ad30
+f+ SWAT_FN_RENDERER_SCALAR_DELETING_DTOR 1 @ 0x57ad30
+s 0x57ad50; afr SWAT_FN_RENDERER_DTOR_BODY
+CC vptr=base, destroy 100-elem array member @ 0x57ad50
+f+ SWAT_FN_RENDERER_DTOR_BODY 1 @ 0x57ad50
+s 0x62a5a5; afr SWAT_FN_ARRAY_CONSTRUCT
+CC array construct helper  elem size/count/ctor/dtor  @ 0x62a5a5
+f+ SWAT_FN_ARRAY_CONSTRUCT 1 @ 0x62a5a5
+s 0x62a4c7; afr SWAT_FN_ARRAY_DESTROY
+CC array destroy helper  dtor loop + cleanup  @ 0x62a4c7
+f+ SWAT_FN_ARRAY_DESTROY 1 @ 0x62a4c7
 s 0x436a10; afr SWAT_FN_SUBSYSTEM_CTOR
 CC 0x374 composite subsystem ctor  engine+0x4dc  @ 0x436a10
 f+ SWAT_FN_SUBSYSTEM_CTOR 1 @ 0x436a10
