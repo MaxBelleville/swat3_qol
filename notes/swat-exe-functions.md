@@ -2460,6 +2460,44 @@ Small gaps deferred (second pass). 13 listed, one already named
   twins (0x65d6d4 chain), `0x498de0` ctor (vptr 0x660d60, renderer
   vtbl+0x58 call, member 0x660788).
 
+## Batch 65 — sweep 0x499000–0x49c000 (wheel/inventory HUD screen)
+
+Moderate gaps deferred (second pass). 28 listed.
+
+- **Screen key/event handling**: big `0x4991c0` (8034 units, by
+  address), key filter `0x499730` (key 0x2f toggles flag +0x8c,
+  0x22 press...), big event handler `0x499bc0` (2681 units; gates on
+  actor state byte +0xdf0 not 3/4, flag +0x8c, find-by-type 0x17,
+  calls `0x41d360`...), big `0x499d30` (3589 units, SEH, has an
+  unreachable block removed by analysis).
+- **Entry list helpers** ([entry+0x40] key): find-or-error
+  `0x499a20` (error 0x555d10), silent find `0x499a90`, plain find
+  `0x499b80`; release helper `0x499ae0` (0x555f30 + virtual dtor).
+- **Random player name** `0x499b00`: if no pending input, `rand()%3+1`
+  → format "RANDOM %d" → set PLAYER text.
+- **Color mask** `0x499fb0`: engine byte +0x7a4 == 0 →
+  `0x5e9c70(~(1 << actorByte[+0xaf4] & 0x1f) & 0xffffff)` else all-white.
+- **Timed u16 set** `0x49a610` (2 s since [+0x110] → set [+0x108],
+  reset [0x84], vtbl+0x58) and timer update `0x49a660`
+  (`0x5e9d80((idx+1)*10)`, stamp, vtbl+0x54).
+- **Draw functions**: text-in-150×21 `0x49a2d0`; full draw `0x49a3b0`;
+  big list layout `0x49a940` (3245 units, SetRect from screen dims);
+  big draw `0x49ac70` (3634 units, enter draw, `0x55f410`, text out
+  +0xb0); rect clamp `0x49b040` (ftol into +0xf4/+0xf8 clamped by
+  +0xb8/+0xc0); `0x49a7b0` shared layout helper (called by
+  `0x4966c0` and `0x49b0d0`, the latter passing
+  `1 << actorByte[+0xaf4]`).
+- `0x49a050` ctor-ish (min clamp 1, vptr 0x660a54); sub-dtors
+  `0x499ff0` (0x660dd0), `0x49a0f0` (0x660dd8); dtor chain
+  `0x49b200` (vptr 0x660fc4, mission-gated wheel sound stop +
+  `0x4768b0`); `0x49bdd0` = mission-gated wheel sound stop wrapper.
+- **Label build** `0x49b310`: format "arial 15pt %s vest" via
+  `0x42fc10`; `0x49a920` copies +0xfc/+0x100 → +0xf4/+0xf8 and
+  clears +0x24; big `0x49bdf0` (find type 0x17, flag +0x69,
+  vtbl+0x54...).
+- `0x49a4e0` is a 5-byte thunk to the UI element dtor `0x490ea0`
+  (batch 62) — not registered.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

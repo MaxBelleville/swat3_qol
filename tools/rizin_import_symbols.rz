@@ -4087,6 +4087,87 @@ f+ SWAT_FN_DTOR_65D6D4_B 1 @ 0x498c30
 s 0x498de0; afr SWAT_FN_CTOR_660D60
 CC ctor  vptr 0x660d60, renderer call  @ 0x498de0
 f+ SWAT_FN_CTOR_660D60 1 @ 0x498de0
+s 0x4991c0; afr SWAT_FN_BIG_4991C0
+CC big screen key/mouse handler  by address  @ 0x4991c0
+f+ SWAT_FN_BIG_4991C0 1 @ 0x4991c0
+s 0x499730; afr SWAT_FN_KEY_FILTER_499730
+CC key filter  0x2f toggles +0x8c  @ 0x499730
+f+ SWAT_FN_KEY_FILTER_499730 1 @ 0x499730
+s 0x499a20; afr SWAT_FN_FIND_OR_ERROR_40
+CC find entry by +0x40 or error @ 0x499a20
+f+ SWAT_FN_FIND_OR_ERROR_40 1 @ 0x499a20
+s 0x499a90; afr SWAT_FN_FIND_BY_40_SILENT
+CC find entry by +0x40  silent  @ 0x499a90
+f+ SWAT_FN_FIND_BY_40_SILENT 1 @ 0x499a90
+s 0x499ae0; afr SWAT_FN_RELEASE_VIRTUAL
+CC 555f30 + virtual dtor @ 0x499ae0
+f+ SWAT_FN_RELEASE_VIRTUAL 1 @ 0x499ae0
+s 0x499b00; afr SWAT_FN_RANDOM_PLAYER_NAME
+CC rand  %3+1 -   RANDOM %d  @ 0x499b00
+f+ SWAT_FN_RANDOM_PLAYER_NAME 1 @ 0x499b00
+s 0x499b80; afr SWAT_FN_FIND_ENTRY_40
+CC find entry by +0x40 @ 0x499b80
+f+ SWAT_FN_FIND_ENTRY_40 1 @ 0x499b80
+s 0x499bc0; afr SWAT_FN_EVENT_HANDLER_499BC0
+CC big event handler  tentative  @ 0x499bc0
+f+ SWAT_FN_EVENT_HANDLER_499BC0 1 @ 0x499bc0
+s 0x499d30; afr SWAT_FN_BIG_499D30
+CC big fn w/ SEH  tentative  @ 0x499d30
+f+ SWAT_FN_BIG_499D30 1 @ 0x499d30
+s 0x499fb0; afr SWAT_FN_COLOR_MASK
+CC color mask from actor byte @ 0x499fb0
+f+ SWAT_FN_COLOR_MASK 1 @ 0x499fb0
+s 0x499ff0; afr SWAT_FN_SUBOBJ_DTOR_660DD0
+CC sub-object dtor  vptr 0x660dd0  @ 0x499ff0
+f+ SWAT_FN_SUBOBJ_DTOR_660DD0 1 @ 0x499ff0
+s 0x49a050; afr SWAT_FN_CTOR_49A050
+CC ctor-ish  min clamp, vptr 0x660a54  @ 0x49a050
+f+ SWAT_FN_CTOR_49A050 1 @ 0x49a050
+s 0x49a0f0; afr SWAT_FN_SUBOBJ_DTOR_660DD8
+CC sub-object dtor  vptr 0x660dd8  @ 0x49a0f0
+f+ SWAT_FN_SUBOBJ_DTOR_660DD8 1 @ 0x49a0f0
+s 0x49a2d0; afr SWAT_FN_DRAW_TEXT_150_E
+CC text into 150x21 rect E @ 0x49a2d0
+f+ SWAT_FN_DRAW_TEXT_150_E 1 @ 0x49a2d0
+s 0x49a3b0; afr SWAT_FN_DRAW_49A3B0
+CC full draw  rect + list  @ 0x49a3b0
+f+ SWAT_FN_DRAW_49A3B0 1 @ 0x49a3b0
+s 0x49a610; afr SWAT_FN_TIMED_SET_U16
+CC 2 s gate -  set u16 +0x108 @ 0x49a610
+f+ SWAT_FN_TIMED_SET_U16 1 @ 0x49a610
+s 0x49a660; afr SWAT_FN_TIMER_UPDATE
+CC 5e9d80  idx+1  10  + stamp @ 0x49a660
+f+ SWAT_FN_TIMER_UPDATE 1 @ 0x49a660
+s 0x49a7b0; afr SWAT_FN_BIG_49A7B0
+CC shared layout helper  1342 units  @ 0x49a7b0
+f+ SWAT_FN_BIG_49A7B0 1 @ 0x49a7b0
+s 0x49a920; afr SWAT_FN_COPY_RECT_FIELDS
+CC +0xfc/+0x100 -  +0xf4/+0xf8 @ 0x49a920
+f+ SWAT_FN_COPY_RECT_FIELDS 1 @ 0x49a920
+s 0x49a940; afr SWAT_FN_BIG_49A940
+CC big list layout  3245 units  @ 0x49a940
+f+ SWAT_FN_BIG_49A940 1 @ 0x49a940
+s 0x49ac70; afr SWAT_FN_BIG_49AC70
+CC big draw  3634 units  @ 0x49ac70
+f+ SWAT_FN_BIG_49AC70 1 @ 0x49ac70
+s 0x49b040; afr SWAT_FN_CLAMP_RECT
+CC ftol clamp into +0xf4/+0xf8 @ 0x49b040
+f+ SWAT_FN_CLAMP_RECT 1 @ 0x49b040
+s 0x49b0d0; afr SWAT_FN_49B0D0
+CC 49a7b0 w/ actor mask + 5 params @ 0x49b0d0
+f+ SWAT_FN_49B0D0 1 @ 0x49b0d0
+s 0x49b200; afr SWAT_FN_DTOR_660FC4
+CC dtor chain  vptr 0x660fc4  @ 0x49b200
+f+ SWAT_FN_DTOR_660FC4 1 @ 0x49b200
+s 0x49b310; afr SWAT_FN_LABEL_VEST
+CC  arial 15pt %s vest  label build @ 0x49b310
+f+ SWAT_FN_LABEL_VEST 1 @ 0x49b310
+s 0x49bdd0; afr SWAT_FN_WHEEL_SOUND_STOP_IF
+CC mission-gated wheel sound stop @ 0x49bdd0
+f+ SWAT_FN_WHEEL_SOUND_STOP_IF 1 @ 0x49bdd0
+s 0x49bdf0; afr SWAT_FN_BIG_49BDF0
+CC big fn  find 0x17, flag +0x69  @ 0x49bdf0
+f+ SWAT_FN_BIG_49BDF0 1 @ 0x49bdf0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
