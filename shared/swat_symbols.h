@@ -546,6 +546,46 @@ static const uintptr_t SWAT_FN_ROSTER_ENTRY_CREATE = 0x4396a0;    // create entr
 static const uintptr_t SWAT_FN_ROSTER_ENTRY_REMOVE_DESTROY = 0x439a60; // unregister + destroy + free
 static const uintptr_t SWAT_FN_ROSTER_ENTRY_SETFIELD = 0x439be0;  // set field+0xc + mode gun apply
 static const uintptr_t SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX = 0x439d90; // activate entry by index (current switch)
+// roster slots + packet build, batch 33
+static const uintptr_t SWAT_FN_SLOT_PICKER = 0x43a320;            // free-slot picker (mode-based range)
+static const uintptr_t SWAT_FN_TEAM_COUNT_RECOMPUTE = 0x43a380;   // recount valid slots + net refresh
+static const uintptr_t SWAT_FN_SLOT_LABEL = 0x43a440;             // OPS_SLOT_AI label / entry name
+static const uintptr_t SWAT_FN_SUBTYPE_LABEL = 0x43a4e0;          // OPS_GAMESUBTYPE_* label getter
+static const uintptr_t SWAT_FN_ENTRY_STATS_COPY = 0x43a690;       // copy 8 u16 stats fields by id
+static const uintptr_t SWAT_FN_SLOT_EXISTS = 0x43a750;            // entry exists by slot (+0xc)
+static const uintptr_t SWAT_FN_SLOT_MPMODEL_NAME = 0x43a790;      // slot -> mpmodel name via u16+0x52
+static const uintptr_t SWAT_FN_SLOT_MPMODEL_OBJ = 0x43a800;       // slot -> mpmodel object via u16+0x52
+static const uintptr_t SWAT_FN_SLOT_NAME = 0x43a860;              // slot -> entry name (or empty)
+static const uintptr_t SWAT_FN_SLOT_CAMO_OBJ = 0x43a8b0;          // slot -> camo object via u16+0x54
+static const uintptr_t SWAT_FN_SLOT_FIELD4 = 0x43a920;            // slot -> field+4 (fallback -1)
+static const uintptr_t SWAT_FN_SLOT_FIELD8 = 0x43a970;            // slot -> field+8
+static const uintptr_t SWAT_FN_SCREEN_NAME_BY_IDX = 0x43a9b0;     // screen name by index (7fc table)
+static const uintptr_t SWAT_FN_ROSTER_SYNC_SWEEP = 0x43aa00;     // roster/actor sync sweep
+static const uintptr_t SWAT_FN_BITFIELD_UNPACK = 0x43acd0;        // unpack [this+0x2fc] flag bits
+static const uintptr_t SWAT_FN_PAIR_CLAMP_CORE = 0x43ae00;        // pair clamp core (sum constraint)
+static const uintptr_t SWAT_FN_PAIR_ADJUST_F0_A = 0x43ad10;       // paired clamp adjust +0xf0 (a)
+static const uintptr_t SWAT_FN_PAIR_ADJUST_F0_B = 0x43ae50;       // paired clamp adjust +0xf0 (b)
+static const uintptr_t SWAT_FN_PAIR_NEGATE_F0 = 0x43af40;         // paired clamp negate-toggle +0xf0
+static const uintptr_t SWAT_FN_PAIR_ADJUST_F4_A = 0x43afd0;       // paired clamp adjust +0xf4 (a)
+static const uintptr_t SWAT_FN_PAIR_ADJUST_F4_B = 0x43b0c0;       // paired clamp adjust +0xf4 (b)
+static const uintptr_t SWAT_FN_PAIR_NEGATE_F4 = 0x43b1b0;         // paired clamp negate-toggle +0xf4
+static const uintptr_t SWAT_FN_SET_FIELD_F8 = 0x43b240;           // [this+0xf8] = param
+static const uintptr_t SWAT_FN_CLAMP_F8_INC = 0x43b250;           // +0xf8 +1 clamp [0,0x78]
+static const uintptr_t SWAT_FN_CLAMP_F8_DEC = 0x43b2a0;           // +0xf8 -1 clamp [0,0x78]
+static const uintptr_t SWAT_FN_CLAMP_F8_NEGATE = 0x43b2f0;        // +0xf8 negate-toggle clamp
+static const uintptr_t SWAT_FN_CLAMP_100_INC = 0x43b330;          // +0x100 +1 clamp [0,100]
+static const uintptr_t SWAT_FN_CLAMP_100_DEC = 0x43b360;          // +0x100 -1 clamp [0,100]
+static const uintptr_t SWAT_FN_CLAMP_E0_INC = 0x43b390;          // +0xe0 +1 clamp [1,100]
+static const uintptr_t SWAT_FN_CLAMP_E0_DEC = 0x43b3c0;           // +0xe0 -1 clamp w/ mode wrap
+static const uintptr_t SWAT_FN_MODE_VALIDATE_BYTE = 0x43b400;     // mode-based validity byte
+static const uintptr_t SWAT_FN_GUN_VALIDITY = 0x43b450;           // gun index validity (2 - field!=0)
+static const uintptr_t SWAT_FN_MODE_SET = 0x43b4a0;               // [this+0x44]=mode + 437f00 transitions
+static const uintptr_t SWAT_FN_FIND_WITH_FALLBACK = 0x43b500;     // slot find with low-slot preference
+static const uintptr_t SWAT_FN_ENTRY_PACK_FIELDS = 0x43b590;      // entry -> packet field pack
+static const uintptr_t SWAT_FN_ENTRY_COPY_TO_THIS = 0x43b660;     // entry -> this copy (3 strncpy)
+static const uintptr_t SWAT_FN_ROSTER_PACKET_BUILD = 0x43b910;    // type-0xc roster packet build
+static const uintptr_t SWAT_FN_ROSTER_APPLY_TAGGED = 0x43ba70;    // tagged apply (u16 or 0x7fff sentinel)
+static const uintptr_t SWAT_FN_BIG_FN_43BAC0 = 0x43bac0;          // unmapped large function (33k units)
 // entity iterators + font/text + table factory, batch 31
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_A = 0x430010;      // 2-char prefix classify A (strnicmp chain)
 static const uintptr_t SWAT_FN_PREFIX_CLASSIFY_B = 0x430080;      // 2-char prefix classify B

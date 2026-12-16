@@ -1453,6 +1453,39 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - Conditional text/forward `0x438720`, entry init2 `0x438750`
   (TEXT_SET + sublist rebuild from +0x80/+0x84).
 
+## Batch 33 — sweep 0x4371e0–0x43bac0 (roster slots, clamps, packet build)
+
+- **Slot pickers/validators**: slot picker `0x43a320` (mode 0/2 scan
+  0..9 or 5..9), team-count recompute `0x43a380` (slots with
+  byte+0x56==0; net refresh on change), slot label `0x43a440`
+  ("OPS_SLOT_AI" localized fallback).
+- **Entry queries by slot** (entry+0xc key): exists `0x43a750`,
+  mpmodel object `0x43a790`/`0x43a800` (via u16+0x52),
+  name `0x43a860`, camo object `0x43a8b0` (via u16+0x54), field+4
+  w/ fallback `0x43a920`, field+8 `0x43a970`, stats copy-out
+  `0x43a690` (8 u16 fields +0x40…), screen name `0x43a9b0`
+  (GET_FIELD_7FC table). Subtype label `0x43a4e0`
+  ("OPS_GAMESUBTYPE_SCENARIO"/"STANDARD").
+- **Sync sweep** `0x43aa00` (actor iterator + roster-mode checks).
+- **Bitfield unpack** `0x43acd0` ([this+0x2fc] → 4 flag bytes).
+- **Paired clamp adjusters** (fields +0xf0/+0xf4, sum ≤ 0x1e via core
+  `0x43ae00`): `0x43ad10`, `0x43ae50`, `0x43af40` (negate-toggle),
+  `0x43afd0`, `0x43b0c0`, `0x43b1b0` (negate). Single-field clamps:
+  +0xf8 setter/inc/dec/negate (`0x43b240`–`0x43b2f0`, range
+  0..0x78), +0x100 ±1 (`0x43b330`/`0x43b360`, 0..100),
+  +0xe0 inc/dec w/ wraps (`0x43b390`/`0x43b3c0`).
+- **Mode setter** `0x43b4a0`: [this+0x44]=param; mode 0 → clear via
+  `0x437f00(-2)` unless `0x42e250`, modes 1–3 → `0x437f00(-1)`,
+  mode 3 → [+0xe0]=1. Mode validator `0x43b400`, gun-validity
+  `0x43b450`, find-with-fallback `0x43b500`.
+- **Packet pack/unpack**: entry→packet fields `0x43b590`,
+  entry→this copy `0x43b660` (3 strncpy + fields via `0x43b590`),
+  roster packet build `0x43b910` (type word **0xc** — matches
+  FIND_OR_CREATE's packet type — 3 strings, byte diffs), apply
+  wrapper `0x43ba70` (u16 tag or 0x7fff sentinel).
+- **0x43bac0** (5825 B, 33k decompile units) — unmapped, registered
+  tentatively.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

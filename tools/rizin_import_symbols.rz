@@ -1405,6 +1405,123 @@ f+ SWAT_FN_ROSTER_ENTRY_SETFIELD 1 @ 0x439be0
 s 0x439d90; afr SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX
 CC activate entry by index  current switch  @ 0x439d90
 f+ SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX 1 @ 0x439d90
+s 0x43a320; afr SWAT_FN_SLOT_PICKER
+CC free-slot picker  mode-based range  @ 0x43a320
+f+ SWAT_FN_SLOT_PICKER 1 @ 0x43a320
+s 0x43a380; afr SWAT_FN_TEAM_COUNT_RECOMPUTE
+CC recount valid slots + net refresh @ 0x43a380
+f+ SWAT_FN_TEAM_COUNT_RECOMPUTE 1 @ 0x43a380
+s 0x43a440; afr SWAT_FN_SLOT_LABEL
+CC OPS_SLOT_AI label / entry name @ 0x43a440
+f+ SWAT_FN_SLOT_LABEL 1 @ 0x43a440
+s 0x43a4e0; afr SWAT_FN_SUBTYPE_LABEL
+CC OPS_GAMESUBTYPE_  label getter @ 0x43a4e0
+f+ SWAT_FN_SUBTYPE_LABEL 1 @ 0x43a4e0
+s 0x43a690; afr SWAT_FN_ENTRY_STATS_COPY
+CC copy 8 u16 stats fields by id @ 0x43a690
+f+ SWAT_FN_ENTRY_STATS_COPY 1 @ 0x43a690
+s 0x43a750; afr SWAT_FN_SLOT_EXISTS
+CC entry exists by slot  +0xc  @ 0x43a750
+f+ SWAT_FN_SLOT_EXISTS 1 @ 0x43a750
+s 0x43a790; afr SWAT_FN_SLOT_MPMODEL_NAME
+CC slot -  mpmodel name via u16+0x52 @ 0x43a790
+f+ SWAT_FN_SLOT_MPMODEL_NAME 1 @ 0x43a790
+s 0x43a800; afr SWAT_FN_SLOT_MPMODEL_OBJ
+CC slot -  mpmodel object via u16+0x52 @ 0x43a800
+f+ SWAT_FN_SLOT_MPMODEL_OBJ 1 @ 0x43a800
+s 0x43a860; afr SWAT_FN_SLOT_NAME
+CC slot -  entry name  or empty  @ 0x43a860
+f+ SWAT_FN_SLOT_NAME 1 @ 0x43a860
+s 0x43a8b0; afr SWAT_FN_SLOT_CAMO_OBJ
+CC slot -  camo object via u16+0x54 @ 0x43a8b0
+f+ SWAT_FN_SLOT_CAMO_OBJ 1 @ 0x43a8b0
+s 0x43a920; afr SWAT_FN_SLOT_FIELD4
+CC slot -  field+4  fallback -1  @ 0x43a920
+f+ SWAT_FN_SLOT_FIELD4 1 @ 0x43a920
+s 0x43a970; afr SWAT_FN_SLOT_FIELD8
+CC slot -  field+8 @ 0x43a970
+f+ SWAT_FN_SLOT_FIELD8 1 @ 0x43a970
+s 0x43a9b0; afr SWAT_FN_SCREEN_NAME_BY_IDX
+CC screen name by index  7fc table  @ 0x43a9b0
+f+ SWAT_FN_SCREEN_NAME_BY_IDX 1 @ 0x43a9b0
+s 0x43aa00; afr SWAT_FN_ROSTER_SYNC_SWEEP
+CC roster/actor sync sweep @ 0x43aa00
+f+ SWAT_FN_ROSTER_SYNC_SWEEP 1 @ 0x43aa00
+s 0x43acd0; afr SWAT_FN_BITFIELD_UNPACK
+CC unpack  this+0x2fc  flag bits @ 0x43acd0
+f+ SWAT_FN_BITFIELD_UNPACK 1 @ 0x43acd0
+s 0x43ae00; afr SWAT_FN_PAIR_CLAMP_CORE
+CC pair clamp core  sum constraint  @ 0x43ae00
+f+ SWAT_FN_PAIR_CLAMP_CORE 1 @ 0x43ae00
+s 0x43ad10; afr SWAT_FN_PAIR_ADJUST_F0_A
+CC paired clamp adjust +0xf0  a  @ 0x43ad10
+f+ SWAT_FN_PAIR_ADJUST_F0_A 1 @ 0x43ad10
+s 0x43ae50; afr SWAT_FN_PAIR_ADJUST_F0_B
+CC paired clamp adjust +0xf0  b  @ 0x43ae50
+f+ SWAT_FN_PAIR_ADJUST_F0_B 1 @ 0x43ae50
+s 0x43af40; afr SWAT_FN_PAIR_NEGATE_F0
+CC paired clamp negate-toggle +0xf0 @ 0x43af40
+f+ SWAT_FN_PAIR_NEGATE_F0 1 @ 0x43af40
+s 0x43afd0; afr SWAT_FN_PAIR_ADJUST_F4_A
+CC paired clamp adjust +0xf4  a  @ 0x43afd0
+f+ SWAT_FN_PAIR_ADJUST_F4_A 1 @ 0x43afd0
+s 0x43b0c0; afr SWAT_FN_PAIR_ADJUST_F4_B
+CC paired clamp adjust +0xf4  b  @ 0x43b0c0
+f+ SWAT_FN_PAIR_ADJUST_F4_B 1 @ 0x43b0c0
+s 0x43b1b0; afr SWAT_FN_PAIR_NEGATE_F4
+CC paired clamp negate-toggle +0xf4 @ 0x43b1b0
+f+ SWAT_FN_PAIR_NEGATE_F4 1 @ 0x43b1b0
+s 0x43b240; afr SWAT_FN_SET_FIELD_F8
+CC  this+0xf8  = param @ 0x43b240
+f+ SWAT_FN_SET_FIELD_F8 1 @ 0x43b240
+s 0x43b250; afr SWAT_FN_CLAMP_F8_INC
+CC +0xf8 +1 clamp  0,0x78  @ 0x43b250
+f+ SWAT_FN_CLAMP_F8_INC 1 @ 0x43b250
+s 0x43b2a0; afr SWAT_FN_CLAMP_F8_DEC
+CC +0xf8 -1 clamp  0,0x78  @ 0x43b2a0
+f+ SWAT_FN_CLAMP_F8_DEC 1 @ 0x43b2a0
+s 0x43b2f0; afr SWAT_FN_CLAMP_F8_NEGATE
+CC +0xf8 negate-toggle clamp @ 0x43b2f0
+f+ SWAT_FN_CLAMP_F8_NEGATE 1 @ 0x43b2f0
+s 0x43b330; afr SWAT_FN_CLAMP_100_INC
+CC +0x100 +1 clamp  0,100  @ 0x43b330
+f+ SWAT_FN_CLAMP_100_INC 1 @ 0x43b330
+s 0x43b360; afr SWAT_FN_CLAMP_100_DEC
+CC +0x100 -1 clamp  0,100  @ 0x43b360
+f+ SWAT_FN_CLAMP_100_DEC 1 @ 0x43b360
+s 0x43b390; afr SWAT_FN_CLAMP_E0_INC
+CC +0xe0 +1 clamp  1,100  @ 0x43b390
+f+ SWAT_FN_CLAMP_E0_INC 1 @ 0x43b390
+s 0x43b3c0; afr SWAT_FN_CLAMP_E0_DEC
+CC +0xe0 -1 clamp w/ mode wrap @ 0x43b3c0
+f+ SWAT_FN_CLAMP_E0_DEC 1 @ 0x43b3c0
+s 0x43b400; afr SWAT_FN_MODE_VALIDATE_BYTE
+CC mode-based validity byte @ 0x43b400
+f+ SWAT_FN_MODE_VALIDATE_BYTE 1 @ 0x43b400
+s 0x43b450; afr SWAT_FN_GUN_VALIDITY
+CC gun index validity  2 - field =0  @ 0x43b450
+f+ SWAT_FN_GUN_VALIDITY 1 @ 0x43b450
+s 0x43b4a0; afr SWAT_FN_MODE_SET
+CC  this+0x44 =mode + 437f00 transitions @ 0x43b4a0
+f+ SWAT_FN_MODE_SET 1 @ 0x43b4a0
+s 0x43b500; afr SWAT_FN_FIND_WITH_FALLBACK
+CC slot find with low-slot preference @ 0x43b500
+f+ SWAT_FN_FIND_WITH_FALLBACK 1 @ 0x43b500
+s 0x43b590; afr SWAT_FN_ENTRY_PACK_FIELDS
+CC entry -  packet field pack @ 0x43b590
+f+ SWAT_FN_ENTRY_PACK_FIELDS 1 @ 0x43b590
+s 0x43b660; afr SWAT_FN_ENTRY_COPY_TO_THIS
+CC entry -  this copy  3 strncpy  @ 0x43b660
+f+ SWAT_FN_ENTRY_COPY_TO_THIS 1 @ 0x43b660
+s 0x43b910; afr SWAT_FN_ROSTER_PACKET_BUILD
+CC type-0xc roster packet build @ 0x43b910
+f+ SWAT_FN_ROSTER_PACKET_BUILD 1 @ 0x43b910
+s 0x43ba70; afr SWAT_FN_ROSTER_APPLY_TAGGED
+CC tagged apply  u16 or 0x7fff sentinel  @ 0x43ba70
+f+ SWAT_FN_ROSTER_APPLY_TAGGED 1 @ 0x43ba70
+s 0x43bac0; afr SWAT_FN_BIG_FN_43BAC0
+CC unmapped large function  33k units  @ 0x43bac0
+f+ SWAT_FN_BIG_FN_43BAC0 1 @ 0x43bac0
 s 0x430010; afr SWAT_FN_PREFIX_CLASSIFY_A
 CC 2-char prefix classify A  strnicmp chain  @ 0x430010
 f+ SWAT_FN_PREFIX_CLASSIFY_A 1 @ 0x430010
