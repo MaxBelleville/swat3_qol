@@ -1279,6 +1279,93 @@ f+ SWAT_FN_OFFICER_ITEM_PARSE 1 @ 0x447e60
 s 0x447ff0; afr SWAT_FN_MEDAL_FORMAT_PARSE
 CC medal format parser @ 0x447ff0
 f+ SWAT_FN_MEDAL_FORMAT_PARSE 1 @ 0x447ff0
+s 0x448190; afr SWAT_FN_SUBOBJ_DTOR_65E9F8
+CC sub-object dtor  vptr 0x65e9f8  @ 0x448190
+f+ SWAT_FN_SUBOBJ_DTOR_65E9F8 1 @ 0x448190
+s 0x448240; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_H
+CC subclass dtor  65e9e4 chain  @ 0x448240
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_H 1 @ 0x448240
+s 0x448400; afr SWAT_FN_BST_FIND_OBJ
+CC BST find -  object  idx out-param  @ 0x448400
+f+ SWAT_FN_BST_FIND_OBJ 1 @ 0x448400
+s 0x448440; afr SWAT_FN_BST_FIND_OR_LOG
+CC BST find-or-logs-not-found @ 0x448440
+f+ SWAT_FN_BST_FIND_OR_LOG 1 @ 0x448440
+s 0x4484e0; afr SWAT_FN_BST_COUNT_NAME
+CC count entries by name  BST_AROUND  @ 0x4484e0
+f+ SWAT_FN_BST_COUNT_NAME 1 @ 0x4484e0
+s 0x4489b0; afr SWAT_FN_MEMBER_CTOR_65EA2C
+CC member ctor  vptr 0x65ea2c at +0x18  @ 0x4489b0
+f+ SWAT_FN_MEMBER_CTOR_65EA2C 1 @ 0x4489b0
+s 0x448a30; afr SWAT_FN_MEMBER_DTOR_65EA2C
+CC member dtor  release chain  @ 0x448a30
+f+ SWAT_FN_MEMBER_DTOR_65EA2C 1 @ 0x448a30
+s 0x448ab0; afr SWAT_FN_BIG_SSCANF_LINE2
+CC 8-token sscanf line parser @ 0x448ab0
+f+ SWAT_FN_BIG_SSCANF_LINE2 1 @ 0x448ab0
+s 0x448d40; afr SWAT_FN_MEMBER_CTOR_TAIL3
+CC member ctor tail  555bd0 + vptr 0x65ea2c  @ 0x448d40
+f+ SWAT_FN_MEMBER_CTOR_TAIL3 1 @ 0x448d40
+s 0x448d60; afr SWAT_FN_MEMBER_DTOR_TAIL3
+CC member dtor tail  vptr 0x65ea2c  @ 0x448d60
+f+ SWAT_FN_MEMBER_DTOR_TAIL3 1 @ 0x448d60
+s 0x448d90; afr SWAT_FN_BST_FIND
+CC BST core find -  index or -1 @ 0x448d90
+f+ SWAT_FN_BST_FIND 1 @ 0x448d90
+s 0x448f30; afr SWAT_FN_SUBOBJ_DTOR_65EA1C
+CC sub-object dtor  vptr 0x65ea1c  @ 0x448f30
+f+ SWAT_FN_SUBOBJ_DTOR_65EA1C 1 @ 0x448f30
+s 0x448fe0; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_I
+CC subclass dtor  65ea08 chain  @ 0x448fe0
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_I 1 @ 0x448fe0
+s 0x4491e0; afr SWAT_FN_SUBSYS_D_CTOR
+CC subsystem D ctor  vptr 0x65eb24, 0x38 suballoc  @ 0x4491e0
+f+ SWAT_FN_SUBSYS_D_CTOR 1 @ 0x4491e0
+s 0x449460; afr SWAT_FN_SUBSYS_D_DTOR
+CC subsystem D dtor  3 subscreens + pause leave  @ 0x449460
+f+ SWAT_FN_SUBSYS_D_DTOR 1 @ 0x449460
+s 0x4493c0; afr SWAT_FN_CTOR_TAIL_4493C0
+CC ctor tail  65d6cc base + member  @ 0x4493c0
+f+ SWAT_FN_CTOR_TAIL_4493C0 1 @ 0x4493c0
+s 0x449620; afr SWAT_FN_PROFILE_REFRESH
+CC profile tables refresh  create/apply/getters  @ 0x449620
+f+ SWAT_FN_PROFILE_REFRESH 1 @ 0x449620
+s 0x4498a0; afr SWAT_FN_SCREEN_MODE_SWITCH
+CC screen mode switch  SET_MODE variants  @ 0x4498a0
+f+ SWAT_FN_SCREEN_MODE_SWITCH 1 @ 0x4498a0
+s 0x449970; afr SWAT_FN_GAMMA_SET
+CC scaled gamma setter  tentative  @ 0x449970
+f+ SWAT_FN_GAMMA_SET 1 @ 0x449970
+s 0x4499c0; afr SWAT_FN_NAME_RESOLVE_SLOT
+CC slot -  table string resolve @ 0x4499c0
+f+ SWAT_FN_NAME_RESOLVE_SLOT 1 @ 0x4499c0
+s 0x449a20; afr SWAT_FN_MISSION_FWD_A
+CC mission-guarded forward 0x44bac0 @ 0x449a20
+f+ SWAT_FN_MISSION_FWD_A 1 @ 0x449a20
+s 0x449a50; afr SWAT_FN_MISSION_FWD_B
+CC mission-guarded forward 0x44bbc0 @ 0x449a50
+f+ SWAT_FN_MISSION_FWD_B 1 @ 0x449a50
+s 0x449a80; afr SWAT_FN_SET_FLAG_50
+CC  this+0x50  = 1 @ 0x449a80
+f+ SWAT_FN_SET_FLAG_50 1 @ 0x449a80
+s 0x449a90; afr SWAT_FN_BIG_COMMAND_DISPATCH
+CC big command dispatcher  unmapped detail  @ 0x449a90
+f+ SWAT_FN_BIG_COMMAND_DISPATCH 1 @ 0x449a90
+s 0x44a3d0; afr SWAT_FN_COMPUTED_GETTER
+CC  a b /c+d computed getter @ 0x44a3d0
+f+ SWAT_FN_COMPUTED_GETTER 1 @ 0x44a3d0
+s 0x44a580; afr SWAT_FN_ACTOR_ACTIVATE
+CC actor activate + random packet @ 0x44a580
+f+ SWAT_FN_ACTOR_ACTIVATE 1 @ 0x44a580
+s 0x44a780; afr SWAT_FN_STOP_AND_RESTART
+CC deactivate + queue packet + stop + state0 @ 0x44a780
+f+ SWAT_FN_STOP_AND_RESTART 1 @ 0x44a780
+s 0x44abc0; afr SWAT_FN_DUALOBJ_DTOR_I2
+CC dualobj dtor twin  65d6d4  @ 0x44abc0
+f+ SWAT_FN_DUALOBJ_DTOR_I2 1 @ 0x44abc0
+s 0x44ad50; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_J
+CC subclass dtor  65ea54 chain  @ 0x44ad50
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_J 1 @ 0x44ad50
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

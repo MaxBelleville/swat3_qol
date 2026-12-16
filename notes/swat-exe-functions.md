@@ -1622,6 +1622,43 @@ with a Ghidra containing-procedure walk before concluding it's data.
   two-string dtors `0x446ae0`, `0x447bd0` (7 releases);
   field resetter `0x447bb0`.
 
+## Batch 38 — sweep 0x448190–0x44ad50 (BST core, screen modes, big dispatcher)
+
+- **BST core** `0x448d90` `SWAT_FN_BST_FIND` — root `*this` (u16),
+  nodes at `[this+4]`, objects at `[this+0xe]` (dword-scaled),
+  names via object-first-dword; returns index or −1. Wrappers:
+  `0x448400` find+object (idx out-param), `0x448440`
+  find-or-log (`"%s entry %s not found"`), count-by-name `0x4484e0`.
+- **Screen mode switch** `0x4498a0` — [this+0x34]=param; param1:
+  activate sub-screen at +0x40 (vtbl+0x58); param2: `SET_MODE(800,
+  600, 0, 0)` + activate +0x48 screen; param3: flag +0x4c=1 +
+  `SET_MODE(cfgW, cfgH, 1, 0)` + mission-start sequence.
+- **Gamma/brightness setter** `0x449970` (tentative) — scaled value
+  recompute on sub-object +0x44, present call unless value==100.
+- **Big command dispatcher** `0x449a90` (2353 B) — localized-string
+  + ini-get + computed-value (`0x44a3d0` = (a·b)/c+d) command
+  handling; unmapped in detail.
+- **Actor activate** `0x44a580` — roster find, byte+0x56 gate,
+  random packet send (`0x470890`/`0x452180`), first-flagged getter.
+- **Stop-and-restart** `0x44a780` — screen deactivate, cloneable
+  queue packet (`0x55fe30`), STOP_GAME, STATE_ENTER(0).
+- **Profile refresh** `0x449620` — if tables unloaded: roster name
+  TEXT_SET, INI_GET_STRING, TABLE_CREATE_OR_FIND, MOD_FILE_APPLY,
+  INI_GET_STRING3, FWD_465F10, `0x55db90` texture touch.
+- **Ctor/dtor set**: subsystem ctor `0x4491e0` (vptr 0x65eb24,
+  0x38 sub-alloc, font-base + member tails), dtor `0x449460`
+  (destroy 3 subscreens + PAUSE_LEAVE + unregister), ctor tail
+  `0x4493c0`, member ctor/dtor tails `0x448d40`/`0x448d60`
+  (65ea2c), ctor `0x4489b0` (member 0x65ea2c) / dtor `0x448a30`,
+  subclass dtors `0x448240` (65e9e4 chain), `0x448fe0` (65ea08
+  chain), `0x44abc0` (0x65d6d4 twin), `0x44ad50` (0x65ea54 chain),
+  sub-dtors `0x448190` (0x65e9f8), `0x448f30` (0x65ea1c).
+- **Parsers**: big sscanf line `0x448ab0` (8 tokens, font-create
+  `0x55f110`, push_back), mission-guarded forwards `0x449a20`/
+  `0x449a50` (→ `0x44bac0`/`0x44bbc0`, next sweep), flag setter
+  `0x449a80` ([this+0x50]=1), name resolver `0x4499c0`
+  (FIND_BY_FIELD_C → empty if byte+0x56 set, else table string).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

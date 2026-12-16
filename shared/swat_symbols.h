@@ -503,6 +503,36 @@ static const uintptr_t SWAT_FN_TWOSTRING_DTOR13 = 0x447bd0;       // two-string 
 static const uintptr_t SWAT_FN_BIG_SSCANF_LINE = 0x447c70;        // 10-conversion sscanf line parser
 static const uintptr_t SWAT_FN_OFFICER_ITEM_PARSE = 0x447e60;     // officer item format parser
 static const uintptr_t SWAT_FN_MEDAL_FORMAT_PARSE = 0x447ff0;     // medal format parser
+// BST core + screen modes + dispatcher, batch 38
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E9F8 = 0x448190;     // sub-object dtor (vptr 0x65e9f8)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR_H = 0x448240; // subclass dtor (65e9e4 chain)
+static const uintptr_t SWAT_FN_BST_FIND_OBJ = 0x448400;           // BST find -> object (idx out-param)
+static const uintptr_t SWAT_FN_BST_FIND_OR_LOG = 0x448440;        // BST find-or-logs-not-found
+static const uintptr_t SWAT_FN_BST_COUNT_NAME = 0x4484e0;         // count entries by name (BST_AROUND)
+static const uintptr_t SWAT_FN_MEMBER_CTOR_65EA2C = 0x4489b0;     // member ctor (vptr 0x65ea2c at +0x18)
+static const uintptr_t SWAT_FN_MEMBER_DTOR_65EA2C = 0x448a30;     // member dtor (release chain)
+static const uintptr_t SWAT_FN_BIG_SSCANF_LINE2 = 0x448ab0;       // 8-token sscanf line parser
+static const uintptr_t SWAT_FN_MEMBER_CTOR_TAIL3 = 0x448d40;      // member ctor tail (555bd0 + vptr 0x65ea2c)
+static const uintptr_t SWAT_FN_MEMBER_DTOR_TAIL3 = 0x448d60;      // member dtor tail (vptr 0x65ea2c)
+static const uintptr_t SWAT_FN_BST_FIND = 0x448d90;               // BST core find -> index or -1
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65EA1C = 0x448f30;     // sub-object dtor (vptr 0x65ea1c)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR_I = 0x448fe0; // subclass dtor (65ea08 chain)
+static const uintptr_t SWAT_FN_SUBSYS_D_CTOR = 0x4491e0;          // subsystem D ctor (vptr 0x65eb24, 0x38 suballoc)
+static const uintptr_t SWAT_FN_SUBSYS_D_DTOR = 0x449460;          // subsystem D dtor (3 subscreens + pause leave)
+static const uintptr_t SWAT_FN_CTOR_TAIL_4493C0 = 0x4493c0;       // ctor tail (65d6cc base + member)
+static const uintptr_t SWAT_FN_PROFILE_REFRESH = 0x449620;        // profile tables refresh (create/apply/getters)
+static const uintptr_t SWAT_FN_SCREEN_MODE_SWITCH = 0x4498a0;     // screen mode switch (SET_MODE variants)
+static const uintptr_t SWAT_FN_GAMMA_SET = 0x449970;              // scaled gamma setter (tentative)
+static const uintptr_t SWAT_FN_NAME_RESOLVE_SLOT = 0x4499c0;      // slot -> table string resolve
+static const uintptr_t SWAT_FN_MISSION_FWD_A = 0x449a20;          // mission-guarded forward 0x44bac0
+static const uintptr_t SWAT_FN_MISSION_FWD_B = 0x449a50;          // mission-guarded forward 0x44bbc0
+static const uintptr_t SWAT_FN_SET_FLAG_50 = 0x449a80;            // [this+0x50] = 1
+static const uintptr_t SWAT_FN_BIG_COMMAND_DISPATCH = 0x449a90;   // big command dispatcher (unmapped detail)
+static const uintptr_t SWAT_FN_COMPUTED_GETTER = 0x44a3d0;        // (a*b)/c+d computed getter
+static const uintptr_t SWAT_FN_ACTOR_ACTIVATE = 0x44a580;         // actor activate + random packet
+static const uintptr_t SWAT_FN_STOP_AND_RESTART = 0x44a780;       // deactivate + queue packet + stop + state0
+static const uintptr_t SWAT_FN_DUALOBJ_DTOR_I2 = 0x44abc0;        // dualobj dtor twin (65d6d4)
+static const uintptr_t SWAT_FN_DUALOBJ_SUBCLASS_DTOR_J = 0x44ad50; // subclass dtor (65ea54 chain)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
