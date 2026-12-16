@@ -4,6 +4,7 @@
 // resolution, intro skip and field of view. Every patch first checks that the bytes are what this
 // game version has; with any other exe it does nothing and says so in the log.
 #include "gamefix.h"
+#include "qol.h"   // g_qolApi (renderer API, for the lm32 registry addresses)
 #include <stdio.h>
 #include <math.h>
 
@@ -802,25 +803,9 @@ static void InstallFovPatch() {
 }
 
 // ---- movie player: no error box for the time-format call --------------------------------------
-// Opening a movie screen (Education, the intro) runs the player at 0x57bde0: it creates an
-// AMMultiMediaStream, adds a DirectDraw video stream and opens the .avi (all Indeo 5), then
-// calls IMediaSeeking::SetTimeFormat on the filter graph and reports the result through the
-// game's DirectX error handler at 0x559100. Modern Windows no longer ships the Indeo codec,
-// so DirectShow cannot build a decoding graph and SetTimeFormat always fails with E_FAIL -
-// the handler pops up "DirectX error DDERR_GENERIC" over the menu. The result is otherwise
-// unused by the game, so send that one report to a plain ret (the reporter's own last byte
-// at 0x5591df) instead: the stack is unchanged, only the popup goes away.
-static void PatchMovieTimeFormat() {
-    static const uint8_t orig[5] = {0xe8, 0x0b, 0xd0, 0xfd, 0xff};    // call 0x559100
-    static const uint8_t patched[5] = {0xe8, 0xea, 0xd0, 0xfd, 0xff}; // call 0x5591df (ret)
-    static const uint8_t retb[1] = {0xc3};
-    if (!Bytes(0x57c0ef, "\x50", 1) || !Bytes(0x57c0f0, orig, 5) || !Bytes(0x5591df, retb, 1)) {
-        Log("movie player: this swat.exe build is not recognised - error box left as is");
-        return;
-    }
-    Patch(0x57c0f0, orig, patched, 5);
-    Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
-}
+// (Moved to the renderer in phase 2 — api.cpp's RendererInstallMovieFix — so the game
+// still starts its movies with no ASI present. The transcoded-movie proxy itself also
+// lives in the renderer now: movieproxy.cpp.)
 
 // ---- 32-bit surfaces: bypass the game's 16-bit display-mode check ----------------------------
 // FUN_0055bc80 ends with cmp eax,0x10 / jz +0x10 (GetDisplayMode bit count vs 16) and an error
@@ -854,9 +839,9 @@ static void Patch16BitCheck() {
 // (v4 crashed after row 1: its lea SIB byte made edi=ebp*5. v5 doubles ebp instead.)
 // The alternate loop at 0x57fc7f (engine+0x388 mode) is
 // left alone - unused on the HW path.
-extern "C" volatile uint32_t g_lm32Bases[128];   // defined in frontend.cpp (registry of flipped page bases)
-extern "C" volatile uint32_t g_lm32Count;
-extern "C" volatile uint8_t g_lm32DstOn;    // defined in frontend.cpp (cave2 sets it per conversion)
+// The registry itself lives in the renderer's frontend.cpp; PatchLightmap32
+// resolves its addresses through the renderer API (v4) at patch time.
+static uint32_t g_lm32BasesAddr, g_lm32CountAddr, g_lm32DstOnAddr;
 static const uint8_t lmOrigEntry[5] = {0x66, 0x0f, 0xb6, 0x56, 0x01}; // movzx dx,byte[esi+1]
 static const uint8_t lmOrigLea[8] = {0x8d, 0x3c, 0x50, 0xa1, 0x48, 0x04, 0x6b, 0x00};
 static uint8_t lmPatch1[5], lmPatch2[8];
@@ -881,6 +866,10 @@ static void PatchLightmap32() {
         Log("lightmap32: this swat.exe build is not recognised - left unchanged");
         return;
     }
+    if (!g_qolApi) { Log("lightmap32: renderer API unavailable - left unchanged"); return; }
+    g_lm32BasesAddr = g_qolApi->lm32BasesAddr();
+    g_lm32CountAddr = g_qolApi->lm32CountAddr();
+    g_lm32DstOnAddr = g_qolApi->lm32DstOnAddr();
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("lightmap32: code cave allocation failed"); return; }
     uint8_t code[64] = {
@@ -904,7 +893,7 @@ static void PatchLightmap32() {
         0x01, 0xed, 0x90, 0x90,             // add ebp,ebp; nop; nop (orig lea [edi+ebp*2] then = *4)
         0xe9, 0, 0, 0, 0};                  // jmp 0x57fd18 (rel32 below)
     memcpy(cave, code, sizeof(code));
-    *(uint32_t*)(cave + 2) = (uint32_t)(uintptr_t)&g_lm32DstOn;
+    *(uint32_t*)(cave + 2) = g_lm32DstOnAddr;
     *(int32_t*)(cave + 15) = (int32_t)(0x57fcd6 - (intptr_t)(cave + 19));
     *(int32_t*)(cave + 60) = (int32_t)(0x57fd18 - (intptr_t)(cave + 64));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
@@ -941,10 +930,10 @@ static void PatchLightmap32() {
         0xa1, 0x48, 0x04, 0x6b, 0x00,       // 55: join: mov eax,[0x6b0448]
         0xe9, 0, 0, 0, 0};                  // 60: jmp 0x57fc56 (rel32 below)
     memcpy(cave2, code2, sizeof(code2));
-    *(uint32_t*)(cave2 + 6) = (uint32_t)(uintptr_t)&g_lm32Count;
-    *(uint32_t*)(cave2 + 15) = (uint32_t)(uintptr_t)&g_lm32Bases;
-    *(uint32_t*)(cave2 + 28) = (uint32_t)(uintptr_t)&g_lm32DstOn;
-    *(uint32_t*)(cave2 + 45) = (uint32_t)(uintptr_t)&g_lm32DstOn;
+    *(uint32_t*)(cave2 + 6) = g_lm32CountAddr;
+    *(uint32_t*)(cave2 + 15) = g_lm32BasesAddr;
+    *(uint32_t*)(cave2 + 28) = g_lm32DstOnAddr;
+    *(uint32_t*)(cave2 + 45) = g_lm32DstOnAddr;
     *(int32_t*)(cave2 + 61) = (int32_t)(0x57fc56 - (intptr_t)(cave2 + 65));
     FlushInstructionCache(GetCurrentProcess(), cave2, sizeof(code2));
     uint8_t patch2[8];
@@ -1271,7 +1260,7 @@ void GameFixInstall() {
     static bool done = false;
     if (done) return;
     done = true;
-    if (!g_cfg.gameFixes) { Log("game adjustments skipped ([Game] Enabled=0)"); if (g_cfg.movieFix) PatchMovieTimeFormat(); return; }
+    if (!g_cfg.gameFixes) { Log("game adjustments skipped ([Game] Enabled=0)"); return; }
     if (g_cfg.argSSW > 0) {   // -screensize: write the globals/fields the engine parser was supposed to (it discards the ints)
         *(int*)0x6c0d60 = g_cfg.argSSW;
         *(int*)0x6c0d64 = g_cfg.argSSH;
@@ -1297,5 +1286,5 @@ void GameFixInstall() {
     }
     if (g_cfg.visualPatches) PatchModeFilter();
     HookSetMode();   // menu-mode forcing follows [LastResort] MenuResolution, not VisualPatches (mission forcing inside still respects a forced-to-game missionRes)
-    if (g_cfg.movieFix) PatchMovieTimeFormat();   // always (with the proxy): originals cannot decode on modern Windows
+    // movie time-format patch: renderer-owned now (api.cpp RendererInstallMovieFix)
 }

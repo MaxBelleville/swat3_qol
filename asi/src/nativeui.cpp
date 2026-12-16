@@ -140,8 +140,8 @@ void Frame() {
     int ox = 0, oy = 0;
     if (!TopPrompt() || !PromptOrigin(&ox, &oy)) { g_active = false; ctx::NativeClose(); return; }
     int vw = 800, vh = 600, ow = 800, oh = 600;
-    be::GetVirtualMode(&vw, &vh);
-    be::GetOutputSize(&ow, &oh);
+    if (g_qolApi) g_qolApi->getVirtualMode(&vw, &vh);
+    if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
     for (int i = 0; i < kRows; i++) {
         int l, t, r, b;
         if (!RowRect(i, ox, oy, &l, &t, &r, &b)) continue;

@@ -7,7 +7,7 @@ decompile-based plugin) against our current `ddraw.dll` + `dsound.dll` setup.
 
 1. **Full split.** The D3D11 renderer stays `ddraw.dll` (it has to — see
    constraints). Everything else — game patches, QoL features, ragdoll —
-   moves into `plugins\SWAT3QoL.asi`, loaded by the Ultimate ASI Loader
+   moves into `plugins\SwatLastResortASI.asi`, loaded by the Ultimate ASI Loader
    (`winmm.dll`). The fake `dsound.dll` is deleted.
 2. **Adopt SWAT3Enhanced's extra features** into our ASI (manual mode,
    shoot distance, incremental doors, radio queue, random mission,
@@ -140,7 +140,7 @@ lightmap-32 flip for `blmaps`, and movie fixing rides the IAT hook.
 6. **Two modules, one INI, two logs.** Both DLLs will read the same
    root `swat3d11.ini` (and `swat3ragdoll.ini` for ragdoll settings
    in phase 1). Each keeps its own log handle: renderer keeps
-   `swat3d11.log`; the ASI writes `plugins\SWAT3QoL.log` (Enhanced
+   `swat3d11.log`; the ASI writes `plugins\SwatLastResortASI.log` (Enhanced
    convention: log next to the plugin). `qol_marker.txt` stays in the
    game root (existing diagnostic habit/scripts).
 
@@ -151,8 +151,8 @@ winmm.dll                  Ultimate ASI Loader (shipped in our ZIP)
 ddraw.dll                  renderer only (frontend + backend + API exports)
 swat3d11.ini               all renderer + QoL settings (unchanged location)
 swat3ragdoll.ini           ragdoll settings (unchanged for now)
-plugins\SWAT3QoL.asi       all game patches + QoL + ragdoll + Enhanced features
-plugins\SWAT3QoL.log       ASI log (created per run)
+plugins\SwatLastResortASI.asi       all game patches + QoL + ragdoll + Enhanced features
+plugins\SwatLastResortASI.log       ASI log (created per run)
 plugins\global.ini         optional loader settings (DebugLog=0 default)
 swatavifix.res             transcoded movies (unchanged)
 ```
@@ -207,13 +207,13 @@ remembers the window; if the ASI registers *after* the window exists,
 
 `common.cpp/h` compiles into both modules (ragdoll already sets the
 precedent of a second copy). Parameterize by macro: log file name
-(`swat3d11.log` vs `plugins\SWAT3QoL.log`), base name for paths.
+(`swat3d11.log` vs `plugins\SwatLastResortASI.log`), base name for paths.
 Both copies read the same INI files from the exe directory — the ASI
 must *not* use Enhanced's "INI next to the ASI" rule, or the launcher
 and user habits break. One shared source, two builds, `-DQOL_MODULE_LOG=…`.
 
 Crash filters move to the ASI (installed in `InitializeASI`), with
-the module-name check extended to accept `SWAT3QoL.asi` faults (today
+the module-name check extended to accept `SwatLastResortASI.asi` faults (today
 it only logs faults inside `ddraw.dll`/the exe). The renderer
 installs none; renderer-only installs lose crash logs — accepted,
 documented. (Enhanced's simpler unhandled-filter is dropped; ours is
@@ -229,7 +229,7 @@ strictly better and covers the vectored case too.)
 | `hooks.cpp/h` | → ASI | Driven by the renderer window callback → `HooksInstall` → `QolInstall`, same as today. IAT list unchanged (incl. ole32 `CoCreateInstance` for movies). |
 | `qol.cpp/h`, `ctxmenu.cpp`, `nametags.cpp`, `quickcuff.cpp`, `nativeui.cpp`, `cells.cpp` | → ASI | `be::` calls become renderer-API calls. HUD hook still triggers AO via API. Present callback registered via API. |
 | `gameconsole.cpp/h` | → ASI | `ConsoleInstall` moves from `DllMain` to `InitializeASI`. `blmaps` calls ASI's own `GameFixLightmap32Set` + API `lightmap32SetEnabled`. |
-| `movieproxy.cpp/h`, `inflate.h` | → ASI | No backend dependency; the `CoCreateInstance` IAT hook is already ASI-side (`hooks.cpp`). |
+| `movieproxy.cpp/h`, `inflate.h` | **stays in renderer** (revised in phase 2) | Renderer-only installs died at the intro movie without it; MovieFix was always renderer-active even with QoL off. Renderer installs the `CoCreateInstance` IAT hook + time-format patch in `RendererInstallMovieFix` (api.cpp). |
 | `ragdoll/src/rag.cpp`, `rag.h`, `vmath.h` | → ASI | Physics untouched. `ragdoll/tests/` harness keeps compiling `rag.cpp` standalone (update include paths only). |
 | `ragdoll/src/main.cpp` | deleted | The dsound pass-through macros go away with the hijack. Detour code moves into the ASI entry; hit hook merges with blood-wall (below). |
 | Enhanced feature files (new `asi/src/enhanced_*.cpp`) | → ASI | Ported per §7; texture-limit and draw-distance files dropped (ours kept). |
@@ -244,7 +244,7 @@ detour and chain" logic in `gamefix.cpp:1190` is deleted.
 After the moves it must list its files explicitly
 (`main frontend backend_d3d11` + `../renderer/src/common.cpp` stays
 put — common doesn't move). The ASI gets its own `build.sh` modeled
-on ragdoll's (same wcc/rt flags), linking `SWAT3QoL.asi` with a `.def`
+on ragdoll's (same wcc/rt flags), linking `SwatLastResortASI.asi` with a `.def`
 exporting undecorated `InitializeASI` (`--kill-at`), entry
 `_DllMainCRTStartup@12` like the others. The `UAL_EARLY` resource is
 built with `llvm-windres` from a 1-line `.rc` (launcher already uses
@@ -339,7 +339,7 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
 ## 9. Launcher changes
 
 - Presence checks: renderer = `ddraw.dll`; QoL = `winmm.dll` +
-  `plugins\SWAT3QoL.asi`. Warnings when old `dsound.dll` or
+  `plugins\SwatLastResortASI.asi`. Warnings when old `dsound.dll` or
   `plugins\SWAT3Enhanced.asi` linger.
 - New rows on the Gameplay tab: ManualMode, ShootDistance (combo:
   3600/4200/4800/5400/6000), IncrementalDoors, RadioQueue,
@@ -347,7 +347,7 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   the new `[Gameplay.*]`/`[Multiplayer]`/`[Misc]` keys in
   `swat3d11.ini` via the existing options table machinery.
 - Ragdoll tab: same INI file, new explanatory text ("now part of
-  SWAT3QoL.asi"). Exe picker untouched (variants kept).
+  SwatLastResortASI.asi"). Exe picker untouched (variants kept).
 
 ## 10. Phases (each ends with a build + in-game test by Marvin; commit per phase)
 
@@ -379,10 +379,25 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   buffer ×2 nested in the spike) crashed; ≤1 KB frames are fine.
   Keep moved-code stack buffers modest in phase 2; fix rt.c properly
   before allowing big frames.
-- **Phase 2 — move QoL to the ASI.** `git mv` the §6 files into
-  `asi/src/`; ASI entry per §8; `be::` calls → API. Blood-wall hook
-  now ASI-only (ragdoll still dsound in this phase — chain detection
-  code stays until phase 3). Test full QoL feature set in game.
+- **Phase 2 — move QoL to the ASI (DONE 2026-12-15).** Single ASI
+  named **SwatLastResortASI** (`plugins\SwatLastResortASI.asi`; it
+  becomes the Last Resort mod eventually). `git mv`'d
+  gamefix/hooks/qol/ctxmenu/nametags/quickcuff/nativeui/cells/
+  gameconsole into `asi/src/`; `asi/src/plugin.cpp` entry per §8
+  (early DllMain: mount/menu/intro/console; InitializeASI: API
+  resolve, GameFixInstall, window/present registration). Renderer
+  slimmed: `DllMain` trivial, log/config at first `DirectDrawCreate`,
+  frontend no longer calls QoL directly (flashlight/yield/keybinds/
+  `[Arguments]` now run from the ASI present callback). API grew to
+  v4 (ready/virtual/output modes, effect states, lm32 registry
+  addresses — lightmap32 registry stays renderer-owned).
+  MovieFix stays in the renderer (see §6 revision).
+  Tested in game: menu (moot mount/menu/console/HUD all in ASI log),
+  mission via `Map=missiona` (nametags, doors cache, AO, lm32 flip),
+  800x600 variant exe (immediates handled), renderer-only fallback
+  (alive past intro via renderer movie proxy, QoL off), ASI package
+  zip layout. Blood-wall still chains onto the dsound ragdoll hook
+  until phase 3 merges them.
 - **Phase 3 — ragdoll in.** Port `rag.cpp` + merged hit hook; delete
   dsound build + pass-throughs; `ragdoll/tests/run.sh` still green.
   Test ragdoll + blood-wall together, each toggled separately.

@@ -6,6 +6,8 @@
 #include <math.h>
 
 QolConfig g_qol;
+const QolRendererApi* g_qolApi = nullptr;   // set by plugin.cpp at InitializeASI
+static bool g_qolInstalled;                 // QolInstall ran (window seen)
 
 // ---- keys ---------------------------------------------------------------------------------
 static const struct { const char* name; int code; } kKeys[] = {
@@ -102,7 +104,7 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 // (152 bytes, vtable 0x6659fc: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
 static bool g_flLogged;
 void QolFlashlightFrame() {
-    if (!g_cfg.flashlightFix) { be::SetFlashlight(nullptr, nullptr, 0, 0, false, nullptr, nullptr); return; }
+    if (!g_cfg.flashlightFix) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr); return; }
     bool on = false;
     float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, inner = 0, camPos[3] = {}, basis[9] = {};
     tags::Projection proj;
@@ -115,7 +117,7 @@ void QolFlashlightFrame() {
     if (best && best->dist < 200 && r && Readable(r, 0x80)) {
         float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
         if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f)
-            be::SetProjection(kx, ky, cx, cy);
+            (g_qolApi ? g_qolApi->setProjection(kx, ky, cx, cy) : (void)0);
         uint8_t* mm = *(uint8_t**)(r + 0x7c);
         uint8_t* sc = best->c;
         uint8_t* oc = Readable(sc + 0xfa0, 4) ? *(uint8_t**)(sc + 0xfa0) : nullptr;
@@ -169,7 +171,7 @@ void QolFlashlightFrame() {
             }
         }
     }
-    be::SetFlashlight(pos, col, range, inner, on, camPos, basis);
+    if (g_qolApi) g_qolApi->setFlashlight(pos, col, range, inner, on ? 1 : 0, camPos, basis);
     if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
 }
 
@@ -342,9 +344,9 @@ static void __fastcall HudDrawElement(void* elem) {
         uint8_t* r = QolRenderer();
         if (r && Readable(r, 0x54)) {
             float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
-            if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) be::SetProjection(kx, ky, cx, cy);
+            if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) (g_qolApi ? g_qolApi->setProjection(kx, ky, cx, cy) : (void)0);
         }
-        be::ApplyAO();
+        if (g_qolApi) g_qolApi->applyAO();
     }
     if (elem && Readable(elem, 0x40)) {
         void* root = *(void**)((uint8_t*)elem + 0x3c);
@@ -539,12 +541,14 @@ static void InstallSpeechMute() {
 
 // ---- overlay text and pictures ------------------------------------------------------------
 void VirtToOut(double vx, double vy, int* ox, int* oy) {
-    be::Mapping m = be::GetMapping();
-    *ox = (int)floor(m.offX + vx * m.scale + 0.5);
-    *oy = (int)floor(m.offY + vy * m.scale + 0.5);
+    double scale = 1, offX = 0, offY = 0;
+    if (g_qolApi) g_qolApi->getMapping(&scale, &offX, &offY);
+    if (!scale) scale = 1;
+    *ox = (int)floor(offX + vx * scale + 0.5);
+    *oy = (int)floor(offY + vy * scale + 0.5);
 }
 
-struct Sprite { char text[64]; COLORREF color; int h; be::Tex* tex; int w, th; DWORD used; };
+struct Sprite { char text[64]; COLORREF color; int h; void* tex; int w, th; DWORD used; };
 static Sprite g_sprites[64];
 
 static HFONT FontFor(int h) {
@@ -580,7 +584,7 @@ static Sprite* MakeSprite(const char* text, COLORREF color, int h) {
     if (!slot) {                                   // reuse the least recently used one
         slot = &g_sprites[0];
         for (auto& s : g_sprites) if (now - s.used > now - slot->used) slot = &s;
-        be::TexDestroy(slot->tex); slot->tex = nullptr;
+        if (g_qolApi) g_qolApi->texDestroy(slot->tex); slot->tex = nullptr;
     }
     HDC dc = CreateCompatibleDC(nullptr);
     HGDIOBJ oldF = SelectObject(dc, FontFor(h));
@@ -608,9 +612,9 @@ static Sprite* MakeSprite(const char* text, COLORREF color, int h) {
             px[i] = (alpha << 24) | ((cr * a / 255) << 16) | ((cg * a / 255) << 8) | (cb * a / 255);
         }
         SelectObject(dc, oldB);
-        be::Tex* t = be::TexCreate(w, th, false);
+        void* t = g_qolApi ? g_qolApi->texCreate(w, th, 0) : nullptr;
         if (t) {
-            be::TexUpload(t, px.p, w * 4);
+            g_qolApi->texUpload(t, px.p, w * 4);
             lstrcpynA(slot->text, text, sizeof(slot->text));
             slot->color = color; slot->h = h; slot->tex = t; slot->w = w; slot->th = th; slot->used = now;
             result = slot;
@@ -623,33 +627,35 @@ static Sprite* MakeSprite(const char* text, COLORREF color, int h) {
 }
 
 void OverlayText(const char* text, COLORREF color, int h, int x, int y, int align) {
-    if (!text || !*text) return;
+    if (!text || !*text || !g_qolApi) return;
     Sprite* s = MakeSprite(text, color, h);
     if (!s) return;
     int x0 = x - s->w / 2, y0 = align == 0 ? y - s->th : y - s->th / 2;
-    be::OverlayAdd(s->tex, x0, y0, s->w, s->th);
+    g_qolApi->overlayAdd(s->tex, x0, y0, s->w, s->th);
 }
 
 void OverlayImage(const uint32_t* px, int w, int h, int x, int y) {
-    static be::Tex* tex; static int tw, th;
+    if (!g_qolApi) return;
+    static void* tex; static int tw, th;
     if (!tex || tw != w || th != h) {
-        if (tex) be::TexDestroy(tex);
-        tex = be::TexCreate(w, h, false); tw = w; th = h;
+        if (tex) g_qolApi->texDestroy(tex);
+        tex = g_qolApi->texCreate(w, h, 0); tw = w; th = h;
         if (!px) return;                              // nothing to fill it with yet
     }
-    if (px && tex) be::TexUpload(tex, px, w * 4);
-    if (tex) be::OverlayAdd(tex, x, y, w, h);
+    if (px && tex) g_qolApi->texUpload(tex, px, w * 4);
+    if (tex) g_qolApi->overlayAdd(tex, x, y, w, h);
 }
 
 void OverlayImageTo(const uint32_t* px, int tw2, int th2, int dx, int dy, int dw, int dh, bool upload) {
-    static be::Tex* tex; static int cw, ch;
+    if (!g_qolApi) return;
+    static void* tex; static int cw, ch;
     if (!tex || cw != tw2 || ch != th2) {
-        if (tex) be::TexDestroy(tex);
-        tex = be::TexCreate(tw2, th2, false); cw = tw2; ch = th2;
+        if (tex) g_qolApi->texDestroy(tex);
+        tex = g_qolApi->texCreate(tw2, th2, 0); cw = tw2; ch = th2;
         if (!px) return;
     }
-    if (px && tex && upload) be::TexUpload(tex, px, tw2 * 4);
-    if (tex) be::OverlayAdd(tex, dx, dy, dw, dh);   // destination size: the backend stretches
+    if (px && tex && upload) g_qolApi->texUpload(tex, px, tw2 * 4);
+    if (tex) g_qolApi->overlayAdd(tex, dx, dy, dw, dh);   // destination size: the backend stretches
 }
 
 // ---- per frame ----------------------------------------------------------------------------
@@ -660,14 +666,64 @@ static void OnPresent() {
         uint8_t* r = QolRenderer();
         if (r && Readable(r, 0x54)) {
             float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
-            if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) be::SetProjection(kx, ky, cx, cy);
+            if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) (g_qolApi ? g_qolApi->setProjection(kx, ky, cx, cy) : (void)0);
         }
     }
-    be::OverlayClear();
+    if (g_qolApi) g_qolApi->overlayClear();
     tags::NewFrame();
     if (hud && g_cfg.overlays) tags::Draw();
     if (g_cfg.overlays) { ctx::FrameEnd(hud); nativeui::Frame(); cells::Frame(); }
     if (hud && g_cfg.gameplay) qc::Update();
+}
+
+// [Arguments] execs + runtime switches. Formerly in the renderer's
+// PresentFrame/BeginScene (frontend.cpp); now driven from the present
+// callback (one frame later than BeginScene for the flashlight/yield
+// feeds below — imperceptible, and the engine collision-resolves nudges
+// next frame anyway).
+static void QolArgsFrame() {
+    uint8_t* eng = QolEngine();
+    if (g_cfg.argConsole && eng && Readable(eng, 0x790) && !*(uint32_t*)(eng + 0x78c)) {
+        *(uint32_t*)(eng + 0x78c) = 1;   // -console: engine console enabled from startup
+        LogOnce("argconsole", "arguments: -console enabled");
+    }
+    static bool argsDone = false;
+    if (!argsDone && g_cfg.gameFixes && eng && Readable(eng, 0x4dc)) {
+        argsDone = true;
+        if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
+            typedef void(__cdecl * SrandFn)(unsigned);
+            ((SrandFn)0x62ac9d)(g_cfg.argSeed);
+            LogOnce("argseed", "arguments: RNG seeded with %u", g_cfg.argSeed);
+        }
+        if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
+        if (g_cfg.argMap[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "single %s", g_cfg.argMap); ConsoleExecCmd(cmd); }
+        if (g_cfg.argHost[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "start host %s", g_cfg.argHost); ConsoleExecCmd(cmd); }
+    }
+    static bool wasInMis = false;
+    bool inMis = InMissionSession();
+    if (inMis && !wasInMis && g_cfg.gameFixes) {
+        if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
+        if (g_cfg.argDeathmatch && eng && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch
+        if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
+        if (g_cfg.argWonUnreliable && Readable((void*)0x6c9260, 4)) *(int*)0x6c9260 = 1;     // -wonunreliable (like qol_wonunreliable)
+        if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }
+        if (g_cfg.argBlMaps) ConsoleExecCmd("blmaps");
+        if (g_cfg.argPaintball) ConsoleExecCmd("paintball");
+        if (g_cfg.argHandsUp) ConsoleExecCmd("handsup");
+    }
+    wasInMis = inMis;
+}
+
+void HooksPollKeybinds();   // hooks.cpp
+
+// Registered with the renderer by plugin.cpp (replaces the frontend's
+// per-frame calls + be::SetPresentCallback registration in QolInstall).
+void QolPresentFrame() {
+    if (g_qolInstalled) OnPresent();
+    QolArgsFrame();
+    QolFlashlightFrame();
+    QolTeamYieldFrame();
+    HooksPollKeybinds();
 }
 
 static bool FreezeCursor() { return ctx::Active(); }
@@ -722,5 +778,5 @@ void QolInstall() {
     cb.mouseDelta = MouseDelta;
     cb.onMessage = OnMessage;
     HooksSetCallbacks(cb);
-    if (g_cfg.overlays || g_cfg.gameplay) be::SetPresentCallback(OnPresent);
+    g_qolInstalled = true;   // present callback is registered by plugin.cpp (QolPresentFrame)
 }

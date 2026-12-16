@@ -118,8 +118,9 @@ void Update() {
     if (!pick || !g_player || !Readable(g_player, 0xdf4)) return;
     if (!LineOfSight(g_player, pick->c)) return;
     g_cand = pick->c;
-    int vw, vh; be::GetVirtualMode(&vw, &vh);
-    int ow, oh; be::GetOutputSize(&ow, &oh);
+    if (!g_qolApi) return;
+    int vw, vh; g_qolApi->getVirtualMode(&vw, &vh);
+    int ow, oh; g_qolApi->getOutputSize(&ow, &oh);
     int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 9.0, &x, &y);
     int fh = oh / 36; if (fh < 14) fh = 14;
     int S = fh * 8 / 5; if (S < 28) S = 28;   // grayed cuffs icon, then "[key] Restrain" to its right (no overlap)

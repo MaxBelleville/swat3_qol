@@ -7,14 +7,9 @@
 #include "stubs.h"
 #include "backend.h"
 #include "api.h"
-#include "hooks.h"
-#include "gamefix.h"
 #include <stdio.h>
-void QolFlashlightFrame();   // qol.cpp: feeds the live flashlight light to the backend
-void QolTeamYieldFrame();    // qol.cpp: officers step aside (TeamYield ini)
-void HooksPollKeybinds();    // hooks.cpp: chord sync + in-game capture reconcile (codes[] snapshot diff)
-uint8_t* QolEngine();        // qol.cpp: the game's engine object (or nullptr)
-void ConsoleExecCmd(const char* line);   // gameconsole.cpp: run a command through the game's console execute
+// (QoL per-frame work and [Arguments] execs live in SwatLastResortASI.asi
+// since phase 2; the ASI drives them from its present callback.)
 #include <stddef.h>
 
 extern "C" const GUID IID_IUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0, 0, 0, 0, 0, 0, 0x46}};
@@ -474,7 +469,7 @@ HRESULT Surface::DeleteAttachedSurface(DWORD, IDirectDrawSurface4* a) {
 
 // ---- presenting -------------------------------------------------------------------------------
 static bool InMissionNow() {
-    uint8_t* eng = QolEngine();
+    uint8_t* eng = Readable((void*)0x6c0ddc, 4) ? *(uint8_t**)0x6c0ddc : nullptr;
     return eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
 }
 static int g_frames = 0;
@@ -491,23 +486,6 @@ static void PresentFrame() {
     }
     memset(&g_fr, 0, sizeof(g_fr));
     be::SetEffectsActive(InMissionNow());
-    {   // [Arguments] startup execs (-script/-map): once the engine is up, on the first present
-        static bool argsDone = false;
-        if (!argsDone && g_cfg.gameFixes) {
-            uint8_t* eng = QolEngine();
-            if (eng && Readable(eng, 0x4dc)) {
-                argsDone = true;
-                if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
-                    typedef void(__cdecl * SrandFn)(unsigned);
-                    ((SrandFn)0x62ac9d)(g_cfg.argSeed);
-                    LogOnce("argseed", "arguments: RNG seeded with %u", g_cfg.argSeed);
-                }
-                if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
-                if (g_cfg.argMap[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "single %s", g_cfg.argMap); ConsoleExecCmd(cmd); }
-                if (g_cfg.argHost[0]) { char cmd[96]; _snprintf(cmd, sizeof(cmd), "start host %s", g_cfg.argHost); ConsoleExecCmd(cmd); }
-            }
-        }
-    }
     be::Present();
     last = NowMs();
     TraceFrameEnd();
@@ -1169,28 +1147,6 @@ struct Device : IDirect3DDevice3Stub {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
         bool inMis = InMissionNow();
         be::SetEffectsActive(inMis);   // Tier1/2 effects run in missions only, not menus
-        {   // [Arguments] runtime switches
-            uint8_t* eng = QolEngine();
-            if (g_cfg.argConsole && eng && Readable(eng, 0x790) && !*(uint32_t*)(eng + 0x78c)) {
-                *(uint32_t*)(eng + 0x78c) = 1;   // -console: engine console enabled from startup
-                LogOnce("argconsole", "arguments: -console enabled");
-            }
-            static bool wasInMis = false;
-            if (inMis && !wasInMis && g_cfg.gameFixes) {
-                if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
-                if (g_cfg.argDeathmatch && eng && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch
-                if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
-                if (g_cfg.argWonUnreliable && Readable((void*)0x6c9260, 4)) *(int*)0x6c9260 = 1;     // -wonunreliable (like qol_wonunreliable)
-                if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }
-                if (g_cfg.argBlMaps) ConsoleExecCmd("blmaps");
-                if (g_cfg.argPaintball) ConsoleExecCmd("paintball");
-                if (g_cfg.argHandsUp) ConsoleExecCmd("handsup");
-            }
-            wasInMis = inMis;
-        }
-        QolFlashlightFrame();
-        QolTeamYieldFrame();
-        HooksPollKeybinds();
         be::BeginScene(); return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE EndScene() override { if (Tracing()) TraceLog("end of 3D scene"); be::EndScene(); return D3D_OK; }
@@ -1371,7 +1327,7 @@ struct DDraw : IDirectDraw4Stub {
 
     void EnsureBackend() {
         if (be::Ready()) return;
-        HWND h = hwnd ? hwnd : HooksWindow();
+        HWND h = hwnd ? hwnd : RendererWindow();
         static bool told = false;
         if (!h) { if (!told) { told = true; Log("note: drawing requested before the game gave its window"); } return; }
         if (be::Init(h) && modeW > 0) be::SetVirtualMode(modeW, modeH);

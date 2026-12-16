@@ -671,8 +671,8 @@ void Frame() {
     float kx = *(float*)(r + 0x4c), cx = *(float*)(r + 0x44);
     float ky = *(float*)(r + 0x50), cy = *(float*)(r + 0x48);
     int vw = 800, vh = 600, ow = 800, oh = 600;
-    be::GetVirtualMode(&vw, &vh);
-    be::GetOutputSize(&ow, &oh);
+    if (g_qolApi) g_qolApi->getVirtualMode(&vw, &vh);
+    if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
     if (vw < 16 || vh < 16 || ow < 16 || oh < 16) return;
     int hw = vw / 2, hh = vh / 2;   // half-res raster: it is stretched to the output anyway
     if (hw < 8 || hh < 8) return;

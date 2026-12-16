@@ -276,7 +276,7 @@ static void Label(const Item& it, char* out, int n) {
 static inline uint32_t Px(COLORREF c) { return 0xff000000u | (GetRValue(c) << 16) | (GetGValue(c) << 8) | GetBValue(c); }
 
 static void DrawPopup() {
-    int ow, oh; be::GetOutputSize(&ow, &oh);
+    int ow = 0, oh = 0; if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
     int fh = g_qol.menuSize * oh / 3800; if (fh < 11) fh = 11;
     int rowH = fh + fh / 2, pad = fh;
     bool header = g_teamMode;
@@ -391,8 +391,8 @@ void FrameEnd(bool) {
     if (!g_native && g_shown && g_open && g_pw > 0) { OverlayImage(g_pxNew ? g_px.p : nullptr, g_pw, g_ph, g_px0, g_py0); g_pxNew = false; }
     // team toast
     if (!g_open && InGame() && GetTickCount() - g_toastTick < 1500) {
-        int vw, vh; be::GetVirtualMode(&vw, &vh);
-        int ow, oh; be::GetOutputSize(&ow, &oh);
+        int vw = 0, vh = 0; if (g_qolApi) g_qolApi->getVirtualMode(&vw, &vh);
+        int ow = 0, oh = 0; if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
         int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 14.0, &x, &y);
         int fh = oh / 36; if (fh < 14) fh = 14;
         OverlayText(kToast[g_team], kTeamColor[g_team], fh, x, y, 1);
@@ -401,7 +401,7 @@ void FrameEnd(bool) {
 
 void OnMouseDelta(int, int dy) {
     if (!g_open || g_items.empty()) return;
-    int ow, oh; be::GetOutputSize(&ow, &oh);
+    int ow = 0, oh = 0; if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
     double step = oh / 38.0 * 1.5;
     g_accum += dy;
     int last = g_items.size() - 1;

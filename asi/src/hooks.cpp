@@ -4,9 +4,7 @@
 // coordinates, and mouse messages are translated on the way in.
 #include "hooks.h"
 #include <stdio.h>
-#include "backend.h"
 #include "gameconsole.h"
-#include "movieproxy.h"
 #include "qol.h"
 #include <math.h>
 
@@ -34,7 +32,16 @@ static MessageBoxAFn r_MessageBoxA = MessageBoxA;
 static MessageBoxWFn r_MessageBoxW = MessageBoxW;
 static HookCallbacks g_cb;
 
-static bool Mapped() { return g_hwnd && be::Ready(); }
+// Renderer API helpers (phase 2: backend lives in ddraw.dll now).
+static bool ApiReady() { return g_qolApi && g_qolApi->ready(); }
+static void ApiMapping(double& scale, double& offX, double& offY) {
+    scale = 1; offX = 0; offY = 0;
+    if (g_qolApi) g_qolApi->getMapping(&scale, &offX, &offY);
+    if (!scale) scale = 1;
+}
+static void ApiVirtualMode(int& w, int& h) { w = h = 0; if (g_qolApi) g_qolApi->getVirtualMode(&w, &h); }
+
+static bool Mapped() { return g_hwnd && ApiReady(); }
 static bool ConsoleVisible();   // defined below (game console flag check)
 // A mission session exists (single-player/host at engine+0x4d4, client at +0x4d8).
 // This - not HudSeenRecently, which only ticks when the QoL menu element is drawn -
@@ -57,9 +64,9 @@ static double g_carryX, g_carryY;        // fraction carried into the current an
 static double g_fracX, g_fracY;          // fraction of the last reading
 
 static void RealToGame(int rx, int ry, double* gx, double* gy) {
-    be::Mapping m = be::GetMapping();
-    *gx = (rx - m.offX) / m.scale;
-    *gy = (ry - m.offY) / m.scale;
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    *gx = (rx - offX) / scale;
+    *gy = (ry - offY) / scale;
 }
 
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
@@ -127,7 +134,7 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
                 p->x = (LONG)floor(g_anchorX); p->y = (LONG)floor(g_anchorY);
             } else {
                 int vw, vh;
-                be::GetVirtualMode(&vw, &vh);
+                ApiVirtualMode(vw, vh);
                 p->x = vw / 2; p->y = vh / 2;
             }
             g_fracX = g_fracY = 0;
@@ -171,9 +178,9 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     // recovers - same as the original borderless/exclusive behaviour.
     double gx, gy;
     if (g_haveAnchor) {
-        be::Mapping m = be::GetMapping();
-        gx = g_anchorX + (r.x - g_anchorReal.x) / m.scale + g_carryX;
-        gy = g_anchorY + (r.y - g_anchorReal.y) / m.scale + g_carryY;
+        double scale, offX, offY; ApiMapping(scale, offX, offY); (void)offX; (void)offY;
+        gx = g_anchorX + (r.x - g_anchorReal.x) / scale + g_carryX;
+        gy = g_anchorY + (r.y - g_anchorReal.y) / scale + g_carryY;
     } else RealToGame(r.x, r.y, &gx, &gy);
     double fx = floor(gx), fy = floor(gy);
     g_fracX = gx - fx; g_fracY = gy - fy;
@@ -188,8 +195,8 @@ static BOOL WINAPI h_SetCursorPos(int x, int y) {
     // trapped it at the primary-monitor edge in borderless mode; the mouse-look
     // warp-to-centre is also pointless while the console owns the mouse.
     if (!InMissionSession() || ConsoleVisible()) return TRUE;
-    be::Mapping m = be::GetMapping();
-    POINT r = {(LONG)floor(m.offX + (x + 0.5) * m.scale), (LONG)floor(m.offY + (y + 0.5) * m.scale)};
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    POINT r = {(LONG)floor(offX + (x + 0.5) * scale), (LONG)floor(offY + (y + 0.5) * scale)};
     g_carryX = g_fracX; g_carryY = g_fracY;
     g_anchorX = x; g_anchorY = y;
     g_anchorReal = r;
@@ -203,23 +210,23 @@ static BOOL WINAPI h_SetCursorPos(int x, int y) {
 static BOOL WINAPI h_ScreenToClient(HWND h, LPPOINT p) { return Mapped() && h == g_hwnd ? TRUE : r_ScreenToClient(h, p); }
 static BOOL WINAPI h_ClientToScreen(HWND h, LPPOINT p) { return Mapped() && h == g_hwnd ? TRUE : r_ClientToScreen(h, p); }
 static BOOL WINAPI h_GetClientRect(HWND h, LPRECT r) {
-    if (Mapped() && h == g_hwnd && r) { int w, hh; be::GetVirtualMode(&w, &hh); SetRect(r, 0, 0, w, hh); return TRUE; }
+    if (Mapped() && h == g_hwnd && r) { int w, hh; ApiVirtualMode(w, hh); SetRect(r, 0, 0, w, hh); return TRUE; }
     return r_GetClientRect(h, r);
 }
 static BOOL WINAPI h_GetWindowRect(HWND h, LPRECT r) {
-    if (Mapped() && h == g_hwnd && r) { int w, hh; be::GetVirtualMode(&w, &hh); SetRect(r, 0, 0, w, hh); return TRUE; }
+    if (Mapped() && h == g_hwnd && r) { int w, hh; ApiVirtualMode(w, hh); SetRect(r, 0, 0, w, hh); return TRUE; }
     return r_GetWindowRect(h, r);
 }
 static int WINAPI h_GetSystemMetrics(int i) {
     if (Mapped() && (i == SM_CXSCREEN || i == SM_CYSCREEN || i == SM_CXFULLSCREEN || i == SM_CYFULLSCREEN)) {
-        int w, h; be::GetVirtualMode(&w, &h);
+        int w, h; ApiVirtualMode(w, h);
         return i == SM_CXSCREEN || i == SM_CXFULLSCREEN ? w : h;
     }
     return r_GetSystemMetrics(i);
 }
 static BOOL WINAPI h_SetWindowPos(HWND h, HWND after, int x, int y, int cx, int cy, UINT flags) {
     // the game sizes its window to the display mode; the renderer decides the window's size
-    if (h == g_hwnd && be::Ready()) {
+    if (h == g_hwnd && ApiReady()) {
         if (flags & SWP_SHOWWINDOW) ShowWindow(h, SW_SHOW);
         return TRUE;
     }
@@ -238,7 +245,7 @@ static SHORT WINAPI h_GetKeyState(int vk) {
 static LPARAM MapMouse(LPARAM lp) {
     double gx, gy;
     RealToGame((short)LOWORD(lp), (short)HIWORD(lp), &gx, &gy);
-    int w, h; be::GetVirtualMode(&w, &h);
+    int w, h; ApiVirtualMode(w, h);
     int x = (int)floor(gx), y = (int)floor(gy);
     if (x < 0) x = 0; if (y < 0) y = 0; if (x >= w) x = w - 1; if (y >= h) y = h - 1;
     return MAKELPARAM(x, y);
@@ -1151,13 +1158,13 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
         case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
         case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
-            if (be::Ready()) lp = MapMouse(lp);
+            if (ApiReady()) lp = MapMouse(lp);
             break;
         case WM_MOUSEWHEEL:                                // screen coordinates
-            if (be::Ready()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
+            if (ApiReady()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
             break;
         case WM_SIZE:                                      // the game sees its own resolution
-            if (be::Window() && wp != SIZE_MINIMIZED) { int w, hh; be::GetVirtualMode(&w, &hh); lp = MAKELPARAM(w, hh); }
+            if (ApiReady() && wp != SIZE_MINIMIZED) { int w, hh; ApiVirtualMode(w, hh); lp = MAKELPARAM(w, hh); }
             break;
         }
         return CallWindowProcA(g_oldProc, h, m, wp, lp);
@@ -1401,7 +1408,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_MOUSEMOVE: case WM_LBUTTONDOWN: case WM_LBUTTONUP: case WM_LBUTTONDBLCLK:
     case WM_RBUTTONDOWN: case WM_RBUTTONUP: case WM_RBUTTONDBLCLK: case WM_MBUTTONDOWN: case WM_MBUTTONUP:
     case WM_MBUTTONDBLCLK: case WM_XBUTTONDOWN: case WM_XBUTTONUP: case WM_XBUTTONDBLCLK:
-        if (be::Ready()) lp = MapMouse(lp);
+        if (ApiReady()) lp = MapMouse(lp);
         if (g_cfg.overlays && nativeui::Active() && (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK)) {
             nativeui::Click((short)LOWORD(lp), (short)HIWORD(lp));
             return 0;   // modal native menu: no game input behind it
@@ -1414,10 +1421,10 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         }
         break;
     case WM_MOUSEWHEEL:                                // screen coordinates
-        if (be::Ready()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
+        if (ApiReady()) { POINT pt = {(short)LOWORD(lp), (short)HIWORD(lp)}; r_ScreenToClient(h, &pt); lp = MapMouse(MAKELPARAM(pt.x, pt.y)); }
         break;
     case WM_SIZE:                                      // the game sees its own resolution
-        if (be::Window() && wp != SIZE_MINIMIZED) { int w, hh; be::GetVirtualMode(&w, &hh); lp = MAKELPARAM(w, hh); }
+        if (ApiReady() && wp != SIZE_MINIMIZED) { int w, hh; ApiVirtualMode(w, hh); lp = MAKELPARAM(w, hh); }
         break;
     }
     return CallWindowProcA(g_oldProc, h, m, wp, lp);
@@ -1507,8 +1514,7 @@ void HooksInstall(HWND hwnd) {
         {"user32.dll", "GetSystemMetrics", (void*)h_GetSystemMetrics, (void**)&r_GetSystemMetrics}, {"user32.dll", "SetWindowPos", (void*)h_SetWindowPos, (void**)&r_SetWindowPos},
         {"user32.dll", "GetKeyState", (void*)h_GetKeyState, (void**)&r_GetKeyState},
         {"user32.dll", "MessageBoxA", (void*)h_MessageBoxA, (void**)&r_MessageBoxA},
-        {"user32.dll", "MessageBoxW", (void*)h_MessageBoxW, (void**)&r_MessageBoxW},
-        {"ole32.dll", "CoCreateInstance", (void*)MovieHookCoCreateInstance, (void**)&g_realCoCreateInstance}};
+        {"user32.dll", "MessageBoxW", (void*)h_MessageBoxW, (void**)&r_MessageBoxW}};   // CoCreateInstance (movies) hook lives in the renderer (api.cpp)
     for (auto& e : list) {
         void* old = PatchIAT(exe, e.dll, e.name, e.hook);
         if (old) *e.real = old;

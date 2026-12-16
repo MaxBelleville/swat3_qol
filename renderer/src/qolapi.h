@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 1
+    uint32_t version;   // 4 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -31,6 +31,20 @@ struct QolRendererApi {
     void  (__cdecl *setFlashlight)(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9);
     // blmaps suspend/resume of the lightmap32 page flip (frontend.cpp).
     void  (__cdecl *lightmap32SetEnabled)(int on);
+    // --- appended in v2 ---
+    int   (__cdecl *ready)();   // backend device + swapchain exist
+    void  (__cdecl *getVirtualMode)(int* w, int* h);
+    void  (__cdecl *getOutputSize)(int* w, int* h);
+    // --- appended in v3 ---
+    int   (__cdecl *fxaaActiveNow)();
+    int   (__cdecl *smaaActiveNow)();
+    int   (__cdecl *bloomActiveNow)();
+    void  (__cdecl *setDrawTrace)(int on);
+    // --- appended in v4 --- lightmap32 page-registry addresses (defined in
+    // the renderer's frontend.cpp; the ASI's converter caves read them).
+    uint32_t (__cdecl *lm32BasesAddr)();
+    uint32_t (__cdecl *lm32CountAddr)();
+    uint32_t (__cdecl *lm32DstOnAddr)();
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's

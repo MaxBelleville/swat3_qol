@@ -11,7 +11,6 @@
 // Output goes through the game's console print (0x421e50) and our log.
 #include "gameconsole.h"
 #include "gamefix.h"
-#include "frontend.h"
 #include "qol.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -661,7 +660,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
             Say(self, "%s: %s", o.name, *o.field ? "on" : "off");
             if (!_stricmp(name, "fxaa") || !_stricmp(name, "smaa") || !_stricmp(name, "bloom") || !_stricmp(name, "bloomview"))
                 Say(self, "%s: engine active = %d (needs to have been on at startup for its shaders)", o.name,
-                    !_stricmp(name, "fxaa") ? (be::FxaaActiveNow() ? 1 : 0) : !_stricmp(name, "smaa") ? (be::SmaaActiveNow() ? 1 : 0) : (be::BloomActiveNow() ? 1 : 0));
+                    !_stricmp(name, "fxaa") ? (g_qolApi && g_qolApi->fxaaActiveNow() ? 1 : 0) : !_stricmp(name, "smaa") ? (g_qolApi && g_qolApi->smaaActiveNow() ? 1 : 0) : (g_qolApi && g_qolApi->bloomActiveNow() ? 1 : 0));
             return 1;
         }
     Say(self, "qol_post: unknown effect '%s'", name);
@@ -669,7 +668,7 @@ static int __fastcall CmdPost(void* self, void*, const char* args) {
 }
 
 static int __fastcall CmdDrawTrace(void* self, void*, const char*) {
-    be::SetDrawTrace(true);
+    if (g_qolApi) g_qolApi->setDrawTrace(1);
     Say(self, "draw trace: recording the next frame to qoldrawtrace.txt");
     return 1;
 }
@@ -701,13 +700,13 @@ static int __fastcall WrapBlmaps(void* self, void* edx, const char* args) {
     bool was = g_cfg.lightmap32 != 0;
     if (was) {
         GameFixLightmap32Set(false);
-        FrontLightmap32SetEnabled(false);
+        if (g_qolApi) g_qolApi->lightmap32SetEnabled(0);
         Say(self, "lightmap32: temporarily disabled for blmaps rebuild");
     }
     int r = g_blmapsOrig ? g_blmapsOrig(self, edx, args) : 1;
     if (was) {
         GameFixLightmap32Set(true);
-        FrontLightmap32SetEnabled(true);
+        if (g_qolApi) g_qolApi->lightmap32SetEnabled(1);
         Say(self, "lightmap32: re-enabled");
     }
     return r;

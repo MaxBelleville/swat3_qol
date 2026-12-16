@@ -2,9 +2,11 @@
 // selection, nametags above officers, quick restrain. Shared pieces live in qol.cpp.
 #pragma once
 #include "common.h"
-#include "backend.h"
+#include "qolapi.h"
 
 void QolInstall();                       // once, when the game hands us its window
+extern const QolRendererApi* g_qolApi;   // renderer API table (set by plugin.cpp; nullptr = no renderer)
+void QolPresentFrame();                  // per-frame entry, registered with the renderer by plugin.cpp
 
 // ---- settings ([Controls], [Nametags], [QuickRestrain]) -------------------------------------
 struct QolConfig {

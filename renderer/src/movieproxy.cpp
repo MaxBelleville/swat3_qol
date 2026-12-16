@@ -16,7 +16,7 @@
 #include "inflate.h"
 #include <objbase.h>
 
-CoCreateInstanceFn g_realCoCreateInstance = CoCreateInstance;
+CoCreateInstanceFn g_realCoCreateInstance = CoCreateInstance;   // IID_IUnknown body lives in frontend.cpp
 
 // CLSID_AMMultiMediaStream, IID_IAMMultiMediaStream, IID_IMultiMediaStream
 static const GUID kClsidAmMultiMediaStream = {0x49c47ce5, 0x9ba4, 0x11d0, {0x82, 0x12, 0x00, 0xc0, 0x4f, 0xc3, 0x2c, 0x45}};

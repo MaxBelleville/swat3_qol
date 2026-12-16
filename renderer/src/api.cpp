@@ -5,7 +5,7 @@
 #include "qolapi.h"
 #include "backend.h"
 #include "frontend.h"
-#include "hooks.h"
+#include "movieproxy.h"
 
 static HWND g_window;
 static void (*g_windowCb)(HWND);
@@ -31,9 +31,22 @@ static void ApiSetFlashlight(const float* pos, const float* col, float range, fl
     be::SetFlashlight(pos, col, range, inner, on != 0, camPos, basis9);
 }
 static void ApiLightmap32SetEnabled(int on) { FrontLightmap32SetEnabled(on != 0); }
+static int ApiReady() { return be::Ready() ? 1 : 0; }
+static void ApiGetVirtualMode(int* w, int* h) { be::GetVirtualMode(w, h); }
+static void ApiGetOutputSize(int* w, int* h) { be::GetOutputSize(w, h); }
+static int ApiFxaaActiveNow() { return be::FxaaActiveNow() ? 1 : 0; }
+static int ApiSmaaActiveNow() { return be::SmaaActiveNow() ? 1 : 0; }
+static int ApiBloomActiveNow() { return be::BloomActiveNow() ? 1 : 0; }
+static void ApiSetDrawTrace(int on) { be::SetDrawTrace(on != 0); }
+extern "C" volatile uint32_t g_lm32Bases[128];   // frontend.cpp
+extern "C" volatile uint32_t g_lm32Count;
+extern "C" volatile uint8_t g_lm32DstOn;
+static uint32_t ApiLm32BasesAddr() { return (uint32_t)(uintptr_t)&g_lm32Bases; }
+static uint32_t ApiLm32CountAddr() { return (uint32_t)(uintptr_t)&g_lm32Count; }
+static uint32_t ApiLm32DstOnAddr() { return (uint32_t)(uintptr_t)&g_lm32DstOn; }
 
 static const QolRendererApi g_api = {
-    1,
+    4,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -47,6 +60,16 @@ static const QolRendererApi g_api = {
     ApiApplyAO,
     ApiSetFlashlight,
     ApiLightmap32SetEnabled,
+    ApiReady,
+    ApiGetVirtualMode,
+    ApiGetOutputSize,
+    ApiFxaaActiveNow,
+    ApiSmaaActiveNow,
+    ApiBloomActiveNow,
+    ApiSetDrawTrace,
+    ApiLm32BasesAddr,
+    ApiLm32CountAddr,
+    ApiLm32DstOnAddr,
 };
 
 extern "C" {
@@ -54,9 +77,73 @@ __declspec(dllexport) const QolRendererApi* WINAPI Swat3d11GetRendererApi() { re
 __declspec(dllexport) void WINAPI Swat3d11OnWindow(void (*fn)(HWND)) { ApiOnWindow(fn); }
 }
 
+HWND RendererWindow() { return g_window; }
+
+// ---- MovieFix (renderer-owned; needs no ASI) ---------------------------------
+static bool MoviePatch(uintptr_t addr, const void* expect, const void* bytes, size_t n) {
+    uint8_t* p = (uint8_t*)addr;
+    if (!Readable(p, n)) return false;
+    if (expect && memcmp(p, expect, n)) return false;
+    DWORD old;
+    if (!VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old)) return false;
+    memcpy(p, bytes, n);
+    VirtualProtect(p, n, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), p, n);
+    return true;
+}
+static bool MovieBytes(uintptr_t addr, const void* expect, size_t n) { return Readable((void*)addr, n) && !memcmp((void*)addr, expect, n); }
+
+// Opening a movie screen calls IMediaSeeking::SetTimeFormat and reports the
+// result through the game's error handler at 0x559100. Modern Windows has no
+// Indeo codec, so it always fails and the handler pops up an error box. Send
+// that one report to a plain ret (0x5591df) instead; stack unchanged.
+static void PatchMovieTimeFormat() {
+    static const uint8_t orig[5] = {0xe8, 0x0b, 0xd0, 0xfd, 0xff};    // call 0x559100
+    static const uint8_t patched[5] = {0xe8, 0xea, 0xd0, 0xfd, 0xff}; // call 0x5591df (ret)
+    static const uint8_t retb[1] = {0xc3};
+    if (!MovieBytes(0x57c0ef, "\x50", 1) || !MovieBytes(0x57c0f0, orig, 5) || !MovieBytes(0x5591df, retb, 1)) {
+        Log("movie player: this swat.exe build is not recognised - error box left as is");
+        return;
+    }
+    MoviePatch(0x57c0f0, orig, patched, 5);
+    Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
+}
+
+static void* PatchIatMovie(HMODULE mod, const char* dll, const char* fn, void* hook) {
+    uint8_t* base = (uint8_t*)mod;
+    IMAGE_DOS_HEADER* dos = (IMAGE_DOS_HEADER*)base;
+    IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*)(base + dos->e_lfanew);
+    IMAGE_DATA_DIRECTORY dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    if (!dir.VirtualAddress) return nullptr;
+    for (IMAGE_IMPORT_DESCRIPTOR* d = (IMAGE_IMPORT_DESCRIPTOR*)(base + dir.VirtualAddress); d->Name; d++) {
+        if (_stricmp((const char*)(base + d->Name), dll)) continue;
+        IMAGE_THUNK_DATA* names = (IMAGE_THUNK_DATA*)(base + (d->OriginalFirstThunk ? d->OriginalFirstThunk : d->FirstThunk));
+        IMAGE_THUNK_DATA* addrs = (IMAGE_THUNK_DATA*)(base + d->FirstThunk);
+        for (; names->u1.AddressOfData; names++, addrs++) {
+            if (names->u1.Ordinal & IMAGE_ORDINAL_FLAG) continue;
+            IMAGE_IMPORT_BY_NAME* ibn = (IMAGE_IMPORT_BY_NAME*)(base + names->u1.AddressOfData);
+            if (strcmp((const char*)ibn->Name, fn)) continue;
+            void* old = (void*)addrs->u1.Function;
+            DWORD prot;
+            VirtualProtect(&addrs->u1.Function, sizeof(void*), PAGE_READWRITE, &prot);
+            addrs->u1.Function = (uintptr_t)hook;
+            VirtualProtect(&addrs->u1.Function, sizeof(void*), prot, &prot);
+            Log("hooked %s!%s", dll, fn);
+            return old;
+        }
+    }
+    return nullptr;
+}
+
+void RendererInstallMovieFix() {
+    if (g_cfg.movieFix) PatchMovieTimeFormat();
+    void* old = PatchIatMovie(GetModuleHandleA(nullptr), "ole32.dll", "CoCreateInstance", (void*)MovieHookCoCreateInstance);
+    if (old) g_realCoCreateInstance = (CoCreateInstanceFn)old;
+}
+
 void RendererNoteWindow(HWND hwnd) {
-    if (!hwnd || g_window) return;   // first window wins (HooksInstall guards the same way)
+    if (!hwnd || g_window) return;   // first window wins
     g_window = hwnd;
     if (g_windowCb) { g_windowCb(hwnd); return; }
-    HooksInstall(hwnd);              // phase-1 fallback: QoL still lives in the renderer
+    LogOnce("nowindowcb", "renderer: no ASI window callback registered (SwatLastResortASI.asi missing?) - QoL features off");
 }

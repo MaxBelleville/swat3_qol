@@ -183,7 +183,7 @@ void Draw() {
     Projection p;
     const Vec<CharView>* cs = Chars(&p);
     if (!cs) return;
-    int vw, vh; be::GetVirtualMode(&vw, &vh);
+    int vw = 0, vh = 0; if (g_qolApi) g_qolApi->getVirtualMode(&vw, &vh);
     float maxD = g_qol.tagsMaxDist > 0 ? (float)g_qol.tagsMaxDist : 1e9f;
     Vec<Tag> list;
     for (auto& v : *cs) {
@@ -223,7 +223,7 @@ void Draw() {
         g_loggedTags = true;
         for (auto& t : list) Log("nametag: %s at %d,%d (distance %.0f)", t.text, t.x, t.y, t.dist);
     }
-    int ow, oh; be::GetOutputSize(&ow, &oh);
+    int ow = 0, oh = 0; if (g_qolApi) g_qolApi->getOutputSize(&ow, &oh);
     int h = g_qol.tagsTextSize > 0 ? g_qol.tagsTextSize : oh / 90;
     if (h < 9) h = 9;
     for (auto& t : list) {

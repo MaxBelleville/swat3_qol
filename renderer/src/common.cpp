@@ -10,6 +10,19 @@ const char* g_baseName = "swat3d11";
 static FILE* g_log = nullptr;
 static CritSec g_logLock;
 
+// Per-module log identity: the renderer (default) logs to swat3d11.log in the
+// game folder; the ASI build (-DQOL_LOG_NAME/-DQOL_LOG_SUBDIR/-DQOL_LOG_TITLE)
+// logs to plugins\SwatLastResortASI.log. The INI is shared (g_baseName) in both.
+#ifndef QOL_LOG_NAME
+#define QOL_LOG_NAME "swat3d11"
+#endif
+#ifndef QOL_LOG_SUBDIR
+#define QOL_LOG_SUBDIR ""
+#endif
+#ifndef QOL_LOG_TITLE
+#define QOL_LOG_TITLE "SWAT 3 Direct3D 11 renderer"
+#endif
+
 void LogInit() {
     char exe[MAX_PATH];
     GetModuleFileNameA(nullptr, exe, MAX_PATH);
@@ -19,11 +32,28 @@ void LogInit() {
     int level = GetPrivateProfileIntA("Debug", "LogLevel", 1, g_iniPath);
     if (level > 0) {
         char path[MAX_PATH];
-        _snprintf(path, MAX_PATH, "%s%s.log", g_dir, g_baseName);
+        _snprintf(path, MAX_PATH, "%s%s%s.log", g_dir, QOL_LOG_SUBDIR, QOL_LOG_NAME);
         g_log = fopen(path, "w");
     }
     SYSTEMTIME t; GetLocalTime(&t);
-    Log("SWAT 3 Direct3D 11 renderer %s - %04d-%02d-%02d %02d:%02d - %s", SWAT3D11_VERSION, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, exe);
+    Log("%s %s - %04d-%02d-%02d %02d:%02d - %s", QOL_LOG_TITLE, SWAT3D11_VERSION, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, exe);
+}
+
+// Independent of the log file: a plain marker file appended at each init step, so a crash
+// between two log lines can still be located. Raw Win32 (no CRT) on purpose.
+void QolMarker(const char* tag) {
+    static bool first = true;
+    char path[MAX_PATH];
+    _snprintf(path, sizeof(path), "%sqol_marker.txt", g_dir);
+    HANDLE h = CreateFileA(path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                           first ? CREATE_ALWAYS : OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    first = false;
+    if (h == INVALID_HANDLE_VALUE) return;
+    SetFilePointer(h, 0, nullptr, FILE_END);
+    DWORD n = 0;
+    WriteFile(h, tag, (DWORD)strlen(tag), &n, nullptr);
+    WriteFile(h, "\r\n", 2, &n, nullptr);
+    CloseHandle(h);
 }
 
 static void LogWrite(const char* fmt, va_list ap) {
