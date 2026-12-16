@@ -3904,6 +3904,111 @@ f+ SWAT_FN_RENDER_48FBE0 1 @ 0x48fbe0
 s 0x48fff0; afr SWAT_FN_VALID_CHECK_48FFF0
 CC sentinel validity check  9999999/global  @ 0x48fff0
 f+ SWAT_FN_VALID_CHECK_48FFF0 1 @ 0x48fff0
+s 0x490030; afr SWAT_FN_2D_ENTRY_EQUAL
+CC same x/z,  y diff    0x12 @ 0x490030
+f+ SWAT_FN_2D_ENTRY_EQUAL 1 @ 0x490030
+s 0x490070; afr SWAT_FN_SUBOBJ_DTOR_660344
+CC sub-object dtor  vptr 0x660344  @ 0x490070
+f+ SWAT_FN_SUBOBJ_DTOR_660344 1 @ 0x490070
+s 0x4900f0; afr SWAT_FN_SCALAR_DTOR_4900F0
+CC scalar deleting wrapper -  0x490070 @ 0x4900f0
+f+ SWAT_FN_SCALAR_DTOR_4900F0 1 @ 0x4900f0
+s 0x490130; afr SWAT_FN_SUBOBJ_DTOR_66033C
+CC sub-object dtor  vptr 0x66033c  @ 0x490130
+f+ SWAT_FN_SUBOBJ_DTOR_66033C 1 @ 0x490130
+s 0x490110; afr SWAT_FN_SCALAR_DTOR_490110
+CC scalar deleting wrapper -  0x490130 @ 0x490110
+f+ SWAT_FN_SCALAR_DTOR_490110 1 @ 0x490110
+s 0x490290; afr SWAT_FN_POLL_AND_UPDATE
+CC any-input/1s poll -  0x490440 @ 0x490290
+f+ SWAT_FN_POLL_AND_UPDATE 1 @ 0x490290
+s 0x490440; afr SWAT_FN_BIG_490440
+CC input/update core  tentative  @ 0x490440
+f+ SWAT_FN_BIG_490440 1 @ 0x490440
+s 0x4907f0; afr SWAT_FN_CTOR_4907F0
+CC ctor w/ SEH frame  tentative  @ 0x4907f0
+f+ SWAT_FN_CTOR_4907F0 1 @ 0x4907f0
+s 0x490a20; afr SWAT_FN_DRAW_TEXT_150_A
+CC text into 150x21 rect A @ 0x490a20
+f+ SWAT_FN_DRAW_TEXT_150_A 1 @ 0x490a20
+s 0x490d40; afr SWAT_FN_BIG_490D40
+CC function w/ many params  tentative  @ 0x490d40
+f+ SWAT_FN_BIG_490D40 1 @ 0x490d40
+s 0x490ea0; afr SWAT_FN_UIELEM_DTOR_A
+CC UI element dtor  vptr 0x660440  @ 0x490ea0
+f+ SWAT_FN_UIELEM_DTOR_A 1 @ 0x490ea0
+s 0x490e80; afr SWAT_FN_SCALAR_DTOR_490E80
+CC scalar deleting wrapper -  0x490ea0 @ 0x490e80
+f+ SWAT_FN_SCALAR_DTOR_490E80 1 @ 0x490e80
+s 0x490fb0; afr SWAT_FN_BIG_490FB0
+CC big fn  3000-char buffer, tentative  @ 0x490fb0
+f+ SWAT_FN_BIG_490FB0 1 @ 0x490fb0
+s 0x491150; afr SWAT_FN_BIG_491150
+CC big parse fn  3000-char buf + 52-char fields  @ 0x491150
+f+ SWAT_FN_BIG_491150 1 @ 0x491150
+s 0x4915f0; afr SWAT_FN_DRAW_WHEEL_RECT_A
+CC wheel list rect draw A @ 0x4915f0
+f+ SWAT_FN_DRAW_WHEEL_RECT_A 1 @ 0x4915f0
+s 0x4916c0; afr SWAT_FN_DRAW_WHEEL_RECT_B
+CC wheel list rect draw B @ 0x4916c0
+f+ SWAT_FN_DRAW_WHEEL_RECT_B 1 @ 0x4916c0
+s 0x491770; afr SWAT_FN_DRAW_WHEEL_COLOR
+CC wheel draw w/ color + mode @ 0x491770
+f+ SWAT_FN_DRAW_WHEEL_COLOR 1 @ 0x491770
+s 0x4918d0; afr SWAT_FN_WHEEL_STATE_UPDATE
+CC wheel state update  mission gate  @ 0x4918d0
+f+ SWAT_FN_WHEEL_STATE_UPDATE 1 @ 0x4918d0
+s 0x4919c0; afr SWAT_FN_POS_ADJUST_SWITCH
+CC position adjust switch  6 modes  @ 0x4919c0
+f+ SWAT_FN_POS_ADJUST_SWITCH 1 @ 0x4919c0
+s 0x491a90; afr SWAT_FN_DRAW_TEXT_150_B
+CC text into 150x21 rect B @ 0x491a90
+f+ SWAT_FN_DRAW_TEXT_150_B 1 @ 0x491a90
+s 0x491b60; afr SWAT_FN_UIELEM_DTOR_B
+CC UI element dtor  vptr 0x660440  B @ 0x491b60
+f+ SWAT_FN_UIELEM_DTOR_B 1 @ 0x491b60
+s 0x491b40; afr SWAT_FN_SCALAR_DTOR_491B40
+CC scalar deleting wrapper -  0x491b60 @ 0x491b40
+f+ SWAT_FN_SCALAR_DTOR_491B40 1 @ 0x491b40
+s 0x491ca0; afr SWAT_FN_DRAW_TEXT_150_C
+CC text into 150x21 rect C @ 0x491ca0
+f+ SWAT_FN_DRAW_TEXT_150_C 1 @ 0x491ca0
+s 0x491d50; afr SWAT_FN_UIELEM_DTOR_C
+CC UI element dtor  vptr 0x660440  C @ 0x491d50
+f+ SWAT_FN_UIELEM_DTOR_C 1 @ 0x491d50
+s 0x491d30; afr SWAT_FN_SCALAR_DTOR_491D30
+CC scalar deleting wrapper -  0x491d50 @ 0x491d30
+f+ SWAT_FN_SCALAR_DTOR_491D30 1 @ 0x491d30
+s 0x491f20; afr SWAT_FN_DRAW_TEXT_150_D
+CC text into 150x21 rect D @ 0x491f20
+f+ SWAT_FN_DRAW_TEXT_150_D 1 @ 0x491f20
+s 0x491ff0; afr SWAT_FN_UIELEM_DTOR_D
+CC UI element dtor  vptr 0x660440  D @ 0x491ff0
+f+ SWAT_FN_UIELEM_DTOR_D 1 @ 0x491ff0
+s 0x491fd0; afr SWAT_FN_SCALAR_DTOR_491FD0
+CC scalar deleting wrapper -  0x491ff0 @ 0x491fd0
+f+ SWAT_FN_SCALAR_DTOR_491FD0 1 @ 0x491fd0
+s 0x492130; afr SWAT_FN_BIG_492130
+CC big UI element fn  tentative  @ 0x492130
+f+ SWAT_FN_BIG_492130 1 @ 0x492130
+s 0x4922f0; afr SWAT_FN_UIELEM_DTOR_E
+CC UI element dtor  vptr 0x660440  E @ 0x4922f0
+f+ SWAT_FN_UIELEM_DTOR_E 1 @ 0x4922f0
+s 0x4922d0; afr SWAT_FN_SCALAR_DTOR_4922D0
+CC scalar deleting wrapper -  0x4922f0 @ 0x4922d0
+f+ SWAT_FN_SCALAR_DTOR_4922D0 1 @ 0x4922d0
+s 0x4929f0; afr SWAT_FN_CURSOR_TICK
+CC set cursor when actor byte +0xb1c   4 @ 0x4929f0
+f+ SWAT_FN_CURSOR_TICK 1 @ 0x4929f0
+s 0x492a40; afr SWAT_FN_DISPATCH_492A40
+CC vtbl dispatch on actor float +0xcd8 @ 0x492a40
+f+ SWAT_FN_DISPATCH_492A40 1 @ 0x492a40
+s 0x492a80; afr SWAT_FN_CURSOR_UPDATE
+CC widget type -  cursor set/clear @ 0x492a80
+f+ SWAT_FN_CURSOR_UPDATE 1 @ 0x492a80
+s 0x492ca0; afr SWAT_FN_BIG_492CA0
+CC big fn called from cursor handler @ 0x492ca0
+f+ SWAT_FN_BIG_492CA0 1 @ 0x492ca0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

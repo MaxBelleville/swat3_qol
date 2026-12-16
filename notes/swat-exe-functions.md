@@ -2385,6 +2385,41 @@ Rizin listed 16 of ~20; walk added the rest.
   9999999 sentinel and global `DAT_006c9394`.
 - `0x48ea20` is a 5-byte thunk to `0x503ca0` (not registered).
 
+## Batch 62 — sweep 0x490000–0x493000 (HUD UI elements, wheel list drawing)
+
+The widget cluster behind `SWAT_FN_SCREEN_MAIN_UPDATE` (0x48ce20):
+several UI-element classes sharing vptr 0x660440 with identical big
+dtors (`0x490ea0`, `0x491b60`, `0x491d50`, `0x491ff0`, `0x4922f0`;
+each frees its font/text handle and unregisters) plus scalar-deleting
+wrappers (`0x490e80`, `0x491b40`, `0x491d30`, `0x491fd0`,
+`0x4922d0`).
+
+- **Text-in-rect draws** (150×21 rect via SetRect): `0x490a20`,
+  `0x491a90`, `0x491ca0`, `0x491f20` (four variants, likely
+  label/value/units/status fields).
+- **Wheel/menu list drawing**: `0x4915f0` (rect from +0x78
+  column width × +0x84 index), `0x4916c0` (variant), `0x491770`
+  (draw with 0xff00ff color when +0xa8 set, mode +0xb4==2),
+  `0x4918d0` (state update: mission-active check `0x477240`,
+  wheel sound stop `0x476fb0`, +0x104 flag).
+- **Position adjust** `0x4919c0` (switch on [0xe]: 6 alignment
+  modes adjusting x by half/full width).
+- **Entry equality** `0x490030` (same x and z, |y diff| < 0x12).
+- **Per-frame poll** `0x490290` (any-input or 1 s elapsed →
+  `0x490440` with throttle field +0x50).
+- **Cursor handling**: `0x4929f0` (set cursor 0x506d40 when
+  actor byte +0xb1c > 4) and `0x492a80` (widget-type byte +0x42 →
+  `0x506b50` query, cursor 2 set/clear via `0x5068c0`/`0x506bc0`,
+  then `0x492ca0`).
+- **Dispatch** `0x492a40` (vtbl+0x58 when actor float +0xcd8 > 0,
+  else vtbl+0x54, then `0x4918d0`).
+- Sub-dtors `0x490070` (0x660344), `0x490130` (0x66033c).
+- **Big functions registered by address (tentative)**: `0x490440`
+  (input/update core, 3772 units), `0x4907f0` (SEH ctor),
+  `0x490d40`, `0x490fb0` (3000-char buffer), `0x491150`
+  (6235 units, 3000-char buffer + 52-char fields), `0x492130`,
+  `0x492ca0` (5235 units, called from cursor handler).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
