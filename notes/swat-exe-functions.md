@@ -2420,6 +2420,28 @@ wrappers (`0x490e80`, `0x491b40`, `0x491d30`, `0x491fd0`,
   (6235 units, 3000-char buffer + 52-char fields), `0x492130`,
   `0x492ca0` (5235 units, called from cursor handler).
 
+## Batch 63 — sweep 0x493000–0x496000 (trace test, UI objects, clamp setter)
+
+Sparse range: only 14 Rizin-listed functions across 12 KB. **Gap noted**
+for the second pass (do not gap-walk now per revised workflow).
+
+- **Actor trace test** `0x4934a0`: builds a trace from actor+0x1c via
+  `SWAT_FN_WORLD_TRACE` (0x46f8b0) with mask 0xf10080 and checks the
+  result against the actor id.
+- **Big parsers (tentative)**: `0x493dc0` (3000-char buffer),
+  `0x494510` (4200 units, char* param + 3000-char buffer),
+  `0x4948e0` (5871 units, many locals).
+- **Rect draw** `0x493f30` (SetRect + text).
+- **UI objects**: dtor `0x4940d0` (vptr 0x6606d8, clears global
+  DAT_006c9444), sub-dtor `0x494390` (0x660758), sub-dtor `0x494d60`
+  (0x660788) + member ctor `0x494dc0` (0x555bd0 + 0x660788),
+  dtor chain `0x495070` (0x65d6d4 family), ctor `0x495e10`
+  (0x4493c0 base), dtor `0x495f70` (vptr 0x660860, several releases).
+- **Mouse/click handler** `0x494ee0` (POINT local, 1894 units,
+  tentative).
+- **Clamp setter** `0x495cc0`: `[+0x50] = param2`, `[+0x54] = clamp(param1,
+  ±DAT_006c9488)`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

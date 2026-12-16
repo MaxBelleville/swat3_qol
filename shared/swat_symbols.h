@@ -1442,6 +1442,21 @@ static const uintptr_t SWAT_FN_CURSOR_TICK = 0x4929f0;          // set cursor wh
 static const uintptr_t SWAT_FN_DISPATCH_492A40 = 0x492a40;      // vtbl dispatch on actor float +0xcd8
 static const uintptr_t SWAT_FN_CURSOR_UPDATE = 0x492a80;        // widget type -> cursor set/clear
 static const uintptr_t SWAT_FN_BIG_492CA0 = 0x492ca0;           // big fn called from cursor handler
+// trace test + UI objects + clamp, batch 63
+static const uintptr_t SWAT_FN_ACTOR_TRACE_TEST = 0x4934a0;     // trace from actor+0x1c (mask 0xf10080)
+static const uintptr_t SWAT_FN_BIG_493DC0 = 0x493dc0;           // big parser (3000-char buf, tentative)
+static const uintptr_t SWAT_FN_DRAW_RECT_493F30 = 0x493f30;     // rect draw + text
+static const uintptr_t SWAT_FN_DTOR_6606D8 = 0x4940d0;          // dtor (vptr 0x6606d8, clears global)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_660758 = 0x494390;   // sub-object dtor (vptr 0x660758)
+static const uintptr_t SWAT_FN_BIG_PARSE_494510 = 0x494510;     // big parser (char*, 3000-char buf)
+static const uintptr_t SWAT_FN_BIG_4948E0 = 0x4948e0;           // big fn (many locals, tentative)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_660788 = 0x494d60;   // sub-object dtor (vptr 0x660788)
+static const uintptr_t SWAT_FN_MEMBER_CTOR_660788 = 0x494dc0;   // member ctor (555bd0 + vptr 0x660788)
+static const uintptr_t SWAT_FN_MOUSE_EVENT_494EE0 = 0x494ee0;   // mouse/click handler (POINT, tentative)
+static const uintptr_t SWAT_FN_DTOR_CHAIN_65D6D4 = 0x495070;    // dtor chain (0x65d6d4 family)
+static const uintptr_t SWAT_FN_CLAMP_SET = 0x495cc0;            // store + clamp float to ±global
+static const uintptr_t SWAT_FN_CTOR_495E10 = 0x495e10;          // ctor (0x4493c0 base + fields)
+static const uintptr_t SWAT_FN_DTOR_660860 = 0x495f70;          // dtor (vptr 0x660860, releases)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

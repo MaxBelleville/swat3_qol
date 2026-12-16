@@ -4009,6 +4009,48 @@ f+ SWAT_FN_CURSOR_UPDATE 1 @ 0x492a80
 s 0x492ca0; afr SWAT_FN_BIG_492CA0
 CC big fn called from cursor handler @ 0x492ca0
 f+ SWAT_FN_BIG_492CA0 1 @ 0x492ca0
+s 0x4934a0; afr SWAT_FN_ACTOR_TRACE_TEST
+CC trace from actor+0x1c  mask 0xf10080  @ 0x4934a0
+f+ SWAT_FN_ACTOR_TRACE_TEST 1 @ 0x4934a0
+s 0x493dc0; afr SWAT_FN_BIG_493DC0
+CC big parser  3000-char buf, tentative  @ 0x493dc0
+f+ SWAT_FN_BIG_493DC0 1 @ 0x493dc0
+s 0x493f30; afr SWAT_FN_DRAW_RECT_493F30
+CC rect draw + text @ 0x493f30
+f+ SWAT_FN_DRAW_RECT_493F30 1 @ 0x493f30
+s 0x4940d0; afr SWAT_FN_DTOR_6606D8
+CC dtor  vptr 0x6606d8, clears global  @ 0x4940d0
+f+ SWAT_FN_DTOR_6606D8 1 @ 0x4940d0
+s 0x494390; afr SWAT_FN_SUBOBJ_DTOR_660758
+CC sub-object dtor  vptr 0x660758  @ 0x494390
+f+ SWAT_FN_SUBOBJ_DTOR_660758 1 @ 0x494390
+s 0x494510; afr SWAT_FN_BIG_PARSE_494510
+CC big parser  char , 3000-char buf  @ 0x494510
+f+ SWAT_FN_BIG_PARSE_494510 1 @ 0x494510
+s 0x4948e0; afr SWAT_FN_BIG_4948E0
+CC big fn  many locals, tentative  @ 0x4948e0
+f+ SWAT_FN_BIG_4948E0 1 @ 0x4948e0
+s 0x494d60; afr SWAT_FN_SUBOBJ_DTOR_660788
+CC sub-object dtor  vptr 0x660788  @ 0x494d60
+f+ SWAT_FN_SUBOBJ_DTOR_660788 1 @ 0x494d60
+s 0x494dc0; afr SWAT_FN_MEMBER_CTOR_660788
+CC member ctor  555bd0 + vptr 0x660788  @ 0x494dc0
+f+ SWAT_FN_MEMBER_CTOR_660788 1 @ 0x494dc0
+s 0x494ee0; afr SWAT_FN_MOUSE_EVENT_494EE0
+CC mouse/click handler  POINT, tentative  @ 0x494ee0
+f+ SWAT_FN_MOUSE_EVENT_494EE0 1 @ 0x494ee0
+s 0x495070; afr SWAT_FN_DTOR_CHAIN_65D6D4
+CC dtor chain  0x65d6d4 family  @ 0x495070
+f+ SWAT_FN_DTOR_CHAIN_65D6D4 1 @ 0x495070
+s 0x495cc0; afr SWAT_FN_CLAMP_SET
+CC store + clamp float to ±global @ 0x495cc0
+f+ SWAT_FN_CLAMP_SET 1 @ 0x495cc0
+s 0x495e10; afr SWAT_FN_CTOR_495E10
+CC ctor  0x4493c0 base + fields  @ 0x495e10
+f+ SWAT_FN_CTOR_495E10 1 @ 0x495e10
+s 0x495f70; afr SWAT_FN_DTOR_660860
+CC dtor  vptr 0x660860, releases  @ 0x495f70
+f+ SWAT_FN_DTOR_660860 1 @ 0x495f70
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
