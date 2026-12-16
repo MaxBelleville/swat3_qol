@@ -2336,6 +2336,33 @@ The RM framework's drawing and HUD layer (28 listed, 12 more by walk).
   `0x489020` (big text/sprite draw), `0x4895c0`, `0x4898f0`,
   `0x489bf0` (3000-char parser with prefix tables).
 
+## Batch 60 — sweep 0x48a000–0x48d000 (HUD/render object, text list, screen main)
+
+- **HUD/render object** (vptr 0x65ff70, sub-objects 0x65ff94 at +4,
+  0x65ff8c at +0x18): ctor tail `0x48a080`, dtors `0x48a2d0`
+  (+scalar `0x48a230`), member dtor `0x48a250`, base sub-dtor
+  `0x48c420` (+scalar `0x48c580`), `0x48c5d0` (+scalar `0x48c5b0`),
+  `0x48c4f0` (+scalar `0x48c630`), 5-release dtor `0x48c460`,
+  `0x48c9e0` (+scalar `0x48c9c0`).
+- **Text line list**: `0x48bbc0` reset (50 ids = -1, 25 zeros),
+  `0x48bbf0` append (u16 code, u32 arg, u8 flag into parallel arrays,
+  capped 100), `0x48bc40` reset variant, table getter `0x48c550`.
+- **Main screen update**: `0x48ce20` (16.5k units, registered by
+  address) plus `0x48cc70` update (floats), `0x48cc00` conditional
+  trio (`0x499b80`, `0x49e270`), `0x48cc30` key filter
+  (Enter/Space → command 4 + 1.0 when not paused/in mission).
+- **Big geometry/draw functions (tentative)**: `0x48a3f0`
+  (draw call with string+id), `0x48a740` (hit/rect test),
+  `0x48ac20` (rect clip + list), `0x48b190` (draw variant),
+  `0x48b870` (rect setup), `0x48bcd0` (big), `0x48c0f0`
+  (key switch incl. command 0x13 toggling `0x48bc40`/`0x48bbc0`).
+- `0x48c380` team/name label lookup ("PLAYER", "RED_TEAM1",
+  "RED_TEAM2", … by index).
+- **Centered position compute** `0x48c690` (mode switch on `[0xe]`
+  using engine screen dims from `PTR_DAT_006b0448`).
+- `0x48c8b0` ctor (reuses `0x4493c0` base); `0x48c070` clear + draw
+  call; `0x48b840`/`0x48b850`/`0x48b860` ptr getters (+4/+0x24/+0x3c).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -3733,6 +3733,117 @@ f+ SWAT_FN_BIG_487D80 1 @ 0x487d80
 s 0x488960; afr SWAT_FN_KEY_APPLY
 CC key apply  0x2c case, float 1.0  @ 0x488960
 f+ SWAT_FN_KEY_APPLY 1 @ 0x488960
+s 0x48a080; afr SWAT_FN_HUD_BASE_CTOR_TAIL
+CC base ctor tail  65d3b4 + member 65ff94  @ 0x48a080
+f+ SWAT_FN_HUD_BASE_CTOR_TAIL 1 @ 0x48a080
+s 0x48a230; afr SWAT_FN_SCALAR_DTOR_48A230
+CC scalar deleting wrapper -  0x48a2d0 @ 0x48a230
+f+ SWAT_FN_SCALAR_DTOR_48A230 1 @ 0x48a230
+s 0x48a250; afr SWAT_FN_MEMBER_DTOR_48A250
+CC member dtor  65ff8c chain  @ 0x48a250
+f+ SWAT_FN_MEMBER_DTOR_48A250 1 @ 0x48a250
+s 0x48a2d0; afr SWAT_FN_HUD_DTOR
+CC HUD object dtor  0x65ff70 chain  @ 0x48a2d0
+f+ SWAT_FN_HUD_DTOR 1 @ 0x48a2d0
+s 0x48a3f0; afr SWAT_FN_HUD_DRAW_A
+CC draw call  string+id   tentative  @ 0x48a3f0
+f+ SWAT_FN_HUD_DRAW_A 1 @ 0x48a3f0
+s 0x48a740; afr SWAT_FN_HUD_HIT_TEST
+CC hit/rect test  tentative  @ 0x48a740
+f+ SWAT_FN_HUD_HIT_TEST 1 @ 0x48a740
+s 0x48ac20; afr SWAT_FN_HUD_RECT_LIST
+CC rect clip + list  tentative  @ 0x48ac20
+f+ SWAT_FN_HUD_RECT_LIST 1 @ 0x48ac20
+s 0x48b190; afr SWAT_FN_HUD_DRAW_B
+CC draw variant  tentative  @ 0x48b190
+f+ SWAT_FN_HUD_DRAW_B 1 @ 0x48b190
+s 0x48b840; afr SWAT_FN_GET_4
+CC return this+4 @ 0x48b840
+f+ SWAT_FN_GET_4 1 @ 0x48b840
+s 0x48b850; afr SWAT_FN_GET_24
+CC return this+0x24 @ 0x48b850
+f+ SWAT_FN_GET_24 1 @ 0x48b850
+s 0x48b860; afr SWAT_FN_GET_3C
+CC return this+0x3c @ 0x48b860
+f+ SWAT_FN_GET_3C 1 @ 0x48b860
+s 0x48b870; afr SWAT_FN_HUD_RECT_SETUP
+CC rect setup  tentative  @ 0x48b870
+f+ SWAT_FN_HUD_RECT_SETUP 1 @ 0x48b870
+s 0x48b9b0; afr SWAT_FN_SCALAR_DTOR_48B9B0
+CC scalar deleting wrapper -  0x48b9d0 @ 0x48b9b0
+f+ SWAT_FN_SCALAR_DTOR_48B9B0 1 @ 0x48b9b0
+s 0x48b9d0; afr SWAT_FN_DTOR_48B9D0
+CC dtor  member release + base  @ 0x48b9d0
+f+ SWAT_FN_DTOR_48B9D0 1 @ 0x48b9d0
+s 0x48bbc0; afr SWAT_FN_TEXTLIST_RESET
+CC reset 50 ids + 25 zeros @ 0x48bbc0
+f+ SWAT_FN_TEXTLIST_RESET 1 @ 0x48bbc0
+s 0x48bbf0; afr SWAT_FN_TEXTLIST_APPEND
+CC append  u16, u32, u8  capped 100 @ 0x48bbf0
+f+ SWAT_FN_TEXTLIST_APPEND 1 @ 0x48bbf0
+s 0x48bc40; afr SWAT_FN_TEXTLIST_RESET2
+CC reset variant  offsets +0x44  @ 0x48bc40
+f+ SWAT_FN_TEXTLIST_RESET2 1 @ 0x48bc40
+s 0x48bcd0; afr SWAT_FN_HUD_BIG
+CC big HUD function  tentative  @ 0x48bcd0
+f+ SWAT_FN_HUD_BIG 1 @ 0x48bcd0
+s 0x48c070; afr SWAT_FN_CLEAR_AND_DRAW
+CC clear fields + draw call @ 0x48c070
+f+ SWAT_FN_CLEAR_AND_DRAW 1 @ 0x48c070
+s 0x48c0f0; afr SWAT_FN_KEY_SWITCH
+CC key switch handler  command 0x13 toggle  @ 0x48c0f0
+f+ SWAT_FN_KEY_SWITCH 1 @ 0x48c0f0
+s 0x48c380; afr SWAT_FN_TEAM_LABEL
+CC team/name label by index @ 0x48c380
+f+ SWAT_FN_TEAM_LABEL 1 @ 0x48c380
+s 0x48c420; afr SWAT_FN_BASE_DTOR_65FF94
+CC base dtor  vptr 0x65ff94  @ 0x48c420
+f+ SWAT_FN_BASE_DTOR_65FF94 1 @ 0x48c420
+s 0x48c460; afr SWAT_FN_DTOR_48C460
+CC dtor  5 releases  @ 0x48c460
+f+ SWAT_FN_DTOR_48C460 1 @ 0x48c460
+s 0x48c4f0; afr SWAT_FN_SUBDTOR_65FF84
+CC sub-dtor  vptr 0x65ff84  @ 0x48c4f0
+f+ SWAT_FN_SUBDTOR_65FF84 1 @ 0x48c4f0
+s 0x48c550; afr SWAT_FN_ARRAY_GET
+CC return   this+4  + idx 4  @ 0x48c550
+f+ SWAT_FN_ARRAY_GET 1 @ 0x48c550
+s 0x48c580; afr SWAT_FN_SCALAR_DTOR_48C580
+CC scalar deleting wrapper -  0x48c420 @ 0x48c580
+f+ SWAT_FN_SCALAR_DTOR_48C580 1 @ 0x48c580
+s 0x48c5b0; afr SWAT_FN_SCALAR_DTOR_48C5B0
+CC scalar deleting wrapper -  0x48c5d0 @ 0x48c5b0
+f+ SWAT_FN_SCALAR_DTOR_48C5B0 1 @ 0x48c5b0
+s 0x48c5d0; afr SWAT_FN_SUBDTOR_65FF8C
+CC sub-dtor  vptr 0x65ff8c  @ 0x48c5d0
+f+ SWAT_FN_SUBDTOR_65FF8C 1 @ 0x48c5d0
+s 0x48c630; afr SWAT_FN_SCALAR_DTOR_48C630
+CC scalar deleting wrapper -  0x48c4f0 @ 0x48c630
+f+ SWAT_FN_SCALAR_DTOR_48C630 1 @ 0x48c630
+s 0x48c690; afr SWAT_FN_CENTER_POS
+CC centered position compute  mode switch  @ 0x48c690
+f+ SWAT_FN_CENTER_POS 1 @ 0x48c690
+s 0x48c8b0; afr SWAT_FN_HUD_CTOR
+CC HUD ctor  base 0x4493c0  @ 0x48c8b0
+f+ SWAT_FN_HUD_CTOR 1 @ 0x48c8b0
+s 0x48c9e0; afr SWAT_FN_SUBDTOR_48C9E0
+CC sub-dtor  65d6d4 twin  @ 0x48c9e0
+f+ SWAT_FN_SUBDTOR_48C9E0 1 @ 0x48c9e0
+s 0x48c9c0; afr SWAT_FN_SCALAR_DTOR_48C9C0
+CC scalar deleting wrapper -  0x48c9e0 @ 0x48c9c0
+f+ SWAT_FN_SCALAR_DTOR_48C9C0 1 @ 0x48c9c0
+s 0x48cc00; afr SWAT_FN_COND_TRIO
+CC conditional call trio @ 0x48cc00
+f+ SWAT_FN_COND_TRIO 1 @ 0x48cc00
+s 0x48cc30; afr SWAT_FN_KEY_FILTER
+CC Enter/Space -  command 4 @ 0x48cc30
+f+ SWAT_FN_KEY_FILTER 1 @ 0x48cc30
+s 0x48cc70; afr SWAT_FN_HUD_UPDATE
+CC HUD update  floats   tentative  @ 0x48cc70
+f+ SWAT_FN_HUD_UPDATE 1 @ 0x48cc70
+s 0x48ce20; afr SWAT_FN_SCREEN_MAIN_UPDATE
+CC main screen update  huge, by address  @ 0x48ce20
+f+ SWAT_FN_SCREEN_MAIN_UPDATE 1 @ 0x48ce20
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
