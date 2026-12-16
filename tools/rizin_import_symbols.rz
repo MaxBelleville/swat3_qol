@@ -1951,6 +1951,150 @@ f+ SWAT_FN_INIT_MINUS1 1 @ 0x45c7e0
 s 0x45c800; afr SWAT_FN_INDEX_STRIDE_3A0
 CC idx 0x3a0 + base @ 0x45c800
 f+ SWAT_FN_INDEX_STRIDE_3A0 1 @ 0x45c800
+s 0x45e1d0; afr SWAT_FN_SERVER_UPDATE
+CC server-side trace/update  guarded  @ 0x45e1d0
+f+ SWAT_FN_SERVER_UPDATE 1 @ 0x45e1d0
+s 0x45e2a0; afr SWAT_FN_REGION_SYNC
+CC region sync  log + per-entry format  @ 0x45e2a0
+f+ SWAT_FN_REGION_SYNC 1 @ 0x45e2a0
+s 0x45e2f0; afr SWAT_FN_FWD_45A400
+CC forward to 0x45a400 when member set @ 0x45e2f0
+f+ SWAT_FN_FWD_45A400 1 @ 0x45e2f0
+s 0x45e320; afr SWAT_FN_SUBOBJ_CTOR_65D784
+CC sub-object ctor  vptr 0x65d784  @ 0x45e320
+f+ SWAT_FN_SUBOBJ_CTOR_65D784 1 @ 0x45e320
+s 0x45e340; afr SWAT_FN_SUBOBJ_CTOR_65EDC8
+CC sub-object ctor  vptr 0x65edc8  @ 0x45e340
+f+ SWAT_FN_SUBOBJ_CTOR_65EDC8 1 @ 0x45e340
+s 0x45e360; afr SWAT_FN_SUBOBJ_DTOR_65EDC8
+CC sub-object dtor  vptr 0x65edc8  @ 0x45e360
+f+ SWAT_FN_SUBOBJ_DTOR_65EDC8 1 @ 0x45e360
+s 0x45e3e0; afr SWAT_FN_TWOSTRING_DTOR16
+CC two-string dtor  3 releases  @ 0x45e3e0
+f+ SWAT_FN_TWOSTRING_DTOR16 1 @ 0x45e3e0
+s 0x45e440; afr SWAT_FN_SUBOBJ_CTOR_65EDB8
+CC sub-object ctor  vptr 0x65edb8  @ 0x45e440
+f+ SWAT_FN_SUBOBJ_CTOR_65EDB8 1 @ 0x45e440
+s 0x45e460; afr SWAT_FN_SUBOBJ_DTOR_65EDB8
+CC sub-object dtor  vptr 0x65edb8  @ 0x45e460
+f+ SWAT_FN_SUBOBJ_DTOR_65EDB8 1 @ 0x45e460
+s 0x45e4e0; afr SWAT_FN_MEMBER_DTOR_45E4E0
+CC member dtor  sub vptr + 2 releases  @ 0x45e4e0
+f+ SWAT_FN_MEMBER_DTOR_45E4E0 1 @ 0x45e4e0
+s 0x45e570; afr SWAT_FN_SUBOBJ_CTOR_65EDC0
+CC sub-object ctor  vptr 0x65edc0  @ 0x45e570
+f+ SWAT_FN_SUBOBJ_CTOR_65EDC0 1 @ 0x45e570
+s 0x45e590; afr SWAT_FN_SUBOBJ_DTOR_65EDC0
+CC sub-object dtor  vptr 0x65edc0  @ 0x45e590
+f+ SWAT_FN_SUBOBJ_DTOR_65EDC0 1 @ 0x45e590
+s 0x45e610; afr SWAT_FN_MEMBER_DTOR_45E610
+CC member dtor  +4 subobj  @ 0x45e610
+f+ SWAT_FN_MEMBER_DTOR_45E610 1 @ 0x45e610
+s 0x45e690; afr SWAT_FN_SUBOBJ_DTOR_65EDB0
+CC sub-object dtor  vptr 0x65edb0  @ 0x45e690
+f+ SWAT_FN_SUBOBJ_DTOR_65EDB0 1 @ 0x45e690
+s 0x45e7b0; afr SWAT_FN_SUBOBJ_DTOR_65EDD0
+CC sub-object dtor  vptr 0x65edd0  @ 0x45e7b0
+f+ SWAT_FN_SUBOBJ_DTOR_65EDD0 1 @ 0x45e7b0
+s 0x45e810; afr SWAT_FN_SUBOBJ_CTOR_65E4A8
+CC sub-object ctor  vptr 0x65e4a8  @ 0x45e810
+f+ SWAT_FN_SUBOBJ_CTOR_65E4A8 1 @ 0x45e810
+s 0x45e900; afr SWAT_FN_MEMBER_DTOR_45E900
+CC multi-member dtor @ 0x45e900
+f+ SWAT_FN_MEMBER_DTOR_45E900 1 @ 0x45e900
+s 0x45ea10; afr SWAT_FN_INDEXED_STRING_GET
+CC indexed string getter  list +0xc, count +0x10  @ 0x45ea10
+f+ SWAT_FN_INDEXED_STRING_GET 1 @ 0x45ea10
+s 0x45ec30; afr SWAT_FN_SUBOBJ_DTOR_65EDEC
+CC sub-object dtor  vptr 0x65edec  @ 0x45ec30
+f+ SWAT_FN_SUBOBJ_DTOR_65EDEC 1 @ 0x45ec30
+s 0x45ed70; afr SWAT_FN_SERVER_CTOR
+CC server object ctor  0x140dc, engine+0x4d8  @ 0x45ed70
+f+ SWAT_FN_SERVER_CTOR 1 @ 0x45ed70
+s 0x45ef80; afr SWAT_FN_SERVER_DTOR
+CC server object dtor @ 0x45ef80
+f+ SWAT_FN_SERVER_DTOR 1 @ 0x45ef80
+s 0x45f0e0; afr SWAT_FN_SET_14070
+CC set +0x14070  release/addref  @ 0x45f0e0
+f+ SWAT_FN_SET_14070 1 @ 0x45f0e0
+s 0x45f110; afr SWAT_FN_SET_14074
+CC set +0x14074  release/addref  @ 0x45f110
+f+ SWAT_FN_SET_14074 1 @ 0x45f110
+s 0x45f140; afr SWAT_FN_SERVER_START
+CC server start  big  @ 0x45f140
+f+ SWAT_FN_SERVER_START 1 @ 0x45f140
+s 0x45fa90; afr SWAT_FN_FWD_45FA90
+CC mission-guarded forward @ 0x45fa90
+f+ SWAT_FN_FWD_45FA90 1 @ 0x45fa90
+s 0x45fae0; afr SWAT_FN_PLAYER_TIMER_LOOP
+CC per-player timer loop @ 0x45fae0
+f+ SWAT_FN_PLAYER_TIMER_LOOP 1 @ 0x45fae0
+s 0x45fb30; afr SWAT_FN_SERVER_FRAME
+CC server per-frame  stats + snapshots  @ 0x45fb30
+f+ SWAT_FN_SERVER_FRAME 1 @ 0x45fb30
+s 0x460080; afr SWAT_FN_DISPATCH_460080
+CC per-player dispatch A @ 0x460080
+f+ SWAT_FN_DISPATCH_460080 1 @ 0x460080
+s 0x460120; afr SWAT_FN_ANY_FLAG_CHECK
+CC any entry flag+0x9c set  @ 0x460120
+f+ SWAT_FN_ANY_FLAG_CHECK 1 @ 0x460120
+s 0x4606d0; afr SWAT_FN_DISPATCH_4606D0
+CC per-player dispatch B @ 0x4606d0
+f+ SWAT_FN_DISPATCH_4606D0 1 @ 0x4606d0
+s 0x460740; afr SWAT_FN_LOOP_460740
+CC per-player loop  6 args  @ 0x460740
+f+ SWAT_FN_LOOP_460740 1 @ 0x460740
+s 0x4607a0; afr SWAT_FN_FIND_PLAYER
+CC find player entry by id  +0x84  @ 0x4607a0
+f+ SWAT_FN_FIND_PLAYER 1 @ 0x4607a0
+s 0x4607e0; afr SWAT_FN_PLAYER_FWD_41F2F0
+CC player -  0x41f2f0 forward @ 0x4607e0
+f+ SWAT_FN_PLAYER_FWD_41F2F0 1 @ 0x4607e0
+s 0x460840; afr SWAT_FN_PLAYER_FWD_41F350
+CC player -  0x41f350 forward @ 0x460840
+f+ SWAT_FN_PLAYER_FWD_41F350 1 @ 0x460840
+s 0x460890; afr SWAT_FN_DESTROY_PLAYER_ENTRY
+CC destroy player entry @ 0x460890
+f+ SWAT_FN_DESTROY_PLAYER_ENTRY 1 @ 0x460890
+s 0x4608f0; afr SWAT_FN_CRITTER_CREATE
+CC critter create from classname @ 0x4608f0
+f+ SWAT_FN_CRITTER_CREATE 1 @ 0x4608f0
+s 0x460a60; afr SWAT_FN_ADD_ENTITY_IF_ABSENT
+CC add to entity list + 1000ms stamp @ 0x460a60
+f+ SWAT_FN_ADD_ENTITY_IF_ABSENT 1 @ 0x460a60
+s 0x460b00; afr SWAT_FN_FWD_473A70
+CC forward 0x473a70 p1,p2,p3  @ 0x460b00
+f+ SWAT_FN_FWD_473A70 1 @ 0x460b00
+s 0x460b20; afr SWAT_FN_CRITTER_FIND_SURFACE
+CC surface -  actor via 0x55e890 @ 0x460b20
+f+ SWAT_FN_CRITTER_FIND_SURFACE 1 @ 0x460b20
+s 0x460b70; afr SWAT_FN_CRITTER_FIND_ID
+CC critter find by id @ 0x460b70
+f+ SWAT_FN_CRITTER_FIND_ID 1 @ 0x460b70
+s 0x460bb0; afr SWAT_FN_PLAYER_SCORE_GET
+CC player entry score field +0x88 @ 0x460bb0
+f+ SWAT_FN_PLAYER_SCORE_GET 1 @ 0x460bb0
+s 0x460c00; afr SWAT_FN_ADD_ENTITY_IF_ZERO
+CC add to entity list when +0x84==0 @ 0x460c00
+f+ SWAT_FN_ADD_ENTITY_IF_ZERO 1 @ 0x460c00
+s 0x460c30; afr SWAT_FN_CLIENT_ACTOR_CREATE
+CC create actor for client  log  @ 0x460c30
+f+ SWAT_FN_CLIENT_ACTOR_CREATE 1 @ 0x460c30
+s 0x460d70; afr SWAT_FN_SEND_SNAPSHOT
+CC snapshot send  0x41fa20 dispatch  @ 0x460d70
+f+ SWAT_FN_SEND_SNAPSHOT 1 @ 0x460d70
+s 0x460e20; afr SWAT_FN_SEND_TYPE19_LOOP
+CC per-player type-0x19 loop @ 0x460e20
+f+ SWAT_FN_SEND_TYPE19_LOOP 1 @ 0x460e20
+s 0x460e90; afr SWAT_FN_SUBOBJ_DTOR_65EE9C
+CC sub-object dtor  vptr 0x65ee9c  @ 0x460e90
+f+ SWAT_FN_SUBOBJ_DTOR_65EE9C 1 @ 0x460e90
+s 0x460f10; afr SWAT_FN_SUBOBJ_DTOR_65EE14
+CC sub-object dtor  vptr 0x65ee14  @ 0x460f10
+f+ SWAT_FN_SUBOBJ_DTOR_65EE14 1 @ 0x460f10
+s 0x460f90; afr SWAT_FN_RMTEXT_RELEASE
+CC RMText release   EM_FREE  this    @ 0x460f90
+f+ SWAT_FN_RMTEXT_RELEASE 1 @ 0x460f90
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

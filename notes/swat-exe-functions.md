@@ -1859,6 +1859,41 @@ with a Ghidra containing-procedure walk before concluding it's data.
   9999999 triple, `0x45c7e0` init {-1}, `0x45c800` index*0x3a0 +
   base.
 
+## Batch 45 — sweep 0x45e000–0x460f90 (server object, entry-list helpers)
+
+- **Server object** (0x140dc, engine+0x4d8; ctor `0x45ed70`, dtor
+  `0x45ef80`): `0x45f140` `SWAT_FN_SERVER_START` (log "Server
+  started", seed init, `0x407410` dispatch, actor/timer setup,
+  `0x42c160` entity lookups); `0x45fb30` server per-frame (stat
+  gather `0x4560e0`, snapshots `0x455fd0`/`0x455f40`);
+  `0x460d70` (snapshot send via `0x41fa20` type 0x19/…) plus
+  wrappers `0x460e20` (type 0x19 loop), `0x460740`/`0x4606d0`/
+  `0x460080` (type dispatch loops over `[+0x140d0]` player list).
+- **Entry-list helpers** (player list at +0x140d0): find-by-id
+  `0x4607a0`, forward `0x4607e0` (to 0x41f2f0), `0x460840` (to
+  0x41f350), destroy-entry `0x460890`, score get `0x460bb0`,
+  add-if-absent `0x460a60` (entity list + 1000ms stamp),
+  `0x460c00` (add when +0x84==0), `0x460c30` (create actor for
+  client, log "Client %d does not have…").
+- **Critter actor finders**: `0x460b20` (surface→actor via
+  `0x55e890`), `0x460b70` (by id), `0x4608f0` (create from classname
+  via `0x4310a0` + `0x459a30` + `0x4312c0`).
+- **Refcounted setters** `0x45f0e0` (+0x14070), `0x45f110`
+  (+0x14074).
+- **Sub-object ctors/dtors** (vptr ctor pairs used by the factories):
+  `0x45e320` (0x65d784), `0x45e340` (0x65edc8), `0x45e440`
+  (0x65edb8), `0x45e570` (0x65edc0), `0x45e810` (0x65e4a8);
+  dtors `0x45e360`, `0x45e460`, `0x45e590`, `0x45e690` (0x65edb0),
+  `0x45e7b0` (0x65edd0), `0x45ec30` (0x65edec), plus multi-member
+  dtors `0x45e3e0`, `0x45e4e0`, `0x45e610`, `0x45e900`.
+- **Misc**: `0x45e1d0` server-side trace/update (guarded by
+  `DAT_006c988c`, `0x4d3b70`), `0x45e2a0` region sync, `0x45e2f0`
+  forward, `0x45ea10` indexed string getter, `0x45fa90` forward
+  (mission-guarded), `0x45fae0` per-player timer loop,
+  `0x45fb30` above, `0x460120` any-flag check.
+- **0x460f90** `SWAT_FN_RMTEXT_RELEASE` `{ EM_FREE(*this) }` —
+  partner of `SWAT_FN_TEXT_SET` (RMText release).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
