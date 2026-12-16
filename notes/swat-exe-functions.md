@@ -2681,6 +2681,25 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
   `0x4b4750`; big `0x4b40b0` (4279), `0x4b4360` (2165),
   `0x4b4890` (1953).
 
+## Batch 75 — sweep 0x4b7000–0x4bb000 (command family continues, switch dispatch)
+
+27 listed over 16 KB (first 0x4000-wide batch); gaps deferred.
+
+- **Command family continuation**: dtor `0x4b7150` (0x66179c),
+  set-name `0x4b7700` (`0x460fa0(param string)`), big `0x4b77d0`
+  (4896), many-param `0x4b7d50` (2263, 11 params), ctor `0x4b7f20`.
+- **Alloc-store pairs** (`p = alloc(0xc); p[0..2] = a,b,c` into a
+  member): `0x4b80f0` (+0x80), `0x4b8130` (+0x84), `0x4b9620`
+  (+0x40), `0x4b9660` (+0x44); set-if-zero `0x4b9f20` (+0x40).
+- Rect copy `0x4b8830` (+0x48/+0x4c into locals).
+- **Switch dispatch** `0x4ba210` (switch on `[+4]`, 2653 units).
+- **Big functions**: `0x4ba450` (10617 units), `0x4bac50` (4066,
+  7 params), `0x4bafb0` (2545, 4 params), `0x4b9a50` (3950).
+- Dtors `0x4b9010` (0x65d6d4 family D), `0x4b91c0` (0x6618d4),
+  `0x4b9470`; middling members `0x4b8470` (2081), `0x4b85b0`
+  (2036), `0x4b86f0` (991), `0x4b8f30`, `0x4b90d0`, `0x4b9370`,
+  `0x4b9d60`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

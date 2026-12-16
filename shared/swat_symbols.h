@@ -1734,6 +1734,34 @@ static const uintptr_t SWAT_FN_METHOD_4B6370 = 0x4b6370;        // command metho
 static const uintptr_t SWAT_FN_DTOR_661734 = 0x4b6500;          // dtor (vptr 0x661734)
 static const uintptr_t SWAT_FN_BIG_4B6980 = 0x4b6980;           // big fn (6394)
 static const uintptr_t SWAT_FN_METHOD_4B6F90 = 0x4b6f90;        // command method (6 params)
+// command family continues, batch 75
+static const uintptr_t SWAT_FN_DTOR_66179C = 0x4b7150;          // dtor (vptr 0x66179c)
+static const uintptr_t SWAT_FN_SET_NAME_4B7700 = 0x4b7700;     // set name (460fa0)
+static const uintptr_t SWAT_FN_BIG_4B77D0 = 0x4b77d0;           // big fn (4896)
+static const uintptr_t SWAT_FN_BIG_4B7D50 = 0x4b7d50;           // big fn (2263, 11 params)
+static const uintptr_t SWAT_FN_CTOR_4B7F20 = 0x4b7f20;          // ctor
+static const uintptr_t SWAT_FN_ALLOC_STORE_4B80F0 = 0x4b80f0;  // alloc-store (+0x80)
+static const uintptr_t SWAT_FN_ALLOC_STORE_4B8130 = 0x4b8130;  // alloc-store (+0x84)
+static const uintptr_t SWAT_FN_4B8470 = 0x4b8470;               // member fn (2081)
+static const uintptr_t SWAT_FN_4B85B0 = 0x4b85b0;               // member fn (2036)
+static const uintptr_t SWAT_FN_4B86F0 = 0x4b86f0;               // member fn (991)
+static const uintptr_t SWAT_FN_RECT_4B8830 = 0x4b8830;          // rect copy (+0x48/+0x4c)
+static const uintptr_t SWAT_FN_4B8F30 = 0x4b8f30;               // member fn (838)
+static const uintptr_t SWAT_FN_DTOR_65D6D4_D = 0x4b9010;       // dtor (0x65d6d4 family D)
+static const uintptr_t SWAT_FN_4B90D0 = 0x4b90d0;               // member fn (892)
+static const uintptr_t SWAT_FN_DTOR_6618D4 = 0x4b91c0;          // dtor (vptr 0x6618d4)
+static const uintptr_t SWAT_FN_4B9370 = 0x4b9370;               // member fn (1151)
+static const uintptr_t SWAT_FN_DTOR_4B9470 = 0x4b9470;          // dtor (1778)
+static const uintptr_t SWAT_FN_ALLOC_STORE_4B9620 = 0x4b9620;  // alloc-store (+0x40)
+static const uintptr_t SWAT_FN_ALLOC_STORE_4B9660 = 0x4b9660;  // alloc-store (+0x44)
+static const uintptr_t SWAT_FN_4B9A50 = 0x4b9a50;               // member fn (3950)
+static const uintptr_t SWAT_FN_4B9D60 = 0x4b9d60;               // member fn (1162)
+static const uintptr_t SWAT_FN_CTOR_4B9E60 = 0x4b9e60;          // ctor
+static const uintptr_t SWAT_FN_SET_IF_ZERO_40 = 0x4b9f20;      // [ +0x40] = param if zero
+static const uintptr_t SWAT_FN_SWITCH_4BA210 = 0x4ba210;        // switch dispatch on [+4]
+static const uintptr_t SWAT_FN_BIG_4BA450 = 0x4ba450;           // big fn (10617)
+static const uintptr_t SWAT_FN_BIG_4BAC50 = 0x4bac50;           // big fn (4066, 7 params)
+static const uintptr_t SWAT_FN_BIG_4BAFB0 = 0x4bafb0;           // big fn (2545, 4 params)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
