@@ -1515,6 +1515,47 @@ with a Ghidra containing-procedure walk before concluding it's data.
   (0x65e7dc); subclass dtor `0x43df50` (0x65e76c chain +
   `0x43d220`).
 
+## Batch 35 — sweep 0x43f0c0–0x441210 (roster removal, preferences UI)
+
+- **Roster removals**: by-id `0x43f0c0` (entry+0x78 match → list
+  remove-at `0x555f90` + entry dtor + current-index adjust),
+  set-current-if-exists `0x43f150`, purge-by-id `0x43f1a0`
+  (unregister + pair-release + free), find-or-remove-by-name
+  `0x43f330` (strcmp entry+0x40), stale purge `0x43f410`
+  (zero-flag entries → remove-by-id via `0x43d730` with id fallback
+  +0x78→+0x7c, else `0x438720`).
+- **Packet type 0x6d handler** `0x43f660` — version check
+  ("Ignoring invalid game version %r", expected 0x6d), find-or-create
+  entry by id (alloc 0x374 → JOIN_ROSTER_ENTRY_CTOR → push →
+  register `0x483fe0`), apply READ_MISSION.
+- **Video/preferences apply chain**: mode apply `0x440420`
+  (KEYMAP_APPLY-named `0x4401e0` + engine mode fields), adjusters
+  `0x440520`/`0x4407a0` (switch: resolution cycle, adapter cycle,
+  mode cycle 0..2, value ±5 clamp 0..100), resolution picker
+  `0x440a20` (mode table at engine+0x3d0, fallback 640×480),
+  adapter cycler `0x440af0` (state 1/2/3 + VIDEO_INIT re-call).
+- **Preference labels** dispatcher `0x440bd0` (category switch →
+  label getters): resolution `0x440d40` ("%d X %d"), adapter
+  `0x440d90` ("pref_adapter_software" / engine fields), detail
+  `0x440e10` (low/med/high), numerics `0x440e60`/`0x440eb0`/
+  `0x440f00` (fields +0x14/+0x18/+0x1c), difficulty `0x440f50`
+  (easy/med/hard), blood `0x440fa0`, invert-mouse `0x440fe0`,
+  field+0x13c `0x441020`, float `0x441070` (__ftol), milliseconds
+  `0x4410d0`/`0x441130` (+0x148/+0x14c), dual-table string
+  `0x441190`. String resetter `0x440d20`.
+- **Keybind capture** `0x43fe30` — key-code switch (digits/TAB/
+  special-cased), name lookup via engine+0x734 table, bind via
+  `SWAT_FN_CFG_SET_BUCKET` (0x422a20) + apply `0x4401e0`.
+- **Ctor/dtor tails**: dualobj ctor4 tail `0x43f4d0`
+  (`0x43d9c0(30000, 3000, …)` + vptr 0x65e7e4), subclass dtor
+  `0x43f520` (65e76c chain, clears DAT_6c3ac0), member ctor
+  `0x43f930` (startup; member vptr 0x65e878), dtor `0x43fc20`
+  (array destroy 0x32 elems + string releases), sub-dtor
+  `0x43f7d0` (0x65e7dc), indexed getter `0x43fe20`.
+- **0x441210** (3765 B, 31k units) — the config apply/persist giant
+  called from the engine ctor (adapter-name apply); unmapped,
+  registered tentatively.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

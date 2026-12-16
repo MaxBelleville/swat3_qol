@@ -1405,6 +1405,114 @@ f+ SWAT_FN_ROSTER_ENTRY_SETFIELD 1 @ 0x439be0
 s 0x439d90; afr SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX
 CC activate entry by index  current switch  @ 0x439d90
 f+ SWAT_FN_ROSTER_ENTRY_ACTIVATE_IDX 1 @ 0x439d90
+s 0x43f0c0; afr SWAT_FN_ROSTER_REMOVE_BY_ID
+CC remove by id  +0x78  + current adjust @ 0x43f0c0
+f+ SWAT_FN_ROSTER_REMOVE_BY_ID 1 @ 0x43f0c0
+s 0x43f150; afr SWAT_FN_ROSTER_SET_CURRENT_IF_EXISTS
+CC id exists -  SET_CURRENT @ 0x43f150
+f+ SWAT_FN_ROSTER_SET_CURRENT_IF_EXISTS 1 @ 0x43f150
+s 0x43f1a0; afr SWAT_FN_ROSTER_PURGE_BY_ID
+CC purge entries by id  unregister+free  @ 0x43f1a0
+f+ SWAT_FN_ROSTER_PURGE_BY_ID 1 @ 0x43f1a0
+s 0x43f330; afr SWAT_FN_ROSTER_FIND_REMOVE_NAME
+CC find by name  +0x40  + remove @ 0x43f330
+f+ SWAT_FN_ROSTER_FIND_REMOVE_NAME 1 @ 0x43f330
+s 0x43f410; afr SWAT_FN_ROSTER_STALE_PURGE
+CC zero-flag entries -  remove-by-id @ 0x43f410
+f+ SWAT_FN_ROSTER_STALE_PURGE 1 @ 0x43f410
+s 0x43f490; afr SWAT_FN_ROSTER_FIND_BY_ID
+CC find by id  +0x78  @ 0x43f490
+f+ SWAT_FN_ROSTER_FIND_BY_ID 1 @ 0x43f490
+s 0x43f4d0; afr SWAT_FN_DUALOBJ4_CTOR_TAIL
+CC ctor4 tail  30000,3000 params, vptr 0x65e7e4  @ 0x43f4d0
+f+ SWAT_FN_DUALOBJ4_CTOR_TAIL 1 @ 0x43f4d0
+s 0x43f520; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_C
+CC subclass dtor C  65e76c, clears global  @ 0x43f520
+f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_C 1 @ 0x43f520
+s 0x43f660; afr SWAT_FN_ROSTER_PACKET_6D
+CC type 0x6d packet handler  find-or-create+apply  @ 0x43f660
+f+ SWAT_FN_ROSTER_PACKET_6D 1 @ 0x43f660
+s 0x43deb0; afr SWAT_FN_SUBOBJ_DTOR_65E7DC
+CC sub-object dtor  vptr 0x65e7dc  @ 0x43deb0
+f+ SWAT_FN_SUBOBJ_DTOR_65E7DC 1 @ 0x43deb0
+s 0x43f930; afr SWAT_FN_STARTUP_MEMBER_CTOR3
+CC startup member ctor  vptr 0x65e878  @ 0x43f930
+f+ SWAT_FN_STARTUP_MEMBER_CTOR3 1 @ 0x43f930
+s 0x43fc20; afr SWAT_FN_STARTUP_MEMBER_DTOR3
+CC startup member dtor  array destroy  @ 0x43fc20
+f+ SWAT_FN_STARTUP_MEMBER_DTOR3 1 @ 0x43fc20
+s 0x43fe20; afr SWAT_FN_INDEXED_GETTER_D
+CC return  this+0x2c + idx 4  @ 0x43fe20
+f+ SWAT_FN_INDEXED_GETTER_D 1 @ 0x43fe20
+s 0x43fe30; afr SWAT_FN_KEYBIND_CAPTURE
+CC keyboard capture -  CFG_SET_BUCKET + apply @ 0x43fe30
+f+ SWAT_FN_KEYBIND_CAPTURE 1 @ 0x43fe30
+s 0x440420; afr SWAT_FN_VIDEO_MODE_APPLY
+CC mode apply after KEYMAP_APPLY  tentative  @ 0x440420
+f+ SWAT_FN_VIDEO_MODE_APPLY 1 @ 0x440420
+s 0x440520; afr SWAT_FN_PREF_ADJUST_UP
+CC preference adjust +step  switch  @ 0x440520
+f+ SWAT_FN_PREF_ADJUST_UP 1 @ 0x440520
+s 0x4407a0; afr SWAT_FN_PREF_ADJUST_DOWN
+CC preference adjust -step  switch  @ 0x4407a0
+f+ SWAT_FN_PREF_ADJUST_DOWN 1 @ 0x4407a0
+s 0x440a20; afr SWAT_FN_RESOLUTION_PICKER
+CC scan mode table, fallback 640x480 @ 0x440a20
+f+ SWAT_FN_RESOLUTION_PICKER 1 @ 0x440a20
+s 0x440af0; afr SWAT_FN_ADAPTER_CYCLER
+CC adapter state cycler + VIDEO_INIT @ 0x440af0
+f+ SWAT_FN_ADAPTER_CYCLER 1 @ 0x440af0
+s 0x440bd0; afr SWAT_FN_PREF_LABEL_DISPATCH
+CC category -  label string switch @ 0x440bd0
+f+ SWAT_FN_PREF_LABEL_DISPATCH 1 @ 0x440bd0
+s 0x440d20; afr SWAT_FN_STRING_RESETTER
+CC  this=0 + TEXT_SET param  @ 0x440d20
+f+ SWAT_FN_STRING_RESETTER 1 @ 0x440d20
+s 0x440d40; afr SWAT_FN_PREF_LABEL_RES
+CC  %d X %d  resolution label @ 0x440d40
+f+ SWAT_FN_PREF_LABEL_RES 1 @ 0x440d40
+s 0x440d90; afr SWAT_FN_PREF_LABEL_ADAPTER
+CC adapter label  software/engine fields  @ 0x440d90
+f+ SWAT_FN_PREF_LABEL_ADAPTER 1 @ 0x440d90
+s 0x440e10; afr SWAT_FN_PREF_LABEL_DETAIL
+CC detail low/med/high label @ 0x440e10
+f+ SWAT_FN_PREF_LABEL_DETAIL 1 @ 0x440e10
+s 0x440e60; afr SWAT_FN_PREF_LABEL_NUM_A
+CC numeric label field +0x14 @ 0x440e60
+f+ SWAT_FN_PREF_LABEL_NUM_A 1 @ 0x440e60
+s 0x440eb0; afr SWAT_FN_PREF_LABEL_NUM_B
+CC numeric label field +0x18 @ 0x440eb0
+f+ SWAT_FN_PREF_LABEL_NUM_B 1 @ 0x440eb0
+s 0x440f00; afr SWAT_FN_PREF_LABEL_NUM_C
+CC numeric label field +0x1c @ 0x440f00
+f+ SWAT_FN_PREF_LABEL_NUM_C 1 @ 0x440f00
+s 0x440f50; afr SWAT_FN_PREF_LABEL_DIFF
+CC difficulty easy/med/hard label @ 0x440f50
+f+ SWAT_FN_PREF_LABEL_DIFF 1 @ 0x440f50
+s 0x440fa0; afr SWAT_FN_PREF_LABEL_BLOOD
+CC blood on/off label @ 0x440fa0
+f+ SWAT_FN_PREF_LABEL_BLOOD 1 @ 0x440fa0
+s 0x440fe0; afr SWAT_FN_PREF_LABEL_INVMOUSE
+CC invert-mouse label @ 0x440fe0
+f+ SWAT_FN_PREF_LABEL_INVMOUSE 1 @ 0x440fe0
+s 0x441020; afr SWAT_FN_PREF_LABEL_FIELD13C
+CC numeric label field +0x13c @ 0x441020
+f+ SWAT_FN_PREF_LABEL_FIELD13C 1 @ 0x441020
+s 0x441070; afr SWAT_FN_PREF_LABEL_FLOAT
+CC float label  __ftol  @ 0x441070
+f+ SWAT_FN_PREF_LABEL_FLOAT 1 @ 0x441070
+s 0x4410d0; afr SWAT_FN_PREF_LABEL_MS_A
+CC  %d milliseconds  field +0x148 @ 0x4410d0
+f+ SWAT_FN_PREF_LABEL_MS_A 1 @ 0x4410d0
+s 0x441130; afr SWAT_FN_PREF_LABEL_MS_B
+CC  %d milliseconds  field +0x14c @ 0x441130
+f+ SWAT_FN_PREF_LABEL_MS_B 1 @ 0x441130
+s 0x441190; afr SWAT_FN_PREF_LABEL_DUAL
+CC dual-table string by index @ 0x441190
+f+ SWAT_FN_PREF_LABEL_DUAL 1 @ 0x441190
+s 0x441210; afr SWAT_FN_CONFIG_APPLY_BIG
+CC config apply/persist giant  unmapped  @ 0x441210
+f+ SWAT_FN_CONFIG_APPLY_BIG 1 @ 0x441210
 s 0x43a320; afr SWAT_FN_SLOT_PICKER
 CC free-slot picker  mode-based range  @ 0x43a320
 f+ SWAT_FN_SLOT_PICKER 1 @ 0x43a320
@@ -1561,9 +1669,6 @@ f+ SWAT_FN_PAIR_RELEASE 1 @ 0x43d940
 s 0x43d960; afr SWAT_FN_LIST_REMOVE_BY_FIELD2
 CC remove entries by field 2  @ 0x43d960
 f+ SWAT_FN_LIST_REMOVE_BY_FIELD2 1 @ 0x43d960
-s 0x43deb0; afr SWAT_FN_SUBOBJ_DTOR_65E7DC
-CC sub-object dtor  vptr 0x65e7dc  @ 0x43deb0
-f+ SWAT_FN_SUBOBJ_DTOR_65E7DC 1 @ 0x43deb0
 s 0x43df50; afr SWAT_FN_DUALOBJ_SUBCLASS_DTOR_B
 CC subclass dtor  65e76c chain  @ 0x43df50
 f+ SWAT_FN_DUALOBJ_SUBCLASS_DTOR_B 1 @ 0x43df50
