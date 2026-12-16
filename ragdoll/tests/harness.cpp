@@ -260,6 +260,7 @@ static float HeadTwist() {   // how far the head has turned on the neck since th
 static float MinBoneY() { float m = 1e9f; for (int i = 0; i < 37; i++) if (g_bones[i].world.t.y < m) m = g_bones[i].world.t.y; return m; }
 static int g_worstBone, g_worstBoneEver; static float g_worstEver;
 static int g_jumpBone, g_jumpFrame; static float g_jumpWorst;
+static float g_penWorst; static int g_penBone, g_penFrame, g_penCount;
 static float Stretch() {   // worst change of a bone's distance to its parent (should stay ~0)
     static float rest[37]; static bool have;
     float worst = 0;
@@ -316,6 +317,16 @@ extern "C" int main(int argc, char** argv) {
             }
             haveP = true;
         }
+        if (g_wall) {   // penetration into the wall plane (solid side z < g_wallZ), beyond the point radius
+            for (int i = 0; i < 37; i++) {
+                // simulation points only roughly map to bones; use bone world z as proxy with a 3u allowance
+                float depth = (g_wallZ - g_bones[i].world.t.z) - 3.f;
+                if (depth > 1.f) {
+                    if (depth > g_penWorst) { g_penWorst = depth; g_penBone = i; g_penFrame = f; }
+                    if (depth > 4.f) { g_penCount++; if (g_penCount <= 8) Print("PEN f %d bone %s depth %.1f\n", f, kDefs[i].name, depth); }
+                }
+            }
+        }
         float s = Stretch(); if (s > worst) { worst = s; g_worstBoneEver = g_worstBone; }
         if (argc > 4 && argv[4][0] == 's' && s > 2) Print("f %d stretch %.1f bone %s\n", f, s, kDefs[g_worstBone].name);
         {
@@ -344,7 +355,7 @@ extern "C" int main(int argc, char** argv) {
         float m = MinBoneY(); if (m < lowest) lowest = m;
     }
     Print("worst stretched bone %s (frame), ", kDefs[g_worstBoneEver].name);
-    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, feet moved on the floor %.0f, traces %d, worst jump %.1f (bone %s f %d), finalLimits %d\n", worst, lowest, twist, glide, g_traces, g_jumpWorst, kDefs[g_jumpBone].name, g_jumpFrame, g_rc.finalLimits);
+    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, feet moved on the floor %.0f, traces %d, worst jump %.1f (bone %s f %d), finalLimits %d, worst penetration %.1f (bone %s f %d, %d frames >4u)\n", worst, lowest, twist, glide, g_traces, g_jumpWorst, kDefs[g_jumpBone].name, g_jumpFrame, g_rc.finalLimits, g_penWorst, kDefs[g_penBone].name, g_penFrame, g_penCount);
     sys3(6, g_fd, 0, 0);
     return 0;
 }

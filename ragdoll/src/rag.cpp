@@ -567,6 +567,8 @@ void ApplyHit(Body* b, const Hit& h) {
     if (m > 0) { V3 st = h.dir; st.y = 0; for (int i = 0; i < NP; i++) b->v[i] += st * (55 * g_rc.bulletPush * m); }
 }
 
+inline bool Collides(int i);   // defined below at FindContacts
+
 bool Activate(Body* b, bool byHit) {
     if (*(int*)(b->skel + 0x88)) RunFk(b->skel);
     for (int i = 0; i < b->nb; i++) {
@@ -659,6 +661,21 @@ bool Activate(Body* b, bool byHit) {
         b->neckExtra = a0 > kNeckCone * kDeg ? a0 - kNeckCone * kDeg + 5 * kDeg : 0;
     }
     UpdateBoneRotations(b);
+    // Points captured inside geometry (the death-anim pose overlapping furniture):
+    // trace-based KeepOut cannot see a point that starts inside a solid, so pull each
+    // trapped point toward the pelvis until the segment between them is clear.
+    for (int iter = 0; iter < 8; iter++) {
+        bool any = false;
+        for (int i = 0; i < NP; i++) {
+            if (i == P_PELVIS || !Collides(i)) continue;
+            V3 toP = b->p[P_PELVIS] - b->p[i];
+            if (Len(toP) < 2.f) continue;
+            V3 hit, n;
+            if (Trace(b, b->p[i], b->p[P_PELVIS], &hit, &n)) { b->p[i] += toP * 0.25f; any = true; }
+        }
+        if (!any) break;
+    }
+    Lengths(b);
     for (int i = 0; i < NP; i++) b->contact[i] = false;
     b->simTime = 0; b->stillTime = 0; b->stillCount = 0; b->snapTime = 0; b->finWorst = 0; b->finPt = -1;
     for (int i = 0; i < NP; i++) b->snap[i] = b->p[i];
@@ -929,10 +946,22 @@ void Step(Body* b, float h) {
     {
         V3 pre[NP]; bool havePre = false;
         if (g_rc.finalLimits && !DBG_OFF(1)) { for (int i = 0; i < NP; i++) pre[i] = b->p[i]; havePre = true; JointLimits(b); }
-        Lengths(b);
-        if (havePre) {   // [RAGDBG] track how far the final pass itself moves points (teleport suspect)
-            for (int i = 0; i < NP; i++) { float m = Len(b->p[i] - pre[i]); if (m > b->finWorst) { b->finWorst = m; b->finPt = i; } }
+        if (havePre) {
+            // Cap the final pass: no point may be moved more than 8u by it in one step.
+            // A full hinge snap (15-40u measured) reads as a teleport and can rotate a
+            // point straight into geometry; blending back keeps most of the correction
+            // (the in-loop passes already did the bulk) without the pop. finWorst still
+            // records the uncapped pressure for the rest-line diagnostic.
+            for (int i = 0; i < NP; i++) {
+                V3 d = b->p[i] - pre[i];
+                float m = Len(d);
+                if (m > b->finWorst) { b->finWorst = m; b->finPt = i; }
+                if (m > 8.f) b->p[i] = pre[i] + d * (8.f / m);
+            }
         }
+        Lengths(b);
+        KeepOut(b);   // the final limits may have rotated points into remembered surfaces: push back out
+        Lengths(b);
     }
     // speeds from the motion; points on a surface lose the push into it and slide with friction
     float slide = Pow(1 - g_rc.friction, h * 30);
