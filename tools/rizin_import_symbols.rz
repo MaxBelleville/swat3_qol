@@ -1513,6 +1513,96 @@ f+ SWAT_FN_PREF_LABEL_DUAL 1 @ 0x441190
 s 0x441210; afr SWAT_FN_CONFIG_APPLY_BIG
 CC config apply/persist giant  unmapped  @ 0x441210
 f+ SWAT_FN_CONFIG_APPLY_BIG 1 @ 0x441210
+s 0x4425d0; afr SWAT_FN_MPOFC_LOAD
+CC mpofc.dat profile loader @ 0x4425d0
+f+ SWAT_FN_MPOFC_LOAD 1 @ 0x4425d0
+s 0x442cb0; afr SWAT_FN_MPOFC_APPLY_DEFAULTS
+CC profile defaults  DfltNickName gen  @ 0x442cb0
+f+ SWAT_FN_MPOFC_APPLY_DEFAULTS 1 @ 0x442cb0
+s 0x442e60; afr SWAT_FN_PROFILE_CURRENT_GET
+CC current profile  local embedded fallback  @ 0x442e60
+f+ SWAT_FN_PROFILE_CURRENT_GET 1 @ 0x442e60
+s 0x442eb0; afr SWAT_FN_PROFILE_SET_BY_PTR
+CC set current profile by ptr @ 0x442eb0
+f+ SWAT_FN_PROFILE_SET_BY_PTR 1 @ 0x442eb0
+s 0x442f20; afr SWAT_FN_PROFILE_SET_BY_INDEX
+CC set current profile by index @ 0x442f20
+f+ SWAT_FN_PROFILE_SET_BY_INDEX 1 @ 0x442f20
+s 0x442f60; afr SWAT_FN_PROFILE_DEFAULTS
+CC random default names filler @ 0x442f60
+f+ SWAT_FN_PROFILE_DEFAULTS 1 @ 0x442f60
+s 0x4430a0; afr SWAT_FN_PROFILE_TABLE_LOAD
+CC 50-entry profile names table load @ 0x4430a0
+f+ SWAT_FN_PROFILE_TABLE_LOAD 1 @ 0x4430a0
+s 0x443170; afr SWAT_FN_PROFILE_FIELD_SET_A
+CC profile field0 setter  idx 10  @ 0x443170
+f+ SWAT_FN_PROFILE_FIELD_SET_A 1 @ 0x443170
+s 0x4431b0; afr SWAT_FN_PROFILE_FIELD_SET_B
+CC profile field setter B @ 0x4431b0
+f+ SWAT_FN_PROFILE_FIELD_SET_B 1 @ 0x4431b0
+s 0x4431f0; afr SWAT_FN_PROFILE_FIELD_SET_C
+CC profile field setter C @ 0x4431f0
+f+ SWAT_FN_PROFILE_FIELD_SET_C 1 @ 0x4431f0
+s 0x443230; afr SWAT_FN_PROFILE_FIELD_SET_D
+CC profile field+0xc setter @ 0x443230
+f+ SWAT_FN_PROFILE_FIELD_SET_D 1 @ 0x443230
+s 0x443260; afr SWAT_FN_PROFILE_FIELD_GET_A
+CC profile field+0 getter @ 0x443260
+f+ SWAT_FN_PROFILE_FIELD_GET_A 1 @ 0x443260
+s 0x4432a0; afr SWAT_FN_PROFILE_FIELD_GET_B
+CC profile field+4 getter @ 0x4432a0
+f+ SWAT_FN_PROFILE_FIELD_GET_B 1 @ 0x4432a0
+s 0x4432e0; afr SWAT_FN_PROFILE_FIELD_GET_C
+CC profile field+8 getter @ 0x4432e0
+f+ SWAT_FN_PROFILE_FIELD_GET_C 1 @ 0x4432e0
+s 0x443320; afr SWAT_FN_PROFILE_FIELD_GET_D
+CC profile field+0xc getter @ 0x443320
+f+ SWAT_FN_PROFILE_FIELD_GET_D 1 @ 0x443320
+s 0x443350; afr SWAT_FN_PROFILE_ENSURE
+CC ensure profile exists  defaults+alloc+push  @ 0x443350
+f+ SWAT_FN_PROFILE_ENSURE 1 @ 0x443350
+s 0x4435c0; afr SWAT_FN_PROFILE_NAME_FALLBACK
+CC empty name -   0  sentinel resolve @ 0x4435c0
+f+ SWAT_FN_PROFILE_NAME_FALLBACK 1 @ 0x4435c0
+s 0x4436f0; afr SWAT_FN_PROFILE_LINE_PARSE
+CC profile line parser  4 tokens + ints  @ 0x4436f0
+f+ SWAT_FN_PROFILE_LINE_PARSE 1 @ 0x4436f0
+s 0x4439e0; afr SWAT_FN_SUBOBJ_DTOR_65E878
+CC sub-object dtor  vptr 0x65e878  @ 0x4439e0
+f+ SWAT_FN_SUBOBJ_DTOR_65E878 1 @ 0x4439e0
+s 0x443be0; afr SWAT_FN_BST_FIND_OR_ERROR2
+CC BST find-or-error  idx out  @ 0x443be0
+f+ SWAT_FN_BST_FIND_OR_ERROR2 1 @ 0x443be0
+s 0x443ca0; afr SWAT_FN_INDEXED_GETTER_DEFAULT
+CC bounds getter w/  0  default @ 0x443ca0
+f+ SWAT_FN_INDEXED_GETTER_DEFAULT 1 @ 0x443ca0
+s 0x4440f0; afr SWAT_FN_BST_FIND_OR_CREATE
+CC BST find-or-create  path helpers  @ 0x4440f0
+f+ SWAT_FN_BST_FIND_OR_CREATE 1 @ 0x4440f0
+s 0x444280; afr SWAT_FN_RANDOM_GUN_PICK
+CC weighted/uniform random gun pick @ 0x444280
+f+ SWAT_FN_RANDOM_GUN_PICK 1 @ 0x444280
+s 0x444470; afr SWAT_FN_RANDOM_GUN_FILTERED
+CC filtered random gun pick  +0xc==0  @ 0x444470
+f+ SWAT_FN_RANDOM_GUN_FILTERED 1 @ 0x444470
+s 0x444590; afr SWAT_FN_STRUCT_RESET_SELFREF
+CC struct reset  self-ref +0x2b  @ 0x444590
+f+ SWAT_FN_STRUCT_RESET_SELFREF 1 @ 0x444590
+s 0x4445c0; afr SWAT_FN_TWOSTRING_DTOR11
+CC two-string dtor  7 releases  @ 0x4445c0
+f+ SWAT_FN_TWOSTRING_DTOR11 1 @ 0x4445c0
+s 0x444660; afr SWAT_FN_TOKEN_CHAIN_VALIDATE
+CC 10x chained token validator @ 0x444660
+f+ SWAT_FN_TOKEN_CHAIN_VALIDATE 1 @ 0x444660
+s 0x444cc0; afr SWAT_FN_PAREN_FLOAT_LIST
+CC   f, f, ...   float list parser @ 0x444cc0
+f+ SWAT_FN_PAREN_FLOAT_LIST 1 @ 0x444cc0
+s 0x444e70; afr SWAT_FN_AMMO_FORMAT_PARSE
+CC ammo format parser       -   -1,0,0   @ 0x444e70
+f+ SWAT_FN_AMMO_FORMAT_PARSE 1 @ 0x444e70
+s 0x444fe0; afr SWAT_FN_GUN_NAME_BY_INDEX
+CC gun name by index    unknown   fallback  @ 0x444fe0
+f+ SWAT_FN_GUN_NAME_BY_INDEX 1 @ 0x444fe0
 s 0x43a320; afr SWAT_FN_SLOT_PICKER
 CC free-slot picker  mode-based range  @ 0x43a320
 f+ SWAT_FN_SLOT_PICKER 1 @ 0x43a320

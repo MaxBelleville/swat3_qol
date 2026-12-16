@@ -583,6 +583,37 @@ static const uintptr_t SWAT_FN_PREF_LABEL_MS_A = 0x4410d0;        // "%d millise
 static const uintptr_t SWAT_FN_PREF_LABEL_MS_B = 0x441130;        // "%d milliseconds" field +0x14c
 static const uintptr_t SWAT_FN_PREF_LABEL_DUAL = 0x441190;        // dual-table string by index
 static const uintptr_t SWAT_FN_CONFIG_APPLY_BIG = 0x441210;       // config apply/persist giant (unmapped)
+// MP profiles + gun picks + parsers, batch 36
+static const uintptr_t SWAT_FN_MPOFC_LOAD = 0x4425d0;             // mpofc.dat profile loader
+static const uintptr_t SWAT_FN_MPOFC_APPLY_DEFAULTS = 0x442cb0;   // profile defaults (DfltNickName gen)
+static const uintptr_t SWAT_FN_PROFILE_CURRENT_GET = 0x442e60;    // current profile (local embedded fallback)
+static const uintptr_t SWAT_FN_PROFILE_SET_BY_PTR = 0x442eb0;     // set current profile by ptr
+static const uintptr_t SWAT_FN_PROFILE_SET_BY_INDEX = 0x442f20;   // set current profile by index
+static const uintptr_t SWAT_FN_PROFILE_DEFAULTS = 0x442f60;       // random default names filler
+static const uintptr_t SWAT_FN_PROFILE_TABLE_LOAD = 0x4430a0;     // 50-entry profile names table load
+static const uintptr_t SWAT_FN_PROFILE_FIELD_SET_A = 0x443170;    // profile field0 setter (idx<10)
+static const uintptr_t SWAT_FN_PROFILE_FIELD_SET_B = 0x4431b0;    // profile field setter B
+static const uintptr_t SWAT_FN_PROFILE_FIELD_SET_C = 0x4431f0;    // profile field setter C
+static const uintptr_t SWAT_FN_PROFILE_FIELD_SET_D = 0x443230;    // profile field+0xc setter
+static const uintptr_t SWAT_FN_PROFILE_FIELD_GET_A = 0x443260;    // profile field+0 getter
+static const uintptr_t SWAT_FN_PROFILE_FIELD_GET_B = 0x4432a0;    // profile field+4 getter
+static const uintptr_t SWAT_FN_PROFILE_FIELD_GET_C = 0x4432e0;    // profile field+8 getter
+static const uintptr_t SWAT_FN_PROFILE_FIELD_GET_D = 0x443320;    // profile field+0xc getter
+static const uintptr_t SWAT_FN_PROFILE_ENSURE = 0x443350;         // ensure profile exists (defaults+alloc+push)
+static const uintptr_t SWAT_FN_PROFILE_NAME_FALLBACK = 0x4435c0;  // empty name -> "0" sentinel resolve
+static const uintptr_t SWAT_FN_PROFILE_LINE_PARSE = 0x4436f0;     // profile line parser (4 tokens + ints)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E878 = 0x4439e0;     // sub-object dtor (vptr 0x65e878)
+static const uintptr_t SWAT_FN_BST_FIND_OR_ERROR2 = 0x443be0;     // BST find-or-error (idx out)
+static const uintptr_t SWAT_FN_INDEXED_GETTER_DEFAULT = 0x443ca0; // bounds getter w/ [0] default
+static const uintptr_t SWAT_FN_BST_FIND_OR_CREATE = 0x4440f0;     // BST find-or-create (path helpers)
+static const uintptr_t SWAT_FN_RANDOM_GUN_PICK = 0x444280;        // weighted/uniform random gun pick
+static const uintptr_t SWAT_FN_RANDOM_GUN_FILTERED = 0x444470;    // filtered random gun pick (+0xc==0)
+static const uintptr_t SWAT_FN_STRUCT_RESET_SELFREF = 0x444590;   // struct reset (self-ref +0x2b)
+static const uintptr_t SWAT_FN_TWOSTRING_DTOR11 = 0x4445c0;       // two-string dtor (7 releases)
+static const uintptr_t SWAT_FN_TOKEN_CHAIN_VALIDATE = 0x444660;   // 10x chained token validator
+static const uintptr_t SWAT_FN_PAREN_FLOAT_LIST = 0x444cc0;       // "(f, f, ...)" float list parser
+static const uintptr_t SWAT_FN_AMMO_FORMAT_PARSE = 0x444e70;      // ammo format parser ("()" -> {-1,0,0})
+static const uintptr_t SWAT_FN_GUN_NAME_BY_INDEX = 0x444fe0;      // gun name by index ("<unknown>" fallback)
 // roster slots + packet build, batch 33
 static const uintptr_t SWAT_FN_SLOT_PICKER = 0x43a320;            // free-slot picker (mode-based range)
 static const uintptr_t SWAT_FN_TEAM_COUNT_RECOMPUTE = 0x43a380;   // recount valid slots + net refresh

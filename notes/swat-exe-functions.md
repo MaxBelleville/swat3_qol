@@ -1556,6 +1556,39 @@ with a Ghidra containing-procedure walk before concluding it's data.
   called from the engine ctor (adapter-name apply); unmapped,
   registered tentatively.
 
+## Batch 36 — sweep 0x4425d0–0x444fe0 (MP profiles, gun picks, parsers)
+
+- **MP officer profiles** (mpofc.dat): loader `0x4425d0`
+  (fopen "mpofc.dat", line loop, tokenize, TEXT_SET fields, alloc
+  entries via `0x4436f0`), defaults `0x442f60` (random
+  DfltFirstName/DfltLastName/DfltNickName via `0x470890` ranges +
+  localized lookup), apply/defaults `0x442cb0` (empty nick →
+  generated "DfltNickName %d"), ensure `0x443350` (empty list →
+  defaults + 0x40 profile alloc + push_back).
+- **Current profile**: getter `0x442e60` (local embedded profile at
+  +0x1c0 when roster inactive), set-by-ptr `0x442eb0`, set-by-index
+  `0x442f20` (both TEXT_SET the profile name at +8).
+- **Profile names table** (50×16B at this+0x154): load `0x4430a0`
+  (destroy old array, construct 50, file read), field setters
+  triplet `0x443170`/`0x4431b0`/`0x4431f0`, field set `0x443230`
+  (+0xc), getters `0x443260` (+0), `0x4432a0` (+4), `0x4432e0` (+8),
+  `0x443320` (+0xc) — all indexed `(idx*10+sub)*0x10`, sub<10.
+- **Name fallbacks** `0x4435c0` (empty field → `"0"` sentinel
+  DAT_694d7c), line parser `0x4436f0` (4 tokens + `"%d %d"` sscanf).
+- **Random gun picks**: weighted `0x444280` (rand%20 bucket table
+  8–16 when param set; else uniform over ≤100 gun indices),
+  filtered `0x444470` (entries with +0xc==0, gun table).
+- **Parsers**: paren float-list `0x444cc0` ("()" → flag 0, else
+  atof fields +0x88/+0x8c…), ammo format `0x444e70`
+  ("invalid ammo format"; "()" → {-1,0,0}), token-chain validator
+  `0x444660` (10× chained `0x46e880` checks).
+- **Finds**: BST find-or-error `0x443be0` (name→obj + idx out),
+  indexed getter w/ default `0x443ca0`, BST find-or-create
+  `0x4440f0` (`0x621ef0`/`0x6205f0`/`0x621340` path helpers).
+- **Gun name by index** `0x444fe0` ("<unknown>" fallback).
+- Struct reset `0x444590` (self-ref at +0x2b), twostring dtor
+  `0x4445c0` (7 releases), sub-dtor `0x4439e0` (0x65e878).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
