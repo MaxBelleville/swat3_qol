@@ -58,6 +58,98 @@ sub-objects array-style — likely a "construct N elements in place" helper
 for fixed arrays. 7 direct callers: 0x45be10, 0x45c2b0, 0x45ceb0, 0x45d210,
 0x4c9020, 0x541350, 0x541dc0 (SWAT_FN_NET_FORWARD_BODY).
 
+## Batch 2 — core container / utility classes (0x402xxx–0x40axxx)
+
+The early 0x40xxxx region is the engine's core class library (the "RM"
+classes): a growable array, refcounted objects, RMText helpers, and UI
+capture accessors. Rizin names below are `fcn.*` in Cutter until
+registered.
+
+### 0x00402160 — vector push_back of 8-byte elements (proposed: SWAT_FN_VEC8_PUSH_BACK)
+
+`this` layout: `[0]=vtable, [1]=data ptr, [2]=count, [3]=capacity(count),
+[4]=alloc size`. If `count >= capacity`, grow: new size =
+`max(count+growth, 4*count+4)` (floor via the 0x80 check), then call
+vtable slot 1 (`*(vtbl+4)`, a realloc/resize method) with the new size.
+Appends the 8-byte pair at `arg` (`{u32,u32}` — e.g. a Vec2 or key/value
+pair) at `data + count*8`, increments count. 24 callers incl. AmmoDefs
+loader 0x4015a0.
+
+### 0x004021e0 / 0x00402200 — that vector's dtor / scalar deleting dtor (SWAT_FN_VEC8_DTOR / SWAT_FN_VEC8_SCALAR_DELETING_DTOR)
+
+Vtable `0x65d3b4`: slot0 = 0x402200 (scalar deleting dtor: dtor, then if
+flag&1 `EM_FREE(this)`), slot1 = resize (0x4021f0 region), slots 1–3 of
+the table as read include the purecall stub 0x629ec7, slot4 = 0x4021f0,
+slot5 = 0x402270, slot6 = 0x402220. 0x4021e0 sets vptr back to 0x65d3b4
+and frees the data buffer (`[1]`). Dozens of callers in 0x639xxx–0x644xxx
+are MSVC template instantiations of the same vector in the CRT region.
+
+### 0x004022d0 — `*this = 0` (proposed: SWAT_FN_VEC8_RESET_VPTR?)
+
+One-liner zeroing the first dword; no direct callers (vtable slot only).
+Likely a detach/reset slot of the same vector class.
+
+### 0x00403300 and 0x00405940 — empty no-op stubs (SWAT_FN_NOOP_A / SWAT_FN_NOOP_B)
+
+Both are bare `ret`. 0x403300 has ~180 callers, 0x405940 ~70 — shared
+empty callbacks/default virtuals across the exe. Two distinct stubs
+(presumably different implicit-this conventions); treat as "do nothing"
+markers when seen in vtables/call sites.
+
+### 0x004037c0 — refcount Release (proposed: SWAT_FN_REF_RELEASE)
+
+`if (--*(this+1) < 1 && this) (*(vtbl**))(*this)(1);` — classic COM-like
+release: decrement refcount at +4, on zero call scalar-deleting-dtor(1).
+Layout: `[0]=vtable, [1]=refcount`. ~55 callers (0x463xxx–0x5d1xxx —
+UI/net object code).
+
+### 0x00405c10 / 0x00405c70 — capture holder set/get (SWAT_FN_CAPTURE_SET / SWAT_FN_CAPTURE_GET)
+
+Setter: if `[this+0x4b8]==0`, `SetCapture(*(HWND*)(this+0x10))`; then
+store param into `[this+0x4b8]`. Getter returns `[this+0x4b8]` (caller:
+0x40e2f0). Part of a large UI control class (fields past +0x4b8): the
+slot holds the element currently owning mouse capture.
+
+### 0x00406300 — return-0 stub (proposed: SWAT_FN_RETURN0_STUB)
+
+`return 0;` default virtual (e.g. "has X = false"). Callers 0x53b630,
+0x53b680 (two adjacent small methods).
+
+### 0x00406e10 — derived-class ctor tail (proposed: SWAT_FN_DERIVED_CTOR_406E10)
+
+Sets vptr to base vtable 0x65d51c, zeroes `[6]` (+0x18), then calls
+0x44ebc0 (which installs final vtable 0x65ecdc per the Rizin disassembly —
+base-ctor chaining). Only caller is 0x406df0 (slot 0 of vtable 0x65d51c).
+Vtable 0x65d51c slots: 406df0, 406c40, 406cc0, 406cd0, 406db0, 406dc0,
+406c50, 406c60 — a small virtual interface cluster worth its own batch.
+
+### 0x004093c0 — RMText assign from C string (proposed: SWAT_FN_RMTEXT_ASSIGN_CSTR)
+
+Zeroes `*this`, then `SWAT_FN_TEXT_SET(arg ? *arg : empty-sentinel)`.
+15 callers in UI code (0x49xxxx–0x4bxxxx, 0x5280a0).
+
+### 0x00409a90 / 0x00409ac0 — growable-buffer ctor/dtor pair (SWAT_FN_GROWBUF_CTOR / SWAT_FN_GROWBUF_DTOR)
+
+Ctor (vtable 0x65d4ec): `[1]=[2]=[3]=0`, `[4]=max(param,1)` — param is an
+initial allocation/chunk hint. Dtor: `[2]=0`; if deleting-flag != 0:
+`EM_FREE([1])`, `[1]=[3]=0`. Both called only from 0x403dd0 (likely their
+class's factory). Vtable 0x65d4ec: 409930, 40f620, 409960, 4468a0,
+4098b0, 4468a0, 0, 0.
+
+### 0x0040a040 — three-array name getter (proposed: SWAT_FN_NAME_TABLE_GET)
+
+Selector param chooses one of three string arrays at `this+0x2c`,
+`this+0xd4`, `this+0x17c` (stride 0xa8 = 42 pointers each); returns
+`array[index]` or the empty sentinel; invalid selector → NULL. **Only
+caller: the bullet-hit handler 0x61cbb0** — so this object (passed into
+hit resolution) carries three 42-entry name tables, plausibly
+material/body/sound name lists indexed by hit IDs.
+
+### 0x00629ec7 — MSVC purecall stub (proposed: SWAT_FN_PURECALL_STUB)
+
+`__amsg_exit(0x19)` — the pure-virtual-function trap. Vtable slots
+pointing here (e.g. slots 1–3 of vtable 0x65d3b4) are pure virtuals.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
