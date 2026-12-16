@@ -5323,6 +5323,237 @@ f+ SWAT_FN_LIST_COLLECT_4CEE10 1 @ 0x4cee10
 s 0x4cef60; afr SWAT_FN_LIST_QUERY_4CEF60
 CC list query  1655, tentative  @ 0x4cef60
 f+ SWAT_FN_LIST_QUERY_4CEF60 1 @ 0x4cef60
+s 0x4cf0a0; afr SWAT_FN_GRID_FN_4CF0A0
+CC grid/cell fn  3214, tentative  @ 0x4cf0a0
+f+ SWAT_FN_GRID_FN_4CF0A0 1 @ 0x4cf0a0
+s 0x4cf300; afr SWAT_FN_GRID_FN_4CF300
+CC grid/cell fn  1800, tentative  @ 0x4cf300
+f+ SWAT_FN_GRID_FN_4CF300 1 @ 0x4cf300
+s 0x4cf460; afr SWAT_FN_GRID_INIT_SENTINEL
+CC init 9999999 triple @ 0x4cf460
+f+ SWAT_FN_GRID_INIT_SENTINEL 1 @ 0x4cf460
+s 0x4cf4b0; afr SWAT_FN_GRID_CELL_LOOKUP_A
+CC cell lookup  +0x370 + idx 0x18  @ 0x4cf4b0
+f+ SWAT_FN_GRID_CELL_LOOKUP_A 1 @ 0x4cf4b0
+s 0x4cf500; afr SWAT_FN_GRID_FN_4CF500
+CC grid/cell fn  1383, tentative  @ 0x4cf500
+f+ SWAT_FN_GRID_FN_4CF500 1 @ 0x4cf500
+s 0x4cf600; afr SWAT_FN_GRID_CELL_LOOKUP_B
+CC cell lookup  +0x370 + idx 0x18  @ 0x4cf600
+f+ SWAT_FN_GRID_CELL_LOOKUP_B 1 @ 0x4cf600
+s 0x4cf660; afr SWAT_FN_GRID_FN_4CF660
+CC grid fn  4145, tentative  @ 0x4cf660
+f+ SWAT_FN_GRID_FN_4CF660 1 @ 0x4cf660
+s 0x4cf950; afr SWAT_FN_3SHORT_GE
+CC 3-short greater-equal compare @ 0x4cf950
+f+ SWAT_FN_3SHORT_GE 1 @ 0x4cf950
+s 0x4cf980; afr SWAT_FN_GRID_ITER_4CF980
+CC grid iterate  709, tentative  @ 0x4cf980
+f+ SWAT_FN_GRID_ITER_4CF980 1 @ 0x4cf980
+s 0x4cfa00; afr SWAT_FN_GRID_ITER_4CFA00
+CC grid iterate  1293, tentative  @ 0x4cfa00
+f+ SWAT_FN_GRID_ITER_4CFA00 1 @ 0x4cfa00
+s 0x4cfaa0; afr SWAT_FN_GRID_ITER_4CFAA0
+CC grid iterate  757, tentative  @ 0x4cfaa0
+f+ SWAT_FN_GRID_ITER_4CFAA0 1 @ 0x4cfaa0
+s 0x4cfaf0; afr SWAT_FN_GRID_FN_4CFAF0
+CC grid fn  4625, tentative  @ 0x4cfaf0
+f+ SWAT_FN_GRID_FN_4CFAF0 1 @ 0x4cfaf0
+s 0x4cfe90; afr SWAT_FN_LOOP_CALL_4CFE90
+CC loop-call helper  0x4c8270  @ 0x4cfe90
+f+ SWAT_FN_LOOP_CALL_4CFE90 1 @ 0x4cfe90
+s 0x4cfed0; afr SWAT_FN_GRID_FN_4CFED0
+CC grid fn  6256, tentative  @ 0x4cfed0
+f+ SWAT_FN_GRID_FN_4CFED0 1 @ 0x4cfed0
+s 0x4d0410; afr SWAT_FN_GRID_FN_4D0410
+CC grid fn  4200, tentative  @ 0x4d0410
+f+ SWAT_FN_GRID_FN_4D0410 1 @ 0x4d0410
+s 0x4d0850; afr SWAT_FN_ARRAY_PUSH
+CC push record  max 99 at +0x320  @ 0x4d0850
+f+ SWAT_FN_ARRAY_PUSH 1 @ 0x4d0850
+s 0x4d0890; afr SWAT_FN_ARRAY_FIND
+CC find record @ 0x4d0890
+f+ SWAT_FN_ARRAY_FIND 1 @ 0x4d0890
+s 0x4d08d0; afr SWAT_FN_GRID_FN_4D08D0
+CC grid fn  8493, tentative  @ 0x4d08d0
+f+ SWAT_FN_GRID_FN_4D08D0 1 @ 0x4d08d0
+s 0x4d0f50; afr SWAT_FN_MSG_DIALOG
+CC message dialog  tagMSG + CHAR 152   @ 0x4d0f50
+f+ SWAT_FN_MSG_DIALOG 1 @ 0x4d0f50
+s 0x4d1040; afr SWAT_FN_GRID_FN_4D1040
+CC grid fn  1626, tentative  @ 0x4d1040
+f+ SWAT_FN_GRID_FN_4D1040 1 @ 0x4d1040
+s 0x4d1200; afr SWAT_FN_CONTAINS_LOOP
+CC loop of 0x4c8a20 contains @ 0x4d1200
+f+ SWAT_FN_CONTAINS_LOOP 1 @ 0x4d1200
+s 0x4d1260; afr SWAT_FN_INDEX_OF_LOOP
+CC loop of 0x4c8a50 index @ 0x4d1260
+f+ SWAT_FN_INDEX_OF_LOOP 1 @ 0x4d1260
+s 0x4d12c0; afr SWAT_FN_GRID_FN_4D12C0
+CC grid fn  722, tentative  @ 0x4d12c0
+f+ SWAT_FN_GRID_FN_4D12C0 1 @ 0x4d12c0
+s 0x4d1370; afr SWAT_FN_GRID_FN_4D1370
+CC grid fn  3110, 10 params  @ 0x4d1370
+f+ SWAT_FN_GRID_FN_4D1370 1 @ 0x4d1370
+s 0x4d1690; afr SWAT_FN_FLAG_CHECK_4D1690
+CC reads  +0x128 / +0x114  flag @ 0x4d1690
+f+ SWAT_FN_FLAG_CHECK_4D1690 1 @ 0x4d1690
+s 0x4d16c0; afr SWAT_FN_GRID_FN_4D16C0
+CC grid fn  934, 7 params  @ 0x4d16c0
+f+ SWAT_FN_GRID_FN_4D16C0 1 @ 0x4d16c0
+s 0x4d17a0; afr SWAT_FN_GRID_FN_4D17A0
+CC grid fn  2760, tentative  @ 0x4d17a0
+f+ SWAT_FN_GRID_FN_4D17A0 1 @ 0x4d17a0
+s 0x4d1a20; afr SWAT_FN_GRID_FN_4D1A20
+CC grid fn  2463, tentative  @ 0x4d1a20
+f+ SWAT_FN_GRID_FN_4D1A20 1 @ 0x4d1a20
+s 0x4d1c60; afr SWAT_FN_GRID_FN_4D1C60
+CC grid fn  1600, tentative  @ 0x4d1c60
+f+ SWAT_FN_GRID_FN_4D1C60 1 @ 0x4d1c60
+s 0x4d1e50; afr SWAT_FN_GRID_FN_4D1E50
+CC grid fn  624, tentative  @ 0x4d1e50
+f+ SWAT_FN_GRID_FN_4D1E50 1 @ 0x4d1e50
+s 0x4d1f00; afr SWAT_FN_GRID_FN_4D1F00
+CC grid fn  624, near-identical pair  @ 0x4d1f00
+f+ SWAT_FN_GRID_FN_4D1F00 1 @ 0x4d1f00
+s 0x4d1fb0; afr SWAT_FN_GRID_FN_4D1FB0
+CC grid fn  4723, tentative  @ 0x4d1fb0
+f+ SWAT_FN_GRID_FN_4D1FB0 1 @ 0x4d1fb0
+s 0x4d24e0; afr SWAT_FN_GRID_FN_4D24E0
+CC grid fn  2876, tentative  @ 0x4d24e0
+f+ SWAT_FN_GRID_FN_4D24E0 1 @ 0x4d24e0
+s 0x4d27d0; afr SWAT_FN_GRID_FN_4D27D0
+CC grid fn  1596, tentative  @ 0x4d27d0
+f+ SWAT_FN_GRID_FN_4D27D0 1 @ 0x4d27d0
+s 0x4d2930; afr SWAT_FN_GRID_FN_4D2930
+CC grid fn  4118, tentative  @ 0x4d2930
+f+ SWAT_FN_GRID_FN_4D2930 1 @ 0x4d2930
+s 0x4d2c60; afr SWAT_FN_LOOP_CALL_4D2C60
+CC loop-call helper  0x4c9500  @ 0x4d2c60
+f+ SWAT_FN_LOOP_CALL_4D2C60 1 @ 0x4d2c60
+s 0x4d2cb0; afr SWAT_FN_SENTINEL_GUARD_4D2CB0
+CC sentinel-triple guarded op @ 0x4d2cb0
+f+ SWAT_FN_SENTINEL_GUARD_4D2CB0 1 @ 0x4d2cb0
+s 0x4d2d50; afr SWAT_FN_SENTINEL_GUARD_4D2D50
+CC sentinel-triple guarded op @ 0x4d2d50
+f+ SWAT_FN_SENTINEL_GUARD_4D2D50 1 @ 0x4d2d50
+s 0x4d2e00; afr SWAT_FN_SENTINEL_GUARD_4D2E00
+CC sentinel-triple guarded op @ 0x4d2e00
+f+ SWAT_FN_SENTINEL_GUARD_4D2E00 1 @ 0x4d2e00
+s 0x4d2eb0; afr SWAT_FN_SENTINEL_GUARD_4D2EB0
+CC sentinel-triple guarded op @ 0x4d2eb0
+f+ SWAT_FN_SENTINEL_GUARD_4D2EB0 1 @ 0x4d2eb0
+s 0x4d2f50; afr SWAT_FN_SENTINEL_GUARD_4D2F50
+CC sentinel-triple guarded op  bool  @ 0x4d2f50
+f+ SWAT_FN_SENTINEL_GUARD_4D2F50 1 @ 0x4d2f50
+s 0x4d3090; afr SWAT_FN_GRID_FN_4D3090
+CC grid fn  480, bool  @ 0x4d3090
+f+ SWAT_FN_GRID_FN_4D3090 1 @ 0x4d3090
+s 0x4d30f0; afr SWAT_FN_GRID_FN_4D30F0
+CC grid fn  1905, returns ptr  @ 0x4d30f0
+f+ SWAT_FN_GRID_FN_4D30F0 1 @ 0x4d30f0
+s 0x4d32c0; afr SWAT_FN_GRID_FN_4D32C0
+CC grid fn  3343, 8 params  @ 0x4d32c0
+f+ SWAT_FN_GRID_FN_4D32C0 1 @ 0x4d32c0
+s 0x4d35e0; afr SWAT_FN_LOOP_CALL_4D35E0
+CC loop-call helper  0x4cfed0  @ 0x4d35e0
+f+ SWAT_FN_LOOP_CALL_4D35E0 1 @ 0x4d35e0
+s 0x4d3620; afr SWAT_FN_GRID_FN_4D3620
+CC grid fn  6551, tentative  @ 0x4d3620
+f+ SWAT_FN_GRID_FN_4D3620 1 @ 0x4d3620
+s 0x4d3b70; afr SWAT_FN_GRID_FN_4D3B70
+CC grid fn  4591, tentative  @ 0x4d3b70
+f+ SWAT_FN_GRID_FN_4D3B70 1 @ 0x4d3b70
+s 0x4d3f40; afr SWAT_FN_GRID_FN_4D3F40
+CC grid fn  1851, returns int  @ 0x4d3f40
+f+ SWAT_FN_GRID_FN_4D3F40 1 @ 0x4d3f40
+s 0x4d40b0; afr SWAT_FN_GRID_FN_4D40B0
+CC grid fn  2572, tentative  @ 0x4d40b0
+f+ SWAT_FN_GRID_FN_4D40B0 1 @ 0x4d40b0
+s 0x4d43b0; afr SWAT_FN_GRID_FN_4D43B0
+CC grid fn  3503, 10 params  @ 0x4d43b0
+f+ SWAT_FN_GRID_FN_4D43B0 1 @ 0x4d43b0
+s 0x4d46c0; afr SWAT_FN_GRID_FN_4D46C0
+CC grid fn  8907, tentative  @ 0x4d46c0
+f+ SWAT_FN_GRID_FN_4D46C0 1 @ 0x4d46c0
+s 0x4d4d60; afr SWAT_FN_GRID_FN_4D4D60
+CC grid fn  2088, tentative  @ 0x4d4d60
+f+ SWAT_FN_GRID_FN_4D4D60 1 @ 0x4d4d60
+s 0x4d4f40; afr SWAT_FN_SET_WITH_DEFAULT
+CC  +8  = param  :  this @ 0x4d4f40
+f+ SWAT_FN_SET_WITH_DEFAULT 1 @ 0x4d4f40
+s 0x4d4f50; afr SWAT_FN_GRID_FN_4D4F50
+CC grid fn  9265, 12 params  @ 0x4d4f50
+f+ SWAT_FN_GRID_FN_4D4F50 1 @ 0x4d4f50
+s 0x4d5660; afr SWAT_FN_GRID_FN_4D5660
+CC grid fn  2442, tentative  @ 0x4d5660
+f+ SWAT_FN_GRID_FN_4D5660 1 @ 0x4d5660
+s 0x4d5930; afr SWAT_FN_GRID_FN_4D5930
+CC grid fn  4575, tentative  @ 0x4d5930
+f+ SWAT_FN_GRID_FN_4D5930 1 @ 0x4d5930
+s 0x4d5d30; afr SWAT_FN_GRID_FN_4D5D30
+CC grid fn  1585, returns int  @ 0x4d5d30
+f+ SWAT_FN_GRID_FN_4D5D30 1 @ 0x4d5d30
+s 0x4d5e60; afr SWAT_FN_GRID_FN_4D5E60
+CC grid fn  3073, tentative  @ 0x4d5e60
+f+ SWAT_FN_GRID_FN_4D5E60 1 @ 0x4d5e60
+s 0x4d6110; afr SWAT_FN_GRID_FN_4D6110
+CC grid fn  4147, tentative  @ 0x4d6110
+f+ SWAT_FN_GRID_FN_4D6110 1 @ 0x4d6110
+s 0x4d6460; afr SWAT_FN_TILE_INDEX_SWITCH
+CC index switch  strides 5/2/3  @ 0x4d6460
+f+ SWAT_FN_TILE_INDEX_SWITCH 1 @ 0x4d6460
+s 0x4d64f0; afr SWAT_FN_DEBUG_LOG_OPEN
+CC lazy open AIDebug.txt @ 0x4d64f0
+f+ SWAT_FN_DEBUG_LOG_OPEN 1 @ 0x4d64f0
+s 0x4d6510; afr SWAT_FN_DEBUG_LOG_CLOSE
+CC close debug log @ 0x4d6510
+f+ SWAT_FN_DEBUG_LOG_CLOSE 1 @ 0x4d6510
+s 0x4d6530; afr SWAT_FN_DEBUG_LOG_WRITE
+CC write + flush debug log @ 0x4d6530
+f+ SWAT_FN_DEBUG_LOG_WRITE 1 @ 0x4d6530
+s 0x4d6640; afr SWAT_FN_CLEAR_9_ARRAY
+CC clear 9-byte array  skip 7  @ 0x4d6640
+f+ SWAT_FN_CLEAR_9_ARRAY 1 @ 0x4d6640
+s 0x4d6680; afr SWAT_FN_PLAN_FN_4D6680
+CC planning helper  3273, tentative  @ 0x4d6680
+f+ SWAT_FN_PLAN_FN_4D6680 1 @ 0x4d6680
+s 0x4d69c0; afr SWAT_FN_TABLE_LOOKUP_9X9
+CC 9x9 table lookup @ 0x4d69c0
+f+ SWAT_FN_TABLE_LOOKUP_9X9 1 @ 0x4d69c0
+s 0x4d69e0; afr SWAT_FN_DIR_MOD8_A
+CC direction mod 8 @ 0x4d69e0
+f+ SWAT_FN_DIR_MOD8_A 1 @ 0x4d69e0
+s 0x4d6a20; afr SWAT_FN_DIR_MOD8_B
+CC direction mod 8  pair  @ 0x4d6a20
+f+ SWAT_FN_DIR_MOD8_B 1 @ 0x4d6a20
+s 0x4d6a60; afr SWAT_FN_DIR_CAN_A
+CC can-move check @ 0x4d6a60
+f+ SWAT_FN_DIR_CAN_A 1 @ 0x4d6a60
+s 0x4d6ae0; afr SWAT_FN_DIR_CAN_B
+CC can-move check  near-identical  @ 0x4d6ae0
+f+ SWAT_FN_DIR_CAN_B 1 @ 0x4d6ae0
+s 0x4d6b60; afr SWAT_FN_DIR_TO_OFFSET
+CC direction -  dx/dy switch @ 0x4d6b60
+f+ SWAT_FN_DIR_TO_OFFSET 1 @ 0x4d6b60
+s 0x4d6c60; afr SWAT_FN_DIR_ADD
+CC add direction offsets  bounds -1..1  @ 0x4d6c60
+f+ SWAT_FN_DIR_ADD 1 @ 0x4d6c60
+s 0x4d6cf0; afr SWAT_FN_ANGLE_TO_OCTANT
+CC angle -  octant  pi/8 sectors  @ 0x4d6cf0
+f+ SWAT_FN_ANGLE_TO_OCTANT 1 @ 0x4d6cf0
+s 0x4d6e40; afr SWAT_FN_OCTANT_TO_ANGLE
+CC octant -  angle table  pi/4  @ 0x4d6e40
+f+ SWAT_FN_OCTANT_TO_ANGLE 1 @ 0x4d6e40
+s 0x4d6ef0; afr SWAT_FN_DIR_COMPARE
+CC direction compare/step @ 0x4d6ef0
+f+ SWAT_FN_DIR_COMPARE 1 @ 0x4d6ef0
+s 0x4d6f40; afr SWAT_FN_DIR_ROTATE_4
+CC direction rotate by 4  mod 8  @ 0x4d6f40
+f+ SWAT_FN_DIR_ROTATE_4 1 @ 0x4d6f40
+s 0x4d6f60; afr SWAT_FN_DIR_MOD8
+CC direction mod 8 @ 0x4d6f60
+f+ SWAT_FN_DIR_MOD8 1 @ 0x4d6f60
 s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
 CC AI command fn  3547, tentative  @ 0x4c3320
 f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320

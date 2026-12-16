@@ -2735,6 +2735,19 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Element/grid selection (0x4c89e0–0x4cc4a0):** `0x4c89e0` find by param (`0x42ebd0`), `0x4c8a20` contains-id, `0x4c8a50` index-of, `0x4c8aa0` apply-to-all, `0x4c8bf0` reset (9999999 sentinels), `0x4c8c20` big grid/select (4590), `0x4c8fe0` ftol helper, `0x4c9020` init table (loops/LAB), `0x4c9100` big init (5564), `0x4c94e0` store 3 shorts, `0x4c9500` iterate/apply, `0x4c95e0` big query (4212), `0x4c9930/9c80` big grid ops (4044/8173), `0x4ca1e0` char offset, `0x4ca200` bit unpack, `0x4ca2e0` bounds check 3 shorts, `0x4ca320/ a430/a4e0` nearest/score helpers, `0x4caa50` two-call helper (0x4d6b60/0x4d7340), `0x4caa80` copy 3 shorts, `0x4caaa0/cac70/aeb0/b2b0/b990/bab0` grid/path search fns (tentative), `0x4cbc70` linear index (3 shorts), `0x4cbcb0` index via decompose, `0x4cbd10/be80` coord decompose/compose, `0x4cbfe0/c190/c4a0` grid query fns, `0x4cc160` 3-short lt compare.
 - **Path/visibility/AI movement (0x4cc6d0–0x4cef60):** `0x4cc6d0` big path/move (5993), `0x4ccbc0` normalize 3-int 9999999 triple, `0x4ccc90` big path fn (5714), `0x4cd180/380/430/880/ddb0/e0b0/e360/e760` path/LOS/step functions (tentative), `0x4cedc0` copy 6 dwords+byte, `0x4cee10/ef60` collect/select from list.
 
+## Batch 80 — sweep 0x4cf000–0x4d7000 (grid occupancy + direction/octant kit + debug log)
+
+77 listed (0x8000 window); rizin pre-classify found no trivial thunks/getters/dtors; all REA'd in parallel. Gaps deferred.
+
+- **Grid/cell records** (arrays at +0x370 with 0x18-byte stride): `0x4cf4b0`/`0x4cf600` cell lookup by index, `0x4cf460` init 9999999 triple, `0x4cf950` 3-short greater-equal compare, plus big grid fns `0x4cf0a0` (3214), `0x4cf300` (1800), `0x4cf500` (1383), `0x4cf660` (4145), `0x4cf980`/`0x4cfa00`/`0x4cfaa0` iterators, `0x4cfaf0` (4625), `0x4cfed0` (6256), `0x4d0410` (4200), `0x4d08d0` (8493).
+- **Loop-call helpers**: `0x4cfe90` (calls 0x4c8270), `0x4d2c60` (calls 0x4c9500), `0x4d35e0` (calls 0x4cfed0).
+- **Array helpers**: `0x4d0850` push record (max 99 at +0x320), `0x4d0890` find record.
+- **Message/UI**: `0x4d0f50` message dialog (tagMSG + CHAR[152]), `0x4d1040`, `0x4d1370` (10 params), `0x4d16c0`, `0x4d1690` reads flags +0x128/+0x114.
+- **Grid/planning fns**: `0x4d1200`/`0x4d1260` contains/index loops, `0x4d12c0`, `0x4d17a0`, `0x4d1a20`, `0x4d1c60`, `0x4d1e50`/`0x4d1f00` near-identical pair (624), `0x4d1fb0` (4723), `0x4d24e0`, `0x4d27d0`, `0x4d2930`, `0x4d2cb0`/`0x4d2d50`/`0x4d2e00`/`0x4d2eb0`/`0x4d2f50` sentinel-triple guarded ops, `0x4d3090` bool, `0x4d30f0` returns ptr, `0x4d32c0` (8 params), `0x4d3620` (6551), `0x4d3b70`, `0x4d3f40`, `0x4d40b0`, `0x4d43b0` (10 params), `0x4d46c0` (8907), `0x4d4d60`, `0x4d4f50` (9265, 12 params), `0x4d5660`, `0x4d5930`, `0x4d5d30`, `0x4d5e60`, `0x4d6110`.
+- **Setter**: `0x4d4f40` `[+8] = param ?: *this`.
+- **Tile/direction kit**: `0x4d6460` index switch (strides 5/2/3), `0x4d6680` planning helper (3273), `0x4d69c0` 9x9 table lookup, `0x4d69e0`/`0x4d6a20` dir mod 8 pair, `0x4d6a60`/`0x4d6ae0` near-identical can-move checks, `0x4d6b60` dir → dx/dy switch, `0x4d6c60` dir add (bounds -1..1), `0x4d6cf0` angle → octant (pi/8 sectors), `0x4d6e40` octant → angle table (pi/4), `0x4d6ef0` dir compare/step, `0x4d6f40` dir rotate by 4, `0x4d6f60` dir mod 8.
+- **Debug log**: `0x4d64f0` lazy open AIDebug.txt, `0x4d6510` close, `0x4d6530` write+flush; `0x4d6640` clear 9-byte array (skips index 7).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
