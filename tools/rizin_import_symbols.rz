@@ -31,6 +31,7 @@ f+ SWAT_VT_VEC8 1 @ 0x65d3b4
 f+ SWAT_VT_GROWBUF 1 @ 0x65d4ec
 f+ SWAT_VT_406E10_BASE 1 @ 0x65d51c
 f+ SWAT_VT_406E10_FINAL 1 @ 0x65ecdc
+f+ SWAT_VT_BLOB_MID 1 @ 0x65eecc
 s 0x434780; afr SWAT_FN_IS_KIND_OF
 CC M71HitEntity::IsKindOf cls   Enhanced  @ 0x434780
 f+ SWAT_FN_IS_KIND_OF 1 @ 0x434780
@@ -217,6 +218,21 @@ f+ SWAT_FN_CRT_STREAM_READ_U16PACK 1 @ 0x632096
 s 0x631767; afr SWAT_FN_CRT_QUERY_HANDLER
 CC call global handler ptr 0x741ea4 if set @ 0x631767
 f+ SWAT_FN_CRT_QUERY_HANDLER 1 @ 0x631767
+s 0x44e710; afr SWAT_FN_BLOB_APPEND
+CC set header fields + append bytes to growable buffer  +0x10  @ 0x44e710
+f+ SWAT_FN_BLOB_APPEND 1 @ 0x44e710
+s 0x44ebc0; afr SWAT_FN_BLOB_SET_VPTR
+CC  this =  SWAT_VT_406E10_FINAL  ctor tail  @ 0x44ebc0
+f+ SWAT_FN_BLOB_SET_VPTR 1 @ 0x44ebc0
+s 0x44eba0; afr SWAT_FN_BLOB_SCALAR_DELETING_DTOR
+CC vptr=final  free-if-flag  buffer not freed here  @ 0x44eba0
+f+ SWAT_FN_BLOB_SCALAR_DELETING_DTOR 1 @ 0x44eba0
+s 0x44eec0; afr SWAT_FN_BLOB_CLEAR
+CC  this+4  = 0  derived slot-2 override  @ 0x44eec0
+f+ SWAT_FN_BLOB_CLEAR 1 @ 0x44eec0
+s 0x462110; afr SWAT_FN_BLOB_CTOR
+CC example ctor: mid vptr, 2 member ctors, blob vptr tail @ 0x462110
+f+ SWAT_FN_BLOB_CTOR 1 @ 0x462110
 s 0x42abc0; afr SWAT_FN_RM_MODS_REGISTERED
 CC RMMods::Registered name  hash lookup  Enhanced  @ 0x42abc0
 f+ SWAT_FN_RM_MODS_REGISTERED 1 @ 0x42abc0

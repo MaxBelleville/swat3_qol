@@ -241,6 +241,43 @@ Ghidra — it's an inlined fragment inside a larger CRT float routine
 (round/scale classification). **0x632659** is mid-function inside
 0x632646 (loads a 10-byte long-double global, sets a stack flag byte).
 
+## Batch 5 — derived blob class behind the cloneable base (vtable 0x65ecdc)
+
+The derived class is a 0x28-byte **blob object** with header fields plus an
+embedded growable byte buffer:
+
+```
++0x00 vptr            +0x10 data ptr
++0x04 flag (enabled)  +0x14 size (bytes)
++0x08 field           +0x18 capacity (bytes)
++0x0c u16 field       +0x1c growth chunk (clone sets 0x80)
+                      +0x20 = -1 sentinel, +0x24 u16 = 0
+```
+
+- **0x44e710** `SWAT_FN_BLOB_APPEND` — init/append: stores header fields
+  (vptr, +4, +8, u16@+0xc), grows the byte buffer at +0x10 (same
+  0x80-floor/×4+4 growth issue as the vector classes — actually alloc
+  `size + capacity + chunk`, copies old, frees, `memcpy` appends
+  `param_5`/`param_6` bytes), stamps +0x20=-1/+0x24=0. Despite the name
+  it is really "set header + append bytes"; the clone factory 0x406d00
+  uses it to deep-copy (new chunk split: capacity fields zeroed,
+  chunk=0x80, then append source buffer).
+- **0x44ebc0** `SWAT_FN_BLOB_SET_VPTR` — one-liner `*this = &vtable
+  0x65ecdc`. Called at the end of every derived ctor (callers 0x406e10
+  base tail, 0x462110, 0x4625b0, 0x4633d0, 0x464050, 0x464230, 0x464950,
+  0x483cf0 — RM/UI region).
+- **0x44eba0** `SWAT_FN_BLOB_SCALAR_DELETING_DTOR` — derived slot0:
+  `*this = &0x65ecdc; if (flag&1) EM_FREE(this)`. Note it does **not**
+  free the +0x10 buffer or call the base dtor 0x406df0 — buffer lifetime
+  is managed by the owning list/cleanup, not the dtor.
+- **0x44eec0** `SWAT_FN_BLOB_CLEAR` — derived slot2 override: zeroes the
+  enabled flag at +4 (base slot2 zeroes +0x18 instead).
+- **0x462110** `SWAT_FN_BLOB_CTOR` (example) — ctor pattern: set
+  intermediate vptr 0x65eecc, construct two members via 0x44ebe0, finish
+  with 0x44ebc0 (final vptr 0x65ecdc). Suggests the hierarchy is
+  base(0x65d51c) → mid(0x65eecc) → blob(0x65ecdc) or a two-subobject
+  layout; exact inheritance order unconfirmed.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

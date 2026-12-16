@@ -54,6 +54,7 @@ static const uintptr_t SWAT_VT_VEC8 = 0x65d3b4;             // vector-of-8-byte-
 static const uintptr_t SWAT_VT_GROWBUF = 0x65d4ec;          // growable-buffer class vtable (ctor 0x409a90)
 static const uintptr_t SWAT_VT_406E10_BASE = 0x65d51c;      // base vtable set by ctor 0x406e10
 static const uintptr_t SWAT_VT_406E10_FINAL = 0x65ecdc;     // final vtable installed by 0x44ebc0 in that ctor chain
+static const uintptr_t SWAT_VT_BLOB_MID = 0x65eecc;         // intermediate vptr set first by blob ctor 0x462110
 
 // ---- functions we call / hook ----------------------------------------------
 static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
@@ -123,6 +124,12 @@ static const uintptr_t SWAT_FN_CRT_STRNLEN = 0x634279;            // bounded str
 static const uintptr_t SWAT_FN_CRT_STREAM_READ_U32 = 0x632079;    // cursor += 4, return dword at old cursor
 static const uintptr_t SWAT_FN_CRT_STREAM_READ_U16PACK = 0x632096; // cursor variant (verify packing in asm if needed)
 static const uintptr_t SWAT_FN_CRT_QUERY_HANDLER = 0x631767;      // call global handler ptr 0x741ea4 if set
+// derived blob class behind the cloneable base (vtable SWAT_VT_406E10_FINAL), batch 5
+static const uintptr_t SWAT_FN_BLOB_APPEND = 0x44e710;            // set header fields + append bytes to growable buffer (+0x10)
+static const uintptr_t SWAT_FN_BLOB_SET_VPTR = 0x44ebc0;          // *this = &SWAT_VT_406E10_FINAL (ctor tail)
+static const uintptr_t SWAT_FN_BLOB_SCALAR_DELETING_DTOR = 0x44eba0; // vptr=final; free-if-flag (buffer not freed here)
+static const uintptr_t SWAT_FN_BLOB_CLEAR = 0x44eec0;             // [this+4] = 0 (derived slot-2 override)
+static const uintptr_t SWAT_FN_BLOB_CTOR = 0x462110;              // example ctor: mid vptr, 2 member ctors, blob vptr tail
 static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
 static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
 static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket
