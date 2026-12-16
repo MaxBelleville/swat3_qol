@@ -694,9 +694,9 @@ f+ SWAT_FN_CAMPAIGN_SELECT_APPLY 1 @ 0x411720
 s 0x4118b0; afr SWAT_FN_CAMPAIGN_LOAD2
 CC campaign load variant  static-init guard  @ 0x4118b0
 f+ SWAT_FN_CAMPAIGN_LOAD2 1 @ 0x4118b0
-s 0x411b20; afr SWAT_FN_SUBOBJ_DTOR_65D784
-CC sub-object dtor  vptr 0x65d784  @ 0x411b20
-f+ SWAT_FN_SUBOBJ_DTOR_65D784 1 @ 0x411b20
+s 0x4211c0; afr SWAT_FN_SUBOBJ_DTOR_65D784
+CC sub-object dtor  vptr 0x65d784  @ 0x4211c0
+f+ SWAT_FN_SUBOBJ_DTOR_65D784 1 @ 0x4211c0
 s 0x411ba0; afr SWAT_FN_SUBOBJ_DTOR_65D734
 CC sub-object dtor  vptr 0x65d734  @ 0x411ba0
 f+ SWAT_FN_SUBOBJ_DTOR_65D734 1 @ 0x411ba0
@@ -1030,6 +1030,66 @@ f+ SWAT_FN_VEC8_SUBCLASS_CTOR 1 @ 0x401000
 s 0x41bf20; afr SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234
 CC scalar-deleting wrapper for 0x41bef0 body @ 0x41bf20
 f+ SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234 1 @ 0x41bf20
+s 0x41f2f0; afr SWAT_FN_FORWARD_41F2F0
+CC  +0x7c  vtbl+0x24/+0x30 forward + post-check @ 0x41f2f0
+f+ SWAT_FN_FORWARD_41F2F0 1 @ 0x41f2f0
+s 0x41f350; afr SWAT_FN_FORWARD_41F350
+CC  +0x7c  vtbl+0x28 forward @ 0x41f350
+f+ SWAT_FN_FORWARD_41F350 1 @ 0x41f350
+s 0x41fa20; afr SWAT_FN_THROTTLED_DISPATCH
+CC type 0x58 time-window gated schedule @ 0x41fa20
+f+ SWAT_FN_THROTTLED_DISPATCH 1 @ 0x41fa20
+s 0x41fab0; afr SWAT_FN_SUBOBJ_DTOR_65E38C
+CC sub-object dtor  vptr 0x65e38c  @ 0x41fab0
+f+ SWAT_FN_SUBOBJ_DTOR_65E38C 1 @ 0x41fab0
+s 0x41fb60; afr SWAT_FN_ACTOR_SWEEP
+CC per-actor delta sweep -  collision resolve @ 0x41fb60
+f+ SWAT_FN_ACTOR_SWEEP 1 @ 0x41fb60
+s 0x41fcc0; afr SWAT_FN_COLLISION_RESOLVE
+CC collision detection/resolution  recursive  @ 0x41fcc0
+f+ SWAT_FN_COLLISION_RESOLVE 1 @ 0x41fcc0
+s 0x4200f0; afr SWAT_FN_SEGMENT_CACHE_FIND
+CC segment cache lookup  second table view  @ 0x4200f0
+f+ SWAT_FN_SEGMENT_CACHE_FIND 1 @ 0x4200f0
+s 0x4201d0; afr SWAT_FN_BLEND_WEIGHTS
+CC complementary pair weights from +0x184 fields @ 0x4201d0
+f+ SWAT_FN_BLEND_WEIGHTS 1 @ 0x4201d0
+s 0x420320; afr SWAT_FN_RAYMARCH_STEP
+CC trace-step loop A  radius-dist advance  @ 0x420320
+f+ SWAT_FN_RAYMARCH_STEP 1 @ 0x420320
+s 0x420460; afr SWAT_FN_RAYMARCH_STEP_B
+CC trace-step loop B @ 0x420460
+f+ SWAT_FN_RAYMARCH_STEP_B 1 @ 0x420460
+s 0x420590; afr SWAT_FN_ACTOR_PHYSICS_STEP
+CC actor physics step  trace/normalize/scale  @ 0x420590
+f+ SWAT_FN_ACTOR_PHYSICS_STEP 1 @ 0x420590
+s 0x420b30; afr SWAT_FN_VEC3_ADD_ASSIGN
+CC this += vec @ 0x420b30
+f+ SWAT_FN_VEC3_ADD_ASSIGN 1 @ 0x420b30
+s 0x420b60; afr SWAT_FN_VEC3_SCALE_OUT
+CC out = this   scalar @ 0x420b60
+f+ SWAT_FN_VEC3_SCALE_OUT 1 @ 0x420b60
+s 0x420bc0; afr SWAT_FN_VEC3_DISTANCE
+CC distance between vec3s @ 0x420bc0
+f+ SWAT_FN_VEC3_DISTANCE 1 @ 0x420bc0
+s 0x420c00; afr SWAT_FN_VEC3_NORMALIZE
+CC normalize in place  zero-safe  @ 0x420c00
+f+ SWAT_FN_VEC3_NORMALIZE 1 @ 0x420c00
+s 0x420c50; afr SWAT_FN_ACTOR_MOVE_STEP2
+CC actor move variant  2304 teleport check  @ 0x420c50
+f+ SWAT_FN_ACTOR_MOVE_STEP2 1 @ 0x420c50
+s 0x421040; afr SWAT_FN_CONSOLE_CTOR
+CC console object ctor  0x107c, 512-entry array  @ 0x421040
+f+ SWAT_FN_CONSOLE_CTOR 1 @ 0x421040
+s 0x421240; afr SWAT_FN_CONSOLE_DTOR
+CC console object dtor @ 0x421240
+f+ SWAT_FN_CONSOLE_DTOR 1 @ 0x421240
+s 0x4214a0; afr SWAT_FN_CONSOLE_RENDER_LINES
+CC console visible-lines render @ 0x4214a0
+f+ SWAT_FN_CONSOLE_RENDER_LINES 1 @ 0x4214a0
+s 0x421890; afr SWAT_FN_CONSOLE_KEY_DISPATCH
+CC key -  command string -  CONSOLE_EXECUTE @ 0x421890
+f+ SWAT_FN_CONSOLE_KEY_DISPATCH 1 @ 0x421890
 s 0x40e000; afr SWAT_FN_DUALOBJ_CTOR
 CC dual-member ctor  vptr chain 65d6cc- 65d5f0, radii max  @ 0x40e000
 f+ SWAT_FN_DUALOBJ_CTOR 1 @ 0x40e000

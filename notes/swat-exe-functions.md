@@ -1111,6 +1111,34 @@ by containing-procedure walk:
 Sweep method note: when a range looks sparse in Rizin's `afl`, verify
 with a Ghidra containing-procedure walk before concluding it's data.
 
+## Batch 26 — sweep 0x41f2f0–0x421890 (physics, console object)
+
+- **Collision/LOS**: `0x41fcc0` `SWAT_FN_COLLISION_RESOLVE` ("Limiting
+  collision detection rec…" log; self-recursive; radii default
+  0x4cbebc20 float bits), sweep `0x41fb60` (per-actor position-delta
+  ≥0.001 → resolve; byte+0x334==2 capsule test), segment cache
+  lookup `0x4200f0` (twin table view of `SWAT_FN_LOS_CACHE_LOOKUP`),
+  blend weights `0x4201d0` (complementary pair weights from +0x184
+  fields, random tie-break), raymarch steppers `0x420320`/`0x420460`
+  (trace-step loop advancing by radius−dist+0.001).
+- **Vec3 kit**: `0x420b30` add-assign, `0x420b60` scale-out,
+  `0x420bc0` distance, `0x420c00` normalize-in-place.
+- **Actor physics**: step `0x420590` (trace + normalize + scale +
+  random), move variant `0x420c50` (2304.0 teleport threshold →
+  collision resolve).
+- **Console object**: ctor `0x421040` `SWAT_FN_CONSOLE_CTOR` (0x107c:
+  font base, 512-entry ×4B array construct at +0x20d with elem ctor
+  `0x4022d0`/dtor `0x460f90`, members 0x65e440/0x65e438, vptr
+  0x65e3d0), dtor `0x421240`, render lines `0x4214a0` (ring list at
+  +0x34, scroll offsets +0x828/+0x830, separator draw), key dispatch
+  `0x421890` (engine vtbl slots 8/9 callers; table at +0x834 indexed
+  by (param3*0x100+param1) → `SWAT_FN_CONSOLE_EXECUTE`).
+- **Forwards**: `0x41f2f0` (vtbl+0x24/+0x30 on [+0x7c] + post-check
+  `0x439340`/`0x4368e0`), `0x41f350` (vtbl+0x28). Throttled
+  dispatcher `0x41fa20` (type 0x58 + time-window gate → `0x433810`
+  schedule; same scheduler as `SWAT_FN_TIMED_ACTION`).
+- Dtor one-liners: `0x41fab0` (0x65e38c), `0x4211c0` (0x65d784).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

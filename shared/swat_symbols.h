@@ -421,6 +421,28 @@ static const uintptr_t SWAT_FN_PERIODIC_UPDATE = 0x41ec80;        // throttled p
 // analyzer-gap finds (batch 25 addendum)
 static const uintptr_t SWAT_FN_VEC8_SUBCLASS_CTOR = 0x401000;     // first .text function: 0x65d390-class ctor (static init)
 static const uintptr_t SWAT_FN_SUBOBJ_SCALAR_DTOR_65E234 = 0x41bf20; // scalar-deleting wrapper for 0x41bef0 body
+// physics/console batch 26
+static const uintptr_t SWAT_FN_FORWARD_41F2F0 = 0x41f2f0;         // [+0x7c] vtbl+0x24/+0x30 forward + post-check
+static const uintptr_t SWAT_FN_FORWARD_41F350 = 0x41f350;         // [+0x7c] vtbl+0x28 forward
+static const uintptr_t SWAT_FN_THROTTLED_DISPATCH = 0x41fa20;     // type 0x58 time-window gated schedule
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65E38C = 0x41fab0;     // sub-object dtor (vptr 0x65e38c)
+static const uintptr_t SWAT_FN_ACTOR_SWEEP = 0x41fb60;            // per-actor delta sweep -> collision resolve
+static const uintptr_t SWAT_FN_COLLISION_RESOLVE = 0x41fcc0;      // collision detection/resolution (recursive)
+static const uintptr_t SWAT_FN_SEGMENT_CACHE_FIND = 0x4200f0;     // segment cache lookup (second table view)
+static const uintptr_t SWAT_FN_BLEND_WEIGHTS = 0x4201d0;          // complementary pair weights from +0x184 fields
+static const uintptr_t SWAT_FN_RAYMARCH_STEP = 0x420320;          // trace-step loop A (radius-dist advance)
+static const uintptr_t SWAT_FN_RAYMARCH_STEP_B = 0x420460;        // trace-step loop B
+static const uintptr_t SWAT_FN_ACTOR_PHYSICS_STEP = 0x420590;     // actor physics step (trace/normalize/scale)
+static const uintptr_t SWAT_FN_VEC3_ADD_ASSIGN = 0x420b30;        // this += vec
+static const uintptr_t SWAT_FN_VEC3_SCALE_OUT = 0x420b60;         // out = this * scalar
+static const uintptr_t SWAT_FN_VEC3_DISTANCE = 0x420bc0;          // distance between vec3s
+static const uintptr_t SWAT_FN_VEC3_NORMALIZE = 0x420c00;         // normalize in place (zero-safe)
+static const uintptr_t SWAT_FN_ACTOR_MOVE_STEP2 = 0x420c50;       // actor move variant (2304 teleport check)
+static const uintptr_t SWAT_FN_CONSOLE_CTOR = 0x421040;           // console object ctor (0x107c, 512-entry array)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D784 = 0x4211c0;     // sub-object dtor (vptr 0x65d784)
+static const uintptr_t SWAT_FN_CONSOLE_DTOR = 0x421240;           // console object dtor
+static const uintptr_t SWAT_FN_CONSOLE_RENDER_LINES = 0x4214a0;   // console visible-lines render
+static const uintptr_t SWAT_FN_CONSOLE_KEY_DISPATCH = 0x421890;   // key -> command string -> CONSOLE_EXECUTE
 // dualobj family + camo parsers + nested lists, batch 21
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR = 0x40e000;           // dual-member ctor (vptr chain 65d6cc->65d5f0, radii max)
 static const uintptr_t SWAT_FN_DUALOBJ_DTOR = 0x40e140;           // dual-member dtor (full)
