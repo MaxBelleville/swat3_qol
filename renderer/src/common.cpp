@@ -56,9 +56,25 @@ void QolMarker(const char* tag) {
     CloseHandle(h);
 }
 
+// Milliseconds since process start, so the ASI log, the renderer log and
+// the loader's WINMM.log can be interleaved precisely when hunting a crash.
+static unsigned long LogStampMs() {
+    static ULONGLONG create100ns = 0;
+    if (!create100ns) {
+        FILETIME ct, et, kt, ut;
+        if (GetProcessTimes(GetCurrentProcess(), &ct, &et, &kt, &ut))
+            create100ns = ((ULONGLONG)ct.dwHighDateTime << 32) | ct.dwLowDateTime;
+    }
+    if (!create100ns) return (unsigned long)GetTickCount64();
+    FILETIME now;
+    GetSystemTimeAsFileTime(&now);
+    ULONGLONG n = ((ULONGLONG)now.dwHighDateTime << 32) | now.dwLowDateTime;
+    return (unsigned long)((n - create100ns) / 10000);
+}
 static void LogWrite(const char* fmt, va_list ap) {
     if (!g_log) return;
     Guard g(g_logLock);
+    fprintf(g_log, "[%08lu] ", LogStampMs());
     vfprintf(g_log, fmt, ap);
     fputc('\n', g_log);
     fflush(g_log);
