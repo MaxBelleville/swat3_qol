@@ -3397,6 +3397,87 @@ f+ SWAT_FN_BIG_480C10 1 @ 0x480c10
 s 0x480e40; afr SWAT_FN_BIG_480E40
 CC WON function  tentative  @ 0x480e40
 f+ SWAT_FN_BIG_480E40 1 @ 0x480e40
+s 0x4810d0; afr SWAT_FN_CMD_CHAT_STATUS_A
+CC run wonchatstatus_con A @ 0x4810d0
+f+ SWAT_FN_CMD_CHAT_STATUS_A 1 @ 0x4810d0
+s 0x481170; afr SWAT_FN_CMD_CHAT_STATUS_B
+CC run wonchatstatus_con B @ 0x481170
+f+ SWAT_FN_CMD_CHAT_STATUS_B 1 @ 0x481170
+s 0x4811e0; afr SWAT_FN_CMD_CHAT_STATUS_C
+CC run wonchatstatus_con C @ 0x4811e0
+f+ SWAT_FN_CMD_CHAT_STATUS_C 1 @ 0x4811e0
+s 0x481250; afr SWAT_FN_BIG_481250
+CC WON function  tentative  @ 0x481250
+f+ SWAT_FN_BIG_481250 1 @ 0x481250
+s 0x4814a0; afr SWAT_FN_RELEASE_U16_HANDLE
+CC release u16 handle  5cb7d0  @ 0x4814a0
+f+ SWAT_FN_RELEASE_U16_HANDLE 1 @ 0x4814a0
+s 0x4814c0; afr SWAT_FN_TEARDOWN_4814C0
+CC teardown + 5cb970 8,0,...  @ 0x4814c0
+f+ SWAT_FN_TEARDOWN_4814C0 1 @ 0x4814c0
+s 0x4814f0; afr SWAT_FN_BIG_4814F0
+CC WON function  tentative  @ 0x4814f0
+f+ SWAT_FN_BIG_4814F0 1 @ 0x4814f0
+s 0x481620; afr SWAT_FN_BIG_481620
+CC WON function  tentative  @ 0x481620
+f+ SWAT_FN_BIG_481620 1 @ 0x481620
+s 0x481990; afr SWAT_FN_SET_50_ITERATE
+CC set +0x50 + iterate entries @ 0x481990
+f+ SWAT_FN_SET_50_ITERATE 1 @ 0x481990
+s 0x4819f0; afr SWAT_FN_BIG_4819F0
+CC huge WON function  18k units  @ 0x4819f0
+f+ SWAT_FN_BIG_4819F0 1 @ 0x4819f0
+s 0x482700; afr SWAT_FN_TEARDOWN_482700
+CC teardown variant  release socket +0x80  @ 0x482700
+f+ SWAT_FN_TEARDOWN_482700 1 @ 0x482700
+s 0x4827c0; afr SWAT_FN_CMD_JOIN_GAME_STATUS
+CC run wonjoingamestatus_con @ 0x4827c0
+f+ SWAT_FN_CMD_JOIN_GAME_STATUS 1 @ 0x4827c0
+s 0x482830; afr SWAT_FN_CMD_CREATE_GAME_STATUS
+CC run woncreategamestatus_con @ 0x482830
+f+ SWAT_FN_CMD_CREATE_GAME_STATUS 1 @ 0x482830
+s 0x4828c0; afr SWAT_FN_BIG_4828C0
+CC WON function  tentative  @ 0x4828c0
+f+ SWAT_FN_BIG_4828C0 1 @ 0x4828c0
+s 0x482ae0; afr SWAT_FN_SET_GAME_INFO
+CC set names + fields + u16 id @ 0x482ae0
+f+ SWAT_FN_SET_GAME_INFO 1 @ 0x482ae0
+s 0x482b40; afr SWAT_FN_BIG_482B40
+CC WON function  tentative  @ 0x482b40
+f+ SWAT_FN_BIG_482B40 1 @ 0x482b40
+s 0x482d30; afr SWAT_FN_BIG_482D30
+CC huge WON function  19k units  @ 0x482d30
+f+ SWAT_FN_BIG_482D30 1 @ 0x482d30
+s 0x483ac0; afr SWAT_FN_BIG_483AC0
+CC WON function  tentative  @ 0x483ac0
+f+ SWAT_FN_BIG_483AC0 1 @ 0x483ac0
+s 0x483c20; afr SWAT_FN_CTOR_483C20
+CC ctor  vptr 0x65fb6c, 2 iface params  @ 0x483c20
+f+ SWAT_FN_CTOR_483C20 1 @ 0x483c20
+s 0x483cd0; afr SWAT_FN_SCALAR_DTOR_483CD0
+CC scalar deleting dtor -  0x483cf0 @ 0x483cd0
+f+ SWAT_FN_SCALAR_DTOR_483CD0 1 @ 0x483cd0
+s 0x483cf0; afr SWAT_FN_DTOR_483CF0
+CC dtor  0x65fb6c  @ 0x483cf0
+f+ SWAT_FN_DTOR_483CF0 1 @ 0x483cf0
+s 0x483db0; afr SWAT_FN_RELEASE_TWO
+CC release two members @ 0x483db0
+f+ SWAT_FN_RELEASE_TWO 1 @ 0x483db0
+s 0x483e10; afr SWAT_FN_ACTIVATE_PUSH
+CC activate + push entries @ 0x483e10
+f+ SWAT_FN_ACTIVATE_PUSH 1 @ 0x483e10
+s 0x483ea0; afr SWAT_FN_SCALAR_DTOR_483EA0
+CC scalar deleting dtor -  0x483ec0 @ 0x483ea0
+f+ SWAT_FN_SCALAR_DTOR_483EA0 1 @ 0x483ea0
+s 0x483ec0; afr SWAT_FN_SUBOBJ_DTOR_65FAD0
+CC sub-object dtor  vptr 0x65fad0  @ 0x483ec0
+f+ SWAT_FN_SUBOBJ_DTOR_65FAD0 1 @ 0x483ec0
+s 0x483f20; afr SWAT_FN_NAME_DISPATCH_INIT
+CC name-dispatch table init @ 0x483f20
+f+ SWAT_FN_NAME_DISPATCH_INIT 1 @ 0x483f20
+s 0x483fe0; afr SWAT_FN_SORTED_INSERT
+CC sorted insert  binary search + shift  @ 0x483fe0
+f+ SWAT_FN_SORTED_INSERT 1 @ 0x483fe0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

@@ -2244,6 +2244,32 @@ WON networking again: 26 listed by Rizin, 4 more recovered by walk.
   targeted follow-ups (notably they cluster around the WON client at
   `DAT_006c9268` and the socket object at +0x80).
 
+## Batch 57 — sweep 0x481000–0x484000 (WON chat/join/create screens)
+
+WON UI again (20 listed, 7 more by walk).
+
+- WON screen openers via console: `0x4810d0`/`0x481170`/`0x4811e0`
+  ("run wonchatstatus_con" variants), `0x4827c0`
+  ("run wonjoingamestatus_con"), `0x482830`
+  ("run woncreategamestatus_con").
+- Socket/lifecycle: `0x4814a0` release u16 handle (`0x5cb7d0`),
+  `0x4814c0` teardown + `0x5cb970(8,0,0x20000,0,0)`,
+  `0x482700` teardown variant (same shape as `0x47f9e0`: release
+  +0x80 refcounted socket), `0x4814f0`/`0x481620` WON session work.
+- `0x481990` set +0x50 and iterate entries (fields +0xe6/+0xea/+0xee).
+- `0x482ae0` set game info (names TEXT_SET×2, +0xac, u16 id +0xd4
+  unless -1).
+- `0x483c20` ctor (vptr 0x65fb6c, two interface params) + dtor
+  `0x483cf0` (+scalar `0x483cd0`); `0x483db0` release two members;
+  `0x483e10` activate + push entries (`0x555ce0`); `0x483ec0`
+  sub-dtor (0x65fad0, +scalar `0x483ea0`).
+- `0x483f20` name-dispatch table init (like `0x43d280`'s stacked
+  {name, fn} pairs); `0x483fe0` sorted insert (binary search with
+  compare callback + shift).
+- **Registered by address (tentative)**: `0x481250`, `0x4814f0`,
+  `0x481620`, `0x4819f0` (18k decompile units), `0x4828c0`,
+  `0x482b40`, `0x482d30` (19k units), `0x483ac0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
