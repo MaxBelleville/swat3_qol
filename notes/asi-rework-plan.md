@@ -112,8 +112,13 @@ lightmap-32 flip for `blmaps`, and movie fixing rides the IAT hook.
    The loader's answer is **UAL_EARLY**: a plugin with a
    `UAL_EARLY RCDATA {1}` resource gets its `DllMain` called from the
    loader's own `DllMain`, before the game's entry point, while
-   `InitializeASI` still runs at the normal time. Phase 0 verifies
-   this works with the shipped 9.7.4 loader and our mingw build.
+   `InitializeASI` still runs at the normal time. **Phase 0 (done
+   2026-12-15, `asi/spike/`): UAL_EARLY works with loader 10.1.3 —
+   ship that, not Enhanced's 9.7.4 (which has no early support;
+   `DontLoadFromDllMain=0` on 9.7.4 also proven as fallback).** Bonus
+   finding: the normal pass triggers at the game's `GetStartupInfoA`
+   (CRT startup), still before the engine object exists, and the ASI
+   resolved/called a renderer export in every mode.
 4. **Exe variants differ only in immediates/strings.** Byte-diffed
    `swat_original.exe` against all five variants found in Marvin's
    folder: differences are the marker byte (offset 721), the 4GB
@@ -342,12 +347,14 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
 
 ## 10. Phases (each ends with a build + in-game test by Marvin; commit per phase)
 
-- **Phase 0 — spike (no behavior change).** Stub ASI logging
-  timestamps from early `DllMain` and from `InitializeASI`, dropped
-  into `plugins\` next to the current build. Answers: does UAL_EARLY
-  fire with loader 9.7.4 + mingw-built resource? Does normal-pass
-  init beat the game's `Swat.ini` read? Does the ASI resolve a dummy
-  export from our `ddraw.dll`? Also confirm `llvm-windres` presence.
+- **Phase 0 — spike (DONE 2026-12-15, see `asi/spike/README.md`).**
+  Stub ASI logging timestamps from early `DllMain` and from
+  `InitializeASI`, dropped into `plugins\` next to the current build.
+  Answers: UAL_EARLY needs loader ≥10.x (Enhanced's 9.7.4 lacks it;
+  ship 10.1.3); normal-pass init fires at the game's
+  `GetStartupInfoA` (CRT startup), pre-engine, so it also beats the
+  `Swat.ini` read; ASI resolved/called a dummy renderer export in
+  all modes; `llvm-windres --target=pe-i386` builds the resource.
 - **Phase 1 — renderer API.** Slim renderer `main.cpp`, add API
   exports + window callback (internal behaviour identical; QoL still
   inside ddraw, now behind the callback). Test: renderer-only play
@@ -373,9 +380,9 @@ without breaking the renderer.
 
 ## 11. Risks & open questions
 
-- **UAL_EARLY vs loader version:** early loading is documented for
-  current loader builds; the shipped 9.7.4 binary must be spiked
-  (phase 0). Fallback documented in §8.
+- **UAL_EARLY vs loader version:** RESOLVED by phase 0 — ship loader
+  10.1.3 (has UAL_EARLY + DebugLog); 9.7.4 lacks both.
+  `DontLoadFromDllMain=0` on 9.7.4 proven as fallback (§8).
 - **Init timing:** `GameFixInstall` moving from first
   `DirectDrawCreate` to `InitializeASI` changes when engine-pointer
   writes happen. The one write that reads the live engine object
