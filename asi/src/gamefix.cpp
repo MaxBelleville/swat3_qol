@@ -1265,14 +1265,19 @@ static void PatchHitHooks() {
     uint8_t code[160];
     int n = 0;
     if (!ragOn) {
-        // blood only: the original cave, verbatim.
+        // blood only: the original cave, plus ecx save/restore in the pad slot
+        // (QoLBloodHit is __cdecl and clobbers ecx; the handler body reads its
+        // Vec3* from ecx - without the restore it intermittently faults at
+        // handler+0x69 fsub [ebx+8] with ebx=0, e.g. attract-mode fire).
         code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
         code[n++] = 0x68; *(int32_t*)(code + n) = SWAT_FN_SEH_BULLET_HIT; n += 4;   // push SEH handler (replicated)
         code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment for the C callee)
+        code[n++] = 0x89; code[n++] = 0x0c; code[n++] = 0x24;          // mov [esp],ecx (save bullet record)
         for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x20; }   // push dword [esp+32]: wz, wy, wx, flag, char
         code[n++] = 0x51;                                             // push ecx (bullet record)
         code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLBloodHit - (uintptr_t)(cave + n + 4)); n += 4;
         code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x18;          // add esp,24 (helper args)
+        code[n++] = 0x8b; code[n++] = 0x0c; code[n++] = 0x24;          // mov ecx,[esp] (bullet record restored)
         code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
         code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 7) - (uintptr_t)(cave + n + 4)); n += 4;
     } else {

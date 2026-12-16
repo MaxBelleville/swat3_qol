@@ -444,13 +444,17 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   poll moved to a new renderer BeginScene callback (API v5) restoring
   ddraw-era timing — present-time execution at the menu (half-built
   entity/keymap lists) caused intermittent startup corruption.
-  **Known remaining issue:** an intermittent (~1 in 6 boots, menu
-  idle only in our tests) heap-exec crash in the attract-mode world
-  tick / bullet-hit handler during menu scene preload; mission entry
-  itself is stable in testing. Helpers are session-gated now; root
-  cause not fully isolated (stock game likely has the same latent
-  attract-mode race — stock DirectDraw cannot run on modern Windows
-  here to baseline). Marvin to confirm in mission playtests.
+  **Known remaining issue — RESOLVED 2026-12-15:** the intermittent
+  menu-idle crash was two bugs, both ours: (1) missing root `Swat.ini`
+  (removed by Steam verify) left the engine paths object null, faulting
+  the startup cfg save at 0x522363 — ASI now recreates it in
+  GameFixEarly; (2) the blood-only bullet-hit cave never restored ecx
+  across the QoLBloodHit (__cdecl) call, so the handler's Vec3* (ebx=ecx)
+  was callee residue, intermittently 0 → fault at handler+0x69
+  (fsub [ebx+8]) during attract-mode fire. Fixed by saving ecx in the
+  cave pad slot; verified 6x12s + 3x30s menu soak + mission boot, zero
+  crashes (tools/soak.py). Mission entry was always stable because the
+  early-out residue differs in-session.
 - **Phase 5 — packaging/docs (DONE 2026-12-15).** Launcher: seven new
   toggles (manual mode, radio ×2, doors, shoot distance combo, random
   mission, require-same-build) + presence warnings (missing renderer/
