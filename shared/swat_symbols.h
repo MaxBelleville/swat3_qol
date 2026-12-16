@@ -352,6 +352,122 @@ static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65DB28 = 0x416d60;     // sub-object 
 static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65D908 = 0x416e00;     // sub-object dtor (vptr 0x65d908)
 static const uintptr_t SWAT_FN_TWOSTRING_DTOR5 = 0x416e80;        // two-string entry dtor (2 releases)
 static const uintptr_t SWAT_FN_DUALOBJ_CTOR6 = 0x416f40;          // dualobj ctor (vptr 0x65db98)
+// config getters + table facades + state predicates, batch 30
+static const uintptr_t SWAT_FN_CFG_GET_STRING = 0x42d270;         // config string by key (+found out-flag)
+static const uintptr_t SWAT_FN_CFG_GET_INT = 0x42d2b0;            // config int by key (tentative)
+static const uintptr_t SWAT_FN_CFG_GET_FLOAT = 0x42d300;          // config float by key
+static const uintptr_t SWAT_FN_CFG_GET_FLOAT2 = 0x42d360;         // config float variant
+static const uintptr_t SWAT_FN_CFG_GET_MULTI = 0x42d400;          // config multi-out getter
+static const uintptr_t SWAT_FN_INDEXED_GETTER_A = 0x42d230;       // bounds-checked entry[0]
+static const uintptr_t SWAT_FN_INDEXED_GETTER_B = 0x42d250;       // bounds-checked entry[1]
+static const uintptr_t SWAT_FN_LOG_FORMAT = 0x42d4b0;             // vsprintf -> engine log
+static const uintptr_t SWAT_FN_MS_TO_SEC = 0x42d4f0;              // duration * 0.001 via 0x55a730
+static const uintptr_t SWAT_FN_SKIN_FWD_461240 = 0x42d530;        // skin table facade -> 0x461240
+static const uintptr_t SWAT_FN_SKIN_FWD_443CA0 = 0x42d550;        // skin table facade -> 0x443ca0
+static const uintptr_t SWAT_FN_CHAR_FWD_443BE0 = 0x42d570;        // char table facade -> 0x443be0
+static const uintptr_t SWAT_FN_FWD_465F10 = 0x42d590;             // forward 0x465f10
+static const uintptr_t SWAT_FN_FWD_443CA0_A = 0x42d5b0;           // forward 0x443ca0 (a)
+static const uintptr_t SWAT_FN_FWD_55E060 = 0x42d5d0;             // forward 0x55e060(p,0)
+static const uintptr_t SWAT_FN_FWD_465F10_BOOL = 0x42d5f0;        // bool via 0x465f10 out-flag
+static const uintptr_t SWAT_FN_FWD_DATATABLE_FIND_EX = 0x42d630;  // forward DATATABLE_FIND_EX
+static const uintptr_t SWAT_FN_FWD_443CA0_B = 0x42d650;           // forward 0x443ca0 (b)
+static const uintptr_t SWAT_FN_GET_ANIM_TABLE = 0x42d670;         // AnimDataTable mod-aware loader
+static const uintptr_t SWAT_FN_GET_TRANS_TABLE = 0x42d6f0;        // TransDataTable mod-aware loader
+static const uintptr_t SWAT_FN_GET_SCRIPT_TABLE = 0x42d770;       // ScriptDataTable mod-aware loader
+static const uintptr_t SWAT_FN_GET_ITEM_TABLE = 0x42d9e0;         // ItemDataTable mod-aware loader
+static const uintptr_t SWAT_FN_EFFECT_FWD_FIND = 0x42d7f0;        // effect table -> BST_FIND_OR_DEFAULT
+static const uintptr_t SWAT_FN_EFFECT_FWD_INDEXED = 0x42d810;     // effect table -> INDEXED_GETTER2
+static const uintptr_t SWAT_FN_GET_LOCALIZED_STRING = 0x42d860;   // menustrings resolve + TEXT_SET
+static const uintptr_t SWAT_FN_CFG_GET_FLOAT_DEFAULT = 0x42d900;  // config float with default fallback
+static const uintptr_t SWAT_FN_MAPS_FWD_443CA0 = 0x42d970;        // maps table facade -> 0x443ca0
+static const uintptr_t SWAT_FN_MAPLOAD_FWD = 0x42d990;            // mapload table facade -> 0x448400
+static const uintptr_t SWAT_FN_OFFICER_FWD = 0x42d9c0;            // officer table facade -> 0x44fea0
+static const uintptr_t SWAT_FN_SPRITE_FWD_443BE0 = 0x42da60;      // sprite table facade -> 0x443be0
+static const uintptr_t SWAT_FN_SPRITE_FWD_443CA0 = 0x42da80;      // sprite table facade -> 0x443ca0
+static const uintptr_t SWAT_FN_ENSURE_AMMO_TABLE = 0x42daa0;      // ensure AmmoDataTable loaded
+static const uintptr_t SWAT_FN_ENSURE_CAMO_TABLE = 0x42dab0;      // ensure CamoDataTable loaded
+static const uintptr_t SWAT_FN_ARMOR_FACADE = 0x42dac0;           // armor table + FIND_OR_LOAD facade
+static const uintptr_t SWAT_FN_ENSURE_GUN_TABLE = 0x42dae0;       // ensure GunDataTable loaded
+static const uintptr_t SWAT_FN_GUN_FWD_443BE0 = 0x42daf0;         // gun table facade -> 0x443be0
+static const uintptr_t SWAT_FN_GUN_FWD_443CA0 = 0x42db10;         // gun table facade -> 0x443ca0
+static const uintptr_t SWAT_FN_DIALOG_FWD_COMPOSITE = 0x42db30;   // dialog table -> COMPOSITE_KEY_FIND
+static const uintptr_t SWAT_FN_WORLD_TRACE_A = 0x42db80;          // world trace forward (vtbl+0x34)
+static const uintptr_t SWAT_FN_WORLD_TRACE_B = 0x42dbb0;          // world trace forward (vtbl+0x38)
+static const uintptr_t SWAT_FN_DEFAULT_STRING_BY_ENUM = 0x42dbf0; // default strings table [idx*2]
+static const uintptr_t SWAT_FN_STRINGMAP_FIND_FWD = 0x42dc00;     // forward STRINGMAP_FIND
+static const uintptr_t SWAT_FN_VECPAIR_GET = 0x42dc20;            // dual vec3 out via 0x55e830
+static const uintptr_t SWAT_FN_ROSTER_NAME_GET = 0x42dc70;        // roster name string (or empty)
+static const uintptr_t SWAT_FN_SEED_GET = 0x42dc90;               // roster seed field +0xa8
+static const uintptr_t SWAT_FN_GET_FIELD_79C = 0x42dcb0;          // return [engine+0x79c]
+static const uintptr_t SWAT_FN_FILE_EXISTS_OR_EXT = 0x42dcc0;     // dot check else append ext + exists
+static const uintptr_t SWAT_FN_BITMAP_RESOLVE = 0x42dd70;         // append .bmp + exists check
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE = 0x42de30;         // texture ensure/init (tentative)
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE2 = 0x42dea0;        // texture ensure variant
+static const uintptr_t SWAT_FN_TEXTURE_CREATE = 0x42def0;         // "CreateTexture %d" maker + count++
+static const uintptr_t SWAT_FN_TEXTURED_QUAD = 0x42dfa0;          // textured quad draw (tentative)
+static const uintptr_t SWAT_FN_MODE_IS_NOT_SW = 0x42e080;         // engine+0x244 != 3
+static const uintptr_t SWAT_FN_ROSTER_FLAG_BIT1 = 0x42e0a0;       // roster+0x74 & 2
+static const uintptr_t SWAT_FN_ROSTER_FLAGS_A = 0x42e0c0;         // roster flags (bit0?1:bit3)
+static const uintptr_t SWAT_FN_ROSTER_FLAGS_B = 0x42e0e0;         // roster flags bit2&&bit0
+static const uintptr_t SWAT_FN_ROSTER_FLAG_BIT0 = 0x42e100;       // roster+0x74 & 1
+static const uintptr_t SWAT_FN_GET_FIELD_554 = 0x42e120;          // return [engine+0x554]
+static const uintptr_t SWAT_FN_GET_FIELD_558 = 0x42e130;          // return [engine+0x558]
+static const uintptr_t SWAT_FN_ROSTER_COMPOUND_FLAG = 0x42e140;   // compound flag predicate
+static const uintptr_t SWAT_FN_ENGINE_MASK_TEST = 0x42e170;       // engine+0x66c & param
+static const uintptr_t SWAT_FN_GET_FIELD_53C = 0x42e190;          // return [engine+0x53c]
+static const uintptr_t SWAT_FN_GET_FIELD_684 = 0x42e1b0;          // return [engine+0x684]
+static const uintptr_t SWAT_FN_MODE_IS_2 = 0x42e1c0;              // engine+0x554 == 2
+static const uintptr_t SWAT_FN_SET_FIELD_3C8 = 0x42e1e0;          // [engine+0x3c8] = param
+static const uintptr_t SWAT_FN_ROSTER_GET_88 = 0x42e1f0;          // roster+0x88 (mission active)
+static const uintptr_t SWAT_FN_ROSTER_GET_8C = 0x42e210;          // roster+0x8c
+static const uintptr_t SWAT_FN_ROSTER_GET_33C = 0x42e230;         // roster+0x33c
+static const uintptr_t SWAT_FN_TABLE_BYTE1_PRED = 0x42e250;       // GET_FIELD_7AC obj byte+0x1c == 1
+static const uintptr_t SWAT_FN_ROSTER_IS_1 = 0x42e2c0;            // roster+0xe4 == 1 (packed)
+static const uintptr_t SWAT_FN_ROSTER_MODE_IS_3 = 0x42e2e0;       // roster+0x44 == 3
+static const uintptr_t SWAT_FN_ROSTER_MODE_IS_2 = 0x42e300;       // roster+0x44 == 2
+static const uintptr_t SWAT_FN_ROSTER_MODE_IS_0 = 0x42e320;       // roster+0x44 == 0
+static const uintptr_t SWAT_FN_ROSTER_GET_84 = 0x42e360;          // roster+0x84
+static const uintptr_t SWAT_FN_FWD_45E2F0 = 0x42e380;             // GET_FIELD_7FC dispatch + 0x45e2f0
+static const uintptr_t SWAT_FN_FWD_43A690 = 0x42e3b0;             // forward 0x43a690
+static const uintptr_t SWAT_FN_FWD_43A750 = 0x42e3d0;             // forward 0x43a750
+static const uintptr_t SWAT_FN_FWD_43A790 = 0x42e3f0;             // forward 0x43a790
+static const uintptr_t SWAT_FN_NAME_GET_43A800 = 0x42e410;        // name string via 0x43a800 (+0xc)
+static const uintptr_t SWAT_FN_FLOAT_GET_43A800 = 0x42e460;       // float field +0x10 via 0x43a800 (default 1.0)
+static const uintptr_t SWAT_FN_FWD_43A860 = 0x42e4a0;             // forward 0x43a860
+static const uintptr_t SWAT_FN_FWD_43A8B0 = 0x42e4c0;             // forward 0x43a8b0
+static const uintptr_t SWAT_FN_FWD_43A970 = 0x42e4e0;             // forward 0x43a970
+static const uintptr_t SWAT_FN_FWD_43A920 = 0x42e500;             // forward 0x43a920
+static const uintptr_t SWAT_FN_PACK4 = 0x42e520;                  // pack 2 ints + 4 bytes (tentative)
+static const uintptr_t SWAT_FN_WORLD_DISPATCH7 = 0x42e610;        // world-context chooser dispatch (tentative)
+static const uintptr_t SWAT_FN_WORLD_DISPATCH1 = 0x42e670;        // world-context chooser -> 0x603980
+static const uintptr_t SWAT_FN_GATED_INIT_42E6B0 = 0x42e6b0;      // flag-gated init (counter 0x42e980)
+static const uintptr_t SWAT_FN_COUNTER_INC_MAX = 0x42e980;       // counter triplet inc (val/count/max)
+static const uintptr_t SWAT_FN_MISSION_CLEANUP = 0x42e9a0;        // mission-state cleanup (472530 + loop)
+static const uintptr_t SWAT_FN_PAIR_VALIDATE = 0x42eb10;          // dual lookup validation (tentative)
+static const uintptr_t SWAT_FN_FWD_460BB0 = 0x42eb90;             // forward 0x460bb0
+static const uintptr_t SWAT_FN_CLIENT_FWD_4E4F00 = 0x42ebb0;      // guarded forward 0x4e4f00 (client present)
+static const uintptr_t SWAT_FN_TRACERAY_COUNTER = 0x42ebd0;       // TraceRay stats bump + actor find
+static const uintptr_t SWAT_FN_STRING_COLLECT = 0x42ec40;         // collect trimmed strings (<=100)
+static const uintptr_t SWAT_FN_KEYVALUE_PARSE = 0x42ecb0;         // sscanf key/value parse (tentative)
+static const uintptr_t SWAT_FN_CREATE_BY_NAME = 0x42eed0;         // create object by type name (tentative)
+static const uintptr_t SWAT_FN_WORLD_FWD_5F3120 = 0x42f1b0;       // guarded forward 0x5f3120 (+0x14088)
+static const uintptr_t SWAT_FN_WORLD_FWD_5F9C00 = 0x42f330;       // guarded forward 0x5f9c00 (+0x1408c)
+static const uintptr_t SWAT_FN_FWD_460B00 = 0x42f370;             // forward 0x460b00
+static const uintptr_t SWAT_FN_SEGMENT_HELPER = 0x42f390;         // segment/intersect helper (tentative)
+static const uintptr_t SWAT_FN_COLOR_PACK = 0x42f4f0;             // pack color bytes -> 0x6066660
+static const uintptr_t SWAT_FN_FWD_454FF0 = 0x42f540;             // forward 0x454ff0
+static const uintptr_t SWAT_FN_BIG_QUERY_42F560 = 0x42f560;       // multi-param query (tentative)
+static const uintptr_t SWAT_FN_VPTR_RESET_PAIR = 0x42f6d0;        // both fields vptr = 0x65d56c
+static const uintptr_t SWAT_FN_CLIENT_FWD_4E03D0 = 0x42f740;      // guarded forward 0x4e03d0
+static const uintptr_t SWAT_FN_CLIENT_FWD_4E03F0 = 0x42f760;      // guarded forward 0x4e03f0
+static const uintptr_t SWAT_FN_CLIENT_FWD_4DEDA0 = 0x42f780;      // guarded forward 0x4deda0
+static const uintptr_t SWAT_FN_CLIENT_FWD_4E0540 = 0x42f7a0;      // guarded forward 0x4e0540
+static const uintptr_t SWAT_FN_CLIENT_FWD_4E06B0 = 0x42f7c0;      // guarded forward 0x4e06b0
+static const uintptr_t SWAT_FN_CMD_PARSE = 0x42f800;              // string command parser (tentative)
+static const uintptr_t SWAT_FN_CLIENT_PREDICATE = 0x42fbd0;       // client-present predicate (+roster mode)
+static const uintptr_t SWAT_FN_ACTOR_COLOR_NAME = 0x42fc10;       // color name by actor state
+static const uintptr_t SWAT_FN_COLOR_NAME_BY_ENUM = 0x42fd20;     // enum -> color name string
+static const uintptr_t SWAT_FN_COLOR_VALUE_BY_NAME = 0x42fda0;    // name -> RGB float triple
 // factory thunks (alloc -> product ctor in 0x5fxxxx-0x61xxxx), batch 24
 static const uintptr_t SWAT_FN_FACTORY_417850 = 0x417850;         // alloc 0x8c -> ctor 0x5f08b0 (mTimer)
 static const uintptr_t SWAT_FN_FACTORY_417D90 = 0x417d90;         // alloc 0xf0 -> ctor 0x5f5200

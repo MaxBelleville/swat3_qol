@@ -1245,6 +1245,74 @@ with a Ghidra containing-procedure walk before concluding it's data.
   (0x65e508), `0x42cfb0` (0x65e4f8), `0x42beb0` subclass dtor,
   `0x42bf50`-pair `0x42bfe0` above; two-string dtors `0x42afe0`.
 
+## Batch 30 — sweep 0x42d010–0x42fda0 (config getters, facades, state predicates, colors)
+
+- **Config value getters** via finder `0x56af20` (key → entry, value
+  string at +4, empty sentinel on miss): `0x42d270` string (+found
+  out-flag), `0x42d2b0` int, `0x42d300` float, `0x42d360` float
+  variant, `0x42d400` multi-out. Plus `0x42d230`/`0x42d250`
+  bounds-checked indexed getters.
+- **Table facades** (GET_TABLE(); forward): skin `0x42d530`
+  (→461240) / `0x42d550` (→443ca0), char `0x42d570` (→443be0),
+  direct `0x42d590` (→465f10), `0x42d5b0` (→443ca0), `0x42d5d0`
+  (→55e060), bool `0x42d5f0` (→465f10 out-flag), datatable-find-ex
+  `0x42d630`, `0x42d650` (→443ca0); effect `0x42d7f0` (→BST find-or-
+  default 42b260) / `0x42d810` (→indexed getter2 42b320); mapload
+  `0x42d970` (→443ca0) / `0x42d990` (→448400); officer `0x42d9c0`
+  (→44fea0); sprite `0x42da60` (→443be0) / `0x42da80` (→443ca0);
+  ensure-only `0x42daa0` (ammo) / `0x42dab0` (camo) / `0x42dae0`
+  (gun); gun `0x42daf0` (→443be0) / `0x42db10` (→443ca0); dialog
+  `0x42db30` (→composite-key find 425780). Armor facade
+  `0x42dac0` = GET_ARMOR + FIND_OR_LOAD.
+- **Mod-aware table loaders**: `0x42d670` AnimDataTable, `0x42d6f0`
+  TransDataTable, `0x42d770` ScriptDataTable, `0x42d9e0`
+  ItemDataTable — exists-check (`0x433b70`) then create
+  (`0x433c30`), `"mod%s"` fallback filename, delegates
+  (`0x407c0…` tail truncated in heads).
+- **Localized/config getters**: `0x42d860` (MenuStrings resolve +
+  TEXT_SET), `0x42d900` (Config float with default).
+- **World trace forwards**: `0x42db80`/`0x42dbb0` → world-obj
+  ([engine+0x4f4]+0x60) vtbl+0x34/+0x38 (the raymarch steps' traces).
+- **State predicates/getters** (engine/roster fields): mode checks
+  `0x42e080` (engine+0x244≠3), `0x42e2e0`/`300`/`320`
+  (roster+0x44 == 3/2/0), flag bits `0x42e0a0` (&2), `0x42e0c0`,
+  `0x42e0e0`, `0x42e100` (&1), roster getters `0x42dc70` (name),
+  `0x42dc90` (seed +0xa8), `0x42e1f0` (+0x88 active), `0x42e210`
+  (+0x8c), `0x42e230` (+0x33c), `0x42e360` (+0x84), engine getters
+  `0x42dcb0` (+0x79c), `0x42e120` (+0x554), `0x42e130` (+0x558),
+  `0x42e140` compound, `0x42e170` mask test (+0x66c&param),
+  `0x42e190` (+0x53c), `0x42e1b0` (+0x684), setter `0x42e1e0`
+  (+0x3c8), `0x42e250` (table obj byte+0x1c==1), `0x42e2c0`
+  (+0xe4==1 packed).
+- **World-chooser forwards**: `0x42e610`/`0x42e670` pick
+  [engine+0x4d4]+0xc13c vs [engine+0x4d8]+0x14094 by world-null
+  (mission vs menu context); guarded world forwards `0x42f1b0`
+  (→5f3120 if +0x14088), `0x42f330` (→5f9c00 if +0x1408c);
+  client-obj guards (`DAT_006c9888`) `0x42ebb0`, `0x42f740`,
+  `0x42f760`, `0x42f780`, `0x42f7a0`, `0x42f7c0`, predicate
+  `0x42fbd0`.
+- **Files/textures**: exists-or-append-ext `0x42dcc0`, bitmap
+  resolver `0x42dd70` (".bmp" append), texture ensure `0x42de30`/
+  `0x42dea0`, `CreateTexture %d` maker `0x42def0` (counter
+  0x69a690), textured quad `0x42dfa0` (intern + draw).
+- **Colors**: enum→name `0x42fd20` (purple/green/yellow/ltblue/
+  copper/pstlgreen/ltgray…), name→RGB floats `0x42fda0` (purple →
+  {0x3f1c28f6, 0x3eeb851f, 1.0}…), actor-state color name
+  `0x42fc10` (mode2 + byte+0xd6c==1 → "green"…), color packer
+  `0x42f4f0` (bytes from +0xb08 fields → `0x6066660`).
+- **Stats counters**: inc-max `0x42e980`, TraceRay counter bump +
+  actor find `0x42ebd0` (DAT_6c0d90/94/98 accumulators from
+  FRAME_UPDATE's stats), gated init `0x42e6b0`, mission cleanup
+  `0x42e9a0`, pair validation `0x42eb10`, string collect
+  `0x42ec40`, key/value parse `0x42ecb0`, create-by-type `0x42eed0`,
+  segment helper `0x42f390`, big query `0x42f560`, cmd parse
+  `0x42f800`, pack helper `0x42e520`, forwards `0x42e380`,
+  `0x42e3b0`, `0x42e3d0`, `0x42e3f0`, `0x42e4a0`, `0x42e4c0`,
+  `0x42e4e0`, `0x42e500`, `0x42f370`, `0x42f540`, name/float getters
+  via `0x43a800` (`0x42e410`/`0x42e460`), table getters
+  `0x42dc20` (dual vec3 out), default-string index `0x42dbf0`,
+  stringmap forward `0x42dc00`, vptr reset pair `0x42f6d0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -832,6 +832,351 @@ f+ SWAT_FN_TWOSTRING_DTOR5 1 @ 0x416e80
 s 0x416f40; afr SWAT_FN_DUALOBJ_CTOR6
 CC dualobj ctor  vptr 0x65db98  @ 0x416f40
 f+ SWAT_FN_DUALOBJ_CTOR6 1 @ 0x416f40
+s 0x42d270; afr SWAT_FN_CFG_GET_STRING
+CC config string by key  +found out-flag  @ 0x42d270
+f+ SWAT_FN_CFG_GET_STRING 1 @ 0x42d270
+s 0x42d2b0; afr SWAT_FN_CFG_GET_INT
+CC config int by key  tentative  @ 0x42d2b0
+f+ SWAT_FN_CFG_GET_INT 1 @ 0x42d2b0
+s 0x42d300; afr SWAT_FN_CFG_GET_FLOAT
+CC config float by key @ 0x42d300
+f+ SWAT_FN_CFG_GET_FLOAT 1 @ 0x42d300
+s 0x42d360; afr SWAT_FN_CFG_GET_FLOAT2
+CC config float variant @ 0x42d360
+f+ SWAT_FN_CFG_GET_FLOAT2 1 @ 0x42d360
+s 0x42d400; afr SWAT_FN_CFG_GET_MULTI
+CC config multi-out getter @ 0x42d400
+f+ SWAT_FN_CFG_GET_MULTI 1 @ 0x42d400
+s 0x42d230; afr SWAT_FN_INDEXED_GETTER_A
+CC bounds-checked entry 0  @ 0x42d230
+f+ SWAT_FN_INDEXED_GETTER_A 1 @ 0x42d230
+s 0x42d250; afr SWAT_FN_INDEXED_GETTER_B
+CC bounds-checked entry 1  @ 0x42d250
+f+ SWAT_FN_INDEXED_GETTER_B 1 @ 0x42d250
+s 0x42d4b0; afr SWAT_FN_LOG_FORMAT
+CC vsprintf -  engine log @ 0x42d4b0
+f+ SWAT_FN_LOG_FORMAT 1 @ 0x42d4b0
+s 0x42d4f0; afr SWAT_FN_MS_TO_SEC
+CC duration   0.001 via 0x55a730 @ 0x42d4f0
+f+ SWAT_FN_MS_TO_SEC 1 @ 0x42d4f0
+s 0x42d530; afr SWAT_FN_SKIN_FWD_461240
+CC skin table facade -  0x461240 @ 0x42d530
+f+ SWAT_FN_SKIN_FWD_461240 1 @ 0x42d530
+s 0x42d550; afr SWAT_FN_SKIN_FWD_443CA0
+CC skin table facade -  0x443ca0 @ 0x42d550
+f+ SWAT_FN_SKIN_FWD_443CA0 1 @ 0x42d550
+s 0x42d570; afr SWAT_FN_CHAR_FWD_443BE0
+CC char table facade -  0x443be0 @ 0x42d570
+f+ SWAT_FN_CHAR_FWD_443BE0 1 @ 0x42d570
+s 0x42d590; afr SWAT_FN_FWD_465F10
+CC forward 0x465f10 @ 0x42d590
+f+ SWAT_FN_FWD_465F10 1 @ 0x42d590
+s 0x42d5b0; afr SWAT_FN_FWD_443CA0_A
+CC forward 0x443ca0  a  @ 0x42d5b0
+f+ SWAT_FN_FWD_443CA0_A 1 @ 0x42d5b0
+s 0x42d5d0; afr SWAT_FN_FWD_55E060
+CC forward 0x55e060 p,0  @ 0x42d5d0
+f+ SWAT_FN_FWD_55E060 1 @ 0x42d5d0
+s 0x42d5f0; afr SWAT_FN_FWD_465F10_BOOL
+CC bool via 0x465f10 out-flag @ 0x42d5f0
+f+ SWAT_FN_FWD_465F10_BOOL 1 @ 0x42d5f0
+s 0x42d630; afr SWAT_FN_FWD_DATATABLE_FIND_EX
+CC forward DATATABLE_FIND_EX @ 0x42d630
+f+ SWAT_FN_FWD_DATATABLE_FIND_EX 1 @ 0x42d630
+s 0x42d650; afr SWAT_FN_FWD_443CA0_B
+CC forward 0x443ca0  b  @ 0x42d650
+f+ SWAT_FN_FWD_443CA0_B 1 @ 0x42d650
+s 0x42d670; afr SWAT_FN_GET_ANIM_TABLE
+CC AnimDataTable mod-aware loader @ 0x42d670
+f+ SWAT_FN_GET_ANIM_TABLE 1 @ 0x42d670
+s 0x42d6f0; afr SWAT_FN_GET_TRANS_TABLE
+CC TransDataTable mod-aware loader @ 0x42d6f0
+f+ SWAT_FN_GET_TRANS_TABLE 1 @ 0x42d6f0
+s 0x42d770; afr SWAT_FN_GET_SCRIPT_TABLE
+CC ScriptDataTable mod-aware loader @ 0x42d770
+f+ SWAT_FN_GET_SCRIPT_TABLE 1 @ 0x42d770
+s 0x42d9e0; afr SWAT_FN_GET_ITEM_TABLE
+CC ItemDataTable mod-aware loader @ 0x42d9e0
+f+ SWAT_FN_GET_ITEM_TABLE 1 @ 0x42d9e0
+s 0x42d7f0; afr SWAT_FN_EFFECT_FWD_FIND
+CC effect table -  BST_FIND_OR_DEFAULT @ 0x42d7f0
+f+ SWAT_FN_EFFECT_FWD_FIND 1 @ 0x42d7f0
+s 0x42d810; afr SWAT_FN_EFFECT_FWD_INDEXED
+CC effect table -  INDEXED_GETTER2 @ 0x42d810
+f+ SWAT_FN_EFFECT_FWD_INDEXED 1 @ 0x42d810
+s 0x42d860; afr SWAT_FN_GET_LOCALIZED_STRING
+CC menustrings resolve + TEXT_SET @ 0x42d860
+f+ SWAT_FN_GET_LOCALIZED_STRING 1 @ 0x42d860
+s 0x42d900; afr SWAT_FN_CFG_GET_FLOAT_DEFAULT
+CC config float with default fallback @ 0x42d900
+f+ SWAT_FN_CFG_GET_FLOAT_DEFAULT 1 @ 0x42d900
+s 0x42d970; afr SWAT_FN_MAPS_FWD_443CA0
+CC maps table facade -  0x443ca0 @ 0x42d970
+f+ SWAT_FN_MAPS_FWD_443CA0 1 @ 0x42d970
+s 0x42d990; afr SWAT_FN_MAPLOAD_FWD
+CC mapload table facade -  0x448400 @ 0x42d990
+f+ SWAT_FN_MAPLOAD_FWD 1 @ 0x42d990
+s 0x42d9c0; afr SWAT_FN_OFFICER_FWD
+CC officer table facade -  0x44fea0 @ 0x42d9c0
+f+ SWAT_FN_OFFICER_FWD 1 @ 0x42d9c0
+s 0x42da60; afr SWAT_FN_SPRITE_FWD_443BE0
+CC sprite table facade -  0x443be0 @ 0x42da60
+f+ SWAT_FN_SPRITE_FWD_443BE0 1 @ 0x42da60
+s 0x42da80; afr SWAT_FN_SPRITE_FWD_443CA0
+CC sprite table facade -  0x443ca0 @ 0x42da80
+f+ SWAT_FN_SPRITE_FWD_443CA0 1 @ 0x42da80
+s 0x42daa0; afr SWAT_FN_ENSURE_AMMO_TABLE
+CC ensure AmmoDataTable loaded @ 0x42daa0
+f+ SWAT_FN_ENSURE_AMMO_TABLE 1 @ 0x42daa0
+s 0x42dab0; afr SWAT_FN_ENSURE_CAMO_TABLE
+CC ensure CamoDataTable loaded @ 0x42dab0
+f+ SWAT_FN_ENSURE_CAMO_TABLE 1 @ 0x42dab0
+s 0x42dac0; afr SWAT_FN_ARMOR_FACADE
+CC armor table + FIND_OR_LOAD facade @ 0x42dac0
+f+ SWAT_FN_ARMOR_FACADE 1 @ 0x42dac0
+s 0x42dae0; afr SWAT_FN_ENSURE_GUN_TABLE
+CC ensure GunDataTable loaded @ 0x42dae0
+f+ SWAT_FN_ENSURE_GUN_TABLE 1 @ 0x42dae0
+s 0x42daf0; afr SWAT_FN_GUN_FWD_443BE0
+CC gun table facade -  0x443be0 @ 0x42daf0
+f+ SWAT_FN_GUN_FWD_443BE0 1 @ 0x42daf0
+s 0x42db10; afr SWAT_FN_GUN_FWD_443CA0
+CC gun table facade -  0x443ca0 @ 0x42db10
+f+ SWAT_FN_GUN_FWD_443CA0 1 @ 0x42db10
+s 0x42db30; afr SWAT_FN_DIALOG_FWD_COMPOSITE
+CC dialog table -  COMPOSITE_KEY_FIND @ 0x42db30
+f+ SWAT_FN_DIALOG_FWD_COMPOSITE 1 @ 0x42db30
+s 0x42db80; afr SWAT_FN_WORLD_TRACE_A
+CC world trace forward  vtbl+0x34  @ 0x42db80
+f+ SWAT_FN_WORLD_TRACE_A 1 @ 0x42db80
+s 0x42dbb0; afr SWAT_FN_WORLD_TRACE_B
+CC world trace forward  vtbl+0x38  @ 0x42dbb0
+f+ SWAT_FN_WORLD_TRACE_B 1 @ 0x42dbb0
+s 0x42dbf0; afr SWAT_FN_DEFAULT_STRING_BY_ENUM
+CC default strings table  idx 2  @ 0x42dbf0
+f+ SWAT_FN_DEFAULT_STRING_BY_ENUM 1 @ 0x42dbf0
+s 0x42dc00; afr SWAT_FN_STRINGMAP_FIND_FWD
+CC forward STRINGMAP_FIND @ 0x42dc00
+f+ SWAT_FN_STRINGMAP_FIND_FWD 1 @ 0x42dc00
+s 0x42dc20; afr SWAT_FN_VECPAIR_GET
+CC dual vec3 out via 0x55e830 @ 0x42dc20
+f+ SWAT_FN_VECPAIR_GET 1 @ 0x42dc20
+s 0x42dc70; afr SWAT_FN_ROSTER_NAME_GET
+CC roster name string  or empty  @ 0x42dc70
+f+ SWAT_FN_ROSTER_NAME_GET 1 @ 0x42dc70
+s 0x42dc90; afr SWAT_FN_SEED_GET
+CC roster seed field +0xa8 @ 0x42dc90
+f+ SWAT_FN_SEED_GET 1 @ 0x42dc90
+s 0x42dcb0; afr SWAT_FN_GET_FIELD_79C
+CC return  engine+0x79c  @ 0x42dcb0
+f+ SWAT_FN_GET_FIELD_79C 1 @ 0x42dcb0
+s 0x42dcc0; afr SWAT_FN_FILE_EXISTS_OR_EXT
+CC dot check else append ext + exists @ 0x42dcc0
+f+ SWAT_FN_FILE_EXISTS_OR_EXT 1 @ 0x42dcc0
+s 0x42dd70; afr SWAT_FN_BITMAP_RESOLVE
+CC append .bmp + exists check @ 0x42dd70
+f+ SWAT_FN_BITMAP_RESOLVE 1 @ 0x42dd70
+s 0x42de30; afr SWAT_FN_TEXTURE_ENSURE
+CC texture ensure/init  tentative  @ 0x42de30
+f+ SWAT_FN_TEXTURE_ENSURE 1 @ 0x42de30
+s 0x42dea0; afr SWAT_FN_TEXTURE_ENSURE2
+CC texture ensure variant @ 0x42dea0
+f+ SWAT_FN_TEXTURE_ENSURE2 1 @ 0x42dea0
+s 0x565f30; afr SWAT_FN_TEXTURE_CREATE
+CC CTexture::Create  Enhanced  @ 0x565f30
+f+ SWAT_FN_TEXTURE_CREATE 1 @ 0x565f30
+s 0x42dfa0; afr SWAT_FN_TEXTURED_QUAD
+CC textured quad draw  tentative  @ 0x42dfa0
+f+ SWAT_FN_TEXTURED_QUAD 1 @ 0x42dfa0
+s 0x42e080; afr SWAT_FN_MODE_IS_NOT_SW
+CC engine+0x244  = 3 @ 0x42e080
+f+ SWAT_FN_MODE_IS_NOT_SW 1 @ 0x42e080
+s 0x42e0a0; afr SWAT_FN_ROSTER_FLAG_BIT1
+CC roster+0x74   2 @ 0x42e0a0
+f+ SWAT_FN_ROSTER_FLAG_BIT1 1 @ 0x42e0a0
+s 0x42e0c0; afr SWAT_FN_ROSTER_FLAGS_A
+CC roster flags  bit0 1:bit3  @ 0x42e0c0
+f+ SWAT_FN_ROSTER_FLAGS_A 1 @ 0x42e0c0
+s 0x42e0e0; afr SWAT_FN_ROSTER_FLAGS_B
+CC roster flags bit2  bit0 @ 0x42e0e0
+f+ SWAT_FN_ROSTER_FLAGS_B 1 @ 0x42e0e0
+s 0x42e100; afr SWAT_FN_ROSTER_FLAG_BIT0
+CC roster+0x74   1 @ 0x42e100
+f+ SWAT_FN_ROSTER_FLAG_BIT0 1 @ 0x42e100
+s 0x42e120; afr SWAT_FN_GET_FIELD_554
+CC return  engine+0x554  @ 0x42e120
+f+ SWAT_FN_GET_FIELD_554 1 @ 0x42e120
+s 0x42e130; afr SWAT_FN_GET_FIELD_558
+CC return  engine+0x558  @ 0x42e130
+f+ SWAT_FN_GET_FIELD_558 1 @ 0x42e130
+s 0x42e140; afr SWAT_FN_ROSTER_COMPOUND_FLAG
+CC compound flag predicate @ 0x42e140
+f+ SWAT_FN_ROSTER_COMPOUND_FLAG 1 @ 0x42e140
+s 0x42e170; afr SWAT_FN_ENGINE_MASK_TEST
+CC engine+0x66c   param @ 0x42e170
+f+ SWAT_FN_ENGINE_MASK_TEST 1 @ 0x42e170
+s 0x42e190; afr SWAT_FN_GET_FIELD_53C
+CC return  engine+0x53c  @ 0x42e190
+f+ SWAT_FN_GET_FIELD_53C 1 @ 0x42e190
+s 0x42e1b0; afr SWAT_FN_GET_FIELD_684
+CC return  engine+0x684  @ 0x42e1b0
+f+ SWAT_FN_GET_FIELD_684 1 @ 0x42e1b0
+s 0x42e1c0; afr SWAT_FN_MODE_IS_2
+CC engine+0x554 == 2 @ 0x42e1c0
+f+ SWAT_FN_MODE_IS_2 1 @ 0x42e1c0
+s 0x42e1e0; afr SWAT_FN_SET_FIELD_3C8
+CC  engine+0x3c8  = param @ 0x42e1e0
+f+ SWAT_FN_SET_FIELD_3C8 1 @ 0x42e1e0
+s 0x42e1f0; afr SWAT_FN_ROSTER_GET_88
+CC roster+0x88  mission active  @ 0x42e1f0
+f+ SWAT_FN_ROSTER_GET_88 1 @ 0x42e1f0
+s 0x42e210; afr SWAT_FN_ROSTER_GET_8C
+CC roster+0x8c @ 0x42e210
+f+ SWAT_FN_ROSTER_GET_8C 1 @ 0x42e210
+s 0x42e230; afr SWAT_FN_ROSTER_GET_33C
+CC roster+0x33c @ 0x42e230
+f+ SWAT_FN_ROSTER_GET_33C 1 @ 0x42e230
+s 0x42e250; afr SWAT_FN_TABLE_BYTE1_PRED
+CC GET_FIELD_7AC obj byte+0x1c == 1 @ 0x42e250
+f+ SWAT_FN_TABLE_BYTE1_PRED 1 @ 0x42e250
+s 0x42e2c0; afr SWAT_FN_ROSTER_IS_1
+CC roster+0xe4 == 1  packed  @ 0x42e2c0
+f+ SWAT_FN_ROSTER_IS_1 1 @ 0x42e2c0
+s 0x42e2e0; afr SWAT_FN_ROSTER_MODE_IS_3
+CC roster+0x44 == 3 @ 0x42e2e0
+f+ SWAT_FN_ROSTER_MODE_IS_3 1 @ 0x42e2e0
+s 0x42e300; afr SWAT_FN_ROSTER_MODE_IS_2
+CC roster+0x44 == 2 @ 0x42e300
+f+ SWAT_FN_ROSTER_MODE_IS_2 1 @ 0x42e300
+s 0x42e320; afr SWAT_FN_ROSTER_MODE_IS_0
+CC roster+0x44 == 0 @ 0x42e320
+f+ SWAT_FN_ROSTER_MODE_IS_0 1 @ 0x42e320
+s 0x42e360; afr SWAT_FN_ROSTER_GET_84
+CC roster+0x84 @ 0x42e360
+f+ SWAT_FN_ROSTER_GET_84 1 @ 0x42e360
+s 0x42e380; afr SWAT_FN_FWD_45E2F0
+CC GET_FIELD_7FC dispatch + 0x45e2f0 @ 0x42e380
+f+ SWAT_FN_FWD_45E2F0 1 @ 0x42e380
+s 0x42e3b0; afr SWAT_FN_FWD_43A690
+CC forward 0x43a690 @ 0x42e3b0
+f+ SWAT_FN_FWD_43A690 1 @ 0x42e3b0
+s 0x42e3d0; afr SWAT_FN_FWD_43A750
+CC forward 0x43a750 @ 0x42e3d0
+f+ SWAT_FN_FWD_43A750 1 @ 0x42e3d0
+s 0x42e3f0; afr SWAT_FN_FWD_43A790
+CC forward 0x43a790 @ 0x42e3f0
+f+ SWAT_FN_FWD_43A790 1 @ 0x42e3f0
+s 0x42e410; afr SWAT_FN_NAME_GET_43A800
+CC name string via 0x43a800  +0xc  @ 0x42e410
+f+ SWAT_FN_NAME_GET_43A800 1 @ 0x42e410
+s 0x42e460; afr SWAT_FN_FLOAT_GET_43A800
+CC float field +0x10 via 0x43a800  default 1.0  @ 0x42e460
+f+ SWAT_FN_FLOAT_GET_43A800 1 @ 0x42e460
+s 0x42e4a0; afr SWAT_FN_FWD_43A860
+CC forward 0x43a860 @ 0x42e4a0
+f+ SWAT_FN_FWD_43A860 1 @ 0x42e4a0
+s 0x42e4c0; afr SWAT_FN_FWD_43A8B0
+CC forward 0x43a8b0 @ 0x42e4c0
+f+ SWAT_FN_FWD_43A8B0 1 @ 0x42e4c0
+s 0x42e4e0; afr SWAT_FN_FWD_43A970
+CC forward 0x43a970 @ 0x42e4e0
+f+ SWAT_FN_FWD_43A970 1 @ 0x42e4e0
+s 0x42e500; afr SWAT_FN_FWD_43A920
+CC forward 0x43a920 @ 0x42e500
+f+ SWAT_FN_FWD_43A920 1 @ 0x42e500
+s 0x42e520; afr SWAT_FN_PACK4
+CC pack 2 ints + 4 bytes  tentative  @ 0x42e520
+f+ SWAT_FN_PACK4 1 @ 0x42e520
+s 0x42e610; afr SWAT_FN_WORLD_DISPATCH7
+CC world-context chooser dispatch  tentative  @ 0x42e610
+f+ SWAT_FN_WORLD_DISPATCH7 1 @ 0x42e610
+s 0x42e670; afr SWAT_FN_WORLD_DISPATCH1
+CC world-context chooser -  0x603980 @ 0x42e670
+f+ SWAT_FN_WORLD_DISPATCH1 1 @ 0x42e670
+s 0x42e6b0; afr SWAT_FN_GATED_INIT_42E6B0
+CC flag-gated init  counter 0x42e980  @ 0x42e6b0
+f+ SWAT_FN_GATED_INIT_42E6B0 1 @ 0x42e6b0
+s 0x42e980; afr SWAT_FN_COUNTER_INC_MAX
+CC counter triplet inc  val/count/max  @ 0x42e980
+f+ SWAT_FN_COUNTER_INC_MAX 1 @ 0x42e980
+s 0x42e9a0; afr SWAT_FN_MISSION_CLEANUP
+CC mission-state cleanup  472530 + loop  @ 0x42e9a0
+f+ SWAT_FN_MISSION_CLEANUP 1 @ 0x42e9a0
+s 0x42eb10; afr SWAT_FN_PAIR_VALIDATE
+CC dual lookup validation  tentative  @ 0x42eb10
+f+ SWAT_FN_PAIR_VALIDATE 1 @ 0x42eb10
+s 0x42eb90; afr SWAT_FN_FWD_460BB0
+CC forward 0x460bb0 @ 0x42eb90
+f+ SWAT_FN_FWD_460BB0 1 @ 0x42eb90
+s 0x42ebb0; afr SWAT_FN_CLIENT_FWD_4E4F00
+CC guarded forward 0x4e4f00  client present  @ 0x42ebb0
+f+ SWAT_FN_CLIENT_FWD_4E4F00 1 @ 0x42ebb0
+s 0x42ebd0; afr SWAT_FN_TRACERAY_COUNTER
+CC TraceRay stats bump + actor find @ 0x42ebd0
+f+ SWAT_FN_TRACERAY_COUNTER 1 @ 0x42ebd0
+s 0x42ec40; afr SWAT_FN_STRING_COLLECT
+CC collect trimmed strings   =100  @ 0x42ec40
+f+ SWAT_FN_STRING_COLLECT 1 @ 0x42ec40
+s 0x42ecb0; afr SWAT_FN_KEYVALUE_PARSE
+CC sscanf key/value parse  tentative  @ 0x42ecb0
+f+ SWAT_FN_KEYVALUE_PARSE 1 @ 0x42ecb0
+s 0x42eed0; afr SWAT_FN_CREATE_BY_NAME
+CC create object by type name  tentative  @ 0x42eed0
+f+ SWAT_FN_CREATE_BY_NAME 1 @ 0x42eed0
+s 0x42f1b0; afr SWAT_FN_WORLD_FWD_5F3120
+CC guarded forward 0x5f3120  +0x14088  @ 0x42f1b0
+f+ SWAT_FN_WORLD_FWD_5F3120 1 @ 0x42f1b0
+s 0x42f330; afr SWAT_FN_WORLD_FWD_5F9C00
+CC guarded forward 0x5f9c00  +0x1408c  @ 0x42f330
+f+ SWAT_FN_WORLD_FWD_5F9C00 1 @ 0x42f330
+s 0x42f370; afr SWAT_FN_FWD_460B00
+CC forward 0x460b00 @ 0x42f370
+f+ SWAT_FN_FWD_460B00 1 @ 0x42f370
+s 0x42f390; afr SWAT_FN_SEGMENT_HELPER
+CC segment/intersect helper  tentative  @ 0x42f390
+f+ SWAT_FN_SEGMENT_HELPER 1 @ 0x42f390
+s 0x42f4f0; afr SWAT_FN_COLOR_PACK
+CC pack color bytes -  0x6066660 @ 0x42f4f0
+f+ SWAT_FN_COLOR_PACK 1 @ 0x42f4f0
+s 0x42f540; afr SWAT_FN_FWD_454FF0
+CC forward 0x454ff0 @ 0x42f540
+f+ SWAT_FN_FWD_454FF0 1 @ 0x42f540
+s 0x42f560; afr SWAT_FN_BIG_QUERY_42F560
+CC multi-param query  tentative  @ 0x42f560
+f+ SWAT_FN_BIG_QUERY_42F560 1 @ 0x42f560
+s 0x42f6d0; afr SWAT_FN_VPTR_RESET_PAIR
+CC both fields vptr = 0x65d56c @ 0x42f6d0
+f+ SWAT_FN_VPTR_RESET_PAIR 1 @ 0x42f6d0
+s 0x42f740; afr SWAT_FN_CLIENT_FWD_4E03D0
+CC guarded forward 0x4e03d0 @ 0x42f740
+f+ SWAT_FN_CLIENT_FWD_4E03D0 1 @ 0x42f740
+s 0x42f760; afr SWAT_FN_CLIENT_FWD_4E03F0
+CC guarded forward 0x4e03f0 @ 0x42f760
+f+ SWAT_FN_CLIENT_FWD_4E03F0 1 @ 0x42f760
+s 0x42f780; afr SWAT_FN_CLIENT_FWD_4DEDA0
+CC guarded forward 0x4deda0 @ 0x42f780
+f+ SWAT_FN_CLIENT_FWD_4DEDA0 1 @ 0x42f780
+s 0x42f7a0; afr SWAT_FN_CLIENT_FWD_4E0540
+CC guarded forward 0x4e0540 @ 0x42f7a0
+f+ SWAT_FN_CLIENT_FWD_4E0540 1 @ 0x42f7a0
+s 0x42f7c0; afr SWAT_FN_CLIENT_FWD_4E06B0
+CC guarded forward 0x4e06b0 @ 0x42f7c0
+f+ SWAT_FN_CLIENT_FWD_4E06B0 1 @ 0x42f7c0
+s 0x42f800; afr SWAT_FN_CMD_PARSE
+CC string command parser  tentative  @ 0x42f800
+f+ SWAT_FN_CMD_PARSE 1 @ 0x42f800
+s 0x42fbd0; afr SWAT_FN_CLIENT_PREDICATE
+CC client-present predicate  +roster mode  @ 0x42fbd0
+f+ SWAT_FN_CLIENT_PREDICATE 1 @ 0x42fbd0
+s 0x42fc10; afr SWAT_FN_ACTOR_COLOR_NAME
+CC color name by actor state @ 0x42fc10
+f+ SWAT_FN_ACTOR_COLOR_NAME 1 @ 0x42fc10
+s 0x42fd20; afr SWAT_FN_COLOR_NAME_BY_ENUM
+CC enum -  color name string @ 0x42fd20
+f+ SWAT_FN_COLOR_NAME_BY_ENUM 1 @ 0x42fd20
+s 0x42fda0; afr SWAT_FN_COLOR_VALUE_BY_NAME
+CC name -  RGB float triple @ 0x42fda0
+f+ SWAT_FN_COLOR_VALUE_BY_NAME 1 @ 0x42fda0
 s 0x417850; afr SWAT_FN_FACTORY_417850
 CC alloc 0x8c -  ctor 0x5f08b0  mTimer  @ 0x417850
 f+ SWAT_FN_FACTORY_417850 1 @ 0x417850
@@ -1543,9 +1888,6 @@ f+ SWAT_FN_SET_VIEWPORT 1 @ 0x55ac30
 s 0x406450; afr SWAT_FN_VIEW_UPDATE_VIEWPORT
 CC ViewGame::UpdateViewport  Enhanced  @ 0x406450
 f+ SWAT_FN_VIEW_UPDATE_VIEWPORT 1 @ 0x406450
-s 0x565f30; afr SWAT_FN_TEXTURE_CREATE
-CC CTexture::Create  Enhanced  @ 0x565f30
-f+ SWAT_FN_TEXTURE_CREATE 1 @ 0x565f30
 s 0x5661f0; afr SWAT_FN_TEXTURE_LOAD_FROM_STREAM
 CC CTexture::LoadFromStream  Enhanced  @ 0x5661f0
 f+ SWAT_FN_TEXTURE_LOAD_FROM_STREAM 1 @ 0x5661f0
