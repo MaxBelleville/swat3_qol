@@ -2220,6 +2220,30 @@ Again a Rizin-sparse WON region: 22 listed, 11 recovered by Ghidra walk.
   (8449 units), `0x47be80`, `0x47c070`, `0x47c4b0` (5629),
   `0x47ca40` (3400), `0x47cd30` (4927 bytes / 39717 units).
 
+## Batch 56 — sweep 0x47e000–0x481000 (WON connection/session internals)
+
+WON networking again: 26 listed by Rizin, 4 more recovered by walk.
+
+- Refcount release `0x47e0d0` ([+0x5c]); dtor chain
+  `0x47e170` (+scalar `0x47e150`); WON client ctor #2 `0x47f0a0`
+  (reuses 0x4493c0 base, vptr 0x65faa8, members 0x65fb…); big dtor
+  `0x47f1c0` (+scalar `0x47f1a0`, vptr 0x65fb30); timer field init
+  `0x47f3b0` ([+0xe0]=0, [+0xe4]=0xffff after `SWAT_FN_INIT_TIMER_30`).
+- Teardown `0x47f9e0`: releases the socket object at +0x80
+  (refcounted), zeroes +0x6c, resets u16 +0xd4 to 0xffff.
+- Small tagged ctor `0x47e290` (vptr 0x65fb20); u16 array copy
+  `0x47f070`; wrapper `0x480850` (`0x5cb970(8,8,0x20000,0x20000,0)`);
+  find-by-name `0x480870` (strcmp at entry+2 in +0x58 list);
+  decimal formatter `0x480a50` (`0x62c3d9` base 10 + smart-string
+  assign into global buffer 0x6c91e0).
+- **Registered by address (tentative)**: `0x47e2b0`, `0x47e540`,
+  `0x47e890`, `0x47e9d0`, `0x47eb60`, `0x47f3d0`, `0x47f5c0`,
+  `0x47fa70`, `0x47fc20`, `0x47fd40`, `0x47fe70`, `0x480280`,
+  `0x4806c0`, `0x4808d0`, `0x480b50`, `0x480c10`, `0x480e40` —
+  WON session/connection protocol functions whose exact roles need
+  targeted follow-ups (notably they cluster around the WON client at
+  `DAT_006c9268` and the socket object at +0x80).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

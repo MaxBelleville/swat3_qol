@@ -3307,6 +3307,96 @@ f+ SWAT_FN_FIND_ENTRY_NAME_1A4 1 @ 0x47ccd0
 s 0x47cd30; afr SWAT_FN_BIG_47CD30
 CC huge function  4927 bytes  unmapped detail  @ 0x47cd30
 f+ SWAT_FN_BIG_47CD30 1 @ 0x47cd30
+s 0x47e0d0; afr SWAT_FN_RELEASE_5C
+CC refcount release  +0x5c  @ 0x47e0d0
+f+ SWAT_FN_RELEASE_5C 1 @ 0x47e0d0
+s 0x47e150; afr SWAT_FN_SCALAR_DTOR_47E150
+CC scalar deleting dtor -  0x47e170 @ 0x47e150
+f+ SWAT_FN_SCALAR_DTOR_47E150 1 @ 0x47e150
+s 0x47e170; afr SWAT_FN_DTOR_47E170
+CC session object dtor @ 0x47e170
+f+ SWAT_FN_DTOR_47E170 1 @ 0x47e170
+s 0x47e290; afr SWAT_FN_TAGGED_CTOR_47E290
+CC small tagged ctor  vptr 0x65fb20  @ 0x47e290
+f+ SWAT_FN_TAGGED_CTOR_47E290 1 @ 0x47e290
+s 0x47e2b0; afr SWAT_FN_BIG_47E2B0
+CC WON session function  tentative  @ 0x47e2b0
+f+ SWAT_FN_BIG_47E2B0 1 @ 0x47e2b0
+s 0x47e540; afr SWAT_FN_BIG_47E540
+CC WON session function  tentative  @ 0x47e540
+f+ SWAT_FN_BIG_47E540 1 @ 0x47e540
+s 0x47e890; afr SWAT_FN_BIG_47E890
+CC WON session function  tentative  @ 0x47e890
+f+ SWAT_FN_BIG_47E890 1 @ 0x47e890
+s 0x47e9d0; afr SWAT_FN_BIG_47E9D0
+CC WON session function  tentative  @ 0x47e9d0
+f+ SWAT_FN_BIG_47E9D0 1 @ 0x47e9d0
+s 0x47eb60; afr SWAT_FN_BIG_47EB60
+CC WON session function  tentative  @ 0x47eb60
+f+ SWAT_FN_BIG_47EB60 1 @ 0x47eb60
+s 0x47f070; afr SWAT_FN_U16_ARRAY_COPY
+CC copy N u16 words @ 0x47f070
+f+ SWAT_FN_U16_ARRAY_COPY 1 @ 0x47f070
+s 0x47f0a0; afr SWAT_FN_WONCLIENT_CTOR2
+CC WON client ctor  2  vptr 0x65faa8  @ 0x47f0a0
+f+ SWAT_FN_WONCLIENT_CTOR2 1 @ 0x47f0a0
+s 0x47f1a0; afr SWAT_FN_SCALAR_DTOR_47F1A0
+CC scalar deleting dtor -  0x47f1c0 @ 0x47f1a0
+f+ SWAT_FN_SCALAR_DTOR_47F1A0 1 @ 0x47f1a0
+s 0x47f1c0; afr SWAT_FN_DTOR_47F1C0
+CC big dtor  vptr 0x65fb30  @ 0x47f1c0
+f+ SWAT_FN_DTOR_47F1C0 1 @ 0x47f1c0
+s 0x47f3b0; afr SWAT_FN_TIMER_FIELDS_INIT
+CC timer init + fields @ 0x47f3b0
+f+ SWAT_FN_TIMER_FIELDS_INIT 1 @ 0x47f3b0
+s 0x47f3d0; afr SWAT_FN_BIG_47F3D0
+CC WON function  tentative  @ 0x47f3d0
+f+ SWAT_FN_BIG_47F3D0 1 @ 0x47f3d0
+s 0x47f5c0; afr SWAT_FN_BIG_47F5C0
+CC WON function  tentative  @ 0x47f5c0
+f+ SWAT_FN_BIG_47F5C0 1 @ 0x47f5c0
+s 0x47f9e0; afr SWAT_FN_TEARDOWN_47F9E0
+CC release socket +0x80, reset fields @ 0x47f9e0
+f+ SWAT_FN_TEARDOWN_47F9E0 1 @ 0x47f9e0
+s 0x47fa70; afr SWAT_FN_BIG_47FA70
+CC WON function  tentative  @ 0x47fa70
+f+ SWAT_FN_BIG_47FA70 1 @ 0x47fa70
+s 0x47fc20; afr SWAT_FN_BIG_47FC20
+CC WON function  tentative  @ 0x47fc20
+f+ SWAT_FN_BIG_47FC20 1 @ 0x47fc20
+s 0x47fd40; afr SWAT_FN_BIG_47FD40
+CC WON function  tentative  @ 0x47fd40
+f+ SWAT_FN_BIG_47FD40 1 @ 0x47fd40
+s 0x47fe70; afr SWAT_FN_BIG_47FE70
+CC WON function  tentative  @ 0x47fe70
+f+ SWAT_FN_BIG_47FE70 1 @ 0x47fe70
+s 0x480280; afr SWAT_FN_BIG_480280
+CC WON function  tentative  @ 0x480280
+f+ SWAT_FN_BIG_480280 1 @ 0x480280
+s 0x4806c0; afr SWAT_FN_BIG_4806C0
+CC WON function  tentative  @ 0x4806c0
+f+ SWAT_FN_BIG_4806C0 1 @ 0x4806c0
+s 0x480850; afr SWAT_FN_FWD_5CB970
+CC forward 0x5cb970 8,8,0x20000,0x20000,0  @ 0x480850
+f+ SWAT_FN_FWD_5CB970 1 @ 0x480850
+s 0x480870; afr SWAT_FN_FIND_NAME_58
+CC find by name  entry+2  in +0x58 list @ 0x480870
+f+ SWAT_FN_FIND_NAME_58 1 @ 0x480870
+s 0x4808d0; afr SWAT_FN_BIG_4808D0
+CC WON function  tentative  @ 0x4808d0
+f+ SWAT_FN_BIG_4808D0 1 @ 0x4808d0
+s 0x480a50; afr SWAT_FN_FORMAT_U16_DEC
+CC u16 decimal format + string assign @ 0x480a50
+f+ SWAT_FN_FORMAT_U16_DEC 1 @ 0x480a50
+s 0x480b50; afr SWAT_FN_BIG_480B50
+CC WON function  tentative  @ 0x480b50
+f+ SWAT_FN_BIG_480B50 1 @ 0x480b50
+s 0x480c10; afr SWAT_FN_BIG_480C10
+CC WON function  tentative  @ 0x480c10
+f+ SWAT_FN_BIG_480C10 1 @ 0x480c10
+s 0x480e40; afr SWAT_FN_BIG_480E40
+CC WON function  tentative  @ 0x480e40
+f+ SWAT_FN_BIG_480E40 1 @ 0x480e40
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
