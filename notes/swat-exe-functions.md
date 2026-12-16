@@ -2748,6 +2748,16 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Tile/direction kit**: `0x4d6460` index switch (strides 5/2/3), `0x4d6680` planning helper (3273), `0x4d69c0` 9x9 table lookup, `0x4d69e0`/`0x4d6a20` dir mod 8 pair, `0x4d6a60`/`0x4d6ae0` near-identical can-move checks, `0x4d6b60` dir → dx/dy switch, `0x4d6c60` dir add (bounds -1..1), `0x4d6cf0` angle → octant (pi/8 sectors), `0x4d6e40` octant → angle table (pi/4), `0x4d6ef0` dir compare/step, `0x4d6f40` dir rotate by 4, `0x4d6f60` dir mod 8.
 - **Debug log**: `0x4d64f0` lazy open AIDebug.txt, `0x4d6510` close, `0x4d6530` write+flush; `0x4d6640` clear 9-byte array (skips index 7).
 
+## Batch 81 — sweep 0x4d7000–0x4df000 (officer arrays + timers + ctors)
+
+53 listed (0x4dd3e0, 0x4defb0 already named). 0x8000 window; rizin pre-classify found no trivial thunks/getters/dtors; 51 REA'd in parallel. Gaps deferred.
+
+- **Officer arrays** (counts at +0x48c0 / +0x278f0, 0x688/0x5e8 strides): iterate `0x4dc5e0`, find by id `0x4dda30`, flag check `0x4dd410` (`DAT_006c9888+0x278fa+idx`), loops `0x4de4b0`/`0x4de5b0`/`0x4de6d0`, plus members `0x4ddb50` (4727), `0x4ddf40` (4813), `0x4de340` (1830), `0x4de770` (5297), `0x4deb60` (2762), `0x4dee00` (1798).
+- **Timers (GetTickCount)**: `0x4dc9b0` (4193), `0x4dce00` (2407), `0x4dcff0` (2025), `0x4dd190` (3224, updates `DAT_006c988c+0x18`).
+- **Ctors/resets/dtors**: `0x4d74c0` init, `0x4d74e0` releases +[4]/+[2] (0x555aa0), `0x4d9f60` ctor (vptr 0x662d00 + sentinels), `0x4d9fa0` reset, `0x4d9fc0` cleanup (vtable +0x514, clears +0x558), `0x4da6d0` reset, `0x4da710` ctor, `0x4da8a0` reset pair (0x4e9410 + 0x472670/0x472640), `0x4da8d0` init (float -1000.0 at +0x10), `0x4dc2c0` ctor (vptr 0x65d56c, [3]=0xfff), `0x4d9410` (4970), `0x4d99a0` (2247), `0x4d9b80` (1957), `0x4db230` (1159), `0x4dc2e0` (2855), `0x4dc4f0` (1039).
+- **Small state/angle kit**: `0x4d7080` clear 9-array (dup of 0x4d6640), `0x4d71a0` toggle state, `0x4d7340` state → out (0xffff/0/…), `0x4d7380` angle → facing (-1/0/1 at ±pi/2).
+- **Big/mid functions (tentative)**: `0x4d71e0`, `0x4d7540` (bool, 2307), `0x4d76b0` (9316), `0x4d7d20`, `0x4d7e60`, `0x4d7f90`, `0x4d8110`, `0x4d8230` (11340), `0x4d8910`, `0x4d8950` small range getter, `0x4d8970`/`0x4d8d40`/`0x4d9020` (7-8 param send style), `0x4db360` (13862 units).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

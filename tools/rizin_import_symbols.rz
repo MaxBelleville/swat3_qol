@@ -5554,6 +5554,159 @@ f+ SWAT_FN_DIR_ROTATE_4 1 @ 0x4d6f40
 s 0x4d6f60; afr SWAT_FN_DIR_MOD8
 CC direction mod 8 @ 0x4d6f60
 f+ SWAT_FN_DIR_MOD8 1 @ 0x4d6f60
+s 0x4d7080; afr SWAT_FN_CLEAR_9_ARRAY_B
+CC clear 9-byte array  dup of 0x4d6640  @ 0x4d7080
+f+ SWAT_FN_CLEAR_9_ARRAY_B 1 @ 0x4d7080
+s 0x4d71a0; afr SWAT_FN_TOGGLE_STATE
+CC toggle state  0/1/2  @ 0x4d71a0
+f+ SWAT_FN_TOGGLE_STATE 1 @ 0x4d71a0
+s 0x4d71e0; afr SWAT_FN_COMPARE2
+CC compare/set from two structs  686, tentative  @ 0x4d71e0
+f+ SWAT_FN_COMPARE2 1 @ 0x4d71e0
+s 0x4d7340; afr SWAT_FN_STATE_TO_OUT
+CC state -  out  0xffff/0/...  @ 0x4d7340
+f+ SWAT_FN_STATE_TO_OUT 1 @ 0x4d7340
+s 0x4d7380; afr SWAT_FN_ANGLE_TO_FACING
+CC angle -  facing  -1/0/1 at +-pi/2  @ 0x4d7380
+f+ SWAT_FN_ANGLE_TO_FACING 1 @ 0x4d7380
+s 0x4d74c0; afr SWAT_FN_CTOR_4D74C0
+CC init ctor  vptr + ffff fields  @ 0x4d74c0
+f+ SWAT_FN_CTOR_4D74C0 1 @ 0x4d74c0
+s 0x4d74e0; afr SWAT_FN_DTOR_4D74E0
+CC releases + 4 /+ 2   0x555aa0  @ 0x4d74e0
+f+ SWAT_FN_DTOR_4D74E0 1 @ 0x4d74e0
+s 0x4d7540; afr SWAT_FN_BOOL_4D7540
+CC bool check  2307, tentative  @ 0x4d7540
+f+ SWAT_FN_BOOL_4D7540 1 @ 0x4d7540
+s 0x4d76b0; afr SWAT_FN_BIG_4D76B0
+CC big fn  9316, tentative  @ 0x4d76b0
+f+ SWAT_FN_BIG_4D76B0 1 @ 0x4d76b0
+s 0x4d7d20; afr SWAT_FN_FN_4D7D20
+CC fn with EH  1661, tentative  @ 0x4d7d20
+f+ SWAT_FN_FN_4D7D20 1 @ 0x4d7d20
+s 0x4d7e60; afr SWAT_FN_QUERY_4D7E60
+CC count-loop query  1702, tentative  @ 0x4d7e60
+f+ SWAT_FN_QUERY_4D7E60 1 @ 0x4d7e60
+s 0x4d7f90; afr SWAT_FN_FN_4D7F90
+CC 5-param fn  1944, tentative  @ 0x4d7f90
+f+ SWAT_FN_FN_4D7F90 1 @ 0x4d7f90
+s 0x4d8110; afr SWAT_FN_QUERY_4D8110
+CC query  1643, tentative  @ 0x4d8110
+f+ SWAT_FN_QUERY_4D8110 1 @ 0x4d8110
+s 0x4d8230; afr SWAT_FN_BIG_4D8230
+CC big fn  11340, tentative  @ 0x4d8230
+f+ SWAT_FN_BIG_4D8230 1 @ 0x4d8230
+s 0x4d8910; afr SWAT_FN_PAIR_GET_4D8910
+CC two values via 0x4d3f40 @ 0x4d8910
+f+ SWAT_FN_PAIR_GET_4D8910 1 @ 0x4d8910
+s 0x4d8950; afr SWAT_FN_RANGE_GET
+CC range getter   10 -  +0x1c/0x1e else ffff  @ 0x4d8950
+f+ SWAT_FN_RANGE_GET 1 @ 0x4d8950
+s 0x4d8970; afr SWAT_FN_FN_4D8970
+CC 7-param send-style fn  4017, tentative  @ 0x4d8970
+f+ SWAT_FN_FN_4D8970 1 @ 0x4d8970
+s 0x4d8d40; afr SWAT_FN_FN_4D8D40
+CC 7-param send-style fn  3842, tentative  @ 0x4d8d40
+f+ SWAT_FN_FN_4D8D40 1 @ 0x4d8d40
+s 0x4d9020; afr SWAT_FN_FN_4D9020
+CC 8-param send-style fn  3280, tentative  @ 0x4d9020
+f+ SWAT_FN_FN_4D9020 1 @ 0x4d9020
+s 0x4d9410; afr SWAT_FN_CTOR_4D9410
+CC ctor-ish fn  4970, tentative  @ 0x4d9410
+f+ SWAT_FN_CTOR_4D9410 1 @ 0x4d9410
+s 0x4d99a0; afr SWAT_FN_FN_4D99A0
+CC fn with EH  2247, tentative  @ 0x4d99a0
+f+ SWAT_FN_FN_4D99A0 1 @ 0x4d99a0
+s 0x4d9b80; afr SWAT_FN_CTOR_4D9B80
+CC ctor  vptr store, 1957  @ 0x4d9b80
+f+ SWAT_FN_CTOR_4D9B80 1 @ 0x4d9b80
+s 0x4d9f60; afr SWAT_FN_CTOR_662D00
+CC ctor  vptr 0x662d00 + sentinels  @ 0x4d9f60
+f+ SWAT_FN_CTOR_662D00 1 @ 0x4d9f60
+s 0x4d9fa0; afr SWAT_FN_RESET_4D9FA0
+CC reset  sentinels  @ 0x4d9fa0
+f+ SWAT_FN_RESET_4D9FA0 1 @ 0x4d9fa0
+s 0x4d9fc0; afr SWAT_FN_CLEANUP_4D9FC0
+CC cleanup  vtable +0x514, clears +0x558  @ 0x4d9fc0
+f+ SWAT_FN_CLEANUP_4D9FC0 1 @ 0x4d9fc0
+s 0x4da6d0; afr SWAT_FN_RESET_4DA6D0
+CC reset  sentinels  @ 0x4da6d0
+f+ SWAT_FN_RESET_4DA6D0 1 @ 0x4da6d0
+s 0x4da710; afr SWAT_FN_CTOR_4DA710
+CC ctor with EH  1734  @ 0x4da710
+f+ SWAT_FN_CTOR_4DA710 1 @ 0x4da710
+s 0x4da8a0; afr SWAT_FN_RESET_4DA8A0
+CC reset pair  0x4e9410 + 0x472670/0x472640  @ 0x4da8a0
+f+ SWAT_FN_RESET_4DA8A0 1 @ 0x4da8a0
+s 0x4da8d0; afr SWAT_FN_INIT_4DA8D0
+CC init  float -1000.0 at +0x10  @ 0x4da8d0
+f+ SWAT_FN_INIT_4DA8D0 1 @ 0x4da8d0
+s 0x4db230; afr SWAT_FN_FN_4DB230
+CC fn with EH  1159, tentative  @ 0x4db230
+f+ SWAT_FN_FN_4DB230 1 @ 0x4db230
+s 0x4db360; afr SWAT_FN_BIG_4DB360
+CC big fn  13862 units, tentative  @ 0x4db360
+f+ SWAT_FN_BIG_4DB360 1 @ 0x4db360
+s 0x4dc2c0; afr SWAT_FN_CTOR_4DC2C0
+CC ctor  vptr 0x65d56c,  3 =0xfff  @ 0x4dc2c0
+f+ SWAT_FN_CTOR_4DC2C0 1 @ 0x4dc2c0
+s 0x4dc2e0; afr SWAT_FN_FN_4DC2E0
+CC fn with EH  2855, tentative  @ 0x4dc2e0
+f+ SWAT_FN_FN_4DC2E0 1 @ 0x4dc2e0
+s 0x4dc4f0; afr SWAT_FN_FN_4DC4F0
+CC fn with EH  1039, tentative  @ 0x4dc4f0
+f+ SWAT_FN_FN_4DC4F0 1 @ 0x4dc4f0
+s 0x4dc5e0; afr SWAT_FN_OFFICER_ITER
+CC iterate officers  0x688 stride at +0x774  @ 0x4dc5e0
+f+ SWAT_FN_OFFICER_ITER 1 @ 0x4dc5e0
+s 0x4dc9b0; afr SWAT_FN_TIMER_4DC9B0
+CC GetTickCount timer  4193, tentative  @ 0x4dc9b0
+f+ SWAT_FN_TIMER_4DC9B0 1 @ 0x4dc9b0
+s 0x4dce00; afr SWAT_FN_TIMER_4DCE00
+CC GetTickCount timer  2407, tentative  @ 0x4dce00
+f+ SWAT_FN_TIMER_4DCE00 1 @ 0x4dce00
+s 0x4dcff0; afr SWAT_FN_TIMER_4DCFF0
+CC GetTickCount timer  2025, tentative  @ 0x4dcff0
+f+ SWAT_FN_TIMER_4DCFF0 1 @ 0x4dcff0
+s 0x4dd190; afr SWAT_FN_TIMER_4DD190
+CC GetTickCount timer  3224, updates 0x6c988c+0x18  @ 0x4dd190
+f+ SWAT_FN_TIMER_4DD190 1 @ 0x4dd190
+s 0x4dd410; afr SWAT_FN_OFFICER_FLAG_CHECK
+CC flag check  0x6c9888+0x278fa+idx  @ 0x4dd410
+f+ SWAT_FN_OFFICER_FLAG_CHECK 1 @ 0x4dd410
+s 0x4dda30; afr SWAT_FN_OFFICER_FIND
+CC find officer by id  0x688 stride  @ 0x4dda30
+f+ SWAT_FN_OFFICER_FIND 1 @ 0x4dda30
+s 0x4ddb50; afr SWAT_FN_OFFICER_FN_4DDB50
+CC officer member fn  4727, tentative  @ 0x4ddb50
+f+ SWAT_FN_OFFICER_FN_4DDB50 1 @ 0x4ddb50
+s 0x4ddf40; afr SWAT_FN_OFFICER_FN_4DDF40
+CC officer member fn  4813, tentative  @ 0x4ddf40
+f+ SWAT_FN_OFFICER_FN_4DDF40 1 @ 0x4ddf40
+s 0x4de340; afr SWAT_FN_OFFICER_FN_4DE340
+CC officer member fn  1830, tentative  @ 0x4de340
+f+ SWAT_FN_OFFICER_FN_4DE340 1 @ 0x4de340
+s 0x4de4b0; afr SWAT_FN_OFFICER_QUERY_4DE4B0
+CC query loop  1208, tentative  @ 0x4de4b0
+f+ SWAT_FN_OFFICER_QUERY_4DE4B0 1 @ 0x4de4b0
+s 0x4de5b0; afr SWAT_FN_OFFICER_FN_4DE5B0
+CC officer member fn  1292, tentative  @ 0x4de5b0
+f+ SWAT_FN_OFFICER_FN_4DE5B0 1 @ 0x4de5b0
+s 0x4de6d0; afr SWAT_FN_LOOP_4DE6D0
+CC loop over 0x5e8 stride  878, tentative  @ 0x4de6d0
+f+ SWAT_FN_LOOP_4DE6D0 1 @ 0x4de6d0
+s 0x4de770; afr SWAT_FN_OFFICER_FN_4DE770
+CC officer member fn  5297, tentative  @ 0x4de770
+f+ SWAT_FN_OFFICER_FN_4DE770 1 @ 0x4de770
+s 0x4deb60; afr SWAT_FN_OFFICER_FN_4DEB60
+CC officer member fn  2762, tentative  @ 0x4deb60
+f+ SWAT_FN_OFFICER_FN_4DEB60 1 @ 0x4deb60
+s 0x4deda0; afr SWAT_FN_INIT_SENTINEL_4DEDA0
+CC init 9999999 triple @ 0x4deda0
+f+ SWAT_FN_INIT_SENTINEL_4DEDA0 1 @ 0x4deda0
+s 0x4dee00; afr SWAT_FN_OFFICER_FN_4DEE00
+CC officer member fn  1798, tentative  @ 0x4dee00
+f+ SWAT_FN_OFFICER_FN_4DEE00 1 @ 0x4dee00
 s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
 CC AI command fn  3547, tentative  @ 0x4c3320
 f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320
