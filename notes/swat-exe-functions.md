@@ -1979,6 +1979,34 @@ A family of renderer widgets built on a shared base `0x467180`
 - Sub-dtors: `0x467030` (0x65f0f4), `0x4670e0` (0x65f0e0 chain),
   `0x469d30` (0x65f3bc).
 
+## Batch 49 — sweep 0x46a000–0x46cfd0 (vec math, line tables, sprite cache)
+
+- **Vec math kit**: dot `0x46a0b0`, billboard orient `0x46a190`
+  (same idiom as `0x467790`), matrix·vec `0x46a8b0` (12-dword
+  matrix), bbox include `0x46afd0` (min/max 6 floats),
+  float→global rounded int `0x46b050` (DAT_006cc254),
+  cross product `0x46b060`, vec add `0x469ce0` (batch 48).
+- **Sprite3D subclass** `0x46a410` (vptr 0x65f41c, 3×2 twelve-dword
+  zero blocks) + dtor `0x46a480` (shared chain down to 0x65e924).
+- **Line-table object** (vptr 0x65f480): dtor `0x46b200`
+  (per-entry release), `0x46b370`/`0x46b7f0`/`0x46b880` entry
+  release/flush variants (flag +0x3c). `0x46bf50` creates a 0x30
+  entry (vptr 0x65f4ac) + sub-object (`0x45e320`), `0x46c0f0`
+  destroys four sub-objects, `0x46c160`/`0x46c1e0` sub-dtors
+  (0x65f4ac / 0x65f4a4).
+- **Sprite cache / file object**: `0x46c260` parses a text file via
+  the file manager (line reader, `0x46dd40` token split, sscanf),
+  `0x46c770` registers entries (alloc, `0x42be30` init,
+  `SWAT_FN_VEC8_PUSH_BACK`, `0x40f920` BST insert), `0x46b8c0` line
+  parser (12 token buffers → `0x46bd10`), `0x46bd10` texture ensure/
+  create (checks engine+0x388, `0x5667a0`/`0x566860`).
+- **String-keyed BST helpers**: find-by-name `0x46caa0` ([+8] root,
+  numeric compare), `0x46cb60` ([+0xc] root, signed compare),
+  `0x46cc20` ([+4] root), `0x46ccb0` ([+0] root), indexed string
+  getters `0x46cd40` / `0x46cd70` (via +0x1c table, +0x20 count),
+  BST insert `0x46cda0` (names at entry+8).
+- Sub-dtor `0x46bec0` (0x65f494), `0x46cfd0` (0x65f4b4).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

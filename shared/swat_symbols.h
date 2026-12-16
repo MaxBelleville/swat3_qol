@@ -867,6 +867,36 @@ static const uintptr_t SWAT_FN_CTOR_65F3BC = 0x469bb0;           // subclass cto
 static const uintptr_t SWAT_FN_VEC3_ADD_OUT = 0x469ce0;          // out = a + b
 static const uintptr_t SWAT_FN_WIDGET_DTOR_H = 0x469d30;         // widget dtor (0x65f3bc)
 static const uintptr_t SWAT_FN_SPRITE3D_DRAW = 0x469e30;         // draw pass (sprite lookup+layout)
+// vec math + line tables + sprite cache, batch 49
+static const uintptr_t SWAT_FN_VEC3_DOT = 0x46a0b0;              // vec3 dot product
+static const uintptr_t SWAT_FN_BILLBOARD_ORIENT2 = 0x46a190;     // billboard orient (second instance)
+static const uintptr_t SWAT_FN_CTOR_65F41C = 0x46a410;           // sprite3D subclass ctor (vptr 0x65f41c)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_I = 0x46a480;         // widget dtor (chain twin 7)
+static const uintptr_t SWAT_FN_MATRIX_VEC_MUL = 0x46a8b0;        // matrix (12 floats) * vec3
+static const uintptr_t SWAT_FN_BBOX_INCLUDE = 0x46afd0;          // bbox min/max include
+static const uintptr_t SWAT_FN_FLOAT_TO_GLOBAL_INT = 0x46b050;   // round float -> global int
+static const uintptr_t SWAT_FN_VEC3_CROSS = 0x46b060;            // vec3 cross product
+static const uintptr_t SWAT_FN_LINETABLE_DTOR = 0x46b200;        // line-table dtor (entries release)
+static const uintptr_t SWAT_FN_LINETABLE_FLUSH = 0x46b370;       // flush entries (flag +0x3c)
+static const uintptr_t SWAT_FN_ENTRY_RELEASE_A = 0x46b7f0;       // entry release/flush A
+static const uintptr_t SWAT_FN_ENTRY_RELEASE_B = 0x46b880;       // entry release/flush B
+static const uintptr_t SWAT_FN_LINE_PARSE_46B8C0 = 0x46b8c0;    // 12-token line parser
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE2 = 0x46bd10;       // texture ensure/create (engine+0x388)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F494 = 0x46bec0;    // sub-object dtor (vptr 0x65f494)
+static const uintptr_t SWAT_FN_ENTRY_CREATE_46BF50 = 0x46bf50;   // 0x30 entry create (vptr 0x65f4ac)
+static const uintptr_t SWAT_FN_DESTROY_4_SUBOBJS = 0x46c0f0;     // destroy four sub-objects
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F4AC = 0x46c160;    // sub-object dtor (vptr 0x65f4ac)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F4A4 = 0x46c1e0;    // sub-object dtor (vptr 0x65f4a4)
+static const uintptr_t SWAT_FN_FILE_PARSE_46C260 = 0x46c260;     // file parse via file manager
+static const uintptr_t SWAT_FN_REGISTER_ENTRIES = 0x46c770;      // register entries (init+push+BST)
+static const uintptr_t SWAT_FN_BST_FIND_NUM_A = 0x46caa0;        // BST find numeric (root +8)
+static const uintptr_t SWAT_FN_BST_FIND_NUM_B = 0x46cb60;        // BST find signed (root +0xc)
+static const uintptr_t SWAT_FN_BST_FIND_NUM_C = 0x46cc20;        // BST find (root +4)
+static const uintptr_t SWAT_FN_BST_FIND_NUM_D = 0x46ccb0;        // BST find (root +0)
+static const uintptr_t SWAT_FN_IDX_STRING_GET_A = 0x46cd40;      // indexed string getter A
+static const uintptr_t SWAT_FN_IDX_STRING_GET_B = 0x46cd70;      // indexed string getter B
+static const uintptr_t SWAT_FN_BST_INSERT7 = 0x46cda0;           // BST insert flavor 7 (entry+8 names)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F4B4 = 0x46cfd0;    // sub-object dtor (vptr 0x65f4b4)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

@@ -979,9 +979,9 @@ f+ SWAT_FN_BITMAP_RESOLVE 1 @ 0x42dd70
 s 0x42de30; afr SWAT_FN_TEXTURE_ENSURE
 CC texture ensure/init  tentative  @ 0x42de30
 f+ SWAT_FN_TEXTURE_ENSURE 1 @ 0x42de30
-s 0x42dea0; afr SWAT_FN_TEXTURE_ENSURE2
-CC texture ensure variant @ 0x42dea0
-f+ SWAT_FN_TEXTURE_ENSURE2 1 @ 0x42dea0
+s 0x46bd10; afr SWAT_FN_TEXTURE_ENSURE2
+CC texture ensure/create  engine+0x388  @ 0x46bd10
+f+ SWAT_FN_TEXTURE_ENSURE2 1 @ 0x46bd10
 s 0x565f30; afr SWAT_FN_TEXTURE_CREATE
 CC CTexture::Create  Enhanced  @ 0x565f30
 f+ SWAT_FN_TEXTURE_CREATE 1 @ 0x565f30
@@ -2332,6 +2332,90 @@ f+ SWAT_FN_WIDGET_DTOR_H 1 @ 0x469d30
 s 0x469e30; afr SWAT_FN_SPRITE3D_DRAW
 CC draw pass  sprite lookup+layout  @ 0x469e30
 f+ SWAT_FN_SPRITE3D_DRAW 1 @ 0x469e30
+s 0x46a0b0; afr SWAT_FN_VEC3_DOT
+CC vec3 dot product @ 0x46a0b0
+f+ SWAT_FN_VEC3_DOT 1 @ 0x46a0b0
+s 0x46a190; afr SWAT_FN_BILLBOARD_ORIENT2
+CC billboard orient  second instance  @ 0x46a190
+f+ SWAT_FN_BILLBOARD_ORIENT2 1 @ 0x46a190
+s 0x46a410; afr SWAT_FN_CTOR_65F41C
+CC sprite3D subclass ctor  vptr 0x65f41c  @ 0x46a410
+f+ SWAT_FN_CTOR_65F41C 1 @ 0x46a410
+s 0x46a480; afr SWAT_FN_WIDGET_DTOR_I
+CC widget dtor  chain twin 7  @ 0x46a480
+f+ SWAT_FN_WIDGET_DTOR_I 1 @ 0x46a480
+s 0x46a8b0; afr SWAT_FN_MATRIX_VEC_MUL
+CC matrix  12 floats    vec3 @ 0x46a8b0
+f+ SWAT_FN_MATRIX_VEC_MUL 1 @ 0x46a8b0
+s 0x46afd0; afr SWAT_FN_BBOX_INCLUDE
+CC bbox min/max include @ 0x46afd0
+f+ SWAT_FN_BBOX_INCLUDE 1 @ 0x46afd0
+s 0x46b050; afr SWAT_FN_FLOAT_TO_GLOBAL_INT
+CC round float -  global int @ 0x46b050
+f+ SWAT_FN_FLOAT_TO_GLOBAL_INT 1 @ 0x46b050
+s 0x46b060; afr SWAT_FN_VEC3_CROSS
+CC vec3 cross product @ 0x46b060
+f+ SWAT_FN_VEC3_CROSS 1 @ 0x46b060
+s 0x46b200; afr SWAT_FN_LINETABLE_DTOR
+CC line-table dtor  entries release  @ 0x46b200
+f+ SWAT_FN_LINETABLE_DTOR 1 @ 0x46b200
+s 0x46b370; afr SWAT_FN_LINETABLE_FLUSH
+CC flush entries  flag +0x3c  @ 0x46b370
+f+ SWAT_FN_LINETABLE_FLUSH 1 @ 0x46b370
+s 0x46b7f0; afr SWAT_FN_ENTRY_RELEASE_A
+CC entry release/flush A @ 0x46b7f0
+f+ SWAT_FN_ENTRY_RELEASE_A 1 @ 0x46b7f0
+s 0x46b880; afr SWAT_FN_ENTRY_RELEASE_B
+CC entry release/flush B @ 0x46b880
+f+ SWAT_FN_ENTRY_RELEASE_B 1 @ 0x46b880
+s 0x46b8c0; afr SWAT_FN_LINE_PARSE_46B8C0
+CC 12-token line parser @ 0x46b8c0
+f+ SWAT_FN_LINE_PARSE_46B8C0 1 @ 0x46b8c0
+s 0x46bec0; afr SWAT_FN_SUBOBJ_DTOR_65F494
+CC sub-object dtor  vptr 0x65f494  @ 0x46bec0
+f+ SWAT_FN_SUBOBJ_DTOR_65F494 1 @ 0x46bec0
+s 0x46bf50; afr SWAT_FN_ENTRY_CREATE_46BF50
+CC 0x30 entry create  vptr 0x65f4ac  @ 0x46bf50
+f+ SWAT_FN_ENTRY_CREATE_46BF50 1 @ 0x46bf50
+s 0x46c0f0; afr SWAT_FN_DESTROY_4_SUBOBJS
+CC destroy four sub-objects @ 0x46c0f0
+f+ SWAT_FN_DESTROY_4_SUBOBJS 1 @ 0x46c0f0
+s 0x46c160; afr SWAT_FN_SUBOBJ_DTOR_65F4AC
+CC sub-object dtor  vptr 0x65f4ac  @ 0x46c160
+f+ SWAT_FN_SUBOBJ_DTOR_65F4AC 1 @ 0x46c160
+s 0x46c1e0; afr SWAT_FN_SUBOBJ_DTOR_65F4A4
+CC sub-object dtor  vptr 0x65f4a4  @ 0x46c1e0
+f+ SWAT_FN_SUBOBJ_DTOR_65F4A4 1 @ 0x46c1e0
+s 0x46c260; afr SWAT_FN_FILE_PARSE_46C260
+CC file parse via file manager @ 0x46c260
+f+ SWAT_FN_FILE_PARSE_46C260 1 @ 0x46c260
+s 0x46c770; afr SWAT_FN_REGISTER_ENTRIES
+CC register entries  init+push+BST  @ 0x46c770
+f+ SWAT_FN_REGISTER_ENTRIES 1 @ 0x46c770
+s 0x46caa0; afr SWAT_FN_BST_FIND_NUM_A
+CC BST find numeric  root +8  @ 0x46caa0
+f+ SWAT_FN_BST_FIND_NUM_A 1 @ 0x46caa0
+s 0x46cb60; afr SWAT_FN_BST_FIND_NUM_B
+CC BST find signed  root +0xc  @ 0x46cb60
+f+ SWAT_FN_BST_FIND_NUM_B 1 @ 0x46cb60
+s 0x46cc20; afr SWAT_FN_BST_FIND_NUM_C
+CC BST find  root +4  @ 0x46cc20
+f+ SWAT_FN_BST_FIND_NUM_C 1 @ 0x46cc20
+s 0x46ccb0; afr SWAT_FN_BST_FIND_NUM_D
+CC BST find  root +0  @ 0x46ccb0
+f+ SWAT_FN_BST_FIND_NUM_D 1 @ 0x46ccb0
+s 0x46cd40; afr SWAT_FN_IDX_STRING_GET_A
+CC indexed string getter A @ 0x46cd40
+f+ SWAT_FN_IDX_STRING_GET_A 1 @ 0x46cd40
+s 0x46cd70; afr SWAT_FN_IDX_STRING_GET_B
+CC indexed string getter B @ 0x46cd70
+f+ SWAT_FN_IDX_STRING_GET_B 1 @ 0x46cd70
+s 0x46cda0; afr SWAT_FN_BST_INSERT7
+CC BST insert flavor 7  entry+8 names  @ 0x46cda0
+f+ SWAT_FN_BST_INSERT7 1 @ 0x46cda0
+s 0x46cfd0; afr SWAT_FN_SUBOBJ_DTOR_65F4B4
+CC sub-object dtor  vptr 0x65f4b4  @ 0x46cfd0
+f+ SWAT_FN_SUBOBJ_DTOR_65F4B4 1 @ 0x46cfd0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
