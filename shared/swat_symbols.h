@@ -1522,6 +1522,28 @@ static const uintptr_t SWAT_FN_CTOR_49E860 = 0x49e860;          // ctor (0x65d6c
 static const uintptr_t SWAT_FN_BIG_49E910 = 0x49e910;           // big fn (4 params)
 static const uintptr_t SWAT_FN_ITR_49EC90 = 0x49ec90;           // iterate lists
 static const uintptr_t SWAT_FN_BIG_49ED90 = 0x49ed90;           // big fn (2 params)
+// menu list iteration + UI object setup, batch 67
+static const uintptr_t SWAT_FN_ITER_HELPER_49F120 = 0x49f120;   // iterate begin/end (0x4a23e0 pair)
+static const uintptr_t SWAT_FN_BIG_49F1D0 = 0x49f1d0;           // big walker (tentative)
+static const uintptr_t SWAT_FN_BIG_49F320 = 0x49f320;           // big walker (tentative)
+static const uintptr_t SWAT_FN_BIG_49F490 = 0x49f490;           // big walker (tentative)
+static const uintptr_t SWAT_FN_BIG_49F590 = 0x49f590;           // big walker w/ param (tentative)
+static const uintptr_t SWAT_FN_BIG_49F700 = 0x49f700;           // big fn (4267 units)
+static const uintptr_t SWAT_FN_TWIN_49FA20 = 0x49fa20;          // twin pair A (1478)
+static const uintptr_t SWAT_FN_TWIN_49FB40 = 0x49fb40;          // twin pair B (1888)
+static const uintptr_t SWAT_FN_TWIN_49FCC0 = 0x49fcc0;          // twin of 0x49fa20
+static const uintptr_t SWAT_FN_TWIN_49FDE0 = 0x49fde0;          // twin of 0x49fb40
+static const uintptr_t SWAT_FN_BIG_49FF60 = 0x49ff60;           // big fn (4694 units)
+static const uintptr_t SWAT_FN_ITER_HELPER_4A0250 = 0x4a0250;   // iterate begin/end (0x4a2960 pair)
+static const uintptr_t SWAT_FN_DTOR_661284 = 0x4a0300;          // dtor (vptr 0x661284)
+static const uintptr_t SWAT_FN_SETUP_4A11A0 = 0x4a11a0;         // setup ([0x3c]=-1, module name, begin)
+static const uintptr_t SWAT_FN_BIG_4A1250 = 0x4a1250;           // big fn (300-byte buffer, 6 params)
+static const uintptr_t SWAT_FN_ALLOC_TRIPLE_A = 0x4a1590;       // alloc(0xc) + store 3 + push A
+static const uintptr_t SWAT_FN_ALLOC_TRIPLE_B = 0x4a15e0;       // alloc(0xc) + store 3 + push B
+static const uintptr_t SWAT_FN_ALLOC_TRIPLE_C = 0x4a1630;       // alloc(0xc) + store 3 + push C
+static const uintptr_t SWAT_FN_CTOR_6612EC = 0x4a1680;          // ctor (vptr 0x6612ec, member 0x661354)
+static const uintptr_t SWAT_FN_BIG_4A1D40 = 0x4a1d40;           // big fn (GetTickCount)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_661354 = 0x4a1ef0;   // sub-object dtor (vptr 0x661354)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

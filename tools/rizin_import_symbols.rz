@@ -4237,6 +4237,69 @@ f+ SWAT_FN_ITR_49EC90 1 @ 0x49ec90
 s 0x49ed90; afr SWAT_FN_BIG_49ED90
 CC big fn  2 params  @ 0x49ed90
 f+ SWAT_FN_BIG_49ED90 1 @ 0x49ed90
+s 0x49f120; afr SWAT_FN_ITER_HELPER_49F120
+CC iterate begin/end  0x4a23e0 pair  @ 0x49f120
+f+ SWAT_FN_ITER_HELPER_49F120 1 @ 0x49f120
+s 0x49f1d0; afr SWAT_FN_BIG_49F1D0
+CC big walker  tentative  @ 0x49f1d0
+f+ SWAT_FN_BIG_49F1D0 1 @ 0x49f1d0
+s 0x49f320; afr SWAT_FN_BIG_49F320
+CC big walker  tentative  @ 0x49f320
+f+ SWAT_FN_BIG_49F320 1 @ 0x49f320
+s 0x49f490; afr SWAT_FN_BIG_49F490
+CC big walker  tentative  @ 0x49f490
+f+ SWAT_FN_BIG_49F490 1 @ 0x49f490
+s 0x49f590; afr SWAT_FN_BIG_49F590
+CC big walker w/ param  tentative  @ 0x49f590
+f+ SWAT_FN_BIG_49F590 1 @ 0x49f590
+s 0x49f700; afr SWAT_FN_BIG_49F700
+CC big fn  4267 units  @ 0x49f700
+f+ SWAT_FN_BIG_49F700 1 @ 0x49f700
+s 0x49fa20; afr SWAT_FN_TWIN_49FA20
+CC twin pair A  1478  @ 0x49fa20
+f+ SWAT_FN_TWIN_49FA20 1 @ 0x49fa20
+s 0x49fb40; afr SWAT_FN_TWIN_49FB40
+CC twin pair B  1888  @ 0x49fb40
+f+ SWAT_FN_TWIN_49FB40 1 @ 0x49fb40
+s 0x49fcc0; afr SWAT_FN_TWIN_49FCC0
+CC twin of 0x49fa20 @ 0x49fcc0
+f+ SWAT_FN_TWIN_49FCC0 1 @ 0x49fcc0
+s 0x49fde0; afr SWAT_FN_TWIN_49FDE0
+CC twin of 0x49fb40 @ 0x49fde0
+f+ SWAT_FN_TWIN_49FDE0 1 @ 0x49fde0
+s 0x49ff60; afr SWAT_FN_BIG_49FF60
+CC big fn  4694 units  @ 0x49ff60
+f+ SWAT_FN_BIG_49FF60 1 @ 0x49ff60
+s 0x4a0250; afr SWAT_FN_ITER_HELPER_4A0250
+CC iterate begin/end  0x4a2960 pair  @ 0x4a0250
+f+ SWAT_FN_ITER_HELPER_4A0250 1 @ 0x4a0250
+s 0x4a0300; afr SWAT_FN_DTOR_661284
+CC dtor  vptr 0x661284  @ 0x4a0300
+f+ SWAT_FN_DTOR_661284 1 @ 0x4a0300
+s 0x4a11a0; afr SWAT_FN_SETUP_4A11A0
+CC setup   0x3c =-1, module name, begin  @ 0x4a11a0
+f+ SWAT_FN_SETUP_4A11A0 1 @ 0x4a11a0
+s 0x4a1250; afr SWAT_FN_BIG_4A1250
+CC big fn  300-byte buffer, 6 params  @ 0x4a1250
+f+ SWAT_FN_BIG_4A1250 1 @ 0x4a1250
+s 0x4a1590; afr SWAT_FN_ALLOC_TRIPLE_A
+CC alloc 0xc  + store 3 + push A @ 0x4a1590
+f+ SWAT_FN_ALLOC_TRIPLE_A 1 @ 0x4a1590
+s 0x4a15e0; afr SWAT_FN_ALLOC_TRIPLE_B
+CC alloc 0xc  + store 3 + push B @ 0x4a15e0
+f+ SWAT_FN_ALLOC_TRIPLE_B 1 @ 0x4a15e0
+s 0x4a1630; afr SWAT_FN_ALLOC_TRIPLE_C
+CC alloc 0xc  + store 3 + push C @ 0x4a1630
+f+ SWAT_FN_ALLOC_TRIPLE_C 1 @ 0x4a1630
+s 0x4a1680; afr SWAT_FN_CTOR_6612EC
+CC ctor  vptr 0x6612ec, member 0x661354  @ 0x4a1680
+f+ SWAT_FN_CTOR_6612EC 1 @ 0x4a1680
+s 0x4a1d40; afr SWAT_FN_BIG_4A1D40
+CC big fn  GetTickCount  @ 0x4a1d40
+f+ SWAT_FN_BIG_4A1D40 1 @ 0x4a1d40
+s 0x4a1ef0; afr SWAT_FN_SUBOBJ_DTOR_661354
+CC sub-object dtor  vptr 0x661354  @ 0x4a1ef0
+f+ SWAT_FN_SUBOBJ_DTOR_661354 1 @ 0x4a1ef0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

@@ -2526,6 +2526,29 @@ Moderate gaps deferred (second pass). 23 listed.
 - Ctor `0x49e860` (0x65d6cc base tail); dtor chain `0x49d3e0`
   (0x65d6d4 family).
 
+## Batch 67 — sweep 0x49f000–0x4a2000 (menu list iteration, UI object setup)
+
+Gaps deferred (notably ~3.5 KB after 0x4a0300) for the second pass.
+
+- **Container iteration helpers** (begin/end pairs): `0x49f120`
+  (`0x4a23e0`..`0x4a2420`), `0x4a0250` (`0x4a2960`..`0x4a29a0`);
+  similar big walkers `0x49f1d0`, `0x49f320`, `0x49f490`,
+  `0x49f590` (param), plus near-identical twin pairs `0x49fa20`/
+  `0x49fcc0` (1478) and `0x49fb40`/`0x49fde0` (1888) — likely
+  narrow/wide or const/non-const template instantiations.
+- **Big functions registered by address (tentative)**: `0x49f700`
+  (4267 units, 2 params), `0x49ff60` (4694, 2 params), `0x4a1250`
+  (3301, 300-byte buffer + many params), `0x4a1d40` (2515, uses
+  GetTickCount).
+- **UI object setup** `0x4a11a0`: set [0x3c]=-1, `0x460fa0`
+  ("&DAT_00695c98" module name), `0x4a2280(name string)`, then
+  `0x4a29e0` begin.
+- **Triple alloc stores** `0x4a1590`, `0x4a15e0`, `0x4a1630`:
+  identical `{ p = alloc(0xc); p[0]=a; p[1]=b; p[2]=c; 0x555d10(p); }`
+  (three list/triple constructors).
+- Ctor `0x4a1680` (vptr 0x6612ec, member 0x661354), dtor
+  `0x4a0300` (vptr 0x661284), sub-dtor `0x4a1ef0` (0x661354).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
