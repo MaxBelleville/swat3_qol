@@ -461,8 +461,62 @@ s 0x4049a0; afr SWAT_FN_ENGINE_VIDEO_START
 CC mode pick  global or engine+0x664  -  VIDEO_INIT -  SET_MODE -  splash @ 0x4049a0
 f+ SWAT_FN_ENGINE_VIDEO_START 1 @ 0x4049a0
 s 0x405810; afr SWAT_FN_SPLASH_DIALOG_PROC
-CC dialog 242 proc  Loading Game Files splash  tentative  @ 0x405810
+CC dialog 242 proc  progress-bar splash  confirmed  @ 0x405810
 f+ SWAT_FN_SPLASH_DIALOG_PROC 1 @ 0x405810
+s 0x404630; afr SWAT_FN_ENGINE_DTOR_BODY
+CC engine teardown  members in reverse order  @ 0x404630
+f+ SWAT_FN_ENGINE_DTOR_BODY 1 @ 0x404630
+s 0x404530; afr SWAT_FN_VEC8_SUBCLASS_DTOR_C
+CC vec8-family dtor body  vptr 0x65d4fc  @ 0x404530
+f+ SWAT_FN_VEC8_SUBCLASS_DTOR_C 1 @ 0x404530
+s 0x405950; afr SWAT_FN_PAUSE_ENTER
+CC pause counter++  sound/channel suspend at 1  @ 0x405950
+f+ SWAT_FN_PAUSE_ENTER 1 @ 0x405950
+s 0x4059b0; afr SWAT_FN_PAUSE_LEAVE
+CC pause counter--  resume at 0  @ 0x4059b0
+f+ SWAT_FN_PAUSE_LEAVE 1 @ 0x4059b0
+s 0x405c50; afr SWAT_FN_CAPTURE_RELEASE
+CC clear capture slot + ReleaseCapture   @ 0x405c50
+f+ SWAT_FN_CAPTURE_RELEASE 1 @ 0x405c50
+s 0x406310; afr SWAT_FN_LIST_INSERT
+CC find-free slot else push_back @ 0x406310
+f+ SWAT_FN_LIST_INSERT 1 @ 0x406310
+s 0x406350; afr SWAT_FN_LIST_REMOVE
+CC zero list slot by value @ 0x406350
+f+ SWAT_FN_LIST_REMOVE 1 @ 0x406350
+s 0x406380; afr SWAT_FN_LIST_REMOVE_RELEASE
+CC zero list slot + destroy object @ 0x406380
+f+ SWAT_FN_LIST_REMOVE_RELEASE 1 @ 0x406380
+s 0x4063c0; afr SWAT_FN_ENGINE_COND_FORWARD
+CC if  +0x4c4  forward to 0x46ece0 @ 0x4063c0
+f+ SWAT_FN_ENGINE_COND_FORWARD 1 @ 0x4063c0
+s 0x406520; afr SWAT_FN_BRIGHTNESS_UP
+CC +0x778 += 10 clamp 100, apply  tentative  @ 0x406520
+f+ SWAT_FN_BRIGHTNESS_UP 1 @ 0x406520
+s 0x406550; afr SWAT_FN_BRIGHTNESS_DOWN
+CC +0x778 -= 10 clamp 10, apply  tentative  @ 0x406550
+f+ SWAT_FN_BRIGHTNESS_DOWN 1 @ 0x406550
+s 0x406580; afr SWAT_FN_STRING_INTERN
+CC BST insert-or-find string interning @ 0x406580
+f+ SWAT_FN_STRING_INTERN 1 @ 0x406580
+s 0x406720; afr SWAT_FN_SCREEN_STACK_OP
+CC screen push/activate transition  tentative  @ 0x406720
+f+ SWAT_FN_SCREEN_STACK_OP 1 @ 0x406720
+s 0x4068f0; afr SWAT_FN_SCREEN_POP
+CC deactivate top screen, resume previous @ 0x4068f0
+f+ SWAT_FN_SCREEN_POP 1 @ 0x4068f0
+s 0x4069d0; afr SWAT_FN_SCREEN_STACK_CLEAR
+CC pop screens until empty @ 0x4069d0
+f+ SWAT_FN_SCREEN_STACK_CLEAR 1 @ 0x4069d0
+s 0x406a00; afr SWAT_FN_START_SINGLE_PLAYER
+CC mission launch: player0 setup + world init @ 0x406a00
+f+ SWAT_FN_START_SINGLE_PLAYER 1 @ 0x406a00
+s 0x406e30; afr SWAT_FN_START_FROM_PARAMS
+CC param-struct variant of mission launch @ 0x406e30
+f+ SWAT_FN_START_FROM_PARAMS 1 @ 0x406e30
+s 0x406ff0; afr SWAT_FN_WORLD_INIT
+CC seed, STATE_ENTER 7 , world subsystem allocs @ 0x406ff0
+f+ SWAT_FN_WORLD_INIT 1 @ 0x406ff0
 s 0x55aeb0; afr SWAT_FN_FILEMGR_FROM_INI
 CC build file-manager chain from swat.ini paths @ 0x55aeb0
 f+ SWAT_FN_FILEMGR_FROM_INI 1 @ 0x55aeb0

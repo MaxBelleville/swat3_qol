@@ -740,6 +740,61 @@ those "vtables" are short (2–3 methods) with data following.
   Callers incl. engine ctor, 0x4049a0, keymap apply/reset
   (0x4400a0/0x4401e0), 0x446190/0x446530.
 
+## Batch 18 — sweep 0x404530–0x406ff0 (engine dtor, screens, mission start)
+
+- **0x404630** `SWAT_FN_ENGINE_DTOR_BODY` (caller slot0 0x404510) —
+  engine teardown: vptr=engine, destroy WON client (+0x800) first,
+  `0x42ad40`, `0x4420e0`, then ~20 member objects each `vtbl[0](1)`
+  (roster sub-objects at +0x4dc via `0x436e30`, +0x734/+0x738, …).
+- **0x404530** `SWAT_FN_VEC8_SUBCLASS_DTOR_C` — another vec8-family
+  dtor body (vptr 0x65d4fc).
+- **0x405810** `SWAT_FN_SPLASH_DIALOG_PROC` **confirmed**: WM_INITDIALOG
+  stores HWND to `SWAT_G_SPLASH_HWND`, sets progress-bar range
+  (item 0x414: `PBM_SETRANGE` 0x401 with 0x640000 = 0..100, pos 0);
+  WM_COMMAND id 2 clears global + EndDialog(1).
+- **Pause counter** at engine+0x530: **0x405950** `SWAT_FN_PAUSE_ENTER`
+  (++counter; on 0→1: if state==6 sound-pause `0x55dee0/0x55dae0`,
+  disable 65 channels flagged at subsystem+0xc0d0 via `0x41d3d0(i,0)`);
+  **0x4059b0** `SWAT_FN_PAUSE_LEAVE` (--counter; at 0 resume sounds).
+- **0x405c50** `SWAT_FN_CAPTURE_RELEASE` — clear capture slot +0x4b8,
+  `ReleaseCapture()`.
+- **List slot helpers** (on engine lists via `0x556070` find-free /
+  `0x5560a0` set-slot): **0x406310** `SWAT_FN_LIST_INSERT` (push_back
+  via `0x555d10` when full), **0x406350** `SWAT_FN_LIST_REMOVE`
+  (zero slot), **0x406380** `SWAT_FN_LIST_REMOVE_RELEASE` (zero +
+  destroy object).
+- **0x4063c0** `SWAT_FN_ENGINE_COND_FORWARD` — if `[this+0x4c4]`
+  forwards param to `0x46ece0` (world-region helper).
+- **0x406520 / 0x406550** `SWAT_FN_BRIGHTNESS_UP/DOWN` (tentative) —
+  field +0x778 ±10 clamped 0..100, apply via `0x55acd0(0,1,1)`, then
+  `SWAT_FN_VIEW_UPDATE_VIEWPORT`.
+- **0x406580** `SWAT_FN_STRING_INTERN` — BST insert-or-find over the
+  engine string table (+0x740 root, +0x748 nodes, +0x75c objects):
+  hit → return object; miss → alloc 8-byte string object
+  (`0x431e70`), push_back, append BST node, register (`0x4a8550`).
+- **Screen stack** (object at engine+0x73c: array +0x34, count +0x38):
+  **0x406720** `SWAT_FN_SCREEN_STACK_OP` (push/activate transition:
+  pause-enter block, drain +0x4c4 queue, software-mode branch
+  `0x41ce00/0x424f60/0x41cdf0`, screen vtbl+0x58/+0x60/+0x54 calls,
+  `0x54c140`), **0x4068f0** `SWAT_FN_SCREEN_POP` (deactivate top via
+  vtbl+0x6c, resume previous, pause-leave at zero), **0x4069d0**
+  `SWAT_FN_SCREEN_STACK_CLEAR` (pop until empty).
+- **0x406a00** `SWAT_FN_START_SINGLE_PLAYER` — mission launch:
+  `STATE_ENTER(0)`, path check (`[engine+4]` vtbl+0xc + mods
+  registered `0x42abc0`), roster entry fields (+0x88=0/+0x84=1),
+  `"player0"` object setup (`0x435b10(...,4,...)`), world init
+  `0x406ff0`, then two 0x1c-byte **cloneable-base** objects
+  (vptr 0x65d51c, `0x44eb80` ctor) bound to engine+0x4d8/+0x4d4 via
+  vtbl+0x48 and registered (`0x4368b0`/`0x436910`).
+- **0x406e30** `SWAT_FN_START_FROM_PARAMS` — param-struct variant of
+  the same launch (roster fields from param[2], same two cloneables).
+- **0x406ff0** `SWAT_FN_WORLD_INIT` — seed (`0x42dc90` config seed →
+  `srand`, logged `"Application seed is %d"`), roster flags
+  (+0xec/+0xdc), game-time reset to 0.01f, `STATE_ENTER(7)`, allocs:
+  0xc14c → `0x41b4e0` (engine+0x4d4), 0x140dc → `0x45ed70`
+  (engine+0x4d8, when roster active), 0x60 → `0x4491e0`
+  (engine+0x770, vtbl+0x58 called, list-registered, +0x38=6).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

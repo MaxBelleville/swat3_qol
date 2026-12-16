@@ -224,7 +224,25 @@ static const uintptr_t SWAT_FN_ROSTER_FIND_OR_CREATE = 0x43eec0;  // packet type
 static const uintptr_t SWAT_GUID_DDRAW4 = 0x66b900;               // IID_IDirectDraw4 (9C59509A-39BD-11D1-8C4A-00C04FD930C5)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;          // driver GUID buffer (BSS, enumeration-filled)
 static const uintptr_t SWAT_FN_ENGINE_VIDEO_START = 0x4049a0;     // mode pick (global or engine+0x664) -> VIDEO_INIT -> SET_MODE -> splash
-static const uintptr_t SWAT_FN_SPLASH_DIALOG_PROC = 0x405810;     // dialog 242 proc (Loading Game Files splash; tentative)
+static const uintptr_t SWAT_FN_SPLASH_DIALOG_PROC = 0x405810;     // dialog 242 proc (progress-bar splash; confirmed)
+static const uintptr_t SWAT_FN_ENGINE_DTOR_BODY = 0x404630;       // engine teardown (members in reverse order)
+static const uintptr_t SWAT_FN_VEC8_SUBCLASS_DTOR_C = 0x404530;   // vec8-family dtor body (vptr 0x65d4fc)
+static const uintptr_t SWAT_FN_PAUSE_ENTER = 0x405950;            // pause counter++ (sound/channel suspend at 1)
+static const uintptr_t SWAT_FN_PAUSE_LEAVE = 0x4059b0;            // pause counter-- (resume at 0)
+static const uintptr_t SWAT_FN_CAPTURE_RELEASE = 0x405c50;        // clear capture slot + ReleaseCapture()
+static const uintptr_t SWAT_FN_LIST_INSERT = 0x406310;            // find-free slot else push_back
+static const uintptr_t SWAT_FN_LIST_REMOVE = 0x406350;            // zero list slot by value
+static const uintptr_t SWAT_FN_LIST_REMOVE_RELEASE = 0x406380;    // zero list slot + destroy object
+static const uintptr_t SWAT_FN_ENGINE_COND_FORWARD = 0x4063c0;    // if [+0x4c4] forward to 0x46ece0
+static const uintptr_t SWAT_FN_BRIGHTNESS_UP = 0x406520;          // +0x778 += 10 clamp 100, apply (tentative)
+static const uintptr_t SWAT_FN_BRIGHTNESS_DOWN = 0x406550;        // +0x778 -= 10 clamp 10, apply (tentative)
+static const uintptr_t SWAT_FN_STRING_INTERN = 0x406580;          // BST insert-or-find string interning
+static const uintptr_t SWAT_FN_SCREEN_STACK_OP = 0x406720;        // screen push/activate transition (tentative)
+static const uintptr_t SWAT_FN_SCREEN_POP = 0x4068f0;             // deactivate top screen, resume previous
+static const uintptr_t SWAT_FN_SCREEN_STACK_CLEAR = 0x4069d0;     // pop screens until empty
+static const uintptr_t SWAT_FN_START_SINGLE_PLAYER = 0x406a00;    // mission launch: player0 setup + world init
+static const uintptr_t SWAT_FN_START_FROM_PARAMS = 0x406e30;      // param-struct variant of mission launch
+static const uintptr_t SWAT_FN_WORLD_INIT = 0x406ff0;             // seed, STATE_ENTER(7), world subsystem allocs
 static const uintptr_t SWAT_FN_FILEMGR_FROM_INI = 0x55aeb0;       // build file-manager chain from swat.ini paths
 static const uintptr_t SWAT_FN_REGISTER_FILEMGR = 0x5574e0;       // hand file-manager object to framework
 static const uintptr_t SWAT_FN_INI_GET_INT = 0x42d8b0;            // ini int getter with default (memory limits)
