@@ -7,6 +7,7 @@
 void QolInstall();                       // once, when the game hands us its window
 extern const QolRendererApi* g_qolApi;   // renderer API table (set by plugin.cpp; nullptr = no renderer)
 void QolPresentFrame();                  // per-frame entry, registered with the renderer by plugin.cpp
+void QolBeginSceneFrame();               // per-3D-scene entry (renderer BeginScene callback, API v5)
 
 // ---- settings ([Controls], [Nametags], [QuickRestrain]) -------------------------------------
 struct QolConfig {

@@ -1148,6 +1148,7 @@ struct Device : IDirect3DDevice3Stub {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
         bool inMis = InMissionNow();
         be::SetEffectsActive(inMis);   // Tier1/2 effects run in missions only, not menus
+        RendererBeginScene();          // ASI per-scene work (flashlight/yield/keybind poll)
         be::BeginScene(); return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE EndScene() override { if (Tracing()) TraceLog("end of 3D scene"); be::EndScene(); return D3D_OK; }

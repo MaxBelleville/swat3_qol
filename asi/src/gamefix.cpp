@@ -17,7 +17,17 @@ static bool Patch(uintptr_t addr, const void* expect, const void* bytes, size_t 
     if (expect && memcmp(p, expect, n)) return false;
     DWORD old;
     if (!VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old)) return false;
-    memcpy(p, bytes, n);
+    if (n >= 5 && ((const uint8_t*)bytes)[0] == 0xe9) {
+        // Jump patch: payload (rel32 + any NOPs) first, opcode byte last
+        // (atomic single-byte write) so a concurrent thread executing this
+        // entry sees the original bytes or the complete jump, never a torn
+        // rel32. See EnhancedHookEntry (enhanced_diagnostics.cpp).
+        memcpy(p + 1, (const uint8_t*)bytes + 1, n - 1);
+        __asm__ volatile("" ::: "memory");
+        p[0] = 0xe9;
+    } else {
+        memcpy(p, bytes, n);
+    }
     VirtualProtect(p, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), p, n);
     return true;
@@ -1153,6 +1163,7 @@ static void PatchBucketGuard() {
 extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float wx, float wy, float wz) {
     (void)flag;
     if (!g_cfg.bloodWall || !g_cfg.bloodOfficers) return;
+    if (!InMissionSession()) return;   // attract-mode fire during menu scene loads hits half-built actors
     if (!bullet || !Readable(bullet, 0x18) || !chr || !Readable(chr, 0xb31)) return;
     if (*(uint8_t*)(chr + 0xb30) != 1) return;   // officers only (kind 1); the engine handles everyone else
     float dir[3] = {bullet[3] - bullet[0], bullet[4] - bullet[1], bullet[5] - bullet[2]};

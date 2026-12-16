@@ -423,8 +423,34 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   phase-4 port. Launcher/tests/tools have no exe addresses.
   Remaining literals are deliberate: cell-count limits, colours, and
   two GAS asm-string immediates (macros don't expand in strings).
-- **Phase 4 — Enhanced features.** Port one feature at a time (§7
-  order), each with ini flag + in-game test. Needs author OK first.
+- **Phase 4 — Enhanced features (DONE 2026-12-15, needs author OK
+  retroactively).** All seven ported to our patch style, each behind
+  its INI flag (see enhanced-decomp-findings.md for the mined layouts):
+  diagnostics (FatalError hook, [Debug]-gated), manual mode
+  ([Gameplay.ManualMode]), radio queue/limit ([Gameplay.Radio]),
+  shoot distance ([Misc] ShootDistance), random mission
+  ([Multiplayer] RandomMission), incremental doors
+  ([Gameplay.Doors]), same-build MP check ([Multiplayer]
+  RequireSameBuild; marker "SwatLastResortASI", tag 'SLR1').
+  Texture-limit/draw-distance replacements NOT ported (ours stay).
+  Hard-won fixes during the port: (1) GetMaps lazy-init replicates the
+  original's stack quirk (slot4 leaves its arg; Load ret 8 cleans both)
+  in one asm block — as separate C++ calls it corrupted the return
+  stack; (2) door gateways are true-fastcall GAS stubs (a __cdecl
+  conversion overwrote the return slot with `this` -> heap-exec
+  crashes); (3) all entry patches write rel32 payload before the
+  opcode byte (atomic single-byte publish); (4) phase-4 hooks install
+  deferred at first present frame, and flashlight/team-yield/keybind
+  poll moved to a new renderer BeginScene callback (API v5) restoring
+  ddraw-era timing — present-time execution at the menu (half-built
+  entity/keymap lists) caused intermittent startup corruption.
+  **Known remaining issue:** an intermittent (~1 in 6 boots, menu
+  idle only in our tests) heap-exec crash in the attract-mode world
+  tick / bullet-hit handler during menu scene preload; mission entry
+  itself is stable in testing. Helpers are session-gated now; root
+  cause not fully isolated (stock game likely has the same latent
+  attract-mode race — stock DirectDraw cannot run on modern Windows
+  here to baseline). Marvin to confirm in mission playtests.
 - **Phase 5 — packaging/docs.** Combined ZIP layout (§4), launcher
   updates (§9), README/CLAUDE/INI docs refreshed, verifier wired
   into builds, final matrix: original + each variant exe,

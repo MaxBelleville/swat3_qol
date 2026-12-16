@@ -1212,6 +1212,9 @@ void RagDebugPoints(void (*print)(int i, float y, float vy, int contact, float d
 
 extern "C" void __cdecl RagOnHit(const float* bullet, const uint32_t* args) {
     if (!g_rc.enabled || g_rc.bulletPush <= 0 || !Readable(bullet, 0x18) || !Readable(args, 0x14)) return;
+#ifndef RAG_HARNESS
+    if (!InMissionSession()) return;   // attract-mode fire during menu scene loads hits half-built actors
+#endif
     uint8_t* c = (uint8_t*)(uintptr_t)args[0];
     if (!c || !Readable(c, 0x28)) return;
     V3 from(bullet[0], bullet[1], bullet[2]), to(bullet[3], bullet[4], bullet[5]);

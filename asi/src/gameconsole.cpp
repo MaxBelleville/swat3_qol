@@ -750,7 +750,13 @@ static CmdEntry kOurs[] = {
 static bool WriteMem(uintptr_t at, const void* bytes, size_t n) {
     DWORD old;
     if (!VirtualProtect((void*)at, n, PAGE_EXECUTE_READWRITE, &old)) return false;
-    memcpy((void*)at, bytes, n);
+    if (n >= 5 && ((const uint8_t*)bytes)[0] == 0xe9) {   // payload first, opcode last (atomic; see gamefix Patch)
+        memcpy((void*)(at + 1), (const uint8_t*)bytes + 1, n - 1);
+        __asm__ volatile("" ::: "memory");
+        *(uint8_t*)at = 0xe9;
+    } else {
+        memcpy((void*)at, bytes, n);
+    }
     VirtualProtect((void*)at, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void*)at, n);
     return true;

@@ -14,6 +14,7 @@
 bool EnhancedHookEntry(uintptr_t at, const void* expect5, void* repl);
 
 void EnhancedInstallDiagnostics();    // FatalError logging (always first)
+void EnhancedInstallDeferred();       // all other phase-4 features, at first present frame
 void EnhancedInstallManualMode();     // [Gameplay.ManualMode]
 void EnhancedInstallRadio();          // [Gameplay.Radio]
 void EnhancedInstallShootDistance();  // [Misc] ShootDistance

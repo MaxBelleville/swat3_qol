@@ -67,73 +67,65 @@ static void QueueWheel(WheelGame* game, int step) {
 // ---- GAS gateways -----------------------------------------------------------
 // These replay only the whole instructions covered by the entry jump, then
 // resume the original body with its original stack/register state. They are
-// plain __cdecl functions (our call sites); each stub converts the cdecl
-// arguments into the fastcall layout the original body expects, then jumps
-// (never returns). Addresses are specific to SWAT 3 v2.1.
-extern "C" void ForwardUpStub(void* self, int zero, POINT* point);
-extern "C" void ForwardDownStub(void* self, int zero, POINT* point);
-extern "C" void StockOpenStub(void* self, int zero, int dynamic);
-extern "C" void StockCloseStub(void* self, int zero, int dynamic);
-extern "C" void StockTickStub(void* self, int zero, float dt);
-extern "C" void StockClientTickStub(void* self, int zero, float dt);
+// entered via __fastcall function pointers (cast at the call sites), so the
+// stack/register layout at stub entry is exactly the original fastcall one
+// and the Enhanced asm can be used verbatim. Addresses are SWAT 3 v2.1.
+extern "C" void ForwardUpStub();
+extern "C" void ForwardDownStub();
+extern "C" void StockOpenStub();
+extern "C" void StockCloseStub();
+extern "C" void StockTickStub();
+extern "C" void StockClientTickStub();
 asm(".text\n"
-    // ForwardUp: -> 0x405d07 with ecx=this, edx=0, eax=point, esp adjusted
-    // so point sits at [esp+4] after the replayed `sub esp,8`.
     ".globl _ForwardUpStub\n"
     "_ForwardUpStub:\n"
-    "  movl 4(%esp), %ecx\n"
-    "  movl 12(%esp), %eax\n"
-    "  xorl %edx, %edx\n"
     "  subl $8, %esp\n"
+    "  movl 12(%esp), %eax\n"
     "  movl $0x405d07, %edx\n"
     "  jmp *%edx\n"
     ".globl _ForwardDownStub\n"
     "_ForwardDownStub:\n"
-    "  movl 4(%esp), %ecx\n"
-    "  movl 12(%esp), %eax\n"
-    "  xorl %edx, %edx\n"
     "  subl $8, %esp\n"
+    "  movl 12(%esp), %eax\n"
     "  movl $0x405d77, %edx\n"
     "  jmp *%edx\n"
-    // StockOpen: -> entry+6 with eax=fs:[0] (replayed), ecx=this, dyn at [esp+4].
     ".globl _StockOpenStub\n"
     "_StockOpenStub:\n"
     "  movl %fs:0, %eax\n"
-    "  movl 4(%esp), %ecx\n"
     "  movl $0x5fd306, %edx\n"
-    "  addl $4, %esp\n"
     "  jmp *%edx\n"
     ".globl _StockCloseStub\n"
     "_StockCloseStub:\n"
     "  movl %fs:0, %eax\n"
-    "  movl 4(%esp), %ecx\n"
     "  movl $0x5fd5d6, %edx\n"
-    "  addl $4, %esp\n"
     "  jmp *%edx\n"
     ".globl _StockTickStub\n"
     "_StockTickStub:\n"
     "  movl %fs:0, %eax\n"
-    "  movl 4(%esp), %ecx\n"
     "  movl $0x5fcb96, %edx\n"
-    "  addl $4, %esp\n"
     "  jmp *%edx\n"
-    // StockClientTick: replay push -1 / push handler, -> entry+7.
     ".globl _StockClientTickStub\n"
     "_StockClientTickStub:\n"
-    "  movl 4(%esp), %ecx\n"
-    "  addl $4, %esp\n"
     "  pushl $-1\n"
     "  pushl $0x6593ea\n"
     "  movl $0x5fe157, %edx\n"
     "  jmp *%edx\n");
+typedef void(__fastcall * DoorGateway3)(void*, int, void*);
+typedef void(__fastcall * DoorGatewayF)(void*, int, float);
+static void CallForwardUp(void* self, POINT* p) { ((DoorGateway3)(uintptr_t)&ForwardUpStub)(self, 0, p); }
+static void CallForwardDown(void* self, POINT* p) { ((DoorGateway3)(uintptr_t)&ForwardDownStub)(self, 0, p); }
+static void CallStockOpen(void* self, int dyn) { ((DoorGateway3)(uintptr_t)&StockOpenStub)(self, 0, (void*)(uintptr_t)dyn); }
+static void CallStockClose(void* self, int dyn) { ((DoorGateway3)(uintptr_t)&StockCloseStub)(self, 0, (void*)(uintptr_t)dyn); }
+static void CallStockTick(void* self, float dt) { ((DoorGatewayF)(uintptr_t)&StockTickStub)(self, 0, dt); }
+static void CallStockClientTick(void* self, float dt) { ((DoorGatewayF)(uintptr_t)&StockClientTickStub)(self, 0, dt); }
 
 static void __thiscall DoorsWheelUp(void* selfPtr, POINT* point) {
     QueueWheel(WheelGamePtr(), 1);
-    ForwardUpStub(selfPtr, 0, point);
+    CallForwardUp(selfPtr, point);
 }
 static void __thiscall DoorsWheelDown(void* selfPtr, POINT* point) {
     QueueWheel(WheelGamePtr(), -1);
-    ForwardDownStub(selfPtr, 0, point);
+    CallForwardDown(selfPtr, point);
 }
 
 // PATCH: SWAT3 0x0042f2a0
@@ -226,7 +218,7 @@ static bool StillUsable(WheelDoor* door);
 static void __thiscall DoorsOpen(void* selfPtr, int dynamic) {
     WheelDoor* self = (WheelDoor*)selfPtr;
     if (self->Tagged()) self->Release();
-    StockOpenStub(self, 0, dynamic);
+    CallStockOpen(self, dynamic);
 }
 // PATCH: SWAT3 0x005fd5d0
 static void __thiscall DoorsClose(void* selfPtr, int dynamic) {
@@ -239,7 +231,7 @@ static void __thiscall DoorsClose(void* selfPtr, int dynamic) {
             return;
         }
     }
-    StockCloseStub(self, 0, dynamic);
+    CallStockClose(self, dynamic);
 }
 
 static void DoorHold(WheelDoor* self) {
@@ -280,7 +272,7 @@ static void DoorNudge(WheelDoor* self, int steps) {
     if (next > Steps) next = Steps;
     if (next == goal) return;
     if (self->state == 1) {
-        StockOpenStub(self, 0, 0);
+        CallStockOpen(self, 0);
         if (self->state != 3) return;
     }
     self->velocity = 0;
@@ -295,7 +287,7 @@ static void __thiscall DoorsTick(void* selfPtr, float dt) {
     if (!self->Tagged() || self->state != 5) {
         if (self->Tagged()) self->Release();
         u8 before = self->state;
-        StockTickStub(self, 0, dt);
+        CallStockTick(self, dt);
         if (before != self->state)
             Log("doors: host door=%x state=%d->%d", (unsigned)self, before, self->state);
         return;
@@ -350,7 +342,7 @@ static void __thiscall DoorsClientTick(void* selfPtr, float dt) {
     if (previous != self->state && previous && !(previous == 7 && self->Tagged()))
         Log("doors: client door=%x state=%d->%d flags=%x angleBits=%x", (unsigned)self, previous, self->state, self->flags.value, *(u32*)&self->angle);
     if (self->vtable != 0x668914 || !self->Tagged() || self->state != 5) {
-        StockClientTickStub(self, 0, dt);
+        CallStockClientTick(self, dt);
         return;
     }
     if (*((u8*)self + 0x4B8) != 7)
@@ -358,7 +350,7 @@ static void __thiscall DoorsClientTick(void* selfPtr, float dt) {
     self->velocity = 0;
     self->SetAngle(self->limit * (int)((self->flags.value >> 8) & 255) / Units);
     self->state = 7;
-    StockClientTickStub(self, 0, dt);
+    CallStockClientTick(self, dt);
     self->state = 5;
 }
 

@@ -17,8 +17,13 @@ bool EnhancedHookEntry(uintptr_t at, const void* expect5, void* repl) {
     }
     DWORD old;
     if (!VirtualProtect(p, 5, PAGE_EXECUTE_READWRITE, &old)) { Log("enhanced: VirtualProtect failed at %08lx", (unsigned long)at); return false; }
-    p[0] = 0xe9;
+    // Payload first, opcode last: a single-byte write is atomic on x86, so a
+    // thread executing this entry mid-patch sees either the original bytes
+    // or the complete jump - never a torn rel32 (which jumps into the heap;
+    // that was the intermittent startup crash with network-thread hooks).
     *(int32_t*)(p + 1) = (int32_t)((uintptr_t)repl - (at + 5));
+    __asm__ volatile("" ::: "memory");
+    p[0] = 0xe9;
     VirtualProtect(p, 5, old, &old);
     FlushInstructionCache(GetCurrentProcess(), p, 5);
     return true;
@@ -41,6 +46,15 @@ extern "C" void __cdecl EnhancedFatalError(void* ctx, const char* fmt, ...) {
     va_end(args);
     Log("FATAL: %s", buf);
     if (ctx && Readable(ctx, 0x10)) ((PatchErrorContext*)ctx)->CallOnFatalError(buf);
+}
+
+void EnhancedInstallDeferred() {
+    EnhancedInstallManualMode();
+    EnhancedInstallRadio();
+    EnhancedInstallShootDistance();
+    EnhancedInstallRandomMission();
+    EnhancedInstallDoors();
+    EnhancedInstallModCheck();
 }
 
 void EnhancedInstallDiagnostics() {

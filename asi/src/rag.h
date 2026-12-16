@@ -43,4 +43,5 @@ extern "C" void __cdecl RagOnHit(const float* bullet, const uint32_t* args);
 void RagdollInit();
 bool RagdollHitEnabled();          // active && bulletPush > 0
 bool RagdollInstallHitDetour();    // standalone 7-byte detour (ragdoll-only path)
+bool InMissionSession();           // hooks.cpp (session gate for RagOnHit)
 #endif

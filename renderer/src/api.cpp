@@ -39,6 +39,10 @@ static int ApiFxaaActiveNow() { return be::FxaaActiveNow() ? 1 : 0; }
 static int ApiSmaaActiveNow() { return be::SmaaActiveNow() ? 1 : 0; }
 static int ApiBloomActiveNow() { return be::BloomActiveNow() ? 1 : 0; }
 static void ApiSetDrawTrace(int on) { be::SetDrawTrace(on != 0); }
+static void (*g_beginSceneCb)();
+static void ApiSetBeginSceneCallback(void (*fn)()) { g_beginSceneCb = fn; }
+void RendererBeginScene() { if (g_beginSceneCb) g_beginSceneCb(); }
+
 extern "C" volatile uint32_t g_lm32Bases[128];   // frontend.cpp
 extern "C" volatile uint32_t g_lm32Count;
 extern "C" volatile uint8_t g_lm32DstOn;
@@ -47,7 +51,7 @@ static uint32_t ApiLm32CountAddr() { return (uint32_t)(uintptr_t)&g_lm32Count; }
 static uint32_t ApiLm32DstOnAddr() { return (uint32_t)(uintptr_t)&g_lm32DstOn; }
 
 static const QolRendererApi g_api = {
-    4,
+    5,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -71,6 +75,7 @@ static const QolRendererApi g_api = {
     ApiLm32BasesAddr,
     ApiLm32CountAddr,
     ApiLm32DstOnAddr,
+    ApiSetBeginSceneCallback,
 };
 
 extern "C" {
@@ -87,7 +92,13 @@ static bool MoviePatch(uintptr_t addr, const void* expect, const void* bytes, si
     if (expect && memcmp(p, expect, n)) return false;
     DWORD old;
     if (!VirtualProtect(p, n, PAGE_EXECUTE_READWRITE, &old)) return false;
-    memcpy(p, bytes, n);
+    if (n >= 5 && (((const uint8_t*)bytes)[0] == 0xe8 || ((const uint8_t*)bytes)[0] == 0xe9)) {   // payload first, opcode last (atomic)
+        memcpy(p + 1, (const uint8_t*)bytes + 1, n - 1);
+        __asm__ volatile("" ::: "memory");
+        p[0] = ((const uint8_t*)bytes)[0];
+    } else {
+        memcpy(p, bytes, n);
+    }
     VirtualProtect(p, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), p, n);
     return true;

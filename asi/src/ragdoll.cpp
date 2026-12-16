@@ -58,9 +58,11 @@ static bool Detour(uintptr_t at, int n, void* stub, void** back) {
     if (!VirtualProtect((void*)at, n, PAGE_EXECUTE_READWRITE, &old)) return false;
     *back = tramp;
     uint8_t* p = (uint8_t*)at;
-    p[0] = 0xe9;
+    // Payload first, opcode last (atomic single-byte write; see gamefix Patch).
     *(int32_t*)(p + 1) = (int32_t)((uintptr_t)stub - (at + 5));
     for (int i = 5; i < n; i++) p[i] = 0x90;
+    __asm__ volatile("" ::: "memory");
+    p[0] = 0xe9;
     VirtualProtect((void*)at, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void*)at, n);
     return true;

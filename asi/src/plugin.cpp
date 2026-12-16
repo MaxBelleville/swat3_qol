@@ -138,14 +138,16 @@ extern "C" void __cdecl InitializeASI() {
     else Log("renderer API not found (system ddraw.dll?) - overlays/AO/flashlight-post disabled, game patches still active");
     RagdollInit();   // ragdoll config + skin hook (hit hook: GameFixInstall's PatchHitHooks)
     GameFixInstall();
-    EnhancedInstallManualMode();   // [Gameplay.ManualMode] (phase 4)
-    EnhancedInstallRadio();        // [Gameplay.Radio]
-    EnhancedInstallShootDistance(); // [Misc] ShootDistance
-    EnhancedInstallRandomMission(); // [Multiplayer] RandomMission
-    EnhancedInstallDoors();         // [Gameplay.Doors] Incremental
+    // Phase-4 feature hooks install lazily at the first present frame
+    // (QolPresentFrame): installing them here (CRT startup, before the
+    // engine objects exist) caused intermittent heap-exec crashes in
+    // the first world ticks - the ddraw-era timing (DirectDrawCreate /
+    // window) never did. See QolPresentFrame.
     if (g_qolApi) {
         g_qolApi->onWindow(AsiWindowCb);
         g_qolApi->setPresentCallback(QolPresentFrame);
+        if (g_qolApi->version >= 5) g_qolApi->setBeginSceneCallback(QolBeginSceneFrame);
+        else Log("renderer API v%u has no BeginScene callback - flashlight/yield/keybind poll disabled", g_qolApi->version);
     }
     Log("SwatLastResortASI init complete");
 }

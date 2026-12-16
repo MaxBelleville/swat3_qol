@@ -3,6 +3,7 @@
 #include "symbols.h"
 #include "qol.h"
 #include "hooks.h"
+#include "enhanced.h"
 #include <stdio.h>
 #include <math.h>
 
@@ -88,7 +89,13 @@ uint8_t* QolRenderer() {
 static bool WriteCode(uintptr_t at, const void* bytes, size_t n) {
     DWORD old;
     if (!VirtualProtect((void*)at, n, PAGE_EXECUTE_READWRITE, &old)) return false;
-    memcpy((void*)at, bytes, n);
+    if (n >= 5 && ((const uint8_t*)bytes)[0] == 0xe9) {   // payload first, opcode last (atomic; see gamefix Patch)
+        memcpy((void*)(at + 1), (const uint8_t*)bytes + 1, n - 1);
+        __asm__ volatile("" ::: "memory");
+        *(uint8_t*)at = 0xe9;
+    } else {
+        memcpy((void*)at, bytes, n);
+    }
     VirtualProtect((void*)at, n, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void*)at, n);
     return true;
@@ -106,6 +113,7 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 static bool g_flLogged;
 void QolFlashlightFrame() {
     if (!g_cfg.flashlightFix) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr); return; }
+    if (!InMissionSession()) return;   // BeginScene-only semantics (see QolTeamYieldFrame)
     bool on = false;
     float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, inner = 0, camPos[3] = {}, basis[9] = {};
     tags::Projection proj;
@@ -181,6 +189,7 @@ void QolFlashlightFrame() {
 // next frame, so small per-frame steps slide them along instead of teleporting. Only XZ.
 void QolTeamYieldFrame() {
     if (!g_qol.teamYield) return;
+    if (!InMissionSession()) return;   // was BeginScene-only in the ddraw era; at the menu the entity lists are still being built - scanning/writing them corrupts startup (intermittent heap-exec crashes, found in phase-4 bisect)
     const Vec<tags::CharView>* cs = tags::Chars(nullptr);
     if (!cs || cs->empty()) return;
     const tags::CharView* me = nullptr; float best = 1e9f;
@@ -720,8 +729,19 @@ void HooksPollKeybinds();   // hooks.cpp
 // Registered with the renderer by plugin.cpp (replaces the frontend's
 // per-frame calls + be::SetPresentCallback registration in QolInstall).
 void QolPresentFrame() {
+    static bool s_enhancedDeferred;
+    if (!s_enhancedDeferred) { s_enhancedDeferred = true; EnhancedInstallDeferred(); }
     if (g_qolInstalled) OnPresent();
     QolArgsFrame();
+    // Flashlight/team-yield/keybind poll run from QolBeginSceneFrame instead:
+    // at the menu (no BeginScene) the entity/keymap lists are still being
+    // built, and touching them from present corrupts startup intermittently.
+}
+
+// Per-3D-scene work (renderer BeginScene callback, API v5): restores the
+// ddraw-era timing for these three (they ran from the frontend's
+// BeginScene before the ASI split; present-time runs at the menu crash).
+void QolBeginSceneFrame() {
     QolFlashlightFrame();
     QolTeamYieldFrame();
     HooksPollKeybinds();

@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 4 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs)
+    uint32_t version;   // 5 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -45,6 +45,10 @@ struct QolRendererApi {
     uint32_t (__cdecl *lm32BasesAddr)();
     uint32_t (__cdecl *lm32CountAddr)();
     uint32_t (__cdecl *lm32DstOnAddr)();
+    // --- appended in v5 --- called by the frontend at BeginScene (3D scenes
+    // only, never menus) before the scene draws: restores the ddraw-era
+    // timing for flashlight/team-yield/keybind polling.
+    void  (__cdecl *setBeginSceneCallback)(void (*fn)());
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's

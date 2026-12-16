@@ -95,8 +95,16 @@ static bool HitIsKindOf(M71HitEntity* e, const void* cls) {
 }
 static bool HitIsGroupOne(const M71HitEntity* e) { return e->m_D6C == 1; }
 static void HitOnBulletHit(M71HitEntity* e, void* hit, void* proj) {
+    // Guard: during startup/attract-mode scene loads the trace can return a
+    // half-built entity whose vtable slot +0x7c is still null - calling it
+    // jumps to address 0 (observed intermittent crash at menu startup).
+    // Stock code has no such guard (it never fires that early in stock
+    // timing); skipping the FX callback for a not-ready entity is safe.
+    if (!e || !Readable(e, 4)) return;
+    void** vt = *(void***)e;
+    if (!vt || !Readable(vt + 0x7c / 4, 4) || !vt[0x7c / 4]) return;
     typedef void(__thiscall * Fn)(void*, void*, void*);   // vtable +0x7c
-    ((Fn)((void***)e)[0x7c / 4])(e, hit, proj);
+    ((Fn)vt[0x7c / 4])(e, hit, proj);
 }
 
 struct M71RayHit {

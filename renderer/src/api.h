@@ -10,5 +10,9 @@
 // no ASI present. Called once from the renderer's first init.
 void RendererInstallMovieFix();
 
+// Called by the frontend Device::BeginScene (v5 API); forwards to the
+// ASI-registered callback if any.
+void RendererBeginScene();
+
 void RendererNoteWindow(HWND hwnd);
 HWND RendererWindow();   // the noted game window (nullptr before SetCooperativeLevel)
