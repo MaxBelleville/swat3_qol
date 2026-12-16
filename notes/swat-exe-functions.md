@@ -2194,6 +2194,32 @@ Rizin's analysis listed only 8 functions here; a Ghidra walk recovered
 - **Ring-list teardown** `0x47aed0` (iterate, `0x5c11f0` +
   `0x485570` unlink per node).
 
+## Batch 55 — sweep 0x47b000–0x47e000 (WON UI screens, connection timeout)
+
+Again a Rizin-sparse WON region: 22 listed, 11 recovered by Ghidra walk.
+
+- **WON client/session class chain** around vptr 0x65faa8/0x65fa7c:
+  base tail `0x47b070`, dtor `0x47b150` (+scalar `0x47b130`), WON
+  client dtor `0x47b1e0` (+scalar `0x47b360`), big dtor `0x47b3e0`
+  (+scalar `0x47b3c0`), timer-member init `0x47b2d0` (0x30 alloc →
+  `SWAT_FN_TIMER_GLOBAL_SET`), global release `0x47b340` /
+  `0x47b380` (stops two members' vtbl+0x18).
+- **Connection timeout** `0x47be20`: in state 6, if `[+0x150]`
+  timestamp is older than 240000 ms → `0x480b50` on both members.
+- **WON UI screens** opened via console commands:
+  `0x47c1d0` ("run wonpickserver_con"), `0x47c430`
+  ("run wondownload_con"), `0x47c860` ("run wonloginstatus_con"),
+  `0x47c8e0` ("run wonchgpassstatus_con").
+- **List/slot helpers**: `0x47c230` remove-at index (0x55e50),
+  `0x47c270` name copy from +0xf0, `0x47c360` create 0x78 screen
+  object, `0x47ccd0` find entry by name in +0x1a4 list.
+- **Ini read** `0x47c960` (swat.ini + GetPrivateProfileStringA) and
+  critical-section call wrapper `0x47bfc0` (`0x5b5800` + callback).
+- vptr-only helper `0x47c060` (0x66647c) + scalar dtor `0x47c040`.
+- **Big functions (tentative, registered by address)**: `0x47b640`
+  (8449 units), `0x47be80`, `0x47c070`, `0x47c4b0` (5629),
+  `0x47ca40` (3400), `0x47cd30` (4927 bytes / 39717 units).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

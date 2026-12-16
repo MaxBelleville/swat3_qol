@@ -3208,6 +3208,105 @@ f+ SWAT_FN_NETCLIENT_SCALAR_DTOR 1 @ 0x47aeb0
 s 0x47aed0; afr SWAT_FN_NET_RING_TEARDOWN
 CC ring-list teardown  unlink all nodes  @ 0x47aed0
 f+ SWAT_FN_NET_RING_TEARDOWN 1 @ 0x47aed0
+s 0x47b070; afr SWAT_FN_BASE_CTOR_TAIL_47B070
+CC base ctor tail  65d6cc  @ 0x47b070
+f+ SWAT_FN_BASE_CTOR_TAIL_47B070 1 @ 0x47b070
+s 0x47b130; afr SWAT_FN_SCALAR_DTOR_47B130
+CC scalar deleting dtor -  0x47b150 @ 0x47b130
+f+ SWAT_FN_SCALAR_DTOR_47B130 1 @ 0x47b130
+s 0x47b150; afr SWAT_FN_DTOR_47B150
+CC dtor  65d6d4 chain  @ 0x47b150
+f+ SWAT_FN_DTOR_47B150 1 @ 0x47b150
+s 0x47b1e0; afr SWAT_FN_WONCLIENT_DTOR2
+CC WON client dtor  0x65faa8 chain  @ 0x47b1e0
+f+ SWAT_FN_WONCLIENT_DTOR2 1 @ 0x47b1e0
+s 0x47b2d0; afr SWAT_FN_INIT_TIMER_30
+CC alloc 0x30 + timer global init @ 0x47b2d0
+f+ SWAT_FN_INIT_TIMER_30 1 @ 0x47b2d0
+s 0x47b3e0; afr SWAT_FN_DTOR_47B3E0
+CC big dtor  0x65fa7c chain  @ 0x47b3e0
+f+ SWAT_FN_DTOR_47B3E0 1 @ 0x47b3e0
+s 0x47b340; afr SWAT_FN_RELEASE_GLOBALS
+CC release globals  477f40 + 44e7f0  @ 0x47b340
+f+ SWAT_FN_RELEASE_GLOBALS 1 @ 0x47b340
+s 0x47b360; afr SWAT_FN_SCALAR_DTOR_47B360
+CC scalar deleting dtor -  0x47b1e0 @ 0x47b360
+f+ SWAT_FN_SCALAR_DTOR_47B360 1 @ 0x47b360
+s 0x47b380; afr SWAT_FN_RELEASE_AND_STOP
+CC release globals + stop two members @ 0x47b380
+f+ SWAT_FN_RELEASE_AND_STOP 1 @ 0x47b380
+s 0x47b3c0; afr SWAT_FN_SCALAR_DTOR_47B3C0
+CC scalar deleting dtor -  0x47b3e0 @ 0x47b3c0
+f+ SWAT_FN_SCALAR_DTOR_47B3C0 1 @ 0x47b3c0
+s 0x47b640; afr SWAT_FN_BIG_47B640
+CC big WON session function  tentative  @ 0x47b640
+f+ SWAT_FN_BIG_47B640 1 @ 0x47b640
+s 0x47bd30; afr SWAT_FN_SCALAR_DTOR_47BD30
+CC scalar deleting dtor -  0x47bd50 @ 0x47bd30
+f+ SWAT_FN_SCALAR_DTOR_47BD30 1 @ 0x47bd30
+s 0x47bd60; afr SWAT_FN_SCALAR_DTOR_47BD60
+CC scalar deleting dtor -  0x47bd80 @ 0x47bd60
+f+ SWAT_FN_SCALAR_DTOR_47BD60 1 @ 0x47bd60
+s 0x47bd50; afr SWAT_FN_CTOR_47BD50
+CC vptr=0x65fad8 + 47f1c0 @ 0x47bd50
+f+ SWAT_FN_CTOR_47BD50 1 @ 0x47bd50
+s 0x47bd80; afr SWAT_FN_DTOR_47BD80
+CC dtor  0x65fafc chain  @ 0x47bd80
+f+ SWAT_FN_DTOR_47BD80 1 @ 0x47bd80
+s 0x47be20; afr SWAT_FN_CONN_TIMEOUT
+CC 240 s connection timeout check @ 0x47be20
+f+ SWAT_FN_CONN_TIMEOUT 1 @ 0x47be20
+s 0x47be80; afr SWAT_FN_BIG_47BE80
+CC big function  tentative  @ 0x47be80
+f+ SWAT_FN_BIG_47BE80 1 @ 0x47be80
+s 0x47bfc0; afr SWAT_FN_CRITSEC_CALL
+CC critical-section call wrapper @ 0x47bfc0
+f+ SWAT_FN_CRITSEC_CALL 1 @ 0x47bfc0
+s 0x47c040; afr SWAT_FN_SCALAR_DTOR_47C040
+CC scalar deleting dtor -  0x47c060 @ 0x47c040
+f+ SWAT_FN_SCALAR_DTOR_47C040 1 @ 0x47c040
+s 0x47c060; afr SWAT_FN_VPTR_66647C
+CC  this = 0x66647c @ 0x47c060
+f+ SWAT_FN_VPTR_66647C 1 @ 0x47c060
+s 0x47c070; afr SWAT_FN_BIG_47C070
+CC big function  5b1510  @ 0x47c070
+f+ SWAT_FN_BIG_47C070 1 @ 0x47c070
+s 0x47c1d0; afr SWAT_FN_CMD_PICKSERVER
+CC opens  run wonpickserver_con  @ 0x47c1d0
+f+ SWAT_FN_CMD_PICKSERVER 1 @ 0x47c1d0
+s 0x47c230; afr SWAT_FN_LIST_REMOVE_AT2
+CC remove-at index  55e50  @ 0x47c230
+f+ SWAT_FN_LIST_REMOVE_AT2 1 @ 0x47c230
+s 0x47c270; afr SWAT_FN_COPY_NAME_F0
+CC name copy from +0xf0 @ 0x47c270
+f+ SWAT_FN_COPY_NAME_F0 1 @ 0x47c270
+s 0x47c360; afr SWAT_FN_CREATE_78
+CC create 0x78 object @ 0x47c360
+f+ SWAT_FN_CREATE_78 1 @ 0x47c360
+s 0x47c430; afr SWAT_FN_CMD_DOWNLOAD
+CC opens  run wondownload_con  @ 0x47c430
+f+ SWAT_FN_CMD_DOWNLOAD 1 @ 0x47c430
+s 0x47c4b0; afr SWAT_FN_BIG_47C4B0
+CC big function  tentative  @ 0x47c4b0
+f+ SWAT_FN_BIG_47C4B0 1 @ 0x47c4b0
+s 0x47c860; afr SWAT_FN_CMD_LOGIN_STATUS
+CC opens  run wonloginstatus_con  @ 0x47c860
+f+ SWAT_FN_CMD_LOGIN_STATUS 1 @ 0x47c860
+s 0x47c8e0; afr SWAT_FN_CMD_CHGPASS_STATUS
+CC opens  run wonchgpassstatus_con  @ 0x47c8e0
+f+ SWAT_FN_CMD_CHGPASS_STATUS 1 @ 0x47c8e0
+s 0x47c960; afr SWAT_FN_READ_SWAT_INI
+CC swat.ini read  GetPrivateProfileString  @ 0x47c960
+f+ SWAT_FN_READ_SWAT_INI 1 @ 0x47c960
+s 0x47ca40; afr SWAT_FN_BIG_47CA40
+CC big function  tentative  @ 0x47ca40
+f+ SWAT_FN_BIG_47CA40 1 @ 0x47ca40
+s 0x47ccd0; afr SWAT_FN_FIND_ENTRY_NAME_1A4
+CC find entry by name  +0x1a4 list  @ 0x47ccd0
+f+ SWAT_FN_FIND_ENTRY_NAME_1A4 1 @ 0x47ccd0
+s 0x47cd30; afr SWAT_FN_BIG_47CD30
+CC huge function  4927 bytes  unmapped detail  @ 0x47cd30
+f+ SWAT_FN_BIG_47CD30 1 @ 0x47cd30
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

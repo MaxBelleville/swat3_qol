@@ -1167,6 +1167,40 @@ static const uintptr_t SWAT_FN_NETCLIENT_CTOR = 0x47abd0;       // WON client ct
 static const uintptr_t SWAT_FN_NETCLIENT_DTOR = 0x47afa0;       // WON client dtor (ring teardown, critsec)
 static const uintptr_t SWAT_FN_NETCLIENT_SCALAR_DTOR = 0x47aeb0; // scalar deleting wrapper for 0x47afa0
 static const uintptr_t SWAT_FN_NET_RING_TEARDOWN = 0x47aed0;    // ring-list teardown (unlink all nodes)
+// WON UI screens + timeout, batch 55
+static const uintptr_t SWAT_FN_BASE_CTOR_TAIL_47B070 = 0x47b070; // base ctor tail (65d6cc)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47B130 = 0x47b130;  // scalar deleting dtor -> 0x47b150
+static const uintptr_t SWAT_FN_DTOR_47B150 = 0x47b150;          // dtor (65d6d4 chain)
+static const uintptr_t SWAT_FN_WONCLIENT_DTOR2 = 0x47b1e0;      // WON client dtor (0x65faa8 chain)
+static const uintptr_t SWAT_FN_INIT_TIMER_30 = 0x47b2d0;       // alloc 0x30 + timer global init
+static const uintptr_t SWAT_FN_DTOR_47B3E0 = 0x47b3e0;          // big dtor (0x65fa7c chain)
+static const uintptr_t SWAT_FN_RELEASE_GLOBALS = 0x47b340;      // release globals (477f40 + 44e7f0)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47B360 = 0x47b360;  // scalar deleting dtor -> 0x47b1e0
+static const uintptr_t SWAT_FN_RELEASE_AND_STOP = 0x47b380;     // release globals + stop two members
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47B3C0 = 0x47b3c0;  // scalar deleting dtor -> 0x47b3e0
+static const uintptr_t SWAT_FN_BIG_47B640 = 0x47b640;           // big WON session function (tentative)
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47BD30 = 0x47bd30;  // scalar deleting dtor -> 0x47bd50
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47BD60 = 0x47bd60;  // scalar deleting dtor -> 0x47bd80
+static const uintptr_t SWAT_FN_CTOR_47BD50 = 0x47bd50;          // vptr=0x65fad8 + 47f1c0
+static const uintptr_t SWAT_FN_DTOR_47BD80 = 0x47bd80;          // dtor (0x65fafc chain)
+static const uintptr_t SWAT_FN_CONN_TIMEOUT = 0x47be20;        // 240 s connection timeout check
+static const uintptr_t SWAT_FN_BIG_47BE80 = 0x47be80;           // big function (tentative)
+static const uintptr_t SWAT_FN_CRITSEC_CALL = 0x47bfc0;         // critical-section call wrapper
+static const uintptr_t SWAT_FN_SCALAR_DTOR_47C040 = 0x47c040;  // scalar deleting dtor -> 0x47c060
+static const uintptr_t SWAT_FN_VPTR_66647C = 0x47c060;          // *this = 0x66647c
+static const uintptr_t SWAT_FN_BIG_47C070 = 0x47c070;           // big function (5b1510)
+static const uintptr_t SWAT_FN_CMD_PICKSERVER = 0x47c1d0;       // opens "run wonpickserver_con"
+static const uintptr_t SWAT_FN_LIST_REMOVE_AT2 = 0x47c230;      // remove-at index (55e50)
+static const uintptr_t SWAT_FN_COPY_NAME_F0 = 0x47c270;         // name copy from +0xf0
+static const uintptr_t SWAT_FN_CREATE_78 = 0x47c360;             // create 0x78 object
+static const uintptr_t SWAT_FN_CMD_DOWNLOAD = 0x47c430;         // opens "run wondownload_con"
+static const uintptr_t SWAT_FN_BIG_47C4B0 = 0x47c4b0;           // big function (tentative)
+static const uintptr_t SWAT_FN_CMD_LOGIN_STATUS = 0x47c860;     // opens "run wonloginstatus_con"
+static const uintptr_t SWAT_FN_CMD_CHGPASS_STATUS = 0x47c8e0;   // opens "run wonchgpassstatus_con"
+static const uintptr_t SWAT_FN_READ_SWAT_INI = 0x47c960;        // swat.ini read (GetPrivateProfileString)
+static const uintptr_t SWAT_FN_BIG_47CA40 = 0x47ca40;           // big function (tentative)
+static const uintptr_t SWAT_FN_FIND_ENTRY_NAME_1A4 = 0x47ccd0;  // find entry by name (+0x1a4 list)
+static const uintptr_t SWAT_FN_BIG_47CD30 = 0x47cd30;           // huge function (4927 bytes; unmapped detail)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
