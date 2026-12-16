@@ -15,6 +15,7 @@
 #include "hooks.h"
 #include "qol.h"
 #include "rag.h"
+#include "enhanced.h"
 #include "qolapi.h"
 #include <stdio.h>
 
@@ -125,6 +126,7 @@ extern "C" void __cdecl InitializeASI() {
     if (InterlockedExchange(&g_started, 1)) return;
     EarlyInit();
     if ((uintptr_t)GetModuleHandleA(nullptr) != SWAT_EXE_BASE) return;   // unsupported host (logged in EarlyInit)
+    EnhancedInstallDiagnostics();   // first: fatal-error logging covers the rest of init
     // Renderer API (ddraw.dll is a static import, already loaded; its own
     // first-init runs at DirectDrawCreate, so registration calls here may
     // precede it — the API stores them and fires when things happen).

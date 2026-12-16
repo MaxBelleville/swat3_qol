@@ -71,6 +71,7 @@ static const uintptr_t SWAT_FN_SKELETON_FK = 0x573bb0;      // skeleton forward 
 static const uintptr_t SWAT_FN_BULLET_HIT_HANDLER = 0x61cbb0;
 static const uintptr_t SWAT_FN_SEH_BULLET_HIT = 0x65bb8c;   // SEH handler pushed by that handler's prologue
 static const uintptr_t SWAT_FN_DX_ERROR_HANDLER = 0x559100; // DirectX error reporter (movie screen)
+static const uintptr_t SWAT_FN_VSPRINTF = 0x62bb60;         // game's vsprintf (FatalError formatting; Enhanced _vsprintf_0062BB60)
 static const uintptr_t SWAT_FN_SET_MODE = 0x407c30;         // display-mode setter (slot-patched by HookSetMode)
 static const uintptr_t SWAT_FN_OPEN_SCENE = 0x428540;       // mission loader: opens "<scene>.scn"
 static const uintptr_t SWAT_FN_CFG_SAVE = 0x4420e0;         // config save (chord re-assert hook)
