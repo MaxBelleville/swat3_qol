@@ -2644,6 +2644,22 @@ Sparse range (9 listed). Gaps deferred to the second pass.
 - **`0x4ae900`** (2992 bytes, 39643 units) is an analysis-merged
   blob marker.
 
+## Batch 73 — sweep 0x4b1000–0x4b4000 (command handlers, big UI updates)
+
+Sparse-ish range (13 listed); gaps deferred to the second pass.
+
+- **Packet copy ctor** `0x4b10d0`: builds a cloneable queue packet
+  (vptr 0x65d568) from another packet's fields + buffer params.
+- **Name-compared command handlers** (dispatch on the string at
+  `[[this+0x10]+4]`): `0x4b1150` (compares "Inc…", 4560 units),
+  `0x4b1560` (compares "IncTactical"), `0x4b2880` (compares
+  `DAT_006a4804`) — the officer/equipment increment commands.
+- **Big UI/update functions registered by address (tentative)**:
+  `0x4b1780` (5363), `0x4b1ad0` (5239), `0x4b1e60` (11031),
+  `0x4b2560` (3704), `0x4b2a50` (3317), `0x4b2cc0` (8715),
+  `0x4b3450` (5934), `0x4b3920` (10847).
+- Out-param helper `0x4b33a0` (996 units, returns param_1).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

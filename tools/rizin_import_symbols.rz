@@ -4735,6 +4735,45 @@ f+ SWAT_FN_BIG_4AFF00 1 @ 0x4aff00
 s 0x4b0690; afr SWAT_FN_BIG_4B0690
 CC big fn  15290 units  @ 0x4b0690
 f+ SWAT_FN_BIG_4B0690 1 @ 0x4b0690
+s 0x4b10d0; afr SWAT_FN_PACKET_COPY_CTOR
+CC queue packet copy ctor  vptr 0x65d568  @ 0x4b10d0
+f+ SWAT_FN_PACKET_COPY_CTOR 1 @ 0x4b10d0
+s 0x4b1150; afr SWAT_FN_CMD_INC
+CC command handler   Inc… , 4560 units  @ 0x4b1150
+f+ SWAT_FN_CMD_INC 1 @ 0x4b1150
+s 0x4b1560; afr SWAT_FN_CMD_INC_TACTICAL
+CC command handler   IncTactical   @ 0x4b1560
+f+ SWAT_FN_CMD_INC_TACTICAL 1 @ 0x4b1560
+s 0x4b1780; afr SWAT_FN_BIG_4B1780
+CC big UI/update fn  5363  @ 0x4b1780
+f+ SWAT_FN_BIG_4B1780 1 @ 0x4b1780
+s 0x4b1ad0; afr SWAT_FN_BIG_4B1AD0
+CC big UI/update fn  5239  @ 0x4b1ad0
+f+ SWAT_FN_BIG_4B1AD0 1 @ 0x4b1ad0
+s 0x4b1e60; afr SWAT_FN_BIG_4B1E60
+CC big UI/update fn  11031  @ 0x4b1e60
+f+ SWAT_FN_BIG_4B1E60 1 @ 0x4b1e60
+s 0x4b2560; afr SWAT_FN_BIG_4B2560
+CC big UI/update fn  3704  @ 0x4b2560
+f+ SWAT_FN_BIG_4B2560 1 @ 0x4b2560
+s 0x4b2880; afr SWAT_FN_CMD_4B2880
+CC command handler  DAT_006a4804  @ 0x4b2880
+f+ SWAT_FN_CMD_4B2880 1 @ 0x4b2880
+s 0x4b2a50; afr SWAT_FN_BIG_4B2A50
+CC big UI/update fn  3317  @ 0x4b2a50
+f+ SWAT_FN_BIG_4B2A50 1 @ 0x4b2a50
+s 0x4b2cc0; afr SWAT_FN_BIG_4B2CC0
+CC big UI/update fn  8715  @ 0x4b2cc0
+f+ SWAT_FN_BIG_4B2CC0 1 @ 0x4b2cc0
+s 0x4b33a0; afr SWAT_FN_OUT_4B33A0
+CC out-param helper  returns param_1  @ 0x4b33a0
+f+ SWAT_FN_OUT_4B33A0 1 @ 0x4b33a0
+s 0x4b3450; afr SWAT_FN_BIG_4B3450
+CC big UI/update fn  5934  @ 0x4b3450
+f+ SWAT_FN_BIG_4B3450 1 @ 0x4b3450
+s 0x4b3920; afr SWAT_FN_BIG_4B3920
+CC big UI/update fn  10847  @ 0x4b3920
+f+ SWAT_FN_BIG_4B3920 1 @ 0x4b3920
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

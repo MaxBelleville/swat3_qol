@@ -1694,6 +1694,20 @@ static const uintptr_t SWAT_FN_BIG_4AF4B0 = 0x4af4b0;           // big fn (9198 
 static const uintptr_t SWAT_FN_BIG_4AFA90 = 0x4afa90;           // big fn (5723 units)
 static const uintptr_t SWAT_FN_BIG_4AFF00 = 0x4aff00;           // big fn (12061 units)
 static const uintptr_t SWAT_FN_BIG_4B0690 = 0x4b0690;           // big fn (15290 units)
+// command handlers + big UI updates, batch 73
+static const uintptr_t SWAT_FN_PACKET_COPY_CTOR = 0x4b10d0;     // queue packet copy ctor (vptr 0x65d568)
+static const uintptr_t SWAT_FN_CMD_INC = 0x4b1150;              // command handler ("Inc…", 4560 units)
+static const uintptr_t SWAT_FN_CMD_INC_TACTICAL = 0x4b1560;     // command handler ("IncTactical")
+static const uintptr_t SWAT_FN_BIG_4B1780 = 0x4b1780;           // big UI/update fn (5363)
+static const uintptr_t SWAT_FN_BIG_4B1AD0 = 0x4b1ad0;           // big UI/update fn (5239)
+static const uintptr_t SWAT_FN_BIG_4B1E60 = 0x4b1e60;           // big UI/update fn (11031)
+static const uintptr_t SWAT_FN_BIG_4B2560 = 0x4b2560;           // big UI/update fn (3704)
+static const uintptr_t SWAT_FN_CMD_4B2880 = 0x4b2880;           // command handler (DAT_006a4804)
+static const uintptr_t SWAT_FN_BIG_4B2A50 = 0x4b2a50;           // big UI/update fn (3317)
+static const uintptr_t SWAT_FN_BIG_4B2CC0 = 0x4b2cc0;           // big UI/update fn (8715)
+static const uintptr_t SWAT_FN_OUT_4B33A0 = 0x4b33a0;           // out-param helper (returns param_1)
+static const uintptr_t SWAT_FN_BIG_4B3450 = 0x4b3450;           // big UI/update fn (5934)
+static const uintptr_t SWAT_FN_BIG_4B3920 = 0x4b3920;           // big UI/update fn (10847)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)
