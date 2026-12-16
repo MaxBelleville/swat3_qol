@@ -1649,6 +1649,20 @@ static const uintptr_t SWAT_FN_DTOR_4A79A0 = 0x4a79a0;          // dtor variant 
 static const uintptr_t SWAT_FN_DTOR_4A7BE0 = 0x4a7be0;          // dtor variant 10
 static const uintptr_t SWAT_FN_INIT_4A7E10 = 0x4a7e10;          // init (zeros + vptr)
 static const uintptr_t SWAT_FN_CTOR_4A7E50 = 0x4a7e50;          // ctor
+// string registry + debrief dispatch, batch 70
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_6613A8 = 0x4a8440;   // sub-object dtor (vptr 0x6613a8)
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_661370 = 0x4a84f0;   // sub-object dtor (vptr 0x661370)
+static const uintptr_t SWAT_FN_BST_U16_FIND = 0x4a8550;         // BST u16 find/insert (0xffff sentinel)
+static const uintptr_t SWAT_FN_INIT_44 = 0x4a86d0;              // init ([0]=0x44, rest 0)
+static const uintptr_t SWAT_FN_WRAP_46E230 = 0x4a86f0;          // wrapper of 0x46e230 (returns arg1)
+static const uintptr_t SWAT_FN_STRING_LOOKUP = 0x4a8720;        // intern + token table find
+static const uintptr_t SWAT_FN_STRING_REGISTER = 0x4a8770;      // intern + BST insert
+static const uintptr_t SWAT_FN_BIG_4A8790 = 0x4a8790;           // 7.8 KB merged blob marker (36272 units)
+static const uintptr_t SWAT_FN_NAME_TABLE_LOOKUP_A = 0x4aa710;  // name-keyed lookup (3489 units)
+static const uintptr_t SWAT_FN_DEBRIEF_DISPATCH = 0x4aa9a0;     // name == "DebriefMain" dispatch
+static const uintptr_t SWAT_FN_ATTR_LOOKUP_A = 0x4aaa20;        // attribute-name resolver A ("Years")
+static const uintptr_t SWAT_FN_RETURN1_4AAC80 = 0x4aac80;       // return 1 stub
+static const uintptr_t SWAT_FN_ATTR_LOOKUP_B = 0x4aac90;        // attribute-name resolver B (3732 units)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

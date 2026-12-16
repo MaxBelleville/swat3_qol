@@ -4609,6 +4609,45 @@ f+ SWAT_FN_INIT_4A7E10 1 @ 0x4a7e10
 s 0x4a7e50; afr SWAT_FN_CTOR_4A7E50
 CC ctor @ 0x4a7e50
 f+ SWAT_FN_CTOR_4A7E50 1 @ 0x4a7e50
+s 0x4a8440; afr SWAT_FN_SUBOBJ_DTOR_6613A8
+CC sub-object dtor  vptr 0x6613a8  @ 0x4a8440
+f+ SWAT_FN_SUBOBJ_DTOR_6613A8 1 @ 0x4a8440
+s 0x4a84f0; afr SWAT_FN_SUBOBJ_DTOR_661370
+CC sub-object dtor  vptr 0x661370  @ 0x4a84f0
+f+ SWAT_FN_SUBOBJ_DTOR_661370 1 @ 0x4a84f0
+s 0x4a8550; afr SWAT_FN_BST_U16_FIND
+CC BST u16 find/insert  0xffff sentinel  @ 0x4a8550
+f+ SWAT_FN_BST_U16_FIND 1 @ 0x4a8550
+s 0x4a86d0; afr SWAT_FN_INIT_44
+CC init   0 =0x44, rest 0  @ 0x4a86d0
+f+ SWAT_FN_INIT_44 1 @ 0x4a86d0
+s 0x4a86f0; afr SWAT_FN_WRAP_46E230
+CC wrapper of 0x46e230  returns arg1  @ 0x4a86f0
+f+ SWAT_FN_WRAP_46E230 1 @ 0x4a86f0
+s 0x4a8720; afr SWAT_FN_STRING_LOOKUP
+CC intern + token table find @ 0x4a8720
+f+ SWAT_FN_STRING_LOOKUP 1 @ 0x4a8720
+s 0x4a8770; afr SWAT_FN_STRING_REGISTER
+CC intern + BST insert @ 0x4a8770
+f+ SWAT_FN_STRING_REGISTER 1 @ 0x4a8770
+s 0x4a8790; afr SWAT_FN_BIG_4A8790
+CC 7.8 KB merged blob marker  36272 units  @ 0x4a8790
+f+ SWAT_FN_BIG_4A8790 1 @ 0x4a8790
+s 0x4aa710; afr SWAT_FN_NAME_TABLE_LOOKUP_A
+CC name-keyed lookup  3489 units  @ 0x4aa710
+f+ SWAT_FN_NAME_TABLE_LOOKUP_A 1 @ 0x4aa710
+s 0x4aa9a0; afr SWAT_FN_DEBRIEF_DISPATCH
+CC name ==  DebriefMain  dispatch @ 0x4aa9a0
+f+ SWAT_FN_DEBRIEF_DISPATCH 1 @ 0x4aa9a0
+s 0x4aaa20; afr SWAT_FN_ATTR_LOOKUP_A
+CC attribute-name resolver A   Years   @ 0x4aaa20
+f+ SWAT_FN_ATTR_LOOKUP_A 1 @ 0x4aaa20
+s 0x4aac80; afr SWAT_FN_RETURN1_4AAC80
+CC return 1 stub @ 0x4aac80
+f+ SWAT_FN_RETURN1_4AAC80 1 @ 0x4aac80
+s 0x4aac90; afr SWAT_FN_ATTR_LOOKUP_B
+CC attribute-name resolver B  3732 units  @ 0x4aac90
+f+ SWAT_FN_ATTR_LOOKUP_B 1 @ 0x4aac90
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

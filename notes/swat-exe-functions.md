@@ -2589,6 +2589,26 @@ Gaps deferred (notably ~3.5 KB after 0x4a0300) for the second pass.
   (8 params), `0x4a7e50`; init `0x4a7e10` (zeros + vptr); ten dtor
   variants `0x4a6ae0`–`0x4a7be0` (400–492 units each, vptr resets).
 
+## Batch 70 — sweep 0x4a8000–0x4ab000 (string registry, debrief dispatch)
+
+Sparse range (13 listed; most bytes are the 7.8 KB merged blob at
+`0x4a8790`). Gaps deferred to the second pass.
+
+- **String registry** around the interned-string table: lookup
+  `0x4a8720` (intern via `0x407750` + token table find `0x46d280`),
+  register `0x4a8770` (intern + BST insert `0x46d890`), BST u16
+  find/insert `0x4a8550` (0xffff sentinel), wrapper `0x4a86f0`
+  around the big string parse `0x46e230` (returns its first arg).
+- **Name-keyed lookups**: `0x4aa710` (3489 units, strcmp on the
+  interned string), `0x4aa9a0` (838, compares name against
+  "DebriefMain" → debrief dispatch), `0x4aaa20` (2642, resolves
+  attribute names like "Years" via the PTR_s_Years table),
+  `0x4aac90` (3732, same param shape, second attribute resolver).
+- Init `0x4a86d0` ([0]=0x44, rest 0); stub `0x4aac80` (return 1).
+- Sub-dtors `0x4a8440` (0x6613a8), `0x4a84f0` (0x661370).
+- **`0x4a8790`** is a 7835-byte analysis-merged blob (36272 units) —
+  registered as a blob marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
