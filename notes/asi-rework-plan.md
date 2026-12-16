@@ -398,9 +398,21 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   (alive past intro via renderer movie proxy, QoL off), ASI package
   zip layout. Blood-wall still chains onto the dsound ragdoll hook
   until phase 3 merges them.
-- **Phase 3 — ragdoll in.** Port `rag.cpp` + merged hit hook; delete
-  dsound build + pass-throughs; `ragdoll/tests/run.sh` still green.
-  Test ragdoll + blood-wall together, each toggled separately.
+- **Phase 3 — ragdoll in (DONE 2026-12-15).** `rag.cpp`/`rag.h`/`vmath.h`
+  moved to `asi/src/`; new `asi/src/ragdoll.cpp` glue (config from
+  root `swat3ragdoll.ini`, skin detour, standalone hit-detour fallback).
+  `PatchHitHooks` in gamefix.cpp: merged cave when blood+ragdoll on
+  (frame copies args, call alignments match the old separate caves),
+  blood-only cave and ragdoll-only detour kept verbatim, and any
+  leftover `dsound.dll` is detected (skin entry already hooked →
+  ASI ragdoll inactive + chained blood cave + loud log lines).
+  `dsound.def/build.sh/package.sh/main.cpp/dist` deleted; offline
+  harness (`ragdoll/tests/run.sh`, paths updated) green — all 6
+  scenarios exit 0 (plot step needs matplotlib, absent in WSL).
+  In-game: both-on merged install in a mission, blood-only and
+  ragdoll-only menu installs, legacy-dsound transition — all logged
+  as designed. Launcher ragdoll-tab check updated in source
+  (binary rebuild in phase 5).
 - **Phase 4 — Enhanced features.** Port one feature at a time (§7
   order), each with ini flag + in-game test. Needs author OK first.
 - **Phase 5 — packaging/docs.** Combined ZIP layout (§4), launcher
@@ -438,3 +450,11 @@ without breaking the renderer.
   keys for gating). Keep one source file; macro only for log path.
 - Tests on this machine are simulations only (Wine/offline image
   checks) — per repo rules, every phase gate is a real-game session.
+- **Future: external HLSL files.** The backend runtime-compiles HLSL
+  string literals from `renderer/src/shader_src.h` via d3dcompiler_47
+  (`shader_blob.h` is the precompiled fallback for BuiltInShaders=1).
+  Splitting the strings into loose `.hlsl` files next to swat.exe
+  (loaded when present, embedded fallback otherwise) would make shader
+  experimentation rebuild-free. Post-processing stays in the renderer
+  by design (it owns the render targets; an ASI has no advantage —
+  see phase-2 discussion).

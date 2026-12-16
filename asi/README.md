@@ -33,6 +33,17 @@ see `asi/spike/README.md`). To fetch: download
 `asi/loader/winmm.dll` (git-ignored). Re-scan the file's hash with
 Defender before each release. Loader license: `loader/LICENSE.txt` (MIT).
 
+## Ragdoll
+
+The ragdoll physics (`rag.cpp`, hooks in `ragdoll.cpp`) lives in this ASI
+since phase 3 — there is no `dsound.dll` anymore (delete any leftover copy
+from the game folder; the ASI detects it, stays inactive, and tells you).
+Settings remain in `swat3ragdoll.ini` in the game folder (shipped in the
+package zip); ragdoll log lines now go to `SwatLastResortASI.log` (prefixed
+`ragdoll:`) instead of `swat3ragdoll.log`. The bullet-hit hook is merged
+with the blood-wall splatter into one cave (`PatchHitHooks` in gamefix.cpp).
+Offline physics tests: `ragdoll/tests/run.sh` (simulation, not the game).
+
 ## Build
 
 `./build.sh` in WSL (llvm-mingw toolchain from `../tools/setup-toolchain.sh`),

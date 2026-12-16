@@ -30,3 +30,4 @@ void* malloc(size_t n);
 void free(void* p);
 double sin(double), cos(double), acos(double), atan2(double, double), pow(double, double), ceil(double), floor(double);
 }
+static inline bool Readable(const void* p, size_t n) { return p && !IsBadReadPtr(p, n); }

@@ -555,13 +555,13 @@ static void Build() {
     static const char* tabs[TAB_COUNT] = {"Display", "Gameplay (QoL)", "Mods", "Ragdoll", "Keys"};
     for (int i = 0; i < TAB_COUNT; i++) { TCITEMA ti = {}; ti.mask = TCIF_TEXT; ti.pszText = (char*)tabs[i]; SendMessageA(g_tab, TCM_INSERTITEMA, i, (LPARAM)&ti); }
     int row[TAB_COUNT] = {0};
-    bool haveRender = Exists(Path("ddraw.dll")), haveRag = Exists(Path("dsound.dll")) && Exists(Path("swat3ragdoll.ini"));
+    bool haveRender = Exists(Path("ddraw.dll")), haveRag = Exists(Path("swat3ragdoll.ini"));   // ragdoll lives in SwatLastResortASI.asi since ASI phase 3
     if (!haveRender) {
         Make("STATIC", "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.", WS_VISIBLE, 22, top, W - 44, 18, TAB_DISPLAY);
         Make("STATIC", "The renderer (ddraw.dll) is not in this folder. These settings only work once it is installed.", 0, 22, top, W - 44, 18, TAB_QOL);
         row[TAB_DISPLAY] = row[TAB_QOL] = 1;
     }
-    if (!haveRag) { Make("STATIC", "The ragdoll add-on (dsound.dll + swat3ragdoll.ini) is not installed in this folder.", 0, 22, top, W - 44, 18, TAB_RAGDOLL); row[TAB_RAGDOLL] = 1; }
+    if (!haveRag) { Make("STATIC", "The ragdoll add-on (in SwatLastResortASI.asi; settings in swat3ragdoll.ini) is not installed in this folder.", 0, 22, top, W - 44, 18, TAB_RAGDOLL); row[TAB_RAGDOLL] = 1; }
     for (int i = 0; i < kNumOpts; i++) {
         Opt& o = g_opts[i];
         int y = top + row[o.tab]++ * rowH;

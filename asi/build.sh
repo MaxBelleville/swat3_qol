@@ -11,7 +11,8 @@ llvm-windres -O coff --target=pe-i386 asi.rc -o build/asi_res.o
 OBJS=""
 for f in src/*.cpp; do
   o=build/$(basename $f .cpp).o
-  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -I../renderer/src -c $f -o $o
+  EXTRA=""; [ "$f" = "src/rag.cpp" ] && EXTRA="-fno-builtin"   # rag.cpp: keep ceil() double (msvcrt has no ceilf) + no sincos fusion
+  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field $EXTRA -Isrc -I../renderer/src -c $f -o $o
   OBJS="$OBJS $o"
 done
 $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field \

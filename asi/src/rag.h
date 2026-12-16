@@ -1,13 +1,9 @@
-// SWAT 3 ragdoll (dsound.dll): shared declarations.
+// SWAT 3 ragdoll (in SwatLastResortASI.asi since phase 3; formerly dsound.dll): shared declarations.
 #pragma once
 #ifdef RAG_HARNESS
-#include "../tests/shim.h"         // stand-in for Windows, for the offline physics test
+#include "../../ragdoll/tests/shim.h"   // stand-in for Windows, for the offline physics test
 #else
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <stdint.h>
-#include <string.h>
-#include <stdlib.h>
+#include "common.h"   // windows.h + Readable + Log + g_dir (renderer/src, shared with the ASI build)
 #endif
 
 #define RAGDOLL_VERSION "0.6.5"
@@ -28,8 +24,10 @@ extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];
 
 void Log(const char* fmt, ...);
-static inline bool Readable(const void* p, size_t n) { return p && !IsBadReadPtr(p, n); }
-uintptr_t TestAddr(const char* env, uintptr_t def);
+#ifndef RAG_HARNESS
+// (Readable itself comes from common.h in the ASI build, shim.h in the harness.)
+#endif
+uintptr_t TestAddr(const char* env, uintptr_t def);   // ragdoll's 2-arg overload (common.h has the 1-arg one)
 
 // game routines (addresses checked at start-up)
 extern uintptr_t g_fnIsClass, g_fnFk, g_fnTrace;
@@ -37,3 +35,12 @@ extern uintptr_t g_fnIsClass, g_fnFk, g_fnTrace;
 // called from the hooks
 extern "C" void __cdecl RagOnSkin(uint8_t* skin);
 extern "C" void __cdecl RagOnHit(const float* bullet, const uint32_t* args);
+
+#ifndef RAG_HARNESS
+// ASI glue (ragdoll.cpp): config + skin hook install at InitializeASI;
+// the bullet-hit hook is installed by gamefix.cpp's merged installer
+// (or by RagdollInstallHitDetour when blood-wall is off).
+void RagdollInit();
+bool RagdollHitEnabled();          // active && bulletPush > 0
+bool RagdollInstallHitDetour();    // standalone 7-byte detour (ragdoll-only path)
+#endif

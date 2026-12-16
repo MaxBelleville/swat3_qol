@@ -1,8 +1,8 @@
 // Offline test of the ragdoll physics: a fake SWAT 3 (entity list, skeleton, level made of a
 // floor and optional walls) drives rag.cpp exactly as the game would, frame by frame.
 // Build and run with tests/run.sh. This is a simulation of the game, not the game.
-#include "../src/rag.h"
-#include "../src/vmath.h"
+#include "../../asi/src/rag.h"
+#include "../../asi/src/vmath.h"
 
 // ---------------- tiny C library (32-bit Linux, no libc) ----------------
 extern "C" {
