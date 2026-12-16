@@ -1949,6 +1949,36 @@ with a Ghidra containing-procedure walk before concluding it's data.
   `0x466a40` (`0x62c3d9` into global buffer 0x6c4040, base 10).
 - `0x466fb0` (5 bytes) has no Ghidra procedure (thunk) — noted.
 
+## Batch 48 — sweep 0x467030–0x469e30 (sprite3D / viewport widgets)
+
+A family of renderer widgets built on a shared base `0x467180`
+("sprite3D" registered via `0x56b930`, vptr 0x65f10c, sprites from
+`GET_SPRITE_TABLE(param)`):
+
+- Base `0x467180`, and many subclasses that each install their own
+  vptr and then step down through the shared chain
+  `0x65e94c`/`0x65e944` → `0x65e924` (the dtor pattern at
+  `0x4672d0`, `0x467650`, `0x467b90`, `0x468160`, `0x468410`,
+  `0x468c80`, `0x4694d0`): ctors `0x4675e0` (0x65f16c),
+  `0x467ac0` (0x65f1cc, scale 1.0 fields), `0x468110` (0x65f238),
+  `0x468330` (0x65f298), `0x468b80` (0x65f2f8), `0x469480`
+  (0x65f35c), `0x469bb0` (0x65f3bc, texture via `0x565db0`/
+  `0x565f30`), `0x469e30` (draw pass: sprite lookup, font rect,
+  `0x566580`, text layout `0x432990`).
+- Animation controls on the base: frame advance `0x467410`,
+  timed advance `0x4674a0` (game-time compare), enable/timing
+  `0x467540` (+ flag bit0), stop flags `0x467580` (bit1),
+  `0x4675b0` (bit2), set-scale `0x467350` (`__ftol` into +0x90 and
+  a packed byte +0x98).
+- Geometry: billboard orient `0x467790` (negate+normalize look
+  vector, matrix helpers `0x562a80`/`0x562a40`/`0x562ca0`/
+  `0x562ff0`), world→screen `0x468490` (12-dword transform copy,
+  project, `0x564510`), draw-with-camera `0x468800` (orient,
+  project, `0x56ca30`).
+- Vec add `0x469ce0`; widescreen/aspect setter `0x467350`.
+- Sub-dtors: `0x467030` (0x65f0f4), `0x4670e0` (0x65f0e0 chain),
+  `0x469d30` (0x65f3bc).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

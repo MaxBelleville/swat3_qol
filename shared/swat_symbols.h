@@ -837,6 +837,36 @@ static const uintptr_t SWAT_FN_LINE_PARSE_4666B0 = 0x4666b0;    // two-string ss
 static const uintptr_t SWAT_FN_BST_INSERT6 = 0x4667d0;           // BST insert flavor 6 (entry+8 names)
 static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F0D0 = 0x4669c0;    // sub-object dtor (vptr 0x65f0d0)
 static const uintptr_t SWAT_FN_FORMAT_10 = 0x466a40;             // format into global buffer (base 10)
+// sprite3D widget family, batch 48
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_65F0F4 = 0x467030;    // sub-object dtor (vptr 0x65f0f4)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_4670E0 = 0x4670e0;    // widget dtor (0x65f0e0 chain)
+static const uintptr_t SWAT_FN_SPRITE3D_BASE_CTOR = 0x467180;    // sprite3D base ctor ("sprite3D", vptr 0x65f10c)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_A = 0x4672d0;         // widget dtor (0x65e94c chain)
+static const uintptr_t SWAT_FN_SET_SCALE = 0x467350;             // set scale (+0x90 ftol, packed byte)
+static const uintptr_t SWAT_FN_FRAME_NEXT = 0x467410;            // frame index ++ wrap
+static const uintptr_t SWAT_FN_FRAME_TIMED = 0x4674a0;           // timed frame advance (game-time)
+static const uintptr_t SWAT_FN_ANIM_ENABLE = 0x467540;           // anim enable + duration
+static const uintptr_t SWAT_FN_ANIM_FLAG1 = 0x467580;            // flag bit1 set/clear
+static const uintptr_t SWAT_FN_ANIM_FLAG2 = 0x4675b0;            // flag bit2 set/clear
+static const uintptr_t SWAT_FN_CTOR_65F16C = 0x4675e0;           // subclass ctor (vptr 0x65f16c)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_B = 0x467650;         // widget dtor (0x65e94c chain twin)
+static const uintptr_t SWAT_FN_BILLBOARD_ORIENT = 0x467790;      // billboard orient (negate+normalize+matrix)
+static const uintptr_t SWAT_FN_CTOR_65F1CC = 0x467ac0;           // subclass ctor (vptr 0x65f1cc)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_C = 0x467b90;         // widget dtor (0x65e94c chain twin 2)
+static const uintptr_t SWAT_FN_CTOR_65F238 = 0x468110;           // subclass ctor (vptr 0x65f238)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_D = 0x468160;         // widget dtor (chain twin 3)
+static const uintptr_t SWAT_FN_CTOR_65F298 = 0x468330;           // subclass ctor (vptr 0x65f298)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_E = 0x468410;         // widget dtor (chain twin 4)
+static const uintptr_t SWAT_FN_WORLD_TO_SCREEN = 0x468490;       // world->screen project (12-dword xform)
+static const uintptr_t SWAT_FN_DRAW_WITH_CAMERA = 0x468800;      // orient+project+draw (0x56ca30)
+static const uintptr_t SWAT_FN_CTOR_65F2F8 = 0x468b80;           // subclass ctor (vptr 0x65f2f8)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_F = 0x468c80;         // widget dtor (chain twin 5)
+static const uintptr_t SWAT_FN_CTOR_65F35C = 0x469480;           // subclass ctor (vptr 0x65f35c)
+static const uintptr_t SWAT_FN_WIDGET_DTOR_G = 0x4694d0;         // widget dtor (chain twin 6)
+static const uintptr_t SWAT_FN_CTOR_65F3BC = 0x469bb0;           // subclass ctor (vptr 0x65f3bc, texture)
+static const uintptr_t SWAT_FN_VEC3_ADD_OUT = 0x469ce0;          // out = a + b
+static const uintptr_t SWAT_FN_WIDGET_DTOR_H = 0x469d30;         // widget dtor (0x65f3bc)
+static const uintptr_t SWAT_FN_SPRITE3D_DRAW = 0x469e30;         // draw pass (sprite lookup+layout)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

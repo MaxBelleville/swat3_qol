@@ -2245,6 +2245,93 @@ f+ SWAT_FN_SUBOBJ_DTOR_65F0D0 1 @ 0x4669c0
 s 0x466a40; afr SWAT_FN_FORMAT_10
 CC format into global buffer  base 10  @ 0x466a40
 f+ SWAT_FN_FORMAT_10 1 @ 0x466a40
+s 0x467030; afr SWAT_FN_SUBOBJ_DTOR_65F0F4
+CC sub-object dtor  vptr 0x65f0f4  @ 0x467030
+f+ SWAT_FN_SUBOBJ_DTOR_65F0F4 1 @ 0x467030
+s 0x4670e0; afr SWAT_FN_WIDGET_DTOR_4670E0
+CC widget dtor  0x65f0e0 chain  @ 0x4670e0
+f+ SWAT_FN_WIDGET_DTOR_4670E0 1 @ 0x4670e0
+s 0x467180; afr SWAT_FN_SPRITE3D_BASE_CTOR
+CC sprite3D base ctor   sprite3D , vptr 0x65f10c  @ 0x467180
+f+ SWAT_FN_SPRITE3D_BASE_CTOR 1 @ 0x467180
+s 0x4672d0; afr SWAT_FN_WIDGET_DTOR_A
+CC widget dtor  0x65e94c chain  @ 0x4672d0
+f+ SWAT_FN_WIDGET_DTOR_A 1 @ 0x4672d0
+s 0x467350; afr SWAT_FN_SET_SCALE
+CC set scale  +0x90 ftol, packed byte  @ 0x467350
+f+ SWAT_FN_SET_SCALE 1 @ 0x467350
+s 0x467410; afr SWAT_FN_FRAME_NEXT
+CC frame index ++ wrap @ 0x467410
+f+ SWAT_FN_FRAME_NEXT 1 @ 0x467410
+s 0x4674a0; afr SWAT_FN_FRAME_TIMED
+CC timed frame advance  game-time  @ 0x4674a0
+f+ SWAT_FN_FRAME_TIMED 1 @ 0x4674a0
+s 0x467540; afr SWAT_FN_ANIM_ENABLE
+CC anim enable + duration @ 0x467540
+f+ SWAT_FN_ANIM_ENABLE 1 @ 0x467540
+s 0x467580; afr SWAT_FN_ANIM_FLAG1
+CC flag bit1 set/clear @ 0x467580
+f+ SWAT_FN_ANIM_FLAG1 1 @ 0x467580
+s 0x4675b0; afr SWAT_FN_ANIM_FLAG2
+CC flag bit2 set/clear @ 0x4675b0
+f+ SWAT_FN_ANIM_FLAG2 1 @ 0x4675b0
+s 0x4675e0; afr SWAT_FN_CTOR_65F16C
+CC subclass ctor  vptr 0x65f16c  @ 0x4675e0
+f+ SWAT_FN_CTOR_65F16C 1 @ 0x4675e0
+s 0x467650; afr SWAT_FN_WIDGET_DTOR_B
+CC widget dtor  0x65e94c chain twin  @ 0x467650
+f+ SWAT_FN_WIDGET_DTOR_B 1 @ 0x467650
+s 0x467790; afr SWAT_FN_BILLBOARD_ORIENT
+CC billboard orient  negate+normalize+matrix  @ 0x467790
+f+ SWAT_FN_BILLBOARD_ORIENT 1 @ 0x467790
+s 0x467ac0; afr SWAT_FN_CTOR_65F1CC
+CC subclass ctor  vptr 0x65f1cc  @ 0x467ac0
+f+ SWAT_FN_CTOR_65F1CC 1 @ 0x467ac0
+s 0x467b90; afr SWAT_FN_WIDGET_DTOR_C
+CC widget dtor  0x65e94c chain twin 2  @ 0x467b90
+f+ SWAT_FN_WIDGET_DTOR_C 1 @ 0x467b90
+s 0x468110; afr SWAT_FN_CTOR_65F238
+CC subclass ctor  vptr 0x65f238  @ 0x468110
+f+ SWAT_FN_CTOR_65F238 1 @ 0x468110
+s 0x468160; afr SWAT_FN_WIDGET_DTOR_D
+CC widget dtor  chain twin 3  @ 0x468160
+f+ SWAT_FN_WIDGET_DTOR_D 1 @ 0x468160
+s 0x468330; afr SWAT_FN_CTOR_65F298
+CC subclass ctor  vptr 0x65f298  @ 0x468330
+f+ SWAT_FN_CTOR_65F298 1 @ 0x468330
+s 0x468410; afr SWAT_FN_WIDGET_DTOR_E
+CC widget dtor  chain twin 4  @ 0x468410
+f+ SWAT_FN_WIDGET_DTOR_E 1 @ 0x468410
+s 0x468490; afr SWAT_FN_WORLD_TO_SCREEN
+CC world- screen project  12-dword xform  @ 0x468490
+f+ SWAT_FN_WORLD_TO_SCREEN 1 @ 0x468490
+s 0x468800; afr SWAT_FN_DRAW_WITH_CAMERA
+CC orient+project+draw  0x56ca30  @ 0x468800
+f+ SWAT_FN_DRAW_WITH_CAMERA 1 @ 0x468800
+s 0x468b80; afr SWAT_FN_CTOR_65F2F8
+CC subclass ctor  vptr 0x65f2f8  @ 0x468b80
+f+ SWAT_FN_CTOR_65F2F8 1 @ 0x468b80
+s 0x468c80; afr SWAT_FN_WIDGET_DTOR_F
+CC widget dtor  chain twin 5  @ 0x468c80
+f+ SWAT_FN_WIDGET_DTOR_F 1 @ 0x468c80
+s 0x469480; afr SWAT_FN_CTOR_65F35C
+CC subclass ctor  vptr 0x65f35c  @ 0x469480
+f+ SWAT_FN_CTOR_65F35C 1 @ 0x469480
+s 0x4694d0; afr SWAT_FN_WIDGET_DTOR_G
+CC widget dtor  chain twin 6  @ 0x4694d0
+f+ SWAT_FN_WIDGET_DTOR_G 1 @ 0x4694d0
+s 0x469bb0; afr SWAT_FN_CTOR_65F3BC
+CC subclass ctor  vptr 0x65f3bc, texture  @ 0x469bb0
+f+ SWAT_FN_CTOR_65F3BC 1 @ 0x469bb0
+s 0x469ce0; afr SWAT_FN_VEC3_ADD_OUT
+CC out = a + b @ 0x469ce0
+f+ SWAT_FN_VEC3_ADD_OUT 1 @ 0x469ce0
+s 0x469d30; afr SWAT_FN_WIDGET_DTOR_H
+CC widget dtor  0x65f3bc  @ 0x469d30
+f+ SWAT_FN_WIDGET_DTOR_H 1 @ 0x469d30
+s 0x469e30; afr SWAT_FN_SPRITE3D_DRAW
+CC draw pass  sprite lookup+layout  @ 0x469e30
+f+ SWAT_FN_SPRITE3D_DRAW 1 @ 0x469e30
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
