@@ -1589,6 +1589,39 @@ with a Ghidra containing-procedure walk before concluding it's data.
 - Struct reset `0x444590` (self-ref at +0x2b), twostring dtor
   `0x4445c0` (7 releases), sub-dtor `0x4439e0` (0x65e878).
 
+## Batch 37 — sweep 0x445020–0x447ff0 (startup subsystems, Lines3D, parsers)
+
+- **Startup subsystems** (constructed from 0x4049a0):
+  `0x446190` A (0x34: member `0x446a50(0x14)` + `0x443ca0` gun-index
+  lookup + INI_GET_STRING + localized text), `0x446530` B (member
+  `0x555bd0(0x14)` vptr 0x65e8e4 + INI_GET_STRING + localized),
+  `0x447320` C (dualobj base chain, TEXT_SET name, [0xd]=-1,
+  vptr 0x65e97c; dtor `0x4473f0` sets global DAT_6c3b28).
+  Member ctor `0x446a50` (vptr 0x65e8ec, size=max(param,1)) /
+  tail `0x446a80`; flush helpers `0x4474b0`/`0x4474e0` gated by
+  DAT_6c3b28.
+- **Lines3D** (debug lines renderer): ctor `0x446d20`
+  (registers "Lines3D" via `0x56b930`, vptr 0x65e8f4), dtor
+  `0x446d80`, buffer setter `0x446e10` (3-float head + realloc
+  count×0xc + memcpy + `0x56b9c0` finalize), sub-dtors `0x4471f0`
+  (0x65e944) / `0x447270` (0x65e94c).
+- **BST finds**: gun-table find-or-error `0x445020` (idx out-param,
+  "entry %s not found" log), find-or-error twin `0x447640`,
+  find-object `0x4476e0`, gun validity `0x4450e0` (entry+0xc==0),
+  BST insert `0x446970` (names at obj+8).
+- **Parsers**: big officer-item line `0x4459e0` (13×300 token
+  buffers, sscanf — tentative), officer-item format `0x447e60`
+  ("invalid officer item format", paren-strip + strtok + atoi),
+  medal format `0x447ff0` ("invalid medal format"), big sscanf
+  line `0x447c70` (10 conversions).
+- **Ctor/dtor tails**: array ctor `0x445880` (3 array members
+  2/3/3 elems) / dtor `0x445920`; subclass dtors `0x445260`
+  (0x65e890 chain), `0x4460f0` (0x65e8b4 chain), `0x446b60`
+  (0x65e8dc), `0x446c90` (0x65e8e0); sub-dtors `0x4451b0`
+  (0x65e8a4), `0x446040` (0x65e8c8), `0x446910` (0x65e8e4);
+  two-string dtors `0x446ae0`, `0x447bd0` (7 releases);
+  field resetter `0x447bb0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
