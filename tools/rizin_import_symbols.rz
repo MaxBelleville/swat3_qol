@@ -5011,6 +5011,96 @@ f+ SWAT_FN_ELEMENT_DECIDE_4BE550 1 @ 0x4be550
 s 0x4bea30; afr SWAT_FN_ELEMENT_TICK_4BEA30
 CC element tick/update  8996, tentative  @ 0x4bea30
 f+ SWAT_FN_ELEMENT_TICK_4BEA30 1 @ 0x4bea30
+s 0x4bf140; afr SWAT_FN_AI_CMD_4BF140
+CC AI command helper  936, tentative  @ 0x4bf140
+f+ SWAT_FN_AI_CMD_4BF140 1 @ 0x4bf140
+s 0x4bf210; afr SWAT_FN_AI_CMD_4BF210
+CC AI command fn  4416, tentative  @ 0x4bf210
+f+ SWAT_FN_AI_CMD_4BF210 1 @ 0x4bf210
+s 0x4bf4d0; afr SWAT_FN_AI_CMD_4BF4D0
+CC AI command fn  3689, tentative  @ 0x4bf4d0
+f+ SWAT_FN_AI_CMD_4BF4D0 1 @ 0x4bf4d0
+s 0x4bf7a0; afr SWAT_FN_AI_CMD_4BF7A0
+CC AI command fn  1760, tentative  @ 0x4bf7a0
+f+ SWAT_FN_AI_CMD_4BF7A0 1 @ 0x4bf7a0
+s 0x4bf9e0; afr SWAT_FN_AI_CMD_4BF9E0
+CC AI command fn  6028, tentative  @ 0x4bf9e0
+f+ SWAT_FN_AI_CMD_4BF9E0 1 @ 0x4bf9e0
+s 0x4bfe90; afr SWAT_FN_AI_CMD_4BFE90
+CC AI command fn  1736, tentative  @ 0x4bfe90
+f+ SWAT_FN_AI_CMD_4BFE90 1 @ 0x4bfe90
+s 0x4bfff0; afr SWAT_FN_AI_CMD_4BFFF0
+CC AI command fn  1354, tentative  @ 0x4bfff0
+f+ SWAT_FN_AI_CMD_4BFFF0 1 @ 0x4bfff0
+s 0x4c00f0; afr SWAT_FN_AI_CMD_4C00F0
+CC AI command fn  914, tentative  @ 0x4c00f0
+f+ SWAT_FN_AI_CMD_4C00F0 1 @ 0x4c00f0
+s 0x4c01a0; afr SWAT_FN_AI_CMD_DISTANCE_GATE
+CC distance/type gate  406  @ 0x4c01a0
+f+ SWAT_FN_AI_CMD_DISTANCE_GATE 1 @ 0x4c01a0
+s 0x4c0200; afr SWAT_FN_AI_CMD_4C0200
+CC AI command fn  2251, tentative  @ 0x4c0200
+f+ SWAT_FN_AI_CMD_4C0200 1 @ 0x4c0200
+s 0x4c0920; afr SWAT_FN_AI_CMD_4C0920
+CC AI command fn  1286, tentative  @ 0x4c0920
+f+ SWAT_FN_AI_CMD_4C0920 1 @ 0x4c0920
+s 0x4c0a50; afr SWAT_FN_AI_RESET_4C0A50
+CC reset  471250/472670  @ 0x4c0a50
+f+ SWAT_FN_AI_RESET_4C0A50 1 @ 0x4c0a50
+s 0x4c0a80; afr SWAT_FN_CTOR_65D56C_4C0A80
+CC ctor  vptr 0x65d56c  @ 0x4c0a80
+f+ SWAT_FN_CTOR_65D56C_4C0A80 1 @ 0x4c0a80
+s 0x4c0b10; afr SWAT_FN_CTOR_66033C_4C0B10
+CC ctor/vptr  0x66033c  @ 0x4c0b10
+f+ SWAT_FN_CTOR_66033C_4C0B10 1 @ 0x4c0b10
+s 0x4c0d50; afr SWAT_FN_AI_CMD_4C0D50
+CC AI command fn  3794, tentative  @ 0x4c0d50
+f+ SWAT_FN_AI_CMD_4C0D50 1 @ 0x4c0d50
+s 0x4c1020; afr SWAT_FN_AI_SET_PENDING_ACTION
+CC set pending action  +0x46e/+0x474  @ 0x4c1020
+f+ SWAT_FN_AI_SET_PENDING_ACTION 1 @ 0x4c1020
+s 0x4c10c0; afr SWAT_FN_AI_NORMALIZE_IDX_TRIPLE
+CC normalize 3-int 9999999 triple @ 0x4c10c0
+f+ SWAT_FN_AI_NORMALIZE_IDX_TRIPLE 1 @ 0x4c10c0
+s 0x4c1150; afr SWAT_FN_AI_CMD_4C1150
+CC AI command fn  7760, tentative  @ 0x4c1150
+f+ SWAT_FN_AI_CMD_4C1150 1 @ 0x4c1150
+s 0x4c1830; afr SWAT_FN_AI_PENDING_TIMER_CHECK
+CC pending-action timer check @ 0x4c1830
+f+ SWAT_FN_AI_PENDING_TIMER_CHECK 1 @ 0x4c1830
+s 0x4c1880; afr SWAT_FN_AI_SELECT_4C1880
+CC selector  1235, tentative  @ 0x4c1880
+f+ SWAT_FN_AI_SELECT_4C1880 1 @ 0x4c1880
+s 0x4c1990; afr SWAT_FN_AI_SELECT_4C1990
+CC selector  1472, tentative  @ 0x4c1990
+f+ SWAT_FN_AI_SELECT_4C1990 1 @ 0x4c1990
+s 0x4c1af0; afr SWAT_FN_AI_SELECT_4C1AF0
+CC selector  979, tentative  @ 0x4c1af0
+f+ SWAT_FN_AI_SELECT_4C1AF0 1 @ 0x4c1af0
+s 0x4c1bc0; afr SWAT_FN_AI_SELECT_4C1BC0
+CC selector  998, tentative  @ 0x4c1bc0
+f+ SWAT_FN_AI_SELECT_4C1BC0 1 @ 0x4c1bc0
+s 0x4c1c80; afr SWAT_FN_AI_SELECT_4C1C80
+CC selector  1156, tentative  @ 0x4c1c80
+f+ SWAT_FN_AI_SELECT_4C1C80 1 @ 0x4c1c80
+s 0x4c1d90; afr SWAT_FN_AI_CMD_4C1D90
+CC AI command fn  5856, tentative  @ 0x4c1d90
+f+ SWAT_FN_AI_CMD_4C1D90 1 @ 0x4c1d90
+s 0x4c2260; afr SWAT_FN_AI_CMD_4C2260
+CC AI command fn  3708, tentative  @ 0x4c2260
+f+ SWAT_FN_AI_CMD_4C2260 1 @ 0x4c2260
+s 0x4c2530; afr SWAT_FN_AI_CMD_4C2530
+CC AI command fn  5771, tentative  @ 0x4c2530
+f+ SWAT_FN_AI_CMD_4C2530 1 @ 0x4c2530
+s 0x4c2af0; afr SWAT_FN_AI_CMD_4C2AF0
+CC AI command fn  2732, tentative  @ 0x4c2af0
+f+ SWAT_FN_AI_CMD_4C2AF0 1 @ 0x4c2af0
+s 0x4c2d80; afr SWAT_FN_AI_CMD_4C2D80
+CC AI command fn  1501, tentative  @ 0x4c2d80
+f+ SWAT_FN_AI_CMD_4C2D80 1 @ 0x4c2d80
+s 0x4c2ec0; afr SWAT_FN_AI_CMD_4C2EC0
+CC AI command fn  5266, tentative  @ 0x4c2ec0
+f+ SWAT_FN_AI_CMD_4C2EC0 1 @ 0x4c2ec0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

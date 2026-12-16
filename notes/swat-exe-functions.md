@@ -2710,6 +2710,15 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **State stores/helpers**: `0x4bccd0` store command params (+0x558..+0x564); `0x4bdb20` reset/clear substate; `0x4bdc10`/`0x4bdce0` similar param-apply helpers (different EH labels); `0x4bddb0` reset command state (+0x58a/0x518/0x51c); `0x4be0a0` angle/distance calc.
 - Smaller: `0x4bc870` (1347), `0x4be170`/etc. as above.
 
+## Batch 77 — sweep 0x4bf000–0x4c3000 (AI command/door logic continuation)
+
+30 listed. 0x4000-wide batch; gaps deferred.
+
+- **Small helpers/ctors**: `0x4c0a50` reset (calls 0x471250/0x472670); `0x4c0a80` ctor (vptr 0x65d56c, inits 0x558); `0x4c0b10` ctor/vptr set (0x66033c); `0x4c10c0` normalize 3-int index triple (9999999 sentinel).
+- **State/flag helpers**: `0x4c1020` set pending action (+0x46e/+0x474/+0x4a0); `0x4c1830` pending-action timer check (+0x46c vs _DAT_006a76cc).
+- **Decision/step functions (tentative, entity+command context)**: `0x4bf140`, `0x4bf210` (4416), `0x4bf4d0` (3689), `0x4bf7a0`, `0x4bf9e0` (6028), `0x4bfe90`, `0x4bfff0`, `0x4c00f0`, `0x4c01a0` (distance/type gate), `0x4c0200`, `0x4c0920`, `0x4c0d50` (3794), `0x4c1150` (7760), `0x4c1880/1990/1af0/1bc0/1c80` (float-param selectors returning int), `0x4c1d90` (5856), `0x4c2260` (3708), `0x4c2530` (5771), `0x4c2af0` (2732), `0x4c2d80`, `0x4c2ec0` (5266).
+- This range is dense AI/command/element logic; names kept conservative (tentative) pending deeper second-pass labeling.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
