@@ -2270,6 +2270,37 @@ WON UI again (20 listed, 7 more by walk).
   `0x481620`, `0x4819f0` (18k decompile units), `0x4828c0`,
   `0x482b40`, `0x482d30` (19k units), `0x483ac0`.
 
+## Batch 58 — sweep 0x484000–0x487000 (MSVC STL instantiations)
+
+This range is the compiler's STL template library statically linked:
+`std::string` (narrow + wide) and the red-black tree behind
+`std::map`/`std::set`.
+
+- **std::string (narrow)**: assign-range `0x484160`, ctor
+  `0x484330`, compare `0x4844c0`, compare-range `0x4848b0`,
+  reserve `0x484920`, insert-range `0x484a90`, assign-n `0x4851a0`,
+  alloc `0x485240`, release `0x484d00`, max-size `0x486470`,
+  memmove-overlap `0x484cb0`, memcpy `0x485170`, strcmp `0x486990`,
+  format `0x4866d0`/`0x486800`.
+- **std::wstring**: assign `0x485330`, set-length `0x4853e0`,
+  reserve `0x485400`, alloc `0x486480`, shrink `0x486580`,
+  wcscmp-ish `0x4869f0`, wmemcmp range `0x486a60`.
+- **Red-black tree**: header ctor `0x484360`/`0x484d50`,
+  rebalance-insert `0x484510`, rebalance variants `0x485570`
+  (insert), `0x485990`, `0x486050`; erase-range
+  `0x484dc0`/`0x4850c0`; erase-node `0x485530`; insert-find
+  `0x484e70`; destroy-all `0x485950`/`0x485d90`/`0x486430`;
+  node create `0x485e00`/`0x486600`; next `0x486620`;
+  min `0x486680`; hint insert `0x4843d0`.
+- **RMString glue**: `0x484a40` RMSTRING_RELEASE (already
+  registered) is the STL-string release used by the smart-string
+  classes.
+- Sub-object dtors for engine UI classes in the same span:
+  `0x484570` (0x65fb5c), `0x4845d0` (0x65fb54), `0x484650`
+  (0x65faa0), `0x484730` (0x65fad0), pair dtors `0x4847b0`,
+  `0x484840`; dual vptr init `0x486e40`, vptr setter `0x486de0`;
+  text draw rect `0x486f00`; big string op `0x486be0`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
