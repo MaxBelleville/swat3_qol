@@ -15,6 +15,7 @@
 //   cell BVH node: bb_verts[2] (6 floats), n_children u16, n_surfs u16, surfs (u16 each),
 //           children recursively; a childless node is a leaf
 // Parsing is strictly bounds-checked against the file size; counts are capped.
+#include "symbols.h"
 #include "qol.h"
 #include <stdio.h>
 
@@ -249,7 +250,7 @@ bool Load(const char* path) {
 // so no zip/inflate code is needed here. PTR_DAT_006b0448+4 holds the manager object.
 bool LoadFromManager(const char* member) {
     ClearAll();
-    uint8_t* fm = *(uint8_t**)0x6b0448;
+    uint8_t* fm = *(uint8_t**)SWAT_G_PENGINE;
     if (!fm || !Readable(fm, 8)) { Log("cells: file manager not available"); return false; }
     uint8_t* mgr = *(uint8_t**)(fm + 4);
     if (!mgr || !Readable(mgr, 4)) { Log("cells: file manager object missing"); return false; }

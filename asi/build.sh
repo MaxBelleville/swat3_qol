@@ -12,12 +12,12 @@ OBJS=""
 for f in src/*.cpp; do
   o=build/$(basename $f .cpp).o
   EXTRA=""; [ "$f" = "src/rag.cpp" ] && EXTRA="-fno-builtin"   # rag.cpp: keep ceil() double (msvcrt has no ceilf) + no sincos fusion
-  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field $EXTRA -Isrc -I../renderer/src -c $f -o $o
+  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field $EXTRA -Isrc -I../renderer/src -I../shared -c $f -o $o
   OBJS="$OBJS $o"
 done
 $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field \
   -DQOL_LOG_NAME='"SwatLastResortASI"' -DQOL_LOG_SUBDIR='"plugins\\"' -DQOL_LOG_TITLE='"SwatLastResortASI"' \
-  -I../renderer/src -c ../renderer/src/common.cpp -o build/common.o
+  -I../renderer/src -I../shared -c ../renderer/src/common.cpp -o build/common.o
 clang --target=i686-w64-windows-gnu -fuse-ld=lld -nostdlib -shared -o build/SwatLastResortASI.asi \
   $OBJS build/common.o build/asi_res.o $RT/cxx.o $RT/rt.o \
   src/SwatLastResortASI.def -L$L -lkernel32 -luser32 -lgdi32 -lmsvcrt -lole32 \

@@ -8,6 +8,7 @@
 //     game's own collision trace)
 // Each frame the bone matrices are rebuilt from the points and handed to the game, which then
 // draws the body in that pose.
+#include "symbols.h"
 #include "rag.h"
 #include "vmath.h"
 
@@ -134,7 +135,7 @@ double Now() {
 uint8_t* Engine() {
     static uintptr_t test = TestAddr("RAG_TEST_ENGINE", 0);
     if (test) return (uint8_t*)test;
-    return Readable((void*)0x6c0ddc, 4) ? *(uint8_t**)0x6c0ddc : nullptr;
+    return Readable((void*)SWAT_G_ENGINE, 4) ? *(uint8_t**)SWAT_G_ENGINE : nullptr;
 }
 bool IsChar(uint8_t* c) {
     typedef int(__thiscall * Fn)(void*, const char*);

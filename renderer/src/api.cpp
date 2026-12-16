@@ -1,6 +1,7 @@
 // Renderer API implementation (see qolapi.h). Thin wrappers over the
 // backend (backend_d3d11.cpp) plus the window-callback dispatch the
 // frontend uses instead of calling HooksInstall directly.
+#include "symbols.h"
 #include "api.h"
 #include "qolapi.h"
 #include "backend.h"
@@ -94,18 +95,18 @@ static bool MoviePatch(uintptr_t addr, const void* expect, const void* bytes, si
 static bool MovieBytes(uintptr_t addr, const void* expect, size_t n) { return Readable((void*)addr, n) && !memcmp((void*)addr, expect, n); }
 
 // Opening a movie screen calls IMediaSeeking::SetTimeFormat and reports the
-// result through the game's error handler at 0x559100. Modern Windows has no
+// result through the game's error handler at SWAT_FN_DX_ERROR_HANDLER. Modern Windows has no
 // Indeo codec, so it always fails and the handler pops up an error box. Send
-// that one report to a plain ret (0x5591df) instead; stack unchanged.
+// that one report to a plain ret (SWAT_SITE_DX_ERROR_RET) instead; stack unchanged.
 static void PatchMovieTimeFormat() {
-    static const uint8_t orig[5] = {0xe8, 0x0b, 0xd0, 0xfd, 0xff};    // call 0x559100
-    static const uint8_t patched[5] = {0xe8, 0xea, 0xd0, 0xfd, 0xff}; // call 0x5591df (ret)
+    static const uint8_t orig[5] = {0xe8, 0x0b, 0xd0, 0xfd, 0xff};    // call SWAT_FN_DX_ERROR_HANDLER
+    static const uint8_t patched[5] = {0xe8, 0xea, 0xd0, 0xfd, 0xff}; // call SWAT_SITE_DX_ERROR_RET (ret)
     static const uint8_t retb[1] = {0xc3};
-    if (!MovieBytes(0x57c0ef, "\x50", 1) || !MovieBytes(0x57c0f0, orig, 5) || !MovieBytes(0x5591df, retb, 1)) {
+    if (!MovieBytes(SWAT_SITE_MOVIE_TIMEFORMAT_PUSH, "\x50", 1) || !MovieBytes(SWAT_SITE_MOVIE_TIMEFORMAT_CALL, orig, 5) || !MovieBytes(SWAT_SITE_DX_ERROR_RET, retb, 1)) {
         Log("movie player: this swat.exe build is not recognised - error box left as is");
         return;
     }
-    MoviePatch(0x57c0f0, orig, patched, 5);
+    MoviePatch(SWAT_SITE_MOVIE_TIMEFORMAT_CALL, orig, patched, 5);
     Log("movie player: the DirectX error box for its time-format call is disabled (the Indeo codec these movies need is gone from modern Windows, so that call now always fails)");
 }
 

@@ -2,6 +2,7 @@
 // (e.g. 800x600) at 0,0; the real window is the monitor (or a window) at another size. The
 // game's user32 calls about the cursor and its window are redirected so it keeps seeing its own
 // coordinates, and mouse messages are translated on the way in.
+#include "symbols.h"
 #include "hooks.h"
 #include <stdio.h>
 #include "gameconsole.h"
@@ -76,11 +77,11 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (!r_GetCursorPos(&r)) return FALSE;
     r_ScreenToClient(g_hwnd, &r);
     // Console open: the game's own console element owns the mouse (it polls absolute
-    // client coords and warps as it likes - see its element code at 0x4958c6). Bypass
+    // client coords and warps as it likes - see its element code at SWAT_SITE_LOOK_CURSOR_CALL1). Bypass
     // the anchor transform and escape handling entirely, or selection fights the
     // mouse-look warp and the camera rotates while trying to use the console.
     // Gate: console flag (ConsoleVisible) OR the look elements' own gate - element
-    // 0x17's +0x150 byte (FUN_00499b80(0x17), checked by look code at 0x495870).
+    // 0x17's +0x150 byte (FUN_00499b80(0x17), checked by look code at SWAT_SITE_LOOK_CHECK).
     bool consoleOpen = ConsoleVisible();
     if (!consoleOpen && g_hudRoot && Readable(g_hudRoot, 0x3c)) {
         // read-only replica of FUN_00499b80(root, 0x17): walk the element array at
@@ -104,7 +105,7 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (consoleOpen) {
         // Look elements must not rotate the camera while the console owns the mouse.
         // They normally deactivate via element focus, but if one is still polling
-        // (its GetCursorPos call sites are known: 0x4958c6/0x497014/0x49bc71, return
+        // (its GetCursorPos call sites are known: SWAT_SITE_LOOK_CURSOR_CALL1/SWAT_SITE_LOOK_CURSOR_CALL2/SWAT_SITE_LOOK_CURSOR_CALL3, return
         // addresses below), feed it the centre (zero delta) instead of real coords.
         uintptr_t ra = (uintptr_t)__builtin_return_address(0);
         // Mission-only: .con menu screens (options/multiplayer/custom) run on the same
@@ -112,14 +113,14 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         // froze their virtual cursor at screen centre (dead buttons), while missions/main
         // menu hit-test via mouse messages and were unaffected. No camera looks in menus,
         // so there is nothing to suppress out of mission.
-        if (InMissionSession() && (ra == 0x4958cc || ra == 0x49701a || ra == 0x49bc77)) {
+        if (InMissionSession() && (ra == SWAT_SITE_LOOK_CURSOR_RET1 || ra == SWAT_SITE_LOOK_CURSOR_RET2 || ra == SWAT_SITE_LOOK_CURSOR_RET3)) {
             // centre must match the game's own (FUN_0055ac00 reads the viewport rect
-            // fields +0x220/+0x224/+0x228/+0x22c of *(*(0x6b0448)) and returns
+            // fields +0x220/+0x224/+0x228/+0x22c of *(*(SWAT_G_PENGINE)) and returns
             // (x + w/2, y + h/2) - cy=440 in this game, not vh/2=540; a mismatched
             // centre is a constant delta that saturates pitch). Compute it the same
             // way; fall back to the last warp anchor the game itself set.
             int cx = -1, cy = -1;
-            uint8_t* G = Readable((void*)0x6b0448, 4) ? *(uint8_t**)0x6b0448 : nullptr;
+            uint8_t* G = Readable((void*)SWAT_G_PENGINE, 4) ? *(uint8_t**)SWAT_G_PENGINE : nullptr;
             uint8_t* obj = (G && Readable(G, 4)) ? *(uint8_t**)G : nullptr;
             if (obj && Readable(obj, 0x230)) {
                 int vw2 = *(int*)(obj + 0x220), vh2 = *(int*)(obj + 0x224);
@@ -171,7 +172,7 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         return TRUE;
     }
     // No escape clamp: the game's confinement is its own warp-to-centre every frame
-    // (view element 0x496ff0: delta from centre, warp back) - verified in the exe.
+    // (view element SWAT_FN_VIEW_ELEMENT_LOOK: delta from centre, warp back) - verified in the exe.
     // Extra warp/clip on top only fought it (rubber-banding, blocked second-monitor
     // movement, broke console mouse). A fast flick off-window costs one frame of
     // large delta (pitch is clamped by the game; yaw wraps) and the game's warp
@@ -256,7 +257,7 @@ static LPARAM MapMouse(LPARAM lp) {
 // ESC and TAB+ENTER dead in mission and menu; stock screens open via the menu driver).
 // QoL therefore hit-tests clicks itself while our prompt is the stack top and executes
 // the button's command. Stack: manager at eng+0x73c (array +0x34, count +0x38). Ours:
-// EPrompt vtable 0x663b04, name at +0x68. Elements: array at prompt+0x34 (count +0x38);
+// EPrompt vtable SWAT_VT_EPROMPT, name at +0x68. Elements: array at prompt+0x34 (count +0x38);
 // per element frame origin +0x28/+0x2c and design rect +0x60..+0x6c (l,t,r,b).
 static uint8_t* QolTopPrompt() {
     uint8_t* eng = QolEngine();
@@ -271,7 +272,7 @@ static uint8_t* QolTopPrompt() {
 }
 static bool QolPromptOursTop() {
     uint8_t* top = QolTopPrompt();
-    if (!top || *(void**)top != (void*)0x663b04) return false;   // EPrompt vtable
+    if (!top || *(void**)top != (void*)SWAT_VT_EPROMPT) return false;   // EPrompt vtable
     const char* nm = *(const char**)(top + 0x68);
     if (!nm || !Readable(nm, 8)) return false;
     return !strncmp(nm, "qolpanel", 8) || !strncmp(nm, "qoltest", 7);
@@ -315,7 +316,7 @@ static void QolPromptClick(int vx, int vy) {
 }
 
 // The game's console scrolls with PgUp/PgDn; the visibility flag is the same
-// [console+0x24] field its own toggle (0x4063e0) tests.
+// [console+0x24] field its own toggle (SWAT_FN_CONSOLE_TOGGLE) tests.
 static bool ConsoleVisible() {
     uint8_t* eng = QolEngine();
     if (!eng || !Readable(eng, 0x4c0)) return false;
@@ -363,9 +364,9 @@ static void ConSync(uint8_t* con) {
     if (g_conCur < 0) g_conCur = 0;
 }
 static bool g_conCaretHidden = false;
-static void ConSetGameCaretHidden(bool hide) {   // game's draw appends "|" (literal at 0x698a28) at line end; blank it while our marker shows
+static void ConSetGameCaretHidden(bool hide) {   // game's draw appends "|" (literal at SWAT_STR_CONSOLE_CARET) at line end; blank it while our marker shows
     if (hide == g_conCaretHidden) return;
-    uint8_t* lit = (uint8_t*)0x698a28;
+    uint8_t* lit = (uint8_t*)SWAT_STR_CONSOLE_CARET;
     if (!Readable(lit, 1)) return;
     DWORD old;
     if (!VirtualProtect(lit, 1, PAGE_READWRITE, &old)) return;
@@ -509,7 +510,7 @@ static const char* ChordActionName(int idx) {
     uint8_t* desc = *(uint8_t**)(tab + idx * 4);
     if (!desc || !Readable(desc, 12)) return "";
     const char* name = *(const char**)(desc + 8);
-    return name && Readable(name, 2) ? name : (const char*)0x6c0d28;   // game's empty-string literal
+    return name && Readable(name, 2) ? name : (const char*)SWAT_STR_EMPTY;   // game's empty-string literal
 }
 static const char* ChordActionLabel(int idx) {   // display label (localized name) for messages
     uint8_t* tab = ChordActionTable();
@@ -541,7 +542,7 @@ static int ChordDefaultCode(int idx) {
     char s[48];
     _snprintf(s, sizeof(s), "btn +%s", an);
     typedef int(__thiscall * LookupFn)(void*, const char*, int);   // thiscall: config object in ECX
-    cache[idx] = ((LookupFn)0x422a50)(cfgObj, s, 1);
+    cache[idx] = ((LookupFn)SWAT_FN_CFG_LOOKUP_BUTTON)(cfgObj, s, 1);
     return cache[idx];
 }
 // The config object holds two 256-entry bucket arrays of script strings at +0x834 (release)
@@ -564,13 +565,13 @@ static void ChordRepairBuckets() {
 static void ChordApplyBinds() {   // FUN_004401e0 __thiscall(keymapObj): rebuild config buckets from codes[]
     uint8_t* km = ChordKeymapObj();
     static const uint8_t expect[4] = {0x6a, 0xff, 0x68, 0xd0};   // push -1; push handler (SEH prologue)
-    if (!km || !Readable((void*)0x4401e0, 4) || memcmp((void*)0x4401e0, expect, 4)) return;
+    if (!km || !Readable((void*)SWAT_FN_KEYMAP_APPLY, 4) || memcmp((void*)SWAT_FN_KEYMAP_APPLY, expect, 4)) return;
     int* codes = (int*)(km + 0x2c);   // the rebuild indexes bucket arrays by code: keep them VK-sized
     for (int i = 0; i < 65; i++)
         if (codes[i] < 0 || codes[i] > 255) { Log("chords: clamping invalid code %d (%s) before bucket rebuild", codes[i], ChordActionName(i)); codes[i] = codes[i] & 0xff; }
     ChordRepairBuckets();
     typedef void(__thiscall * ApplyFn)(void*);
-    (*(ApplyFn)0x4401e0)(km);
+    (*(ApplyFn)SWAT_FN_KEYMAP_APPLY)(km);
 }
 static int ChordForAction(const char* action) {
     for (int i = 0; i < g_cfg.chordCount; i++) if (!_stricmp(g_cfg.chords[i].action, action)) return i;
@@ -727,7 +728,7 @@ static void ChordClearAction(const char* action, const char* why) {
 
 static bool ChordEngineReady() { return ChordKeymapObj() && ChordActionTable(); }
 
-// The Keyboard Mapping screen's capture state: the KeyMapPrompt (vtable 0x664420) is the top
+// The Keyboard Mapping screen's capture state: the KeyMapPrompt (vtable SWAT_VT_KEYMAP_PROMPT) is the top
 // prompt and +0x7c holds the action element id being rebound (-1 = not capturing). While armed,
 // the engine's key handler (vtable+0x40 = FUN_00543c30) forwards the next key to the set-bind
 // FUN_0043fe30, which stores ONE code and conflict-clears other actions (victims) with a
@@ -743,7 +744,7 @@ static uint8_t* KeyCapturePrompt() {
     if (n < 1 || n > 64 || !a || !Readable(a, 4)) return nullptr;
     uint8_t* top = a[n - 1];
     if (!top || !Readable(top, 0x84)) return nullptr;
-    if (*(void**)top != (void*)0x664420) return nullptr;   // KeyMapPrompt vtable
+    if (*(void**)top != (void*)SWAT_VT_KEYMAP_PROMPT) return nullptr;   // KeyMapPrompt vtable
     return *(int*)(top + 0x7c) != -1 ? top : nullptr;
 }
 
@@ -755,15 +756,15 @@ static void ChordSetBucketCmd(Config::Chord& ch) {
     static const uint8_t expect[4] = {0x8b, 0x44, 0x24, 0x0c};   // mov eax,[esp+0xc] (prologue)
     // 0xe9 = the bucket guard's entry jmp (PatchBucketGuard, gamefix.cpp) - expected
     // once installed; the guard cave replicates the prologue and forwards here.
-    if (!Readable((void*)0x422a20, 4)) return;
-    if (memcmp((void*)0x422a20, expect, 4) && *(const uint8_t*)0x422a20 != 0xe9) return;
+    if (!Readable((void*)SWAT_FN_CFG_SET_BUCKET, 4)) return;
+    if (memcmp((void*)SWAT_FN_CFG_SET_BUCKET, expect, 4) && *(const uint8_t*)SWAT_FN_CFG_SET_BUCKET != 0xe9) return;
     uint8_t* eng = QolEngine();
     if (!eng || !Readable(eng, 0x4c0)) return;
     uint8_t* cfgObj = *(uint8_t**)(eng + 0x4bc);
     if (!cfgObj || !Readable(cfgObj, 0x834)) return;
     typedef void(__thiscall * SetBucketFn)(void*, int, int, const char*);
-    (*(SetBucketFn)0x422a20)(cfgObj, ch.proxyVk, 1, ch.command);
-    (*(SetBucketFn)0x422a20)(cfgObj, ch.proxyVk, 0, "");
+    (*(SetBucketFn)SWAT_FN_CFG_SET_BUCKET)(cfgObj, ch.proxyVk, 1, ch.command);
+    (*(SetBucketFn)SWAT_FN_CFG_SET_BUCKET)(cfgObj, ch.proxyVk, 0, "");
 }
 
 static void ChordSyncInitial() {
@@ -826,7 +827,7 @@ static void ChordRestoreVictims(int capturedCode, int excludeIdx) {
         Log("chords: lost-msg elem=%p cur='%s'", g_lostMsgElem, cur && Readable(cur, 64) ? cur : "?");
         if (cur && Readable(cur, 16) && (strstr(cur, "no longer mapped") || !cur[0])) {
             typedef void(__thiscall * SetTextFn)(void*, const char*);
-            (*(SetTextFn)0x460fa0)(g_lostMsgElem, "");   // through the cave (passthrough for empty text)
+            (*(SetTextFn)SWAT_FN_TEXT_SET)(g_lostMsgElem, "");   // through the cave (passthrough for empty text)
             Log("chords: cleared false 'no longer mapped' message");
         }
         g_lostMsgElem = nullptr;
@@ -842,7 +843,7 @@ static void ChordPromptMessage(uint8_t* prompt, const char* text) {
     static char buf[128];
     lstrcpynA(buf, text, sizeof(buf));
     typedef void(__thiscall * SetTextFn)(void*, const char*);
-    ((SetTextFn)0x460fa0)(prompt + 0x84, buf);
+    ((SetTextFn)SWAT_FN_TEXT_SET)(prompt + 0x84, buf);
 }
 
 // Called by the gamefix cave at FUN_00428540 (mission scene open): remember the scene name.
@@ -1182,7 +1183,7 @@ static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         uint8_t* eng = QolEngine();
         if (eng && Readable(eng, 0x790)) {
             if (!ConsoleVisible() && !*(uint32_t*)(eng + 0x78c)) *(uint32_t*)(eng + 0x78c) = 1;
-            ((void(__thiscall*)(void*))0x4063e0)(eng);
+            ((void(__thiscall*)(void*))SWAT_FN_CONSOLE_TOGGLE)(eng);
             return 0;
         }
     }

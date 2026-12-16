@@ -105,12 +105,12 @@ struct Config {
     char argResolution[32] = "";// -resolution <WxH>: broken in the engine; QoL honors it as mission resolution
     int argSeedSet = 0;         // -seed <n> present in ini
     unsigned argSeed = 0;       // -seed <n>: reseeds the engine RNG at first present
-    int argEditPrompts = 0;     // -editprompts: prompt editing enabled (engine global 0x6ca380)
+    int argEditPrompts = 0;     // -editprompts: prompt editing enabled (engine global SWAT_G_EDIT_PROMPTS)
     int argMonoLMaps = 0;       // -monolmaps: monochrome lightmaps in the shader
     int argNoMultitex = 0;      // -nomultitex: stage 1 (lightmap multiply) disabled in the game pipe
     char argOfficerName[64] = "";// -officername <name>: renames the player officer's wrapper name (engine's own field is a dead store)
     char argScreenSize[32] = "";// -screensize <w> <h>: the engine's working resolution switch (furrycat documented a nonexistent -resolution); QoL honors as mission resolution
-    int argNoP2P = 0;           // -nop2p: global 0x6c0dd8 (like qol_nop2p)
+    int argNoP2P = 0;           // -nop2p: global SWAT_G_NO_P2P (like qol_nop2p)
     char argHost[64] = "";      // -host <map>: exec "start host <map>" at startup
     int argDeathmatch = 0;      // -deathmatch: eng+0x794 on mission entry
     int argLR = 0;              // ScreenSize=lr/lastresort: follow the launcher's exe-variant tier

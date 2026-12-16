@@ -9,7 +9,7 @@ python3 tools/gen_stubs.py /home/claude/deps/sysroot32/include src/stubs.h >/dev
 OBJS=""
 for f in src/*.cpp; do
   o=build/$(basename $f .cpp).o
-  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -c $f -o $o
+  $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-private-field -Isrc -I../shared -c $f -o $o
   OBJS="$OBJS $o"
 done
 clang --target=i686-w64-windows-gnu -fuse-ld=lld -nostdlib -shared -o build/ddraw.dll $OBJS $RT/cxx.o $RT/rt.o \

@@ -1,15 +1,16 @@
-// SWAT 4-style command menu. The game's own command menu (a HUD element, vtable 0x65ff9c) is
+// SWAT 4-style command menu. The game's own command menu (a HUD element, vtable SWAT_VT_MENU_ELEMENT) is
 // driven by "pressing" its number keys through its own key handler, while our popup shows the
 // items of the menu level the game is at. Team selection (Element / Red / Blue) opens the menu
 // straight into that team's orders; "context reports" collects the reports the game currently
 // offers (the game marks them) and lists them at the top; "dynamic stack" makes Stack Up
 // available on 9 in dynamic mode by swapping two rows of the game's menu table.
+#include "symbols.h"
 #include "qol.h"
 #include <stdio.h>
 
 namespace ctx {
 
-static const uintptr_t kMenuVtbl = 0x65ff9c;
+static const uintptr_t kMenuVtbl = SWAT_VT_MENU_ELEMENT;
 static uintptr_t g_vtbl = kMenuVtbl;
 static const char* kTeamNames[3] = {"Element", "Red", "Blue"};
 static const char* kToast[3] = {"ELEMENT", "RED TEAM", "BLUE TEAM"};

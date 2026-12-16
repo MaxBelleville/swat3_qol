@@ -3,6 +3,7 @@
 // backend when used. The game's screen (primary surface / back buffer) is the backend's render
 // target: blits onto it become textured quads, presents go to the backend.
 #define INITGUID
+#include "symbols.h"
 #include "frontend.h"
 #include "stubs.h"
 #include "backend.h"
@@ -469,7 +470,7 @@ HRESULT Surface::DeleteAttachedSurface(DWORD, IDirectDrawSurface4* a) {
 
 // ---- presenting -------------------------------------------------------------------------------
 static bool InMissionNow() {
-    uint8_t* eng = Readable((void*)0x6c0ddc, 4) ? *(uint8_t**)0x6c0ddc : nullptr;
+    uint8_t* eng = SwatEnginePtr();
     return eng && Readable(eng, 0x4dc) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8));
 }
 static int g_frames = 0;
@@ -708,9 +709,9 @@ HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
     // the published base stale and flipped pages written by the 565 fallback (bad-alpha
     // census grew on exactly those surfaces).
     double t0 = NowMs();
-    // The game's frame routine (swat.exe 0x566c40) locks the screen and unlocks it straight away
+    // The game's frame routine (swat.exe SWAT_FN_FRAME_ROUTINE) locks the screen and unlocks it straight away
     // without touching the pixels - a 1999 trick to wait for the graphics card. Nothing to read.
-    syncLock = Screen() && __builtin_return_address(0) == (void*)0x566cb7;
+    syncLock = Screen() && __builtin_return_address(0) == (void*)SWAT_SITE_FRAME_SYNCLOCK_RET;
     HRESULT hr = LockImpl(r, d, f, h);
     if (Screen()) { g_fr.locks++; g_fr.lockMs += NowMs() - t0; }
     return hr;

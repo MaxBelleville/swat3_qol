@@ -1,5 +1,6 @@
 // Nametags: each officer's name above their head. Characters are read from the game's entity
 // list and put into camera space with the game's own view matrix and projection.
+#include "symbols.h"
 #include "qol.h"
 #include <math.h>
 #include <stdio.h>
@@ -20,7 +21,7 @@ static uintptr_t IsClassFn() {
     if (!f) {
         uint8_t* t = TestAddr("SWAT3D9_TEST_ISCLASS");
         if (t) f = (uintptr_t)t;
-        else if (Readable((void*)0x434780, 4) && !memcmp((void*)0x434780, "\x8b\x01\x56\x57", 4)) f = 0x434780;
+        else if (Readable((void*)SWAT_FN_IS_KIND_OF, 4) && !memcmp((void*)SWAT_FN_IS_KIND_OF, "\x8b\x01\x56\x57", 4)) f = SWAT_FN_IS_KIND_OF;
         else { f = 1; Log("nametags: this swat.exe build is not recognised - off"); }
     }
     return f;

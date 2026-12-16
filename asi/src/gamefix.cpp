@@ -3,6 +3,7 @@
 // texture size limit, draw distance, every resolution in the video options, a forced mission
 // resolution, intro skip and field of view. Every patch first checks that the bytes are what this
 // game version has; with any other exe it does nothing and says so in the log.
+#include "symbols.h"
 #include "gamefix.h"
 #include "qol.h"   // g_qolApi (renderer API, for the lm32 registry addresses)
 #include "rag.h"   // RagdollHitEnabled / RagdollInstallHitDetour / RagOnHit
@@ -58,8 +59,8 @@ static const char* TierResFile() {
     if (vt == 1366) return "02.res";
     if (vt == 1920) return "03.res";
     if (vt == 0) return "00.res";
-    if (Bytes(0x403490, "\xb8", 1)) {
-        uint32_t iw = *(uint32_t*)0x403491;
+    if (Bytes(SWAT_SITE_MENU_FALLBACK_W_INSTR, "\xb8", 1)) {
+        uint32_t iw = *(uint32_t*)SWAT_SITE_MENU_FALLBACK_W_VAL;
         if (iw == 1366) return "02.res";
         if (iw == 1920) return "03.res";
     }
@@ -214,8 +215,8 @@ void GameFixEarly() {
     uint32_t ra0 = esp0 ? *(uint32_t*)(uintptr_t)esp0 : 0;
     if (!g_cfg.gameFixes) { QolMarker("early: game fixes off"); return; }
     QolMarker("early: enter");
-    if (g_cfg.argEditPrompts) { *(int*)0x6ca380 = 1; Log("arguments: -editprompts enabled"); }
-    if (g_cfg.argNoP2P) { *(int*)0x6c0dd8 = 1; Log("arguments: -nop2p set"); }
+    if (g_cfg.argEditPrompts) { *(int*)SWAT_G_EDIT_PROMPTS = 1; Log("arguments: -editprompts enabled"); }
+    if (g_cfg.argNoP2P) { *(int*)SWAT_G_NO_P2P = 1; Log("arguments: -nop2p set"); }
     // Menu resolution must land before engine init reads the fallback immediates
     // and swat.cfg (the main menu is laid out from those values during init).
     PatchMenuResolution();
@@ -223,13 +224,13 @@ void GameFixEarly() {
     if (!g_cfg.skipIntro) return;
     QolMarker("early: intro check");
     // the game's "-nointro" switch clears this flag; the string next to it identifies the exe
-    if (!Bytes(0x695d70, "-nointro", 9) || !Readable((void*)0x69525c, 4) || *(uint32_t*)0x69525c > 1) {
+    if (!Bytes(SWAT_STR_NOINTER_SWITCH, "-nointro", 9) || !Readable((void*)SWAT_G_SKIP_INTRO_FLAG, 4) || *(uint32_t*)SWAT_G_SKIP_INTRO_FLAG > 1) {
         Log("skip intro: this swat.exe build is not recognised - intro left on");
         return;
     }
     QolMarker("early: intro recognised");
     uint32_t zero = 0;
-    if (Patch(0x69525c, nullptr, &zero, 4)) Log("skip intro: on");
+    if (Patch(SWAT_G_SKIP_INTRO_FLAG, nullptr, &zero, 4)) Log("skip intro: on");
     else Log("skip intro: could not change the setting");
     QolMarker("early: intro patch done");
     {   // stack sanity: the return address slot must be unchanged and ESP must come back
@@ -249,12 +250,12 @@ static void PatchTextureLimit() {
         return;
     }
     // cmp reg, imm32 (4 places), cmp cx/ax, imm16 (2 places), and the two "push 256" of the error message
-    static const uintptr_t imm32[4] = {0x565f82, 0x565f8a, 0x566278, 0x566280};
-    static const uintptr_t imm16[2] = {0x5844b4, 0x5844c4};
-    static const uintptr_t msg[2] = {0x565f97, 0x56628c};
-    if (!Bytes(0x565f80, "\x81\xff", 2) || !Bytes(0x565f88, "\x81\xfb", 2) || !Bytes(0x566276, "\x81\xfe", 2) ||
-        !Bytes(0x56627e, "\x81\xfb", 2) || !Bytes(0x5844b1, "\x66\x81\xf9", 3) || !Bytes(0x5844c2, "\x66\x3d", 2) ||
-        !Bytes(0x565f96, "\x68", 1) || !Bytes(0x56628b, "\x68", 1)) {
+    static const uintptr_t imm32[4] = {SWAT_SITE_TEX_CREATE_LIMIT_W, SWAT_SITE_TEX_CREATE_LIMIT_H, SWAT_SITE_TEX_LOAD_LIMIT_W, SWAT_SITE_TEX_LOAD_LIMIT_H};
+    static const uintptr_t imm16[2] = {SWAT_SITE_TEX_TGA_LIMIT_W, SWAT_SITE_TEX_TGA_LIMIT_H};
+    static const uintptr_t msg[2] = {SWAT_SITE_TEX_CREATE_MSG_VAL, SWAT_SITE_TEX_LOAD_MSG_VAL};
+    if (!Bytes(SWAT_SITE_TEX_CREATE_CMP_W, "\x81\xff", 2) || !Bytes(SWAT_SITE_TEX_CREATE_CMP_H, "\x81\xfb", 2) || !Bytes(SWAT_SITE_TEX_LOAD_CMP_W, "\x81\xfe", 2) ||
+        !Bytes(SWAT_SITE_TEX_LOAD_CMP_H, "\x81\xfb", 2) || !Bytes(SWAT_SITE_TEX_TGA_CMP_W, "\x66\x81\xf9", 3) || !Bytes(SWAT_SITE_TEX_TGA_CMP_H, "\x66\x3d", 2) ||
+        !Bytes(SWAT_SITE_TEX_CREATE_MSG_INSTR, "\x68", 1) || !Bytes(SWAT_SITE_TEX_LOAD_MSG_INSTR, "\x68", 1)) {
         Log("texture size limit: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -273,12 +274,12 @@ static void PatchDrawDistance() {
     int d = g_cfg.drawDistance;
     if (d < 700 || d > 6000) { Log("DrawDistance=%d ignored (use 700 to 6000; 1400 = original game, 2800 = Last Resort)", d); return; }
     // push <float far plane> / lea ecx, ...
-    if (!Bytes(0x4064f5, "\x68", 1) || !Bytes(0x4064fa, "\x8d", 1)) { Log("draw distance: this swat.exe build is not recognised - left unchanged"); return; }
-    float cur; memcpy(&cur, (void*)0x4064f6, 4);
+    if (!Bytes(SWAT_SITE_DRAWDIST_PUSH, "\x68", 1) || !Bytes(SWAT_SITE_DRAWDIST_LEA, "\x8d", 1)) { Log("draw distance: this swat.exe build is not recognised - left unchanged"); return; }
+    float cur; memcpy(&cur, (void*)SWAT_SITE_DRAWDIST_VAL, 4);
     if (!(cur >= 500 && cur <= 10000)) { Log("draw distance: unexpected value %g - left unchanged", cur); return; }
     float f = (float)d;
     if (cur == f) { Log("draw distance: already %d", d); return; }
-    Patch(0x4064f6, nullptr, &f, 4);
+    Patch(SWAT_SITE_DRAWDIST_VAL, nullptr, &f, 4);
     Log("draw distance: %g -> %d", cur, d);
 }
 
@@ -288,17 +289,17 @@ static void PatchModeFilter() {
     // the mode list callback keeps only five classic sizes; jump straight to "keep this mode"
     static const uint8_t orig[8] = {0x81, 0xf9, 0x80, 0x02, 0x00, 0x00, 0x75, 0x07};
     static const uint8_t jmp[2] = {0xeb, 0x51};
-    if (Bytes(0x55cff1, jmp, 2)) { Log("in-game resolutions: already unlocked"); return; }
-    if (!Bytes(0x55cff1, orig, 8)) { Log("in-game resolutions: this swat.exe build is not recognised - unchanged"); return; }
-    Patch(0x55cff1, orig, jmp, 2);
+    if (Bytes(SWAT_SITE_MODE_FILTER, jmp, 2)) { Log("in-game resolutions: already unlocked"); return; }
+    if (!Bytes(SWAT_SITE_MODE_FILTER, orig, 8)) { Log("in-game resolutions: this swat.exe build is not recognised - unchanged"); return; }
+    Patch(SWAT_SITE_MODE_FILTER, orig, jmp, 2);
     Log("in-game resolutions: all sizes up to 2048 pixels unlocked in the game's video options");
 }
 
 // ---- menu resolution --------------------------------------------------------------------------
 // The fallback/menu resolution and the menu art file name are baked into the exe
 // (that, plus the marker stamp, is all the Last Resort exe variants differ by).
-// mov eax,<w> / mov ecx,<h> at 0x403490 set the fallback globals the engine starts
-// with; push <h> / push <w> at 0x522ecd set the debrief resolution. Patching the
+// mov eax,<w> / mov ecx,<h> at SWAT_SITE_MENU_FALLBACK_W_INSTR set the fallback globals the engine starts
+// with; push <h> / push <w> at SWAT_SITE_DEBRIEF_RES_H_INSTR set the debrief resolution. Patching the
 // immediates and the two name strings (all four names are 8 chars + NUL) in memory
 // replaces choosing a whole exe file per menu resolution.
 // The engine sizes the main menu from swat.cfg's res= line at startup (the
@@ -569,8 +570,8 @@ static void PatchMenuResolution() {
         int cw = 0, ch = 0;
         if (!ReadCfgRes(&cw, &ch)) return;
         uint32_t iw = 0, ih = 0;
-        bool haveImm = Bytes(0x403490, "\xb8", 1) && Bytes(0x403495, "\xb9", 1);
-        if (haveImm) { iw = *(uint32_t*)0x403491; ih = *(uint32_t*)0x403496; }
+        bool haveImm = Bytes(SWAT_SITE_MENU_FALLBACK_W_INSTR, "\xb8", 1) && Bytes(SWAT_SITE_MENU_FALLBACK_H_INSTR, "\xb9", 1);
+        if (haveImm) { iw = *(uint32_t*)SWAT_SITE_MENU_FALLBACK_W_VAL; ih = *(uint32_t*)SWAT_SITE_MENU_FALLBACK_H_VAL; }
         bool known = (cw == 800 && ch == 600) || (cw == 1366 && ch == 768) || (cw == 1920 && ch == 1080);
         int vt = ExeVariantTier();
         bool origExe = (vt <= 0);   // plain original / no-menu exe: QoL may drive the menu tier.
@@ -643,12 +644,12 @@ static void PatchMenuResolution() {
             pathsHasRes = key[0] && strstr(low, key) != nullptr;
         }
     }
-    if (!Bytes(0x403490, "\xb8", 1) || !Bytes(0x403495, "\xb9", 1) || !Bytes(0x522ecd, "\x68", 1) || !Bytes(0x522ed2, "\x68", 1)) {
+    if (!Bytes(SWAT_SITE_MENU_FALLBACK_W_INSTR, "\xb8", 1) || !Bytes(SWAT_SITE_MENU_FALLBACK_H_INSTR, "\xb9", 1) || !Bytes(SWAT_SITE_DEBRIEF_RES_H_INSTR, "\x68", 1) || !Bytes(SWAT_SITE_DEBRIEF_RES_W_INSTR, "\x68", 1)) {
         Log("menu resolution: this swat.exe build is not recognised - left unchanged");
         return;
     }
-    uint32_t curW = *(uint32_t*)0x403491, curH = *(uint32_t*)0x403496;
-    uint32_t curW2 = *(uint32_t*)0x522ed3, curH2 = *(uint32_t*)0x522ece;
+    uint32_t curW = *(uint32_t*)SWAT_SITE_MENU_FALLBACK_W_VAL, curH = *(uint32_t*)SWAT_SITE_MENU_FALLBACK_H_VAL;
+    uint32_t curW2 = *(uint32_t*)SWAT_SITE_DEBRIEF_RES_W_VAL, curH2 = *(uint32_t*)SWAT_SITE_DEBRIEF_RES_H_VAL;
     auto known = [](uint32_t a, uint32_t b) { return (a == 800 && b == 600) || (a == 1366 && b == 768) || (a == 1920 && b == 1080); };
     if (!known(curW, curH) || !known(curW2, curH2)) {
         Log("menu resolution: unexpected current %ux%u / %ux%u - left unchanged", curW, curH, curW2, curH2);
@@ -659,22 +660,22 @@ static void PatchMenuResolution() {
         for (auto n : names) if (!_strnicmp((const char*)a, n, 9)) return true;
         return false;
     };
-    if (!Readable((void*)0x695560, 9) || !Readable((void*)0x696468, 9) ||
-        !isName(0x695560) || !isName(0x696468)) {
+    if (!Readable((void*)SWAT_G_MENU_DAT_LOWER, 9) || !Readable((void*)SWAT_G_MENU_DAT_UPPER, 9) ||
+        !isName(SWAT_G_MENU_DAT_LOWER) || !isName(SWAT_G_MENU_DAT_UPPER)) {
         Log("menu resolution: menu file name not recognised - left unchanged");
         return;
     }
     // Fallback globals the immediates feed at init (already set from the cfg by now
     // if this ran late; writing them keeps the main menu layout consistent).
-    if (Readable((void*)0x6c0d68, 8)) {
-        *(uint32_t*)0x6c0d68 = (uint32_t)w;
-        *(uint32_t*)0x6c0d6c = (uint32_t)h;
+    if (Readable((void*)SWAT_G_DISPLAY_W, 8)) {
+        *(uint32_t*)SWAT_G_DISPLAY_W = (uint32_t)w;
+        *(uint32_t*)SWAT_G_DISPLAY_H = (uint32_t)h;
     }
     char low[10], up[10];
     strcpy(low, dat); strcpy(up, dat);
     if (up[0] >= 'a' && up[0] <= 'z') up[0] -= 32;
     bool needImm = !((int)curW == w && (int)curH == h && (int)curW2 == w && (int)curH2 == h);
-    bool needDat = _stricmp((const char*)0x695560, low) || _stricmp((const char*)0x696468, up);
+    bool needDat = _stricmp((const char*)SWAT_G_MENU_DAT_LOWER, low) || _stricmp((const char*)SWAT_G_MENU_DAT_UPPER, up);
     bool cfgChanged = PatchCfgRes(w, h);
     bool pathsChanged = (pathsHasRes && resExists) ? PatchSwatIniPaths(resEntry) : false;
     if (!needImm && !needDat && !cfgChanged && !pathsChanged) {
@@ -683,14 +684,14 @@ static void PatchMenuResolution() {
     }
     if (needImm) {
         uint32_t vw = (uint32_t)w, vh = (uint32_t)h;
-        Patch(0x403491, nullptr, &vw, 4);
-        Patch(0x403496, nullptr, &vh, 4);
-        Patch(0x522ed3, nullptr, &vw, 4);
-        Patch(0x522ece, nullptr, &vh, 4);
+        Patch(SWAT_SITE_MENU_FALLBACK_W_VAL, nullptr, &vw, 4);
+        Patch(SWAT_SITE_MENU_FALLBACK_H_VAL, nullptr, &vh, 4);
+        Patch(SWAT_SITE_DEBRIEF_RES_W_VAL, nullptr, &vw, 4);
+        Patch(SWAT_SITE_DEBRIEF_RES_H_VAL, nullptr, &vh, 4);
     }
     if (needDat) {
-        Patch(0x695560, nullptr, low, 9);
-        Patch(0x696468, nullptr, up, 9);
+        Patch(SWAT_G_MENU_DAT_LOWER, nullptr, low, 9);
+        Patch(SWAT_G_MENU_DAT_UPPER, nullptr, up, 9);
     }
     Log("menu resolution: %ux%u -> %dx%d (%s)%s%s", curW, curH, w, h, dat,
         cfgChanged ? ", swat.cfg res updated" : "", pathsChanged ? ", Swat.ini paths updated" : "");
@@ -721,7 +722,7 @@ static int __fastcall SetModeHook(void* engine, void*, int w, int h, int is3D, i
     if (what) {
         if (tw != w || th != h) Log("%s: %dx%d instead of the game's %dx%d", what, tw, th, w, h);
         // the game falls back to these if the mode is refused
-        int* fw = (int*)0x6c0d68; int* fh = (int*)0x6c0d6c;
+        int* fw = (int*)SWAT_G_DISPLAY_W; int* fh = (int*)SWAT_G_DISPLAY_H;
         int ow = *fw, oh = *fh;
         *fw = tw; *fh = th;
         int r = g_setMode(engine, tw, th, is3D, flag);
@@ -762,9 +763,9 @@ static void HookSetMode() {
     }
     g_menuW = mw; g_menuH = mh;
     if (!g_forceW && !g_menuW) return;
-    uintptr_t slot = 0x65d4c8;
-    if (!Readable((void*)slot, 4) || *(uintptr_t*)slot != 0x407c30) { Log("mission resolution: this swat.exe build is not recognised - left to the game"); return; }
-    g_setMode = (SetModeFn)0x407c30;
+    uintptr_t slot = SWAT_SITE_SETMODE_SLOT;
+    if (!Readable((void*)slot, 4) || *(uintptr_t*)slot != SWAT_FN_SET_MODE) { Log("mission resolution: this swat.exe build is not recognised - left to the game"); return; }
+    g_setMode = (SetModeFn)SWAT_FN_SET_MODE;
     void* hook = (void*)SetModeHook;
     Patch(slot, nullptr, &hook, 4);
     if (g_forceW) {
@@ -781,7 +782,7 @@ static void HookSetMode() {
 static int __fastcall CamSetThunk(void* cam, void*, float a, float b, float vfov) {
     int fov = g_cfg.fov;
     if (fov > 0) {
-        uint8_t* engine = Readable((void*)0x6cad10, 4) ? *(uint8_t**)0x6cad10 : nullptr;
+        uint8_t* engine = Readable((void*)SWAT_G_ENGINE_HEAD_DATA, 4) ? *(uint8_t**)SWAT_G_ENGINE_HEAD_DATA : nullptr;
         int sw = 4, sh = 3;
         if (Readable(engine, 0x228)) { sw = *(int*)(engine + 0x220); sh = *(int*)(engine + 0x224); }
         if (sw > 0 && sh > 0) {
@@ -792,14 +793,14 @@ static int __fastcall CamSetThunk(void* cam, void*, float a, float b, float vfov
         }
     }
     typedef int(__thiscall * Fn)(void*, float, float, float);
-    return ((Fn)0x579030)(cam, a, b, vfov);
+    return ((Fn)SWAT_FN_CAMERA_SET_PROJECTION)(cam, a, b, vfov);
 }
 static void InstallFovPatch() {
     if (g_cfg.fov <= 0) return;
     static const uint8_t call[5] = {0xe8, 0x84, 0xe3, 0x01, 0x00};
-    if (!Bytes(0x55aca7, call, 5)) { Log("FieldOfView: this swat.exe build is not recognised - FOV unchanged"); return; }
-    int32_t rel = (int32_t)((uintptr_t)CamSetThunk - (0x55aca7 + 5));
-    Patch(0x55aca8, nullptr, &rel, 4);
+    if (!Bytes(SWAT_SITE_FOV_CALL, call, 5)) { Log("FieldOfView: this swat.exe build is not recognised - FOV unchanged"); return; }
+    int32_t rel = (int32_t)((uintptr_t)CamSetThunk - (SWAT_SITE_FOV_CALL + 5));
+    Patch(SWAT_SITE_FOV_REL32, nullptr, &rel, 4);
     Log("FieldOfView set to %d degrees (horizontal)", g_cfg.fov);
 }
 
@@ -816,29 +817,29 @@ static void InstallFovPatch() {
 static void Patch16BitCheck() {
     static const uint8_t orig[5] = {0x83, 0xf8, 0x10, 0x74, 0x10};    // cmp eax,0x10; jz +0x10
     static const uint8_t patched[5] = {0x83, 0xf8, 0x10, 0xeb, 0x10}; // cmp eax,0x10; jmp +0x10
-    if (!Bytes(0x55bd55, orig, 5)) {
+    if (!Bytes(SWAT_SITE_16BIT_CHECK, orig, 5)) {
         Log("16-bit check: this swat.exe build is not recognised - 32-bit surfaces may fail to start");
         return;
     }
-    if (Patch(0x55bd55, orig, patched, 5)) Log("16-bit check: bypassed for 32-bit surfaces (experimental)");
+    if (Patch(SWAT_SITE_16BIT_CHECK, orig, patched, 5)) Log("16-bit check: bypassed for 32-bit surfaces (experimental)");
 }
 
 // ---- lightmap32: dword page writes in FUN_0057f910's converter loop --------------------------
-// The main sample->page loop (entry 0x57fccf) packs 565 ushorts at 2-byte stride using engine
+// The main sample->page loop (entry SWAT_SITE_LM32_LOOP_ENTRY) packs 565 ushorts at 2-byte stride using engine
 // format globals. With Lightmap32Bit on, page surfaces are flipped to 8888 at their first
 // stage-1 bind (frontend SetTexture, converting existing data); cave2 then decides per
 // conversion - by searching the lock base in the frontend's g_lm32Bases registry -
 // and sets g_lm32DstOn, which cave1 tests. Per-surface: a
 // global flag would dword-write into still-565 pages built before their first bind.
-// otherwise it replicates the overwritten `movzx dx,byte[esi+1]` and jumps to 0x57fcd6,
+// otherwise it replicates the overwritten `movzx dx,byte[esi+1]` and jumps to SWAT_SITE_LM32_RESUME,
 // so unflipped surfaces still get correct 565 data. Only the loop-top instruction at
-// 0x57fcd1 (5 bytes) is patched - `mov ebp,edx` at 0x57fccf stays intact, because the
-// original loop's back-edge (jne 0x57fd12 -> 0x57fcd1) re-enters the cave every iteration
-// on the fallback path (patching at 0x57fccf instead crashed there - v6). Row stride is
+// SWAT_SITE_LM32_PATCH1 (5 bytes) is patched - `mov ebp,edx` at SWAT_SITE_LM32_LOOP_ENTRY stays intact, because the
+// original loop's back-edge (jne SWAT_SITE_LM32_BACKEDGE -> SWAT_SITE_LM32_PATCH1) re-enters the cave every iteration
+// on the fallback path (patching at SWAT_SITE_LM32_LOOP_ENTRY instead crashed there - v6). Row stride is
 // handled by doubling ebp in the cave so the original
-// lea at 0x57fd20 ([edi+ebp*2]) advances 4 bytes/texel; that lea is NOT patched.
+// lea at SWAT_SITE_LM32_LEA_NOTE ([edi+ebp*2]) advances 4 bytes/texel; that lea is NOT patched.
 // (v4 crashed after row 1: its lea SIB byte made edi=ebp*5. v5 doubles ebp instead.)
-// The alternate loop at 0x57fc7f (engine+0x388 mode) is
+// The alternate loop at SWAT_SITE_LM32_ALT_LOOP (engine+0x388 mode) is
 // left alone - unused on the HW path.
 // The registry itself lives in the renderer's frontend.cpp; PatchLightmap32
 // resolves its addresses through the renderer API (v4) at patch time.
@@ -851,19 +852,19 @@ void GameFixLightmap32Set(bool on) {
     if (on == lmPatched) return;
     if (on) {
         if (!lmBuilt) return;
-        if (Patch(0x57fcd1, lmOrigEntry, lmPatch1, 5) && Patch(0x57fc4e, lmOrigLea, lmPatch2, 8)) {
+        if (Patch(SWAT_SITE_LM32_PATCH1, lmOrigEntry, lmPatch1, 5) && Patch(SWAT_SITE_LM32_DST_LEA, lmOrigLea, lmPatch2, 8)) {
             lmPatched = true;
             Log("lightmap32: converter cave patches restored");
         } else Log("lightmap32: re-enable patch failed");
     } else {
-        if (Patch(0x57fcd1, lmPatch1, lmOrigEntry, 5) && Patch(0x57fc4e, lmPatch2, lmOrigLea, 8)) {
+        if (Patch(SWAT_SITE_LM32_PATCH1, lmPatch1, lmOrigEntry, 5) && Patch(SWAT_SITE_LM32_DST_LEA, lmPatch2, lmOrigLea, 8)) {
             lmPatched = false;
             Log("lightmap32: temporarily disabled (original converter restored)");
         } else Log("lightmap32: disable patch failed");
     }
 }
 static void PatchLightmap32() {
-    if (!Bytes(0x57fcd1, lmOrigEntry, 5)) {
+    if (!Bytes(SWAT_SITE_LM32_PATCH1, lmOrigEntry, 5)) {
         Log("lightmap32: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -877,7 +878,7 @@ static void PatchLightmap32() {
         0x80, 0x3d, 0, 0, 0, 0, 0x00,       // 0: cmp byte [g_lm32DstOn],0 (addr filled below)
         0x75, 0x0a,                         // 7: jne dwordloop (+10 -> 19)
         0x66, 0x0f, 0xb6, 0x56, 0x01,       // 9: movzx dx,byte[esi+1] (overwritten original)
-        0xe9, 0, 0, 0, 0,                   // 14: jmp 0x57fcd6 (rel32 below)
+        0xe9, 0, 0, 0, 0,                   // 14: jmp SWAT_SITE_LM32_RESUME (rel32 below)
         0x0f, 0xb6, 0x16,                   // 19: dwordloop: movzx edx,byte[esi]
         0xc1, 0xe2, 0x10,                   // shl edx,16
         0x0f, 0xb6, 0x5e, 0x01,             // movzx ebx,byte[esi+1]
@@ -892,23 +893,23 @@ static void PatchLightmap32() {
         0x75, 0xe0,                         // jne dwordloop (-32)
         0x8b, 0x6c, 0x24, 0x14,             // 51: rowend: mov ebp,[esp+0x14] (stride texels)
         0x01, 0xed, 0x90, 0x90,             // add ebp,ebp; nop; nop (orig lea [edi+ebp*2] then = *4)
-        0xe9, 0, 0, 0, 0};                  // jmp 0x57fd18 (rel32 below)
+        0xe9, 0, 0, 0, 0};                  // jmp SWAT_SITE_LM32_ROWEND (rel32 below)
     memcpy(cave, code, sizeof(code));
     *(uint32_t*)(cave + 2) = g_lm32DstOnAddr;
-    *(int32_t*)(cave + 15) = (int32_t)(0x57fcd6 - (intptr_t)(cave + 19));
-    *(int32_t*)(cave + 60) = (int32_t)(0x57fd18 - (intptr_t)(cave + 64));
+    *(int32_t*)(cave + 15) = (int32_t)(SWAT_SITE_LM32_RESUME - (intptr_t)(cave + 19));
+    *(int32_t*)(cave + 60) = (int32_t)(SWAT_SITE_LM32_ROWEND - (intptr_t)(cave + 64));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (0x57fcd1 + 5));
-    if (!Patch(0x57fcd1, lmOrigEntry, patch, 5)) { Log("lightmap32: entry patch failed"); return; }
+    *(int32_t*)(patch + 1) = (int32_t)((intptr_t)cave - (SWAT_SITE_LM32_PATCH1 + 5));
+    if (!Patch(SWAT_SITE_LM32_PATCH1, lmOrigEntry, patch, 5)) { Log("lightmap32: entry patch failed"); return; }
     // dst pointer lea: edi = lockBase + pos*2 (565) must become pos*4 on flipped surfaces,
     // and it is computed BEFORE the loop. Per-surface decision: search the lock base (eax)
     // in the frontend g_lm32Bases registry (nested wrapper locks bypass Surface::Lock, so a
     // published-from-Lock value went stale and flipped pages got 565 fallback writes);
     // set g_lm32DstOn for cave1, take lea *4 or the original *2. The overwritten
     // mov eax,[globals] is replicated on the join path.
-    if (!Bytes(0x57fc4e, lmOrigLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
+    if (!Bytes(SWAT_SITE_LM32_DST_LEA, lmOrigLea, 8)) { Log("lightmap32: dst lea not recognised - left unchanged"); return; }
     uint8_t* cave2 = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave2) { Log("lightmap32: code cave allocation failed"); return; }
     uint8_t code2[65] = {
@@ -928,20 +929,20 @@ static void PatchLightmap32() {
         0xc6, 0x05, 0, 0, 0, 0, 0x00,       // 43: origpath: mov byte [g_lm32DstOn],0 (addr at +45)
         0x89, 0xf8,                         // 50: mov eax,edi
         0x8d, 0x3c, 0x50,                   // 52: lea edi,[eax+edx*2]
-        0xa1, 0x48, 0x04, 0x6b, 0x00,       // 55: join: mov eax,[0x6b0448]
-        0xe9, 0, 0, 0, 0};                  // 60: jmp 0x57fc56 (rel32 below)
+        0xa1, 0x48, 0x04, 0x6b, 0x00,       // 55: join: mov eax,[SWAT_G_PENGINE]
+        0xe9, 0, 0, 0, 0};                  // 60: jmp SWAT_SITE_LM32_JOIN (rel32 below)
     memcpy(cave2, code2, sizeof(code2));
     *(uint32_t*)(cave2 + 6) = g_lm32CountAddr;
     *(uint32_t*)(cave2 + 15) = g_lm32BasesAddr;
     *(uint32_t*)(cave2 + 28) = g_lm32DstOnAddr;
     *(uint32_t*)(cave2 + 45) = g_lm32DstOnAddr;
-    *(int32_t*)(cave2 + 61) = (int32_t)(0x57fc56 - (intptr_t)(cave2 + 65));
+    *(int32_t*)(cave2 + 61) = (int32_t)(SWAT_SITE_LM32_JOIN - (intptr_t)(cave2 + 65));
     FlushInstructionCache(GetCurrentProcess(), cave2, sizeof(code2));
     uint8_t patch2[8];
     patch2[0] = 0xe9;
-    *(int32_t*)(patch2 + 1) = (int32_t)((intptr_t)cave2 - (0x57fc4e + 5));
+    *(int32_t*)(patch2 + 1) = (int32_t)((intptr_t)cave2 - (SWAT_SITE_LM32_DST_LEA + 5));
     patch2[5] = patch2[6] = patch2[7] = 0x90;
-    if (!Patch(0x57fc4e, lmOrigLea, patch2, 8)) { Log("lightmap32: dst lea patch failed"); return; }
+    if (!Patch(SWAT_SITE_LM32_DST_LEA, lmOrigLea, patch2, 8)) { Log("lightmap32: dst lea patch failed"); return; }
     memcpy(lmPatch1, patch, 5);
     memcpy(lmPatch2, patch2, 8);
     lmPatched = true;
@@ -961,7 +962,7 @@ extern "C" void QoLAfterCfgSave();
 extern "C" void QoLPromptMsg(void* thisObj, int msgId, void* strObj);
 static void PatchKeybindDisplay() {
     static const uint8_t origPrologue[5] = {0x53, 0x8b, 0xd9, 0x56, 0x8b};   // push ebx; mov ebx,ecx; push esi; mov esi,...
-    if (!Bytes(0x460fa0, origPrologue, 5)) {
+    if (!Bytes(SWAT_FN_TEXT_SET, origPrologue, 5)) {
         Log("keymap display: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -979,15 +980,15 @@ static void PatchKeybindDisplay() {
         0x83, 0xc4, 0x04,                   // 20: add esp,4 (padding)
         0x89, 0x44, 0x24, 0x0c,             // 23: mov [esp+0xc],eax     (replace text arg)
         0x8b, 0x74, 0x24, 0x0c,             // 27: mov esi,[esp+0xc]     (replicated: overwritten by patch tail)
-        0xe9, 0, 0, 0, 0};                  // 31: jmp 0x460fa8 (rel32 below; 0x460fa4 is inside the 5-byte patch!)
+        0xe9, 0, 0, 0, 0};                  // 31: jmp (SWAT_FN_TEXT_SET + 8) (rel32 below; (SWAT_FN_TEXT_SET + 4) is inside the 5-byte patch!)
     memcpy(cave, code, sizeof(code));
     *(int32_t*)(cave + 13) = (int32_t)((uintptr_t)&QoLKeybindDisplay - (uintptr_t)(cave + 17));
-    *(int32_t*)(cave + 32) = (int32_t)(0x460fa8 - (uintptr_t)(cave + 36));
+    *(int32_t*)(cave + 32) = (int32_t)((SWAT_FN_TEXT_SET + 8) - (uintptr_t)(cave + 36));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x460fa0 + 5));
-    if (!Patch(0x460fa0, origPrologue, patch, 5)) { Log("keymap display: patch failed"); return; }
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (SWAT_FN_TEXT_SET + 5));
+    if (!Patch(SWAT_FN_TEXT_SET, origPrologue, patch, 5)) { Log("keymap display: patch failed"); return; }
     Log("keymap display: chord labels on Keyboard Mapping buttons (QoL)");
 }
 
@@ -998,7 +999,7 @@ static void PatchKeybindDisplay() {
 // (stolen 5-byte prologue) and returns directly to the original caller.
 static void PatchCfgSave() {
     static const uint8_t origPrologue[5] = {0x51, 0x56, 0x57, 0x8b, 0xf9};   // push ecx; push esi; push edi; mov edi,ecx
-    if (!Bytes(0x4420e0, origPrologue, 5)) {
+    if (!Bytes(SWAT_FN_CFG_SAVE, origPrologue, 5)) {
         Log("cfg save hook: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -1026,12 +1027,12 @@ static void PatchCfgSave() {
     memcpy(tramp, trampCode, sizeof(trampCode));
     *(int32_t*)(cave + 10) = (int32_t)((uintptr_t)tramp - (uintptr_t)(cave + 14));
     *(int32_t*)(cave + 18) = (int32_t)((uintptr_t)&QoLAfterCfgSave - (uintptr_t)(cave + 22));
-    *(int32_t*)(tramp + 6) = (int32_t)(0x4420e5 - (uintptr_t)(tramp + 10));
+    *(int32_t*)(tramp + 6) = (int32_t)((SWAT_FN_CFG_SAVE + 5) - (uintptr_t)(tramp + 10));
     FlushInstructionCache(GetCurrentProcess(), cave, 64);
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x4420e0 + 5));
-    if (!Patch(0x4420e0, origPrologue, patch, 5)) { Log("cfg save hook: patch failed"); return; }
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (SWAT_FN_CFG_SAVE + 5));
+    if (!Patch(SWAT_FN_CFG_SAVE, origPrologue, patch, 5)) { Log("cfg save hook: patch failed"); return; }
     Log("cfg save hook: encoded chord lines are re-asserted after every engine cfg save (QoL)");
 }
 
@@ -1042,7 +1043,7 @@ static void PatchCfgSave() {
 // false alarm never displays; ChordRestoreVictims later replaces it with our confirmation.
 static void PatchPromptMsg() {
     static const uint8_t origPrologue[5] = {0x53, 0x8b, 0x5c, 0x24, 0x08};   // push ebx; mov ebx,[esp+8] (msgId)
-    if (!Bytes(0x536fa0, origPrologue, 5)) {
+    if (!Bytes(SWAT_FN_PROMPT_MSG, origPrologue, 5)) {
         Log("prompt msg hook: this swat.exe build is not recognised - left unchanged");
         return;
     }
@@ -1064,15 +1065,15 @@ static void PatchPromptMsg() {
         0x83, 0xc4, 0x0c,                   // 29: add esp,12 (padding)
         0x59,                               // 32: pop ecx (this)
         0x5d, 0x5f, 0x5e,                   // 33: pop ebp/edi/esi
-        0xe9, 0, 0, 0, 0};                  // 36: jmp 0x536fa5 (rel32 below)
+        0xe9, 0, 0, 0, 0};                  // 36: jmp (SWAT_FN_PROMPT_MSG + 5) (rel32 below)
     memcpy(cave, code, sizeof(code));
     *(int32_t*)(cave + 22) = (int32_t)((uintptr_t)&QoLPromptMsg - (uintptr_t)(cave + 26));
-    *(int32_t*)(cave + 37) = (int32_t)(0x536fa5 - (uintptr_t)(cave + 41));
+    *(int32_t*)(cave + 37) = (int32_t)((SWAT_FN_PROMPT_MSG + 5) - (uintptr_t)(cave + 41));
     FlushInstructionCache(GetCurrentProcess(), cave, sizeof(code));
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (0x536fa0 + 5));
-    if (!Patch(0x536fa0, origPrologue, patch, 5)) { Log("prompt msg hook: patch failed"); return; }
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (SWAT_FN_PROMPT_MSG + 5));
+    if (!Patch(SWAT_FN_PROMPT_MSG, origPrologue, patch, 5)) { Log("prompt msg hook: patch failed"); return; }
     Log("prompt msg hook: false 'no longer mapped' capture messages are suppressed (QoL)");
 }
 
@@ -1081,9 +1082,9 @@ static void PatchPromptMsg() {
 // prompt's reset button. Entry-cave: run QoL's handler, then continue with the original body.
 extern "C" void HooksResetChords();
 static void PatchResetChords() {
-    uint8_t* at = (uint8_t*)0x4400a0;
+    uint8_t* at = (uint8_t*)SWAT_FN_KEYMAP_RESET;
     static const uint8_t expect[6] = {0x64, 0xa1, 0x00, 0x00, 0x00, 0x00};   // mov eax, fs:[0] (SEH setup comes first)
-    if (!Bytes(0x4400a0, expect, 6)) { Log("chord reset: this swat.exe build is not recognised - left unchanged"); return; }
+    if (!Bytes(SWAT_FN_KEYMAP_RESET, expect, 6)) { Log("chord reset: this swat.exe build is not recognised - left unchanged"); return; }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("chord reset: code cave allocation failed"); return; }
     uint8_t code[32];
@@ -1101,7 +1102,7 @@ static void PatchResetChords() {
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[6] = {0xe9, 0, 0, 0, 0, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x4400a0, expect, patch, 6)) { Log("chord reset: patch failed"); return; }
+    if (!Patch(SWAT_FN_KEYMAP_RESET, expect, patch, 6)) { Log("chord reset: patch failed"); return; }
     Log("chord reset: reset-to-defaults notifies QoL (chords dropped)");
 }
 
@@ -1121,9 +1122,9 @@ static void PatchBucketGuard() {
     // at+9: the entry patch overwrites bytes 0..8, so jumping back to at+8 would execute
     // a NOP in place of the push (wrong stack layout + string arg lost). An earlier
     // version expected 0x8b at byte 8 instead of 0x50, so the guard never installed.
-    uint8_t* at = (uint8_t*)0x422a20;
+    uint8_t* at = (uint8_t*)SWAT_FN_CFG_SET_BUCKET;
     static const uint8_t expect[9] = {0x8b, 0x44, 0x24, 0x0c, 0x8b, 0x54, 0x24, 0x08, 0x50};
-    if (!Bytes(0x422a20, expect, 9)) { Log("bucket guard: this swat.exe build is not recognised - left unchanged"); return; }
+    if (!Bytes(SWAT_FN_CFG_SET_BUCKET, expect, 9)) { Log("bucket guard: this swat.exe build is not recognised - left unchanged"); return; }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("bucket guard: code cave allocation failed"); return; }
     uint8_t code[48];
@@ -1140,7 +1141,7 @@ static void PatchBucketGuard() {
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[9] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x422a20, expect, patch, 9)) { Log("bucket guard: patch failed"); return; }
+    if (!Patch(SWAT_FN_CFG_SET_BUCKET, expect, patch, 9)) { Log("bucket guard: patch failed"); return; }
     Log("bucket guard: key codes outside 0..255 are ignored by the config bucket writer");
 }
 
@@ -1159,21 +1160,21 @@ extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float
     if (!(dl > 1e-4f) || dl > 1e7f) return;
     dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
     float pos[3] = {*(float*)(chr + 0x1c) + wx, *(float*)(chr + 0x20) + wy, *(float*)(chr + 0x24) + wz};
-    if (!Bytes(0x46f8b0, "\x81\xec\x88\x00\x00\x00", 6)) return;   // world trace signature (as in qol.cpp)
+    if (!Bytes(SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) return;   // world trace signature (as in qol.cpp)
     float res[16];
     for (int i = 0; i < 16; i++) res[i] = 0;
     res[4] = 1e8f;
     float to[3] = {pos[0] + dir[0] * 90, pos[1] + dir[1] * 90, pos[2] + dir[2] * 90};
     typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
-    ((TraceFn)0x46f8b0)(res, pos, to, chr, 0x21009a, 1);
+    ((TraceFn)SWAT_FN_WORLD_TRACE)(res, pos, to, chr, 0x21009a, 1);
     if (!(res[4] < 1e8f)) return;   // no wall within reach along the shot
     float hit[3] = {res[0], res[1], res[2]};
     float into[3] = {-res[7], -res[8], -res[9]};
     typedef void(__cdecl * DecalFn)(const char*, float*, float*, const char*);
-    ((DecalFn)0x517120)("decal", hit, into, "sprite=splatter_sm, depth=24");
+    ((DecalFn)SWAT_FN_DECAL_SPAWN)("decal", hit, into, "sprite=splatter_sm, depth=24");
     LogOnce("bloodwall", "blood: wall splatter spawned for a shot officer");
 }
-// One entry hook at the bullet-hit handler (0x61cbb0) serving both the
+// One entry hook at the bullet-hit handler (SWAT_FN_BULLET_HIT_HANDLER) serving both the
 // blood-wall splatter (QoLBloodHit) and the ragdoll bullet push (RagOnHit):
 //   plain entry + both on  -> merged cave (copies args to a frame, calls
 //                             both helpers with the alignments their old
@@ -1188,11 +1189,11 @@ static void PatchHitHooks() {
     bool bloodOn = g_cfg.misc && g_cfg.bloodWall && g_cfg.bloodOfficers;
     bool ragOn = RagdollHitEnabled();
     if (!bloodOn && !ragOn) return;
-    uint8_t* at = (uint8_t*)0x61cbb0;
-    static const uint8_t expect[7] = {0x6a, 0xff, 0x68, 0x8c, 0xbb, 0x65, 0x00};   // push -1; push 0x65bb8c (SEH prologue)
-    if (bloodOn && !Bytes(0x517120, "\x8b\x4c\x24\x04", 4)) { Log("blood splatter: decal spawn not recognised - blood left unchanged"); bloodOn = false; }
+    uint8_t* at = (uint8_t*)SWAT_FN_BULLET_HIT_HANDLER;
+    static const uint8_t expect[7] = {0x6a, 0xff, 0x68, 0x8c, 0xbb, 0x65, 0x00};   // push -1; push SWAT_FN_SEH_BULLET_HIT (SEH prologue)
+    if (bloodOn && !Bytes(SWAT_FN_DECAL_SPAWN, "\x8b\x4c\x24\x04", 4)) { Log("blood splatter: decal spawn not recognised - blood left unchanged"); bloodOn = false; }
     if (!bloodOn && !ragOn) return;
-    const bool plain = Bytes(0x61cbb0, expect, 7);
+    const bool plain = Bytes(SWAT_FN_BULLET_HIT_HANDLER, expect, 7);
     uintptr_t chainTarget = 0;
     uint8_t cur[7];
     memcpy(cur, expect, 7);
@@ -1204,7 +1205,7 @@ static void PatchHitHooks() {
             chainTarget = (uintptr_t)(at + 5 + rel);
             legacy = Bytes(chainTarget, "\x51\x8d\x44\x24\x08", 5);   // push ecx; lea eax,[esp+8] (old RagHitStub)
         }
-        if (!legacy) { Log("hit hook (0x61cbb0): entry not recognised - blood/ragdoll bullet reactions left unchanged"); return; }
+        if (!legacy) { Log("hit hook (SWAT_FN_BULLET_HIT_HANDLER): entry not recognised - blood/ragdoll bullet reactions left unchanged"); return; }
         Log("hit hook: OLD dsound.dll ragdoll still present - delete dsound.dll from the game folder (ragdoll now lives in SwatLastResortASI.asi)");
         if (!bloodOn) return;   // the old DLL handles ragdoll itself
         memcpy(cur, at, 7);
@@ -1226,7 +1227,7 @@ static void PatchHitHooks() {
         FlushInstructionCache(GetCurrentProcess(), cave, n);
         uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
         *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-        if (!Patch(0x61cbb0, cur, patch, 7)) { Log("blood splatter: entry patch failed"); return; }
+        if (!Patch(SWAT_FN_BULLET_HIT_HANDLER, cur, patch, 7)) { Log("blood splatter: entry patch failed"); return; }
         Log("blood splatter: shot officers leave wall splatter too (chained onto the old ragdoll hit hook)");
         return;
     }
@@ -1238,7 +1239,7 @@ static void PatchHitHooks() {
     if (!ragOn) {
         // blood only: the original cave, verbatim.
         code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
-        code[n++] = 0x68; *(int32_t*)(code + n) = 0x65bb8c; n += 4;   // push SEH handler (replicated)
+        code[n++] = 0x68; *(int32_t*)(code + n) = SWAT_FN_SEH_BULLET_HIT; n += 4;   // push SEH handler (replicated)
         code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment for the C callee)
         for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x20; }   // push dword [esp+32]: wz, wy, wx, flag, char
         code[n++] = 0x51;                                             // push ecx (bullet record)
@@ -1251,7 +1252,7 @@ static void PatchHitHooks() {
         // Frame 0x24 keeps both call alignments identical to the old separate caves
         // (blood: esp-68 at call; ragdoll: esp-52 with the +8 pad below).
         code[n++] = 0x6a; code[n++] = 0xff;                          // push -1 (replicated)
-        code[n++] = 0x68; *(int32_t*)(code + n) = 0x65bb8c; n += 4;   // push SEH handler (replicated)
+        code[n++] = 0x68; *(int32_t*)(code + n) = SWAT_FN_SEH_BULLET_HIT; n += 4;   // push SEH handler (replicated)
         code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x24;          // sub esp,0x24 (frame)
         code[n++] = 0x89; code[n++] = 0x0c; code[n++] = 0x24;          // mov [esp],ecx (save bullet)
         for (int k = 0; k < 5; k++) {
@@ -1277,7 +1278,7 @@ static void PatchHitHooks() {
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x61cbb0, cur, patch, 7)) { Log("hit hook: entry patch failed"); return; }
+    if (!Patch(SWAT_FN_BULLET_HIT_HANDLER, cur, patch, 7)) { Log("hit hook: entry patch failed"); return; }
     Log(ragOn ? "hit hook: blood-wall splatter + ragdoll bullet push merged on the bullet-hit handler"
               : "blood splatter: shot officers leave wall splatter too (QoL)");
 }
@@ -1288,9 +1289,9 @@ static void PatchHitHooks() {
 // qol_cells can load the running mission without a file name.
 extern "C" void QoLNoteSceneName(const char* name);
 static void PatchSceneName() {
-    uint8_t* at = (uint8_t*)0x428540;
+    uint8_t* at = (uint8_t*)SWAT_FN_OPEN_SCENE;
     static const uint8_t expect[6] = {0x81, 0xec, 0xfc, 0x00, 0x00, 0x00};   // sub esp,0xfc
-    if (!Bytes(0x428540, expect, 6)) { Log("scene name: this swat.exe build is not recognised - left unchanged"); return; }
+    if (!Bytes(SWAT_FN_OPEN_SCENE, expect, 6)) { Log("scene name: this swat.exe build is not recognised - left unchanged"); return; }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("scene name: code cave allocation failed"); return; }
     uint8_t code[48];
@@ -1308,7 +1309,7 @@ static void PatchSceneName() {
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[6] = {0xe9, 0, 0, 0, 0, 0x90};
     *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
-    if (!Patch(0x428540, expect, patch, 6)) { Log("scene name: patch failed"); return; }
+    if (!Patch(SWAT_FN_OPEN_SCENE, expect, patch, 6)) { Log("scene name: patch failed"); return; }
     Log("scene name: mission scene name recorded at load (qol_cells works without a file name)");
 }
 
@@ -1318,9 +1319,9 @@ void GameFixInstall() {
     done = true;
     if (!g_cfg.gameFixes) { Log("game adjustments skipped ([Game] Enabled=0)"); return; }
     if (g_cfg.argSSW > 0) {   // -screensize: write the globals/fields the engine parser was supposed to (it discards the ints)
-        *(int*)0x6c0d60 = g_cfg.argSSW;
-        *(int*)0x6c0d64 = g_cfg.argSSH;
-        uint8_t* eng = *(uint8_t**)0x6c0ddc;
+        *(int*)SWAT_G_SCREENSIZE_W = g_cfg.argSSW;
+        *(int*)SWAT_G_SCREENSIZE_H = g_cfg.argSSH;
+        uint8_t* eng = *(uint8_t**)SWAT_G_ENGINE;
         if (eng && Readable(eng, 0x53c)) { *(int*)(eng + 0x534) = g_cfg.argSSW; *(int*)(eng + 0x538) = g_cfg.argSSH; }
         Log("arguments: -screensize %dx%d (native display size)", g_cfg.argSSW, g_cfg.argSSH);
     }

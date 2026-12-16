@@ -1,5 +1,6 @@
 // Shared pieces of the QoL features: settings, the two patches into swat.exe (HUD hook and speech
 // mute), key names, and text / pictures drawn over the game's picture.
+#include "symbols.h"
 #include "qol.h"
 #include "hooks.h"
 #include <stdio.h>
@@ -75,11 +76,11 @@ int KeyOfMessage(UINT m, WPARAM wp, LPARAM lp, bool* repeat) {
 uint8_t* QolEngine() {
     static uint8_t* test = TestAddr("SWAT3D9_TEST_ENGINE");
     if (test) return test;
-    return Readable((void*)0x6c0ddc, 4) ? *(uint8_t**)0x6c0ddc : nullptr;
+    return Readable((void*)SWAT_G_ENGINE, 4) ? *(uint8_t**)SWAT_G_ENGINE : nullptr;
 }
 uint8_t* QolRenderer() {
     static uint8_t* g = TestAddr("SWAT3D9_TEST_GLOBALS");
-    uint8_t* base = g ? g : (uint8_t*)0x6cad10;
+    uint8_t* base = g ? g : (uint8_t*)SWAT_G_ENGINE_HEAD_DATA;
     return Readable(base + 0xc, 4) ? *(uint8_t**)(base + 0xc) : nullptr;
 }
 
@@ -101,7 +102,7 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 // world is drawn, so no lag). Chain (runtime-verified): nearest officer (session
 // Char) +0xfa0 -> owner Char; its embedded subobject at +0x8f8 (the weapon rig)
 // has the light wrapper array at +0x78; wrapper+0x10 is the light object
-// (152 bytes, vtable 0x6659fc: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
+// (152 bytes, vtable SWAT_VT_FLASHLIGHT_LIGHT: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
 static bool g_flLogged;
 void QolFlashlightFrame() {
     if (!g_cfg.flashlightFix) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr); return; }
@@ -127,7 +128,7 @@ void QolFlashlightFrame() {
             if (arr && Readable(arr, 0x28)) {
                 for (int i = 0; i < 2 && !on; i++) {
                     uint8_t* lt = *(uint8_t**)(arr + i * 0x14 + 0x10);
-                    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != 0x6659fc) continue;
+                    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != SWAT_VT_FLASHLIGHT_LIGHT) continue;
                     if (!(*(uint32_t*)(lt + 0x0c) & 1)) continue;
                     float rg = *(float*)(lt + 0x5c);
                     if (!(rg > 0 && rg < 10000)) continue;
@@ -360,7 +361,7 @@ static void __fastcall HudDrawElement(void* elem) {
 
 static void InstallHudPatch() {
     uint8_t* t = TestAddr("SWAT3D9_TEST_HUDSITE");
-    uintptr_t at = t ? (uintptr_t)t : 0x4999da;
+    uintptr_t at = t ? (uintptr_t)t : SWAT_SITE_HUD_DRAW_CALL;
     if (!Readable((void*)at, 5) || memcmp((void*)at, "\x8b\x11\xff\x52\x60", 5)) {
         Log("HUD hook: this swat.exe build is not recognised - command menu, nametags and quick restrain unavailable");
         return;
@@ -385,7 +386,7 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
         tried = true;
         uint8_t* t = TestAddr("SWAT3D9_TEST_TRACE");
         if (t) fn = (uintptr_t)t;
-        else if (Readable((void*)0x46f8b0, 6) && !memcmp((void*)0x46f8b0, "\x81\xec\x88\x00\x00\x00", 6)) fn = 0x46f8b0;
+        else if (Readable((void*)SWAT_FN_WORLD_TRACE, 6) && !memcmp((void*)SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) fn = SWAT_FN_WORLD_TRACE;
     }
     if (!fn) return false;
     float res[16] = {};
@@ -399,7 +400,7 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
     return blocked;
 }
 
-// Speech occlusion factor for the 0x603320 wrapper: 0 when muted (existing menu-chatter
+// Speech occlusion factor for the SWAT_FN_SPEECH_WRAPPER wrapper: 0 when muted (existing menu-chatter
 // mute), else [Audio] OcclusionPercent when a direct voice is walled off from the player,
 // else 1. The talker is a scanned Char: arg0 is the talker's name - its Char sits at
 // namePtr-0xb44 (the game's Char name field), or matches a scanned entity name. Team/radio
@@ -474,7 +475,7 @@ extern "C" float __cdecl QoLSpeechPrep(void* thiz, uint32_t* a, void* callerRet)
     return f;
 }
 
-// Stub behind the 0x603320 hook (trampoline design; entry esp=S, [S]=caller return,
+// Stub behind the SWAT_FN_SPEECH_WRAPPER hook (trampoline design; entry esp=S, [S]=caller return,
 // args at S+4.., ecx=this). Paths:
 //  - muted (factor 0.0): return 0 gain without calling the game (old menu-chatter mute).
 //  - normal (factor 1.0): jump into the game body at +6 exactly as the pre-occlusion hook did.
@@ -528,7 +529,7 @@ asm(".text\n"
     "  jmp *%ecx\n");
 
 static void InstallSpeechMute() {
-    const uintptr_t at = 0x603320;
+    const uintptr_t at = SWAT_FN_SPEECH_WRAPPER;
     if (TestAddr("SWAT3D9_TEST_SPEECH") || !Readable((void*)at, 6) || memcmp((void*)at, "\x81\xec\xa8\x00\x00\x00", 6)) {
         Log("speech mute/occlusion: this swat.exe build is not recognised - menu navigation stays audible");
         return;
@@ -692,7 +693,7 @@ static void QolArgsFrame() {
         argsDone = true;
         if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
             typedef void(__cdecl * SrandFn)(unsigned);
-            ((SrandFn)0x62ac9d)(g_cfg.argSeed);
+            ((SrandFn)SWAT_FN_SRAND)(g_cfg.argSeed);
             LogOnce("argseed", "arguments: RNG seeded with %u", g_cfg.argSeed);
         }
         if (g_cfg.argScript[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "run %s", g_cfg.argScript); ConsoleExecCmd(cmd); }
@@ -705,7 +706,7 @@ static void QolArgsFrame() {
         if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
         if (g_cfg.argDeathmatch && eng && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch
         if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
-        if (g_cfg.argWonUnreliable && Readable((void*)0x6c9260, 4)) *(int*)0x6c9260 = 1;     // -wonunreliable (like qol_wonunreliable)
+        if (g_cfg.argWonUnreliable && Readable((void*)SWAT_G_WON_UNRELIABLE, 4)) *(int*)SWAT_G_WON_UNRELIABLE = 1;     // -wonunreliable (like qol_wonunreliable)
         if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }
         if (g_cfg.argBlMaps) ConsoleExecCmd("blmaps");
         if (g_cfg.argPaintball) ConsoleExecCmd("paintball");

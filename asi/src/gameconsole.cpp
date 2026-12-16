@@ -1,14 +1,15 @@
 // Hooks into the game's developer console for QoL debugging/toggles.
 //
-// The console command registry is a static table at 0x698060
+// The console command registry is a static table at SWAT_G_CONSOLE_COMMAND_TABLE
 // ({name, func, help} x 44 + zero terminator, tightly packed against the help
-// strings behind it). The execute function (0x4218d0) reaches it through three
-// immediates (0x4219d8, 0x4219e3, 0x421b93, all holding 0x698064 = &entry[0].func).
+// strings behind it). The execute function (SWAT_FN_CONSOLE_EXECUTE) reaches it through three
+// immediates (SWAT_SITE_CONSOLE_TABLE_IMM1, SWAT_SITE_CONSOLE_TABLE_IMM2, SWAT_SITE_CONSOLE_TABLE_IMM3, all holding SWAT_G_CONSOLE_TABLE_FUNC0 = &entry[0].func).
 // We copy the table to the heap, append our commands, and repoint those three
 // immediates - the game's own lookup/help/dispatch then treats ours as native.
 // Handlers follow the game's convention: __thiscall with the console object in
 // ecx and the argument string on the stack, returning nonzero on success.
-// Output goes through the game's console print (0x421e50) and our log.
+// Output goes through the game's console print (SWAT_FN_CONSOLE_PRINT) and our log.
+#include "symbols.h"
 #include "gameconsole.h"
 #include "gamefix.h"
 #include "qol.h"
@@ -18,7 +19,7 @@
 #include <math.h>
 
 typedef int(__cdecl* ConPrintFn)(void* con, const char* fmt, ...);
-static ConPrintFn conPrint = (ConPrintFn)0x421e50;
+static ConPrintFn conPrint = (ConPrintFn)SWAT_FN_CONSOLE_PRINT;
 
 // Last console object seen (command dispatch / Say), so non-console code such as
 // the message-box hook can still print a line into the game's console when the
@@ -32,7 +33,7 @@ static void NoteConsole(void* con) {
 // ---- stock commands that must not run outside a mission -------------------
 // Several handlers dereference the mission session without a null check
 // (whereami reads [session+0xc0b4]); with the console now openable in menus
-// they crash the game. The execute entry (0x4218d0) is hooked with a
+// they crash the game. The execute entry (SWAT_FN_CONSOLE_EXECUTE) is hooked with a
 // trampoline: mission-only names are refused while no session exists,
 // everything else forwards to the original function untouched.
 typedef int(__thiscall* ConExecuteFn)(void*, const char*);
@@ -64,20 +65,20 @@ static const char* kMissionOnly[] = {
 // session, and leaves the caller in an in-mission state with nothing drawn - the screen
 // freezes (cursor still updates, leaving trails). Replicate the game's own two existence
 // checks here and refuse the command instead: (1) engine filesystem resolve of "<name>.scn"
-// (suffix global at 0x6b02a4, fs object at *(*(0x6b0448)+4), vtable slot 3), (2) the name
-// hash lookup FUN_0042abc0 on *(*(0x6c0ddc)+0x7f8). Returns 1 found, 0 checked-not-found,
+// (suffix global at SWAT_G_CONSOLE_SUFFIX, fs object at *(*(SWAT_G_PENGINE)+4), vtable slot 3), (2) the name
+// hash lookup FUN_0042abc0 on *(*(SWAT_G_ENGINE)+0x7f8). Returns 1 found, 0 checked-not-found,
 // -1 could not check (caller then lets the game handle it as before).
 static int MapProbe(const char* name) {
     bool checked = false;
-    uint8_t* owner = Readable((void*)0x6b0448, 4) ? *(uint8_t**)0x6b0448 : nullptr;
-    const char* suffix = Readable((void*)0x6b02a4, 4) ? *(const char**)0x6b02a4 : nullptr;
+    uint8_t* owner = Readable((void*)SWAT_G_PENGINE, 4) ? *(uint8_t**)SWAT_G_PENGINE : nullptr;
+    const char* suffix = Readable((void*)SWAT_G_CONSOLE_SUFFIX, 4) ? *(const char**)SWAT_G_CONSOLE_SUFFIX : nullptr;
     if (owner && suffix && Readable(owner + 4, 4)) {
         uint8_t* fs = *(uint8_t**)(owner + 4);
         if (fs && Readable(fs, 4)) {
             void** vt = *(void***)fs;
             if (vt && Readable(&vt[3], 4)) {
                 uintptr_t fa = (uintptr_t)vt[3];
-                if (fa >= 0x400000 && fa < 0x750000 && Readable((void*)fa, 1)) {
+                if (fa >= SWAT_EXE_BASE && fa < SWAT_EXE_IMAGE_END && Readable((void*)fa, 1)) {
                     char buf[272], out[260];
                     _snprintf(buf, sizeof(buf), "%s%s", name, suffix);
                     checked = true;
@@ -92,7 +93,7 @@ static int MapProbe(const char* name) {
         uint8_t* hash = *(uint8_t**)(eng2 + 0x7f8);
         if (hash && Readable(hash, 0x20)) {
             checked = true;
-            if (((int(__thiscall*)(void*, const char*))0x42abc0)(hash, name)) return 1;
+            if (((int(__thiscall*)(void*, const char*))SWAT_FN_RM_MODS_REGISTERED)(hash, name)) return 1;
         }
     }
     return checked ? 0 : -1;
@@ -176,7 +177,7 @@ static int __fastcall ConExecuteHook(void* self, void*, const char* line) {
     return ((ConExecuteFn)g_trampoline)(self, line);
 }
 
-// The cheat check (0x421c40, reached from execute's not-found path) reads the
+// The cheat check (SWAT_FN_CONSOLE_CHEAT_CHECK, reached from execute's not-found path) reads the
 // MP session flag through [engine+0x4dc] without a null check - in menus that
 // pointer is null, so any unknown command typed there crashes. Guard it: with
 // no session, report "not handled" and let execute print Unknown command.
@@ -191,7 +192,7 @@ static int __fastcall CheatCheckHook(void* self, void*, const char* line) {
 
 static void InstallCheatGuard() {
     static const uint8_t orig[6] = {0x55, 0x8b, 0xec, 0x83, 0xe4, 0xf8}; // push ebp; mov ebp,esp; and esp,-8
-    if (!Readable((void*)0x421c40, 6) || memcmp((void*)0x421c40, orig, 6)) {
+    if (!Readable((void*)SWAT_FN_CONSOLE_CHEAT_CHECK, 6) || memcmp((void*)SWAT_FN_CONSOLE_CHEAT_CHECK, orig, 6)) {
         Log("console: cheat-check entry not recognised - menu unknown commands unguarded");
         return;
     }
@@ -199,18 +200,18 @@ static void InstallCheatGuard() {
     if (!t) { Log("console: trampoline allocation failed - menu unknown commands unguarded"); return; }
     memcpy(t, orig, 6);
     t[6] = 0xe9;
-    *(int32_t*)(t + 7) = (int32_t)(0x421c46 - ((uintptr_t)t + 11));
+    *(int32_t*)(t + 7) = (int32_t)((SWAT_FN_CONSOLE_CHEAT_CHECK + 6) - ((uintptr_t)t + 11));
     g_cheatTramp = t;
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)CheatCheckHook - (0x421c40 + 5));
-    if (WriteMem(0x421c40, patch, 5)) Log("console: cheat check guarded in menus");
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)CheatCheckHook - (SWAT_FN_CONSOLE_CHEAT_CHECK + 5));
+    if (WriteMem(SWAT_FN_CONSOLE_CHEAT_CHECK, patch, 5)) Log("console: cheat check guarded in menus");
     else Log("console: cheat guard patch failed - menu unknown commands unguarded");
 }
 
 static void InstallExecuteGuard() {
     static const uint8_t orig[5] = {0xb8, 0x18, 0x14, 0x00, 0x00}; // mov eax,0x1418
-    if (!Readable((void*)0x4218d0, 5) || memcmp((void*)0x4218d0, orig, 5)) {
+    if (!Readable((void*)SWAT_FN_CONSOLE_EXECUTE, 5) || memcmp((void*)SWAT_FN_CONSOLE_EXECUTE, orig, 5)) {
         Log("console: execute entry not recognised - mission commands unguarded");
         return;
     }
@@ -218,12 +219,12 @@ static void InstallExecuteGuard() {
     if (!t) { Log("console: trampoline allocation failed - mission commands unguarded"); return; }
     memcpy(t, orig, 5);
     t[5] = 0xe9;
-    *(int32_t*)(t + 6) = (int32_t)(0x4218d5 - ((uintptr_t)t + 10));
+    *(int32_t*)(t + 6) = (int32_t)((SWAT_FN_CONSOLE_EXECUTE + 5) - ((uintptr_t)t + 10));
     g_trampoline = t;
     uint8_t patch[5];
     patch[0] = 0xe9;
-    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)ConExecuteHook - (0x4218d0 + 5));
-    if (WriteMem(0x4218d0, patch, 5)) Log("console: mission-only commands guarded in menus");
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)ConExecuteHook - (SWAT_FN_CONSOLE_EXECUTE + 5));
+    if (WriteMem(SWAT_FN_CONSOLE_EXECUTE, patch, 5)) Log("console: mission-only commands guarded in menus");
     else Log("console: execute guard patch failed - mission commands unguarded");
 }
 
@@ -285,8 +286,8 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     uint8_t* eng = QolEngine();
     Say(self, "  qol_noai           %s", eng && Readable(eng, 0x794) && *(int*)(eng + 0x790) ? "on" : "off");
     Say(self, "  qol_modem <n>      %d", eng && Readable(eng, 0x7a4) ? *(int*)(eng + 0x7a0) : -1);
-    Say(self, "  qol_wonunreliable  %s", *(uint32_t*)0x6c9260 ? "on" : "off");
-    Say(self, "  qol_nop2p          %s", *(uint32_t*)0x6c0dd8 ? "on" : "off");
+    Say(self, "  qol_wonunreliable  %s", *(uint32_t*)SWAT_G_WON_UNRELIABLE ? "on" : "off");
+    Say(self, "  qol_nop2p          %s", *(uint32_t*)SWAT_G_NO_P2P ? "on" : "off");
     return 1;
 }
 
@@ -361,8 +362,8 @@ static int __fastcall CmdModem(void* self, void*, const char* args) {
         return 1; \
     }
 
-FLAG_CMD(CmdWonUnreliable, 0x6c9260, "qol_wonunreliable")
-FLAG_CMD(CmdNoP2P, 0x6c0dd8, "qol_nop2p")
+FLAG_CMD(CmdWonUnreliable, SWAT_G_WON_UNRELIABLE, "qol_wonunreliable")
+FLAG_CMD(CmdNoP2P, SWAT_G_NO_P2P, "qol_nop2p")
 
 #undef FLAG_CMD
 
@@ -762,21 +763,21 @@ void ConsoleInstall() {
     QolMarker("console: enter");
     Log("console: install start");
     // The execute function's three table-base immediates (all must currently
-    // hold the original table's func field address, 0x698064).
+    // hold the original table's func field address, SWAT_G_CONSOLE_TABLE_FUNC0).
     struct Site { uintptr_t disp; uint8_t op1; };
-    static const Site sites[] = {{0x4219d8, 0xa1}, {0x4219e3, 0xbe}, {0x421b93, 0x95}};
+    static const Site sites[] = {{SWAT_SITE_CONSOLE_TABLE_IMM1, 0xa1}, {SWAT_SITE_CONSOLE_TABLE_IMM2, 0xbe}, {SWAT_SITE_CONSOLE_TABLE_IMM3, 0x95}};
     for (auto& s : sites) {
-        if (!Readable((void*)s.disp, 4) || *(uint32_t*)s.disp != 0x698064 ||
+        if (!Readable((void*)s.disp, 4) || *(uint32_t*)s.disp != SWAT_G_CONSOLE_TABLE_FUNC0 ||
             *(uint8_t*)(s.disp - 1) != s.op1) {
             Log("console: this swat.exe build is not recognised - qol commands not registered");
             return;
         }
     }
-    if (!Readable((void*)0x698060, 12) || !Readable((void*)conPrint, 1)) {
+    if (!Readable((void*)SWAT_G_CONSOLE_COMMAND_TABLE, 12) || !Readable((void*)conPrint, 1)) {
         Log("console: this swat.exe build is not recognised - qol commands not registered");
         return;
     }
-    const CmdEntry* orig = (const CmdEntry*)0x698060;
+    const CmdEntry* orig = (const CmdEntry*)SWAT_G_CONSOLE_COMMAND_TABLE;
     int count = 0;
     while (count < 512 && orig[count].name) count++;
     Log("console: command table has %d entries", count);

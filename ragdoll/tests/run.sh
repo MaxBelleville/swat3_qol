@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p out
 clang -m32 -O1 -ffreestanding -fno-builtin -nostdlib -static -fno-pic -fno-pie -no-pie -fno-exceptions -fno-rtti \
   -fno-threadsafe-statics -fno-stack-protector -fno-math-errno -msse2 -mfpmath=sse -DRAG_HARNESS -std=c++17 -w \
+  -I../../shared -I../../asi/src \
   harness.cpp ../../asi/src/rag.cpp -o out/harness
 for s in 0 1 2 3 4 5; do ./out/harness $s out/s$s.bin $DBG; done
 python3 plot.py out

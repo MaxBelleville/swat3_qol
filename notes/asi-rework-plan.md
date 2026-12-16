@@ -413,6 +413,16 @@ inside the loader's lock) — UAL_EARLY is the cleaner tool.
   ragdoll-only menu installs, legacy-dsound transition — all logged
   as designed. Launcher ragdoll-tab check updated in source
   (binary rebuild in phase 5).
+  **Symbols registry (done 2026-12-15, pre-phase-4):** all hard-coded
+  exe addresses in asi/src + renderer/src (119 unique, 277 refs) now
+  resolve through `shared/swat_symbols.h` (`SWAT_FN_*`/`SWAT_G_*`/
+  `SWAT_VT_*`/`SWAT_SITE_*`, sites as `BaseFn + offset` where known),
+  included via per-folder `symbols.h`. The header also carries the
+  full SWAT3Enhanced registry (28 hooks + imports from their
+  game.json, original mangled names in comments) ready for the
+  phase-4 port. Launcher/tests/tools have no exe addresses.
+  Remaining literals are deliberate: cell-count limits, colours, and
+  two GAS asm-string immediates (macros don't expand in strings).
 - **Phase 4 — Enhanced features.** Port one feature at a time (§7
   order), each with ini flag + in-game test. Needs author OK first.
 - **Phase 5 — packaging/docs.** Combined ZIP layout (§4), launcher

@@ -4,13 +4,14 @@
 // hook is installed by gamefix.cpp's merged PatchHitHooks (it shares
 // the entry with the blood-wall-splatter cave); RagdollInstallHitDetour
 // is the standalone fallback used when blood-wall is off.
+#include "symbols.h"
 #include "rag.h"
 #include <stdio.h>
 
 RagConfig g_rc;
-uintptr_t g_fnIsClass = 0x434780, g_fnFk = 0x573bb0, g_fnTrace = 0x46f8b0;
+uintptr_t g_fnIsClass = SWAT_FN_IS_KIND_OF, g_fnFk = SWAT_FN_SKELETON_FK, g_fnTrace = SWAT_FN_WORLD_TRACE;
 static bool g_ragActive;
-static uintptr_t g_hitAddr = 0x61cbb0;
+static uintptr_t g_hitAddr = SWAT_FN_BULLET_HIT_HANDLER;
 
 uintptr_t TestAddr(const char* env, uintptr_t def) {
     char buf[32];
@@ -93,8 +94,8 @@ void RagdollInit() {
     g_fnIsClass = TestAddr("RAG_TEST_ISCLASS", g_fnIsClass);
     g_fnFk = TestAddr("RAG_TEST_FK", g_fnFk);
     g_fnTrace = TestAddr("RAG_TEST_TRACE", g_fnTrace);
-    uintptr_t skin = TestAddr("RAG_TEST_SKINFN", 0x5744c0);
-    g_hitAddr = TestAddr("RAG_TEST_HITFN", 0x61cbb0);
+    uintptr_t skin = TestAddr("RAG_TEST_SKINFN", SWAT_FN_SKIN_UPDATE);
+    g_hitAddr = TestAddr("RAG_TEST_HITFN", SWAT_FN_BULLET_HIT_HANDLER);
     // Leftover dsound.dll from before phase 3? Its detour is still on the
     // skin entry - stay inactive (it keeps doing ragdoll) and say so.
     if (Readable((void*)skin, 1) && *(uint8_t*)skin == 0xe9) {
@@ -102,9 +103,9 @@ void RagdollInit() {
         return;
     }
     bool known = Matches(skin, "\x83\xec\x34\x56\x8b\x74\x24\x3c", 8) &&
-                 (g_fnIsClass != 0x434780 || Matches(g_fnIsClass, "\x8b\x01\x56\x57", 4)) &&
-                 (g_fnFk != 0x573bb0 || Matches(g_fnFk, "\x64\xa1\x00\x00\x00\x00\x6a\xff", 8)) &&
-                 (g_fnTrace != 0x46f8b0 || Matches(g_fnTrace, "\x81\xec\x88\x00\x00\x00", 6));
+                 (g_fnIsClass != SWAT_FN_IS_KIND_OF || Matches(g_fnIsClass, "\x8b\x01\x56\x57", 4)) &&
+                 (g_fnFk != SWAT_FN_SKELETON_FK || Matches(g_fnFk, "\x64\xa1\x00\x00\x00\x00\x6a\xff", 8)) &&
+                 (g_fnTrace != SWAT_FN_WORLD_TRACE || Matches(g_fnTrace, "\x81\xec\x88\x00\x00\x00", 6));
     if (!known) { Log("ragdoll: this is not a SWAT 3 exe this build knows (code at %p differs) - ragdoll inactive", (void*)skin); return; }
     if (!Detour(skin, 8, (void*)RagSkinStub, &g_skinBack)) { Log("ragdoll: could not hook the skin update"); return; }
     g_ragActive = true;

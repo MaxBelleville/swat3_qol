@@ -8,9 +8,10 @@
 // origin. Navigation keys are intercepted (hooks.cpp) while the menu is up and forwarded to
 // ctx. Mission only: the mission frame is already full-size, so no 800x600 menu confinement.
 //
-// Row labels are overlay text, not native text elements: the engine's set-text (0x460fa0)
+// Row labels are overlay text, not native text elements: the engine's set-text (SWAT_FN_TEXT_SET)
 // frees element+0 first, which is the VTABLE on promptctrl-created elements - calling it
 // crashed the renderer (heap corruption surfacing in the D3D11 driver).
+#include "symbols.h"
 #include "qol.h"
 #include "gameconsole.h"
 #include <stdio.h>
@@ -35,7 +36,7 @@ static uint8_t* TopPrompt() {
     uint8_t** a = *(uint8_t***)(mgr + 0x34);
     if (n < 1 || n > 64 || !a || !Readable(a, 4)) return nullptr;
     uint8_t* top = a[n - 1];
-    if (!top || !Readable(top, 0x80) || *(void**)top != (void*)0x663b04) return nullptr;
+    if (!top || !Readable(top, 0x80) || *(void**)top != (void*)SWAT_VT_EPROMPT) return nullptr;
     const char* nm = *(const char**)(top + 0x68);
     return nm && Readable(nm, 8) && !strncmp(nm, "qolmenu", 7) ? top : nullptr;
 }

@@ -1,0 +1,305 @@
+// Canonical registry of SWAT 3 (v2.1) absolute addresses: every hard-coded
+// hex pointer in the ASI and renderer code resolves to a name here.
+//
+// Sources: our own reverse-engineering notes (notes/game-facts.md,
+// notes/16bit-color-sites.md, renderer-re-notes.md) and the SWAT3Enhanced
+// decompile (SWAT3Enhancedv1/source/game.json + src comments — the
+// "Enhanced" section at the bottom is theirs, for the phase-4 port).
+// Variants (800x600/1366/1920/4GB/no-menu exes) differ only in a few
+// immediates/strings, never in these addresses (verified by byte-diff).
+//
+// Naming: SWAT_FN_* functions, SWAT_G_* globals/data, SWAT_VT_* vtables,
+// SWAT_STR_* string literals, SWAT_SITE_* mid-function patch sites
+// (expressed as BaseFunction + offset where the containing function is
+// known), SWAT_EXE_* image facts.
+//
+// Add new findings here (never inline a new hex address in code). If a
+// name here is later found wrong, fix the VALUE here only.
+#pragma once
+#include <stdint.h>
+
+static const uintptr_t SWAT_EXE_BASE = 0x400000;
+static const uintptr_t SWAT_EXE_IMAGE_END = 0x750000;
+
+// ---- engine / app globals --------------------------------------------------
+static const uintptr_t SWAT_G_ENGINE = 0x6c0ddc;            // engine object ptr (Enhanced aliases: g_wheelGame, g_rmApp, g_joinApp, g_ofcCoverChoiceGame)
+static const uintptr_t SWAT_G_PENGINE = 0x6b0448;           // g_pEngine head ptr (Enhanced aliases: g_viewApp, g_limitApp, g_patchEngineHead, g_joinLog)
+static const uintptr_t SWAT_G_ENGINE_HEAD_DATA = 0x6cad10;  // static engine-head struct the ptr above points at (fallback base in qol/gamefix)
+static const uintptr_t SWAT_G_DISPLAY_W = 0x6c0d68;         // native display size the engine starts with
+static const uintptr_t SWAT_G_DISPLAY_H = 0x6c0d6c;
+static const uintptr_t SWAT_G_SCREENSIZE_W = 0x6c0d60;      // -screensize ints the engine parser discards (QoL writes them)
+static const uintptr_t SWAT_G_SCREENSIZE_H = 0x6c0d64;
+static const uintptr_t SWAT_G_NO_P2P = 0x6c0dd8;            // -nop2p / qol_nop2p flag
+static const uintptr_t SWAT_G_WON_UNRELIABLE = 0x6c9260;    // -wonunreliable / qol_wonunreliable flag
+static const uintptr_t SWAT_G_EDIT_PROMPTS = 0x6ca380;      // -editprompts flag
+static const uintptr_t SWAT_G_SKIP_INTRO_FLAG = 0x69525c;   // cleared by the "-nointro" switch (string next door)
+static const uintptr_t SWAT_G_MENU_DAT_LOWER = 0x695560;    // menu .dat name buffer, lower-case ("m1nu.dat" style, 9 bytes)
+static const uintptr_t SWAT_G_MENU_DAT_UPPER = 0x696468;    // same, upper-case
+static const uintptr_t SWAT_STR_NOINTER_SWITCH = 0x695d70;  // "-nointro" literal
+static const uintptr_t SWAT_STR_EMPTY = 0x6c0d28;           // game's empty-string literal
+static const uintptr_t SWAT_STR_CONSOLE_CARET = 0x698a28;   // "|" the game console draw appends at line end
+static const uintptr_t SWAT_G_CONSOLE_SUFFIX = 0x6b02a4;    // console suffix global (fs object name suffix)
+static const uintptr_t SWAT_G_CONSOLE_COMMAND_TABLE = 0x698060;  // {name, func, help} x44 + terminator
+static const uintptr_t SWAT_G_CONSOLE_TABLE_FUNC0 = SWAT_G_CONSOLE_COMMAND_TABLE + 4;   // &entry[0].func
+
+// ---- vtables ---------------------------------------------------------------
+static const uintptr_t SWAT_VT_EPROMPT = 0x663b04;          // prompt element (name at +0x68)
+static const uintptr_t SWAT_VT_KEYMAP_PROMPT = 0x664420;    // Keyboard Mapping capture prompt
+static const uintptr_t SWAT_VT_MENU_ELEMENT = 0x65ff9c;     // game's own command-menu HUD element
+static const uintptr_t SWAT_VT_FLASHLIGHT_LIGHT = 0x6659fc; // player flashlight light object (152 bytes)
+
+// ---- functions we call / hook ----------------------------------------------
+static const uintptr_t SWAT_FN_IS_KIND_OF = 0x434780;       // M71HitEntity::IsKindOf(cls) (Enhanced)
+static const uintptr_t SWAT_FN_WORLD_TRACE = 0x46f8b0;      // world trace: (res, from, to, ignore, flags, n)
+static const uintptr_t SWAT_FN_TEXT_SET = 0x460fa0;         // RMText::Assign / UI set-text (Enhanced)
+static const uintptr_t SWAT_FN_RM_MODS_REGISTERED = 0x42abc0; // RMMods::Registered(name) hash lookup (Enhanced)
+static const uintptr_t SWAT_FN_CFG_LOOKUP_BUTTON = 0x422a50;  // cfg object: lookup "btn <action>" binding code
+static const uintptr_t SWAT_FN_CFG_SET_BUCKET = 0x422a20;   // cfg object: write binding into a bucket
+static const uintptr_t SWAT_FN_KEYMAP_APPLY = 0x4401e0;     // keymap apply (re-reads swat.cfg binds)
+static const uintptr_t SWAT_FN_KEYMAP_RESET = 0x4400a0;     // reset-to-defaults handler (chord-reset patch site)
+static const uintptr_t SWAT_FN_CONSOLE_TOGGLE = 0x4063e0;   // engine console toggle (thiscall on engine)
+static const uintptr_t SWAT_FN_CONSOLE_EXECUTE = 0x4218d0;  // console execute (hooked for mission-only guards)
+static const uintptr_t SWAT_FN_CONSOLE_CHEAT_CHECK = 0x421c40;
+static const uintptr_t SWAT_FN_CONSOLE_PRINT = 0x421e50;
+static const uintptr_t SWAT_FN_DECAL_SPAWN = 0x517120;      // ("decal", hitPos, intoDir, "sprite=...")
+static const uintptr_t SWAT_FN_CHAR_SECURE = 0x5e5580;      // secure/restrain a character (quick restrain)
+static const uintptr_t SWAT_FN_NOTIFY_SECURE = 0x42f7e0;    // notify after secure (quick restrain)
+static const uintptr_t SWAT_FN_CAMERA_SET_PROJECTION = 0x579030;
+static const uintptr_t SWAT_FN_SRAND = 0x62ac9d;            // engine RNG seeder (-seed)
+static const uintptr_t SWAT_FN_SKIN_UPDATE = 0x5744c0;      // skin instance update (ragdoll pose point)
+static const uintptr_t SWAT_FN_SKELETON_FK = 0x573bb0;      // skeleton forward kinematics (ragdoll)
+static const uintptr_t SWAT_FN_BULLET_HIT_HANDLER = 0x61cbb0;
+static const uintptr_t SWAT_FN_SEH_BULLET_HIT = 0x65bb8c;   // SEH handler pushed by that handler's prologue
+static const uintptr_t SWAT_FN_DX_ERROR_HANDLER = 0x559100; // DirectX error reporter (movie screen)
+static const uintptr_t SWAT_FN_SET_MODE = 0x407c30;         // display-mode setter (slot-patched by HookSetMode)
+static const uintptr_t SWAT_FN_OPEN_SCENE = 0x428540;       // mission loader: opens "<scene>.scn"
+static const uintptr_t SWAT_FN_CFG_SAVE = 0x4420e0;         // config save (chord re-assert hook)
+static const uintptr_t SWAT_FN_PROMPT_MSG = 0x536fa0;       // prompt message fn (capture-message hook)
+static const uintptr_t SWAT_FN_SET_VIEWPORT = 0x55ac30;     // ViewEngine::SetViewport (Enhanced)
+static const uintptr_t SWAT_FN_VIEW_UPDATE_VIEWPORT = 0x406450; // ViewGame::UpdateViewport (Enhanced)
+static const uintptr_t SWAT_FN_TEXTURE_CREATE = 0x565f30;   // CTexture::Create (Enhanced)
+static const uintptr_t SWAT_FN_TEXTURE_LOAD_FROM_STREAM = 0x5661f0; // CTexture::LoadFromStream (Enhanced)
+static const uintptr_t SWAT_FN_TEXTURE_LOAD_TGA = 0x584480; // TGA texture loader region (notes/16bit-color-sites.md)
+static const uintptr_t SWAT_FN_TEXTURE_CONVERT = 0x57f910;  // page converter (FUN_0057f910; lightmap32 caves)
+static const uintptr_t SWAT_FN_MOVIE_OPEN = 0x57bde0;       // movie screen player (AMMultiMediaStream build)
+static const uintptr_t SWAT_FN_FRAME_ROUTINE = 0x566c40;    // frame routine (renderer sync-lock return site)
+static const uintptr_t SWAT_FN_DISPLAYMODE_CHECK = 0x55bc80; // 16-bit colour-mode check tail (FUN_0055bc80)
+static const uintptr_t SWAT_FN_SPEECH_WRAPPER = 0x603320;   // direct-voice speech wrapper (mute/occlusion hook)
+
+// ---- patch sites: menu resolution immediates (containing fn unnamed) -------
+static const uintptr_t SWAT_SITE_MENU_FALLBACK_W_INSTR = 0x403490;  // mov eax,<w>
+static const uintptr_t SWAT_SITE_MENU_FALLBACK_W_VAL = 0x403491;
+static const uintptr_t SWAT_SITE_MENU_FALLBACK_H_INSTR = 0x403495;  // mov ecx,<h>
+static const uintptr_t SWAT_SITE_MENU_FALLBACK_H_VAL = 0x403496;
+static const uintptr_t SWAT_SITE_DEBRIEF_RES_H_INSTR = 0x522ecd;    // push <h>
+static const uintptr_t SWAT_SITE_DEBRIEF_RES_H_VAL = 0x522ece;
+static const uintptr_t SWAT_SITE_DEBRIEF_RES_W_INSTR = 0x522ed2;    // push <w>
+static const uintptr_t SWAT_SITE_DEBRIEF_RES_W_VAL = 0x522ed3;
+// draw distance far-plane push inside UpdateViewport
+static const uintptr_t SWAT_SITE_DRAWDIST_PUSH = SWAT_FN_VIEW_UPDATE_VIEWPORT + 0xa5;
+static const uintptr_t SWAT_SITE_DRAWDIST_VAL = SWAT_FN_VIEW_UPDATE_VIEWPORT + 0xa6;
+static const uintptr_t SWAT_SITE_DRAWDIST_LEA = SWAT_FN_VIEW_UPDATE_VIEWPORT + 0xaa;
+// FOV camera call inside SetViewport
+static const uintptr_t SWAT_SITE_FOV_CALL = SWAT_FN_SET_VIEWPORT + 0x77;
+static const uintptr_t SWAT_SITE_FOV_REL32 = SWAT_FN_SET_VIEWPORT + 0x78;
+// 16-bit check branch inside the display-mode check
+static const uintptr_t SWAT_SITE_16BIT_CHECK = SWAT_FN_DISPLAYMODE_CHECK + 0xd5;
+// mode-list filter keep-test (in-game resolution unlock)
+static const uintptr_t SWAT_SITE_MODE_FILTER = 0x55cff1;
+// legacy SetMode vtable slot (HookSetMode rewrites the pointer stored here)
+static const uintptr_t SWAT_SITE_SETMODE_SLOT = 0x65d4c8;
+// console table immediates inside ConsoleExecute
+static const uintptr_t SWAT_SITE_CONSOLE_TABLE_IMM1 = SWAT_FN_CONSOLE_EXECUTE + 0x108;
+static const uintptr_t SWAT_SITE_CONSOLE_TABLE_IMM2 = SWAT_FN_CONSOLE_EXECUTE + 0x113;
+static const uintptr_t SWAT_SITE_CONSOLE_TABLE_IMM3 = SWAT_FN_CONSOLE_EXECUTE + 0x2c3;
+// texture size limit immediates (cmp + error-message push) in Create/LoadFromStream/TGA loader
+static const uintptr_t SWAT_SITE_TEX_CREATE_CMP_W = SWAT_FN_TEXTURE_CREATE + 0x50;
+static const uintptr_t SWAT_SITE_TEX_CREATE_LIMIT_W = SWAT_FN_TEXTURE_CREATE + 0x52;
+static const uintptr_t SWAT_SITE_TEX_CREATE_CMP_H = SWAT_FN_TEXTURE_CREATE + 0x58;
+static const uintptr_t SWAT_SITE_TEX_CREATE_LIMIT_H = SWAT_FN_TEXTURE_CREATE + 0x5a;
+static const uintptr_t SWAT_SITE_TEX_CREATE_MSG_INSTR = SWAT_FN_TEXTURE_CREATE + 0x66;
+static const uintptr_t SWAT_SITE_TEX_CREATE_MSG_VAL = SWAT_FN_TEXTURE_CREATE + 0x67;
+static const uintptr_t SWAT_SITE_TEX_LOAD_CMP_W = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x86;
+static const uintptr_t SWAT_SITE_TEX_LOAD_LIMIT_W = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x88;
+static const uintptr_t SWAT_SITE_TEX_LOAD_CMP_H = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x8e;
+static const uintptr_t SWAT_SITE_TEX_LOAD_LIMIT_H = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x90;
+static const uintptr_t SWAT_SITE_TEX_LOAD_MSG_INSTR = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x9b;
+static const uintptr_t SWAT_SITE_TEX_LOAD_MSG_VAL = SWAT_FN_TEXTURE_LOAD_FROM_STREAM + 0x9c;
+static const uintptr_t SWAT_SITE_TEX_TGA_CMP_W = SWAT_FN_TEXTURE_LOAD_TGA + 0x31;
+static const uintptr_t SWAT_SITE_TEX_TGA_LIMIT_W = SWAT_FN_TEXTURE_LOAD_TGA + 0x34;
+static const uintptr_t SWAT_SITE_TEX_TGA_CMP_H = SWAT_FN_TEXTURE_LOAD_TGA + 0x42;
+static const uintptr_t SWAT_SITE_TEX_TGA_LIMIT_H = SWAT_FN_TEXTURE_LOAD_TGA + 0x44;
+// lightmap32 converter-loop sites inside TextureConvert (see gamefix.cpp PatchLightmap32)
+static const uintptr_t SWAT_SITE_LM32_LOOP_ENTRY = SWAT_FN_TEXTURE_CONVERT + 0x3bf;  // mov ebp,edx (kept intact)
+static const uintptr_t SWAT_SITE_LM32_PATCH1 = SWAT_FN_TEXTURE_CONVERT + 0x3c1;      // loop-top movzx (patched)
+static const uintptr_t SWAT_SITE_LM32_RESUME = SWAT_FN_TEXTURE_CONVERT + 0x3c6;      // fallback resume point
+static const uintptr_t SWAT_SITE_LM32_BACKEDGE = SWAT_FN_TEXTURE_CONVERT + 0x402;    // jne back to loop-top (comment ref)
+static const uintptr_t SWAT_SITE_LM32_ROWEND = SWAT_FN_TEXTURE_CONVERT + 0x408;      // dwordloop row-end join
+static const uintptr_t SWAT_SITE_LM32_LEA_NOTE = SWAT_FN_TEXTURE_CONVERT + 0x410;    // stride lea (NOT patched; comment ref)
+static const uintptr_t SWAT_SITE_LM32_DST_LEA = SWAT_FN_TEXTURE_CONVERT + 0x33e;     // dst lea patched by cave2
+static const uintptr_t SWAT_SITE_LM32_JOIN = SWAT_FN_TEXTURE_CONVERT + 0x346;        // cave2 join point
+static const uintptr_t SWAT_SITE_LM32_ALT_LOOP = SWAT_FN_TEXTURE_CONVERT + 0x36f;    // alternate loop, engine+0x388 mode (comment ref)
+// movie time-format call inside the movie player, and the error-reporter's ret byte
+static const uintptr_t SWAT_SITE_MOVIE_TIMEFORMAT_PUSH = SWAT_FN_MOVIE_OPEN + 0x30f;
+static const uintptr_t SWAT_SITE_MOVIE_TIMEFORMAT_CALL = SWAT_FN_MOVIE_OPEN + 0x310;
+static const uintptr_t SWAT_SITE_DX_ERROR_RET = SWAT_FN_DX_ERROR_HANDLER + 0xdf;
+// renderer sync-lock return address inside the frame routine
+static const uintptr_t SWAT_SITE_FRAME_SYNCLOCK_RET = SWAT_FN_FRAME_ROUTINE + 0x77;
+// HUD draw element call (mov edx,[ecx]; call [edx+0x60] inside the HUD loop)
+static const uintptr_t SWAT_SITE_HUD_DRAW_CALL = 0x4999da;
+// look-element code addresses referenced by hooks.cpp's cursor bypass (comment refs)
+static const uintptr_t SWAT_SITE_LOOK_CHECK = 0x495870;       // look code that checks the 0x17 flag byte
+static const uintptr_t SWAT_FN_VIEW_ELEMENT_LOOK = 0x496ff0; // view element: delta-from-centre + warp back
+// look-element GetCursorPos call sites and their return addresses (hooks.cpp bypass)
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL1 = 0x4958c6;
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET1 = 0x4958cc;
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL2 = 0x497014;
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET2 = 0x49701a;
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_CALL3 = 0x49bc71;
+static const uintptr_t SWAT_SITE_LOOK_CURSOR_RET3 = 0x49bc77;
+
+// ---- SWAT3Enhanced symbols (phase 4 port; not yet used by our code) -------------
+// From SWAT3Enhancedv1/source/game.json (decompile). Original mangled names kept
+// in comments. Hooks are the 28 verified entries (plugin.cpp groups 0-8).
+// ---- Enhanced hooks (28) ----
+static const uintptr_t SWAT_FN_MODE_PANEL_RELEASE_SIDE = 0x507680;   // Enhanced hook, group 0: ?ReleaseSide@ModePanel@@QAEXH@Z
+static const uintptr_t SWAT_FN_MODE_WORLD_REFRESH = 0x4defb0;   // Enhanced hook, group 0: ?Refresh@ModeWorld@@QAEXXZ
+static const uintptr_t SWAT_FN_COVER_CHOICE_THINK = 0x4f45b0;   // Enhanced hook, group 0: ?Think@OfcCoverChoice@@QAEXM@Z
+static const uintptr_t SWAT_FN_BULLET_TRACE_AND_FIRE = 0x61ac10;   // Enhanced hook, group 1: ?TraceAndFire@M71BulletProj@@QAEXXZ
+// SWAT_FN_TEXTURE_CREATE = 0x565f30  (defined above; Enhanced hook group 2: ?Create@CTexture@@QAEXHHH@Z)
+// SWAT_FN_TEXTURE_LOAD_FROM_STREAM = 0x5661f0  (defined above; Enhanced hook group 2: ?LoadFromStream@CTexture@@QAEHPAUCStream@@HH@Z)
+// SWAT_FN_VIEW_UPDATE_VIEWPORT = 0x406450  (defined above; Enhanced hook group 3: ?UpdateViewport@ViewGame@@QAEXXZ)
+static const uintptr_t SWAT_FN_WHEEL_GAME_WHEEL_UP = 0x405d00;   // Enhanced hook, group 4: ?WheelUp@WheelGame@@QAEXPAUtagPOINT@@@Z
+static const uintptr_t SWAT_FN_WHEEL_GAME_WHEEL_DOWN = 0x405d70;   // Enhanced hook, group 4: ?WheelDown@WheelGame@@QAEXPAUtagPOINT@@@Z
+static const uintptr_t SWAT_FN_WHEEL_SEND_INPUT = 0x42f2a0;   // Enhanced hook, group 4: ?WheelSendInput@@YAXPBUWheelVector@@HMMGEGG@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_OPEN = 0x5fd300;   // Enhanced hook, group 4: ?Open@WheelDoor@@QAEXH@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_CLOSE = 0x5fd5d0;   // Enhanced hook, group 4: ?Close@WheelDoor@@QAEXH@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_TICK = 0x5fcb90;   // Enhanced hook, group 4: ?Tick@WheelDoor@@QAEXM@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_CLIENT_TICK = 0x5fe150;   // Enhanced hook, group 4: ?ClientTick@WheelDoor@@QAEXM@Z
+static const uintptr_t SWAT_FN_WHEEL_PEER_RECEIVE = 0x41f980;   // Enhanced hook, group 4: ?Receive@WheelPeer@@QAEXPAUWheelInput@@H@Z
+static const uintptr_t SWAT_FN_RM_OPTIONS_SET_MAP = 0x452a20;   // Enhanced hook, group 5: ?SetMap@RMOptions@@QAEXPBD@Z
+static const uintptr_t SWAT_FN_RM_APP_GET_MAPS = 0x407890;   // Enhanced hook, group 5: ?GetMaps@RMApp@@QAEPAURMTable@@XZ
+static const uintptr_t SWAT_FN_RM_FIELD_APPLY = 0x53f710;   // Enhanced hook, group 5: ?Apply@RMField@@QAEXXZ
+static const uintptr_t SWAT_FN_DIALOG_PLAYER_OPS_UPDATE = 0x6035c0;   // Enhanced hook, group 6: ?Update@M68DialogPlayerOps@@QAEXM@Z
+static const uintptr_t SWAT_FN_DIALOG_PLAYER_OPS_ADD_CONVERSATION = 0x6037f0;   // Enhanced hook, group 6: ?AddConversation@M68DialogPlayerOps@@QAEMHEH@Z
+static const uintptr_t SWAT_FN_MOD_SOURCES_ENABLED_COUNT = 0x4277b0;   // Enhanced hook, group 7: ?EnabledCount@EnhancedSources@@QAEHXZ
+static const uintptr_t SWAT_FN_MOD_SOURCES_ENABLED_AT = 0x4277d0;   // Enhanced hook, group 7: ?EnabledAt@EnhancedSources@@QAEPAUEnhancedMod@@H@Z
+static const uintptr_t SWAT_FN_MOD_SOURCES_FIND = 0x42ac60;   // Enhanced hook, group 7: ?Find@EnhancedSources@@QAEPAUEnhancedMod@@PBD@Z
+static const uintptr_t SWAT_FN_MOD_SOURCES_WRITE_NAMES = 0x427810;   // Enhanced hook, group 7: ?WriteNames@EnhancedSources@@QAEXPAUEnhancedMessage@@@Z
+static const uintptr_t SWAT_FN_NET_ROSTER_FORWARD = 0x548c40;   // Enhanced hook, group 7: ?Forward@EnhancedHost@@QAEXPAXHH@Z
+static const uintptr_t SWAT_FN_JOIN_RESULT_APPLY_ONLINE = 0x554810;   // Enhanced hook, group 7: ?ApplyOnline@JoinResultPrompt@@QAEXPAUNetJoinReply@@@Z
+static const uintptr_t SWAT_FN_JOIN_RESULT_APPLY_LAN = 0x546210;   // Enhanced hook, group 7: ?ApplyLan@JoinResultPrompt@@QAEXPAUNetJoinReply@@H@Z
+static const uintptr_t SWAT_FN_FATAL_ERROR = 0x556e70;   // Enhanced hook, group 8: _FatalError_00556E70
+// ---- Enhanced imports/helpers ----
+static const uintptr_t SWAT_FN_WHEEL_CLIENT_SEND = 0x41c880;   // ?Send@WheelClient@@QAEXHPBXHHHH@Z
+static const uintptr_t SWAT_FN_M71_VEC3_CTOR = 0x4201b0;   // ??0M71Vec3Ctor@@QAE@MMM@Z
+static const uintptr_t SWAT_FN_M71_VEC3_CTOR_LENGTH = 0x420b90;   // ?Length@M71Vec3Ctor@@QAEMXZ
+static const uintptr_t SWAT_FN_M68_DIALOG_LINE_GET_DURATION = 0x426c10;   // ?GetDuration@M68DialogLine@@QAEMXZ
+static const uintptr_t SWAT_FN_GET_LOC_0042_D830 = 0x42d830;   // _GetLoc_0042D830
+static const uintptr_t SWAT_FN_RM_FIND_MAP = 0x42d950;   // _RMFindMap
+static const uintptr_t SWAT_FN_M68_GET_CONV = 0x42db60;   // _M68_GetConv
+static const uintptr_t SWAT_FN_M71_FN_42_E1_A0 = 0x42e1a0;   // _M71_Fn_42E1A0
+static const uintptr_t SWAT_FN_M71_IS_PAINTBALL = 0x42e270;   // _M71_IsPaintball
+static const uintptr_t SWAT_FN_M71_IS_NET_CLIENT = 0x42e290;   // _M71_IsNetClient
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_CAMPAIGN = SWAT_FN_M71_IS_NET_CLIENT;   // alias of SWAT_FN_M71_IS_NET_CLIENT (Enhanced: _OfcCoverChoiceCampaign)
+static const uintptr_t SWAT_FN_MODE_SELECTABLE = 0x42e340;   // _ModeSelectable
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_MULTIPLAYER = SWAT_FN_MODE_SELECTABLE;   // alias of SWAT_FN_MODE_SELECTABLE (Enhanced: _OfcCoverChoiceMultiplayer)
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_RANDOM = 0x42e5a0;   // _OfcCoverChoiceRandom
+static const uintptr_t SWAT_FN_M71_NOTIFY_BULLET_FX = 0x42f1e0;   // _M71_NotifyBulletFX
+static const uintptr_t SWAT_FN_M71_NOTIFY_CHAR_HIT = 0x42f6e0;   // _M71_NotifyCharHit
+static const uintptr_t SWAT_FN_M71_NOTIFY_WORLD_HIT = 0x42f710;   // _M71_NotifyWorldHit
+static const uintptr_t SWAT_FN_WHEEL_ITERATOR_NEXT = 0x4307e0;   // ?Next@WheelIterator@@QAEPAUWheelActor@@PBD@Z
+static const uintptr_t SWAT_FN_M68_FIND_ACTOR_BY_ID = 0x431060;   // _M68_FindActorById
+static const uintptr_t SWAT_FN_M71_HIT_ENTITY_IS_KIND_OF = SWAT_FN_IS_KIND_OF;   // alias of SWAT_FN_IS_KIND_OF (Enhanced: ?IsKindOf@M71HitEntity@@QAEHPAX@Z)
+static const uintptr_t SWAT_FN_JOIN_PLAYER_SET_LOCAL = 0x435540;   // ?SetLocal@JoinPlayer@@QAEXH@Z
+static const uintptr_t SWAT_FN_JOIN_ROSTER_READ_MISSION = 0x436fc0;   // ?ReadMission@JoinRoster@@QAEXPAXHH@Z
+static const uintptr_t SWAT_FN_JOIN_ROSTER_APPLY_MOD_LIST = 0x437510;   // ?ApplyModList@JoinRoster@@QAEXHPAXHH@Z
+static const uintptr_t SWAT_FN_JOIN_ROSTER_ACTIVATE_SERVER_MODS = 0x437720;   // ?ActivateServerMods@JoinRoster@@QAEXXZ
+static const uintptr_t SWAT_FN_JOIN_ROSTER_FIND = 0x439340;   // ?Find@JoinRoster@@QAEPAUJoinPlayer@@H@Z
+static const uintptr_t SWAT_FN_RM_OPTIONS_SELECT = 0x452a50;   // ?Select@RMOptions@@QAEXH@Z
+static const uintptr_t SWAT_FN_RM_CREATE = 0x459a30;   // _RMCreate
+static const uintptr_t SWAT_FN_RM_TEXT_ASSIGN = SWAT_FN_TEXT_SET;   // alias of SWAT_FN_TEXT_SET (Enhanced: ?Assign@RMText@@QAEXPBD@Z)
+static const uintptr_t SWAT_FN_RESOLVE_NET_HOST = 0x462350;   // ?ResolveNetHost@@YAHPBDPAI1@Z
+static const uintptr_t SWAT_FN_GET_LOCAL_NET_HOST_NAME = 0x4623b0;   // ?GetLocalNetHostName@@YAHPADH@Z
+static const uintptr_t SWAT_FN_M71_TRACE_RAY_EX = 0x46f710;   // _M71_TraceRayEx
+static const uintptr_t SWAT_FN_WHEEL_SERVER_TRACE = SWAT_FN_M71_TRACE_RAY_EX;   // alias of SWAT_FN_M71_TRACE_RAY_EX (Enhanced: _WheelServerTrace)
+static const uintptr_t SWAT_FN_WHEEL_NET_FIELD_DIRTY = 0x471250;   // ?Dirty@WheelNetField@@QAEXXZ
+static const uintptr_t SWAT_FN_MODE_SLOT_UNLINK = SWAT_FN_WHEEL_NET_FIELD_DIRTY;   // alias of SWAT_FN_WHEEL_NET_FIELD_DIRTY (Enhanced: ?Unlink@ModeSlot@@QAEXXZ)
+static const uintptr_t SWAT_FN_WHEEL_ITERATOR_INIT = 0x472530;   // ?Init@WheelIterator@@QAEXHH@Z
+static const uintptr_t SWAT_FN_WHEEL_HANDLE_FROM_ENTITY = 0x472640;   // ?FromEntity@WheelHandle@@QAEXPAX@Z
+static const uintptr_t SWAT_FN_WHEEL_HANDLE_RESOLVE_SERVER = 0x4727b0;   // ?ResolveServer@WheelHandle@@QAEPAXXZ
+static const uintptr_t SWAT_FN_WHEEL_SOUND_STOP = 0x476fb0;   // ?Stop@WheelSound@@QAEXXZ
+static const uintptr_t SWAT_FN_MODE_LEADER_CAN_HEAR = 0x4bb500;   // ?CanHear@ModeLeader@@QAE_NXZ
+static const uintptr_t SWAT_FN_WHEEL_VECTOR_ROTATE_PITCH = 0x4c5f20;   // ?RotatePitch@WheelVector@@QAEXM@Z
+static const uintptr_t SWAT_FN_WHEEL_VECTOR_ROTATE_YAW = 0x4c5f60;   // ?RotateYaw@WheelVector@@QAEXM@Z
+static const uintptr_t SWAT_FN_MODE_LEADER_LIVE_TEAM1 = 0x4dd3e0;   // ?LiveTeam1@ModeLeader@@QAE_NXZ
+static const uintptr_t SWAT_FN_MODE_LEADER_ALLOWED = 0x4df200;   // ?Allowed@ModeLeader@@QAEHXZ
+static const uintptr_t SWAT_FN_MODE_WORLD_PICK = 0x4df290;   // ?Pick@ModeWorld@@QAE_NHH@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_WORLD_HAS_TARGET = 0x4e4be0;   // ?HasTarget@OfcCoverChoiceWorld@@QAE_NHHH@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_WORLD_TARGET = 0x4e4c10;   // ?Target@OfcCoverChoiceWorld@@QAEPAUOfcCoverChoiceTarget@@HH@Z
+static const uintptr_t SWAT_FN_MODE_WORLD_POS = 0x4e5a20;   // ?ModeWorldPos@@YAPAUModeLeader@@H@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_TIMER_SET = 0x4e9480;   // ?Set@OfcCoverChoiceTimer@@QAEXM@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_CLEAR_COVER = 0x4f4a60;   // ?ClearCover@OfcCoverChoice@@QAEXXZ
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_HOLD_ROOM = 0x4f4b30;   // ?HoldRoom@OfcCoverChoice@@QAEHXZ
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_TAKE_ROOM = 0x4f4cd0;   // ?TakeRoom@OfcCoverChoice@@QAEHXZ
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_FIND_COVER = 0x4f4e20;   // ?FindCover@OfcCoverChoice@@QAEHXZ
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT1 = 0x4f51d0;   // ?Act1@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT2 = 0x4f54d0;   // ?Act2@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT3 = 0x4f5810;   // ?Act3@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT4 = 0x4f5a60;   // ?Act4@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT5 = 0x4f7900;   // ?Act5@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ACT6 = 0x4f7df0;   // ?Act6@OfcCoverChoice@@QAEXC@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_IDLE = 0x4f8ff0;   // ?Idle@OfcCoverChoice@@QAEXM@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_MANAGER_SET_FLAG = 0x506d40;   // ?SetFlag@OfcCoverChoiceManager@@QAEXHH@Z
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_MANAGER_SCARED = SWAT_FN_MODE_PANEL_RELEASE_SIDE;   // alias of SWAT_FN_MODE_PANEL_RELEASE_SIDE (Enhanced: ?Scared@OfcCoverChoiceManager@@QAEXH@Z)
+static const uintptr_t SWAT_FN_OFC_COVER_CHOICE_ELEMENT_HAS_ORDER = 0x512e40;   // ?HasOrder@OfcCoverChoiceElement@@QAE_NH@Z
+static const uintptr_t SWAT_FN_RM_RESOLVE = 0x5280a0;   // _RMResolve
+static const uintptr_t SWAT_FN_JOIN_RESULT_PROMPT_COMPLETE = 0x54d9c0;   // ?Complete@JoinResultPrompt@@QAEXPBXH@Z
+static const uintptr_t SWAT_FN_JOIN_RESULT_PROMPT_FAIL = 0x54daf0;   // ?Fail@JoinResultPrompt@@QAEXPBD@Z
+static const uintptr_t SWAT_FN_EM_ALLOC = 0x555a50;   // _EMAlloc
+static const uintptr_t SWAT_FN_M68_ALLOC = SWAT_FN_EM_ALLOC;   // alias of SWAT_FN_EM_ALLOC (Enhanced: _M68_Alloc)
+static const uintptr_t SWAT_FN_EM_FREE = 0x555aa0;   // _EMFree
+static const uintptr_t SWAT_FN_M68_FREE = SWAT_FN_EM_FREE;   // alias of SWAT_FN_EM_FREE (Enhanced: _M68_Free)
+static const uintptr_t SWAT_FN_M68_CONV_PTR_ARRAY_OPS_ADD = 0x555d10;   // ?Add@M68ConvPtrArrayOps@@QAEXPAUM68ConvState@@@Z
+static const uintptr_t SWAT_FN_M68_CONV_PTR_ARRAY_OPS_REMOVE = 0x555f30;   // ?Remove@M68ConvPtrArrayOps@@QAEXPAUM68ConvState@@@Z
+static const uintptr_t SWAT_FN_JOIN_LOG = SWAT_FN_FATAL_ERROR;   // alias of SWAT_FN_FATAL_ERROR (Enhanced: _JoinLog)
+static const uintptr_t SWAT_FN_EM_COPY = 0x559200;   // _EMCopy
+static const uintptr_t SWAT_FN_VIEW_ENGINE_SET_VIEWPORT = SWAT_FN_SET_VIEWPORT;   // alias of SWAT_FN_SET_VIEWPORT (Enhanced: ?SetViewport@ViewEngine@@QAEXPBUtagRECT@@MMM@Z)
+static const uintptr_t SWAT_FN_RM_APP_LOAD_IMAGE_RESOURCE = 0x55f110;   // ?LoadImageResource@RMApp@@QAEIPBDH@Z
+static const uintptr_t SWAT_FN_RM_APP_IMAGE_NAME = 0x55f620;   // ?ImageName@RMApp@@QAEXIPADH@Z
+static const uintptr_t SWAT_FN_IS_POWER_OF_TWO = 0x563c90;   // ?IsPowerOfTwo@@YAHH@Z
+static const uintptr_t SWAT_FN_C_TEXTURE_MAKE_SQUARE = 0x566370;   // ?MakeSquare@CTexture@@QAEXH@Z
+static const uintptr_t SWAT_FN_C_TEXTURE_BUILD_MIPMAPS = 0x566480;   // ?BuildMipmaps@CTexture@@QAEXXZ
+static const uintptr_t SWAT_FN_CREATE_TEX_BITMAP = 0x5669b0;   // ?CreateTexBitmap@@YAPAUCBitmap@@H@Z
+static const uintptr_t SWAT_FN_C_TEXTURE_MARK_LOADED = 0x56b630;   // ?MarkLoaded@CTexture@@QAEXXZ
+static const uintptr_t SWAT_FN_WHEEL_ACTOR_INPUT = 0x5e8ac0;   // ?Input@WheelActor@@QAEXUWheelVector@@HMMEEGG@Z
+static const uintptr_t SWAT_FN_WHEEL_ACTOR_GET_EYE = 0x5e9de0;   // ?GetEye@WheelActor@@QAEXPAUWheelVector@@@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_PHYSICS = 0x5ee5f0;   // ?Physics@WheelDoor@@QAEXM@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_SET_ANGLE = 0x5fcaf0;   // ?SetAngle@WheelDoor@@QAEXM@Z
+static const uintptr_t SWAT_FN_WHEEL_DOOR_SET_STATE = 0x5fdd70;   // ?SetState@WheelDoor@@QAEXH@Z
+static const uintptr_t SWAT_FN_M68_VOICE_QUEUE_UPDATE = 0x6027a0;   // ?Update@M68VoiceQueue@@QAEXXZ
+static const uintptr_t SWAT_FN_M68_VOICE_QUEUE_QUEUE_LINE = 0x602b00;   // ?QueueLine@M68VoiceQueue@@QAEMPAUM68DialogLine@@E@Z
+static const uintptr_t SWAT_FN_M68_CONV_STATE_UPDATE_SPEAKER = 0x602c60;   // ?UpdateSpeaker@M68ConvState@@QAEXXZ
+static const uintptr_t SWAT_FN_M68_DIALOG_ACTOR_VOICE_GET_VOICE_QUEUE = 0x61ab70;   // ?GetVoiceQueue@M68DialogActorVoice@@QAEPAUM68VoiceQueue@@XZ
+static const uintptr_t SWAT_FN_M71_BULLET_PROJ_PENETRATE = 0x61b170;   // ?Penetrate@M71BulletProj@@QAEXPAUM71RayHit@@@Z
+static const uintptr_t SWAT_FN_VSPRINTF_0062_BB60 = 0x62bb60;   // _vsprintf_0062BB60
+static const uintptr_t SWAT_G_OFC_COVER_CHOICE_INTERVAL = 0x661258;   // ?g_ofcCoverChoiceInterval@@3NB
+static const uintptr_t SWAT_G_OFC_COVER_CHOICE_DELAY = 0x661260;   // ?g_ofcCoverChoiceDelay@@3NB
+static const uintptr_t SWAT_G_M71_CHAR_CLASS = 0x697a30;   // _g_m71CharClass
+static const uintptr_t SWAT_G_M71_KID_CLASS = 0x699614;   // _g_m71KidClass
+static const uintptr_t SWAT_G_OFC_COVER_TUNE_C = 0x69ff00;   // ?g_ofcCoverTuneC@@3QBDB
+static const uintptr_t SWAT_G_OFC_COVER_TUNE_B = 0x69ff08;   // ?g_ofcCoverTuneB@@3QBDB
+static const uintptr_t SWAT_G_OFC_COVER_TUNE_A = 0x69ff18;   // ?g_ofcCoverTuneA@@3QBDB
+static const uintptr_t SWAT_G_MODE_DELAY = 0x6a76c0;   // ?g_modeDelay@@3MA
+static const uintptr_t SWAT_G_JOIN_LOG = SWAT_G_PENGINE;   // alias of SWAT_G_PENGINE (Enhanced: ?g_joinLog@@3PAHA)
+static const uintptr_t SWAT_G_LIMIT_APP = SWAT_G_PENGINE;   // alias of SWAT_G_PENGINE (Enhanced: ?g_limitApp@@3PAUTexApp@@A)
+static const uintptr_t SWAT_G_PATCH_ENGINE_HEAD = SWAT_G_PENGINE;   // alias of SWAT_G_PENGINE (Enhanced: ?g_patchEngineHead@@3PAUPatchEngineHead@@A)
+static const uintptr_t SWAT_G_VIEW_APP = SWAT_G_PENGINE;   // alias of SWAT_G_PENGINE (Enhanced: ?g_viewApp@@3PAUViewApp@@A)
+static const uintptr_t SWAT_G_GAME_TIME_6_B044_C = 0x6b044c;   // _g_gameTime_6B044C
+static const uintptr_t SWAT_G_M71_GAME_TIME = SWAT_G_GAME_TIME_6_B044_C;   // alias of SWAT_G_GAME_TIME_6_B044_C (Enhanced: _g_m71GameTime)
+static const uintptr_t SWAT_G_JOIN_APP = SWAT_G_ENGINE;   // alias of SWAT_G_ENGINE (Enhanced: ?g_joinApp@@3PAUJoinApp@@A)
+static const uintptr_t SWAT_G_OFC_COVER_CHOICE_GAME = SWAT_G_ENGINE;   // alias of SWAT_G_ENGINE (Enhanced: ?g_ofcCoverChoiceGame@@3PAUOfcCoverChoiceGame@@A)
+static const uintptr_t SWAT_G_RM_APP = SWAT_G_ENGINE;   // alias of SWAT_G_ENGINE (Enhanced: ?g_rmApp@@3PAURMApp@@A)
+static const uintptr_t SWAT_G_WHEEL_GAME = SWAT_G_ENGINE;   // alias of SWAT_G_ENGINE (Enhanced: ?g_wheelGame@@3PAUWheelGame@@A)
+static const uintptr_t SWAT_G_OFC_COVER_CHOICE_WORLD = 0x6c9888;   // ?g_ofcCoverChoiceWorld@@3PAUOfcCoverChoiceWorld@@A
+static const uintptr_t SWAT_G_OFC_COVER_CHOICE_CELLS = 0x6c988c;   // ?g_ofcCoverChoiceCells@@3PAUOfcCoverChoiceCells@@A

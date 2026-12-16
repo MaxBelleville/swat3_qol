@@ -8,6 +8,7 @@
 // therefore run in EarlyInit() from DllMain; everything else runs in
 // InitializeASI. If a loader without early support loads us, EarlyInit
 // runs from InitializeASI instead (still pre-engine) via the once-guard.
+#include "symbols.h"
 #include "common.h"
 #include "gamefix.h"
 #include "gameconsole.h"
@@ -91,7 +92,7 @@ static void EarlyInit() {
     if (g_earlyDone) return;
     g_earlyDone = true;
     LogInit();
-    if ((uintptr_t)GetModuleHandleA(nullptr) != 0x400000) {
+    if ((uintptr_t)GetModuleHandleA(nullptr) != SWAT_EXE_BASE) {
         Log("SwatLastResortASI: host is not SWAT 3 (exe base %p) - inactive", GetModuleHandleA(nullptr));
         return;
     }
@@ -123,7 +124,7 @@ static void AsiWindowCb(HWND h) { HooksInstall(h); }   // hooks.cpp (calls QolIn
 extern "C" void __cdecl InitializeASI() {
     if (InterlockedExchange(&g_started, 1)) return;
     EarlyInit();
-    if ((uintptr_t)GetModuleHandleA(nullptr) != 0x400000) return;   // unsupported host (logged in EarlyInit)
+    if ((uintptr_t)GetModuleHandleA(nullptr) != SWAT_EXE_BASE) return;   // unsupported host (logged in EarlyInit)
     // Renderer API (ddraw.dll is a static import, already loaded; its own
     // first-init runs at DirectDrawCreate, so registration calls here may
     // precede it — the API stores them and fires when things happen).

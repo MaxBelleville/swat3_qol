@@ -2,6 +2,7 @@
 // handcuffs icon + "[F]  Restrain" prompt appears; the interact key then restrains them
 // on the spot through the game's own "secure" routine (the cuffs never come out).
 // Anywhere else the interact key works as normal.
+#include "symbols.h"
 #include "qol.h"
 #include "handcuff_icon.h"   // extracted ui_Hcuff_redical_dim.bmp (Swatdata.res), premultiplied
 #include <stdio.h>
@@ -47,7 +48,7 @@ static const uint32_t* CuffIcon(int n) {
     return px;
 }
 static uintptr_t g_trace;          // the game's line-of-sight trace (0 = none)
-static uintptr_t g_secure = 0x5e5580, g_notify = 0x42f7e0;
+static uintptr_t g_secure = SWAT_FN_CHAR_SECURE, g_notify = SWAT_FN_NOTIFY_SECURE;
 static bool g_on;
 
 static int CfgKey(const char* name) {
@@ -195,10 +196,10 @@ void Init() {
     // the trace must be the routine this was made for (sub esp,0x88)
     g_trace = 0;
     if (uint8_t* t = TestAddr("SWAT3D9_TEST_TRACE")) g_trace = (uintptr_t)t;
-    else if (Readable((void*)0x46f8b0, 6) && !memcmp((void*)0x46f8b0, "\x81\xec\x88\x00\x00\x00", 6)) g_trace = 0x46f8b0;
+    else if (Readable((void*)SWAT_FN_WORLD_TRACE, 6) && !memcmp((void*)SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) g_trace = SWAT_FN_WORLD_TRACE;
     if (g_on && !g_trace) Log("quick restrain: trace not recognised - no line-of-sight check");
-    bool known = (g_secure != 0x5e5580 || (Readable((void*)g_secure, 4) && !memcmp((void*)g_secure, "\x53\x8b\x5c\x24", 4))) &&
-                 (g_notify != 0x42f7e0 || (Readable((void*)g_notify, 6) && !memcmp((void*)g_notify, "\x8b\x0d\x88\x98\x6c\x00", 6)));
+    bool known = (g_secure != SWAT_FN_CHAR_SECURE || (Readable((void*)g_secure, 4) && !memcmp((void*)g_secure, "\x53\x8b\x5c\x24", 4))) &&
+                 (g_notify != SWAT_FN_NOTIFY_SECURE || (Readable((void*)g_notify, 6) && !memcmp((void*)g_notify, "\x8b\x0d\x88\x98\x6c\x00", 6)));
     if (g_on && !known) { Log("quick restrain: this swat.exe build is not recognised - off"); g_on = false; }
     Log("quick restrain: %s (interact key %s, reach %d, restrains on the spot)", g_on ? "on" : "off", kn, g_qol.qcReach);
 }
