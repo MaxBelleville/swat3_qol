@@ -2571,6 +2571,24 @@ Gaps deferred (notably ~3.5 KB after 0x4a0300) for the second pass.
   `0x4a4940`, `0x4a4ba0`, `0x4a4e00` (~600 bytes each, 2693–2744
   units, same u16-loop body) — registered as `SWAT_FN_TMPL_<addr>`.
 
+## Batch 69 — sweep 0x4a5000–0x4a8000 (container chain iteration, dtor family)
+
+- **Big container functions**: `0x4a5060` (2741), `0x4a52c0`
+  (4103, char param), `0x4a55f0` (2669), `0x4a5850` (3157, 4 params)
+  — same u16-loop shape as the batch-68 templates; registered by
+  address.
+- **Chain iteration over the selection container** (entry chain via
+  `[+0x28]`, next = `entry[0xb0]`): getter `0x4a5a40`, variants
+  `0x4a5a90` (1625), `0x4a5b90` (1272), then **30 identical
+  ~55-byte methods** `0x4a5d30`–`0x4a6470` (`SWAT_FN_CHAIN_ITER_1..30`;
+  the last returns the entry name). One per derived class, same
+  template body.
+- **Text/parse**: `0x4a64b0` (2171, two params), `0x4a6610` (2274,
+  one param) — u16-loop text handling.
+- **Ctor/dtor family**: ctors `0x4a6770`, `0x4a6800`, `0x4a6a50`
+  (8 params), `0x4a7e50`; init `0x4a7e10` (zeros + vptr); ten dtor
+  variants `0x4a6ae0`–`0x4a7be0` (400–492 units each, vptr resets).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

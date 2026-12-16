@@ -4447,6 +4447,168 @@ f+ SWAT_FN_TMPL_4A4BA0 1 @ 0x4a4ba0
 s 0x4a4e00; afr SWAT_FN_TMPL_4A4E00
 CC template instantiation @ 0x4a4e00
 f+ SWAT_FN_TMPL_4A4E00 1 @ 0x4a4e00
+s 0x4a5060; afr SWAT_FN_BIG_4A5060
+CC big container fn  2741  @ 0x4a5060
+f+ SWAT_FN_BIG_4A5060 1 @ 0x4a5060
+s 0x4a52c0; afr SWAT_FN_BIG_4A52C0
+CC big container fn  4103, char param  @ 0x4a52c0
+f+ SWAT_FN_BIG_4A52C0 1 @ 0x4a52c0
+s 0x4a55f0; afr SWAT_FN_BIG_4A55F0
+CC big container fn  2669  @ 0x4a55f0
+f+ SWAT_FN_BIG_4A55F0 1 @ 0x4a55f0
+s 0x4a5850; afr SWAT_FN_BIG_4A5850
+CC big container fn  3157, 4 params  @ 0x4a5850
+f+ SWAT_FN_BIG_4A5850 1 @ 0x4a5850
+s 0x4a5a40; afr SWAT_FN_CHAIN_GET
+CC chain getter  +0x28 / +0xb0  @ 0x4a5a40
+f+ SWAT_FN_CHAIN_GET 1 @ 0x4a5a40
+s 0x4a5a90; afr SWAT_FN_CHAIN_ITER_A
+CC chain iteration variant  1625  @ 0x4a5a90
+f+ SWAT_FN_CHAIN_ITER_A 1 @ 0x4a5a90
+s 0x4a5b90; afr SWAT_FN_CHAIN_ITER_B
+CC chain iteration variant  1272  @ 0x4a5b90
+f+ SWAT_FN_CHAIN_ITER_B 1 @ 0x4a5b90
+s 0x4a5d30; afr SWAT_FN_CHAIN_ITER_1
+CC chain iter  template  1 @ 0x4a5d30
+f+ SWAT_FN_CHAIN_ITER_1 1 @ 0x4a5d30
+s 0x4a5d70; afr SWAT_FN_CHAIN_ITER_2
+CC chain iter 2 @ 0x4a5d70
+f+ SWAT_FN_CHAIN_ITER_2 1 @ 0x4a5d70
+s 0x4a5db0; afr SWAT_FN_CHAIN_ITER_3
+CC chain iter 3 @ 0x4a5db0
+f+ SWAT_FN_CHAIN_ITER_3 1 @ 0x4a5db0
+s 0x4a5df0; afr SWAT_FN_CHAIN_ITER_4
+CC chain iter 4 @ 0x4a5df0
+f+ SWAT_FN_CHAIN_ITER_4 1 @ 0x4a5df0
+s 0x4a5e30; afr SWAT_FN_CHAIN_ITER_5
+CC chain iter 5 @ 0x4a5e30
+f+ SWAT_FN_CHAIN_ITER_5 1 @ 0x4a5e30
+s 0x4a5e70; afr SWAT_FN_CHAIN_ITER_6
+CC chain iter 6 @ 0x4a5e70
+f+ SWAT_FN_CHAIN_ITER_6 1 @ 0x4a5e70
+s 0x4a5eb0; afr SWAT_FN_CHAIN_ITER_7
+CC chain iter 7 @ 0x4a5eb0
+f+ SWAT_FN_CHAIN_ITER_7 1 @ 0x4a5eb0
+s 0x4a5ef0; afr SWAT_FN_CHAIN_ITER_8
+CC chain iter 8 @ 0x4a5ef0
+f+ SWAT_FN_CHAIN_ITER_8 1 @ 0x4a5ef0
+s 0x4a5f30; afr SWAT_FN_CHAIN_ITER_9
+CC chain iter 9 @ 0x4a5f30
+f+ SWAT_FN_CHAIN_ITER_9 1 @ 0x4a5f30
+s 0x4a5f70; afr SWAT_FN_CHAIN_ITER_10
+CC chain iter 10 @ 0x4a5f70
+f+ SWAT_FN_CHAIN_ITER_10 1 @ 0x4a5f70
+s 0x4a5fb0; afr SWAT_FN_CHAIN_ITER_11
+CC chain iter 11 @ 0x4a5fb0
+f+ SWAT_FN_CHAIN_ITER_11 1 @ 0x4a5fb0
+s 0x4a5ff0; afr SWAT_FN_CHAIN_ITER_12
+CC chain iter 12 @ 0x4a5ff0
+f+ SWAT_FN_CHAIN_ITER_12 1 @ 0x4a5ff0
+s 0x4a6030; afr SWAT_FN_CHAIN_ITER_13
+CC chain iter 13 @ 0x4a6030
+f+ SWAT_FN_CHAIN_ITER_13 1 @ 0x4a6030
+s 0x4a6070; afr SWAT_FN_CHAIN_ITER_14
+CC chain iter 14 @ 0x4a6070
+f+ SWAT_FN_CHAIN_ITER_14 1 @ 0x4a6070
+s 0x4a60b0; afr SWAT_FN_CHAIN_ITER_15
+CC chain iter 15 @ 0x4a60b0
+f+ SWAT_FN_CHAIN_ITER_15 1 @ 0x4a60b0
+s 0x4a60f0; afr SWAT_FN_CHAIN_ITER_16
+CC chain iter 16 @ 0x4a60f0
+f+ SWAT_FN_CHAIN_ITER_16 1 @ 0x4a60f0
+s 0x4a6130; afr SWAT_FN_CHAIN_ITER_17
+CC chain iter 17 @ 0x4a6130
+f+ SWAT_FN_CHAIN_ITER_17 1 @ 0x4a6130
+s 0x4a6170; afr SWAT_FN_CHAIN_ITER_18
+CC chain iter 18 @ 0x4a6170
+f+ SWAT_FN_CHAIN_ITER_18 1 @ 0x4a6170
+s 0x4a61b0; afr SWAT_FN_CHAIN_ITER_19
+CC chain iter 19 @ 0x4a61b0
+f+ SWAT_FN_CHAIN_ITER_19 1 @ 0x4a61b0
+s 0x4a61f0; afr SWAT_FN_CHAIN_ITER_20
+CC chain iter 20 @ 0x4a61f0
+f+ SWAT_FN_CHAIN_ITER_20 1 @ 0x4a61f0
+s 0x4a6230; afr SWAT_FN_CHAIN_ITER_21
+CC chain iter 21 @ 0x4a6230
+f+ SWAT_FN_CHAIN_ITER_21 1 @ 0x4a6230
+s 0x4a6270; afr SWAT_FN_CHAIN_ITER_22
+CC chain iter 22 @ 0x4a6270
+f+ SWAT_FN_CHAIN_ITER_22 1 @ 0x4a6270
+s 0x4a62b0; afr SWAT_FN_CHAIN_ITER_23
+CC chain iter 23 @ 0x4a62b0
+f+ SWAT_FN_CHAIN_ITER_23 1 @ 0x4a62b0
+s 0x4a62f0; afr SWAT_FN_CHAIN_ITER_24
+CC chain iter 24 @ 0x4a62f0
+f+ SWAT_FN_CHAIN_ITER_24 1 @ 0x4a62f0
+s 0x4a6330; afr SWAT_FN_CHAIN_ITER_25
+CC chain iter 25 @ 0x4a6330
+f+ SWAT_FN_CHAIN_ITER_25 1 @ 0x4a6330
+s 0x4a6370; afr SWAT_FN_CHAIN_ITER_26
+CC chain iter 26 @ 0x4a6370
+f+ SWAT_FN_CHAIN_ITER_26 1 @ 0x4a6370
+s 0x4a63b0; afr SWAT_FN_CHAIN_ITER_27
+CC chain iter 27 @ 0x4a63b0
+f+ SWAT_FN_CHAIN_ITER_27 1 @ 0x4a63b0
+s 0x4a63f0; afr SWAT_FN_CHAIN_ITER_28
+CC chain iter 28 @ 0x4a63f0
+f+ SWAT_FN_CHAIN_ITER_28 1 @ 0x4a63f0
+s 0x4a6430; afr SWAT_FN_CHAIN_ITER_29
+CC chain iter 29 @ 0x4a6430
+f+ SWAT_FN_CHAIN_ITER_29 1 @ 0x4a6430
+s 0x4a6470; afr SWAT_FN_CHAIN_ITER_30
+CC chain iter 30  returns name  @ 0x4a6470
+f+ SWAT_FN_CHAIN_ITER_30 1 @ 0x4a6470
+s 0x4a64b0; afr SWAT_FN_TEXT_4A64B0
+CC text/parse  2 params, 2171  @ 0x4a64b0
+f+ SWAT_FN_TEXT_4A64B0 1 @ 0x4a64b0
+s 0x4a6610; afr SWAT_FN_TEXT_4A6610
+CC text/parse  1 param, 2274  @ 0x4a6610
+f+ SWAT_FN_TEXT_4A6610 1 @ 0x4a6610
+s 0x4a6770; afr SWAT_FN_CTOR_4A6770
+CC ctor @ 0x4a6770
+f+ SWAT_FN_CTOR_4A6770 1 @ 0x4a6770
+s 0x4a6800; afr SWAT_FN_CTOR_4A6800
+CC ctor @ 0x4a6800
+f+ SWAT_FN_CTOR_4A6800 1 @ 0x4a6800
+s 0x4a6a50; afr SWAT_FN_CTOR_4A6A50
+CC ctor  8 params  @ 0x4a6a50
+f+ SWAT_FN_CTOR_4A6A50 1 @ 0x4a6a50
+s 0x4a6ae0; afr SWAT_FN_DTOR_4A6AE0
+CC dtor variant 1 @ 0x4a6ae0
+f+ SWAT_FN_DTOR_4A6AE0 1 @ 0x4a6ae0
+s 0x4a6c80; afr SWAT_FN_DTOR_4A6C80
+CC dtor variant 2 @ 0x4a6c80
+f+ SWAT_FN_DTOR_4A6C80 1 @ 0x4a6c80
+s 0x4a6e00; afr SWAT_FN_DTOR_4A6E00
+CC dtor variant 3 @ 0x4a6e00
+f+ SWAT_FN_DTOR_4A6E00 1 @ 0x4a6e00
+s 0x4a7000; afr SWAT_FN_DTOR_4A7000
+CC dtor variant 4 @ 0x4a7000
+f+ SWAT_FN_DTOR_4A7000 1 @ 0x4a7000
+s 0x4a7190; afr SWAT_FN_DTOR_4A7190
+CC dtor variant 5 @ 0x4a7190
+f+ SWAT_FN_DTOR_4A7190 1 @ 0x4a7190
+s 0x4a7320; afr SWAT_FN_DTOR_4A7320
+CC dtor variant 6 @ 0x4a7320
+f+ SWAT_FN_DTOR_4A7320 1 @ 0x4a7320
+s 0x4a7510; afr SWAT_FN_DTOR_4A7510
+CC dtor variant 7 @ 0x4a7510
+f+ SWAT_FN_DTOR_4A7510 1 @ 0x4a7510
+s 0x4a7750; afr SWAT_FN_DTOR_4A7750
+CC dtor variant 8 @ 0x4a7750
+f+ SWAT_FN_DTOR_4A7750 1 @ 0x4a7750
+s 0x4a79a0; afr SWAT_FN_DTOR_4A79A0
+CC dtor variant 9 @ 0x4a79a0
+f+ SWAT_FN_DTOR_4A79A0 1 @ 0x4a79a0
+s 0x4a7be0; afr SWAT_FN_DTOR_4A7BE0
+CC dtor variant 10 @ 0x4a7be0
+f+ SWAT_FN_DTOR_4A7BE0 1 @ 0x4a7be0
+s 0x4a7e10; afr SWAT_FN_INIT_4A7E10
+CC init  zeros + vptr  @ 0x4a7e10
+f+ SWAT_FN_INIT_4A7E10 1 @ 0x4a7e10
+s 0x4a7e50; afr SWAT_FN_CTOR_4A7E50
+CC ctor @ 0x4a7e50
+f+ SWAT_FN_CTOR_4A7E50 1 @ 0x4a7e50
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
