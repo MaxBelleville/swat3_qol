@@ -1804,6 +1804,32 @@ with a Ghidra containing-procedure walk before concluding it's data.
   into fresh array); `0x456860` calls the font-table loader
   `0x40ad20` with the snapshot.
 
+## Batch 43 — sweep 0x455000–0x45b000 (plugin registry, game-rule tables)
+
+- **Plugin registry** (global 0x6c3c54, count `DAT_006c3f74`):
+  `0x459b10` register (log "Registering plugin type %d class %s" to
+  the debugger, cap 200, dispatch vtbl+4 then vtbl[0] per registered
+  plugin), `0x459bb0` dump ("Loaded plugins: %d", class-type labels
+  entity/data_table/effect/charitem/unknown), `0x459c50`
+  find-by(type,class) → plugin+0x10 or 0.
+- **Game-rule table object** (vptr 0x65ed7c; the table whose entries
+  feed batches 41–42): ctor `0x459da0` parses its ini file
+  (entries by name, `0x445020` gun-index lookups), file loaders
+  `0x4587d0` / `0x458f10` (open via `0x55ff40`, parse lines, member
+  init `0x439240`/`0x4043b0`), dtor `0x459950`; member ctor/dtor
+  `0x4598b0`/`0x4598d0` (0x65ed84).
+- **Entry serialization**: build `0x4591c0` (fixed 100-byte records),
+  read `0x4592c0` (0x139-byte record via vtbl+0x14),
+  `0x459470` (0x7c-byte record), parse `0x4593a0`, write
+  `0x459530` (invokes the 0x44ccc0 stream validator), reload
+  `0x4596c0` (RM create + 0x44cd50 stream read).
+- Simple: `0x4598a0` return +8, `0x45a4b0` random element from list.
+- Condition list parser `0x45a4d0` (tokenizer 0x46e1f0 + atoi),
+  `0x45a5c0` big script/condition parser (11.8k units), `0x45ade0`
+  token splitter (strtok pair).
+- Big registered tentatively: `0x45a260` (format into 13 buffers +
+  keyvalue parse), `0x45a400` (substring find across records).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

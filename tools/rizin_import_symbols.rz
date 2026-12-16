@@ -1804,6 +1804,75 @@ f+ SWAT_FN_BIG_FILE_ENTRIES 1 @ 0x4579b0
 s 0x457e90; afr SWAT_FN_BIG_STRINGTABLE_BUILD
 CC string table build big fn  tentative  @ 0x457e90
 f+ SWAT_FN_BIG_STRINGTABLE_BUILD 1 @ 0x457e90
+s 0x4587d0; afr SWAT_FN_RULETABLE_FILE_LOAD_A
+CC game-rule table file load A  big  @ 0x4587d0
+f+ SWAT_FN_RULETABLE_FILE_LOAD_A 1 @ 0x4587d0
+s 0x458f10; afr SWAT_FN_RULETABLE_FILE_LOAD_B
+CC game-rule table file load B @ 0x458f10
+f+ SWAT_FN_RULETABLE_FILE_LOAD_B 1 @ 0x458f10
+s 0x4591c0; afr SWAT_FN_ENTRY_BUILD
+CC entry build  fixed 100-byte records  @ 0x4591c0
+f+ SWAT_FN_ENTRY_BUILD 1 @ 0x4591c0
+s 0x4592c0; afr SWAT_FN_ENTRY_READ_139
+CC entry read 0x139 record @ 0x4592c0
+f+ SWAT_FN_ENTRY_READ_139 1 @ 0x4592c0
+s 0x4593a0; afr SWAT_FN_ENTRY_PARSE
+CC entry parse @ 0x4593a0
+f+ SWAT_FN_ENTRY_PARSE 1 @ 0x4593a0
+s 0x459470; afr SWAT_FN_ENTRY_READ_7C
+CC entry read 0x7c record @ 0x459470
+f+ SWAT_FN_ENTRY_READ_7C 1 @ 0x459470
+s 0x459530; afr SWAT_FN_ENTRY_WRITE
+CC entry write  stream validator  @ 0x459530
+f+ SWAT_FN_ENTRY_WRITE 1 @ 0x459530
+s 0x4596c0; afr SWAT_FN_ENTRY_RELOAD
+CC entry reload  RM create + stream read  @ 0x4596c0
+f+ SWAT_FN_ENTRY_RELOAD 1 @ 0x4596c0
+s 0x4598a0; afr SWAT_FN_GET_8
+CC return  this+8  @ 0x4598a0
+f+ SWAT_FN_GET_8 1 @ 0x4598a0
+s 0x4598b0; afr SWAT_FN_MEMBER_CTOR_65ED84
+CC member ctor  vptr 0x65ed84  @ 0x4598b0
+f+ SWAT_FN_MEMBER_CTOR_65ED84 1 @ 0x4598b0
+s 0x4598d0; afr SWAT_FN_MEMBER_DTOR_65ED84
+CC member dtor  vptr 0x65ed84  @ 0x4598d0
+f+ SWAT_FN_MEMBER_DTOR_65ED84 1 @ 0x4598d0
+s 0x459950; afr SWAT_FN_SUBOBJ_DTOR_65ED7C
+CC sub-object dtor  vptr 0x65ed7c  @ 0x459950
+f+ SWAT_FN_SUBOBJ_DTOR_65ED7C 1 @ 0x459950
+s 0x459b10; afr SWAT_FN_PLUGIN_REGISTER
+CC plugin registry register  cap 200  @ 0x459b10
+f+ SWAT_FN_PLUGIN_REGISTER 1 @ 0x459b10
+s 0x459bb0; afr SWAT_FN_PLUGIN_DUMP
+CC plugin registry dump  class-type labels  @ 0x459bb0
+f+ SWAT_FN_PLUGIN_DUMP 1 @ 0x459bb0
+s 0x459c50; afr SWAT_FN_PLUGIN_FIND
+CC plugin find by  type,class  @ 0x459c50
+f+ SWAT_FN_PLUGIN_FIND 1 @ 0x459c50
+s 0x459da0; afr SWAT_FN_RULETABLE_INI_PARSE
+CC game-rule table ini parse @ 0x459da0
+f+ SWAT_FN_RULETABLE_INI_PARSE 1 @ 0x459da0
+s 0x45a1b0; afr SWAT_FN_SET_ENTRY_FIELDS
+CC entry field set  3 strings + gun table  @ 0x45a1b0
+f+ SWAT_FN_SET_ENTRY_FIELDS 1 @ 0x45a1b0
+s 0x45a260; afr SWAT_FN_FMT_13_BUFFERS
+CC 13-buffer format + keyvalue parse @ 0x45a260
+f+ SWAT_FN_FMT_13_BUFFERS 1 @ 0x45a260
+s 0x45a400; afr SWAT_FN_RECORD_SUBSTR_FIND
+CC substring find across records @ 0x45a400
+f+ SWAT_FN_RECORD_SUBSTR_FIND 1 @ 0x45a400
+s 0x45a4b0; afr SWAT_FN_RANDOM_ELEMENT
+CC random element from list @ 0x45a4b0
+f+ SWAT_FN_RANDOM_ELEMENT 1 @ 0x45a4b0
+s 0x45a4d0; afr SWAT_FN_CONDITION_LIST_PARSE
+CC condition list tokenizer parser @ 0x45a4d0
+f+ SWAT_FN_CONDITION_LIST_PARSE 1 @ 0x45a4d0
+s 0x45a5c0; afr SWAT_FN_BIG_SCRIPT_PARSE
+CC big script/condition parser  tentative  @ 0x45a5c0
+f+ SWAT_FN_BIG_SCRIPT_PARSE 1 @ 0x45a5c0
+s 0x45ade0; afr SWAT_FN_TOKEN_SPLIT
+CC strtok pair splitter @ 0x45ade0
+f+ SWAT_FN_TOKEN_SPLIT 1 @ 0x45ade0
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0
