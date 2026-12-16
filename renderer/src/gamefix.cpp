@@ -1121,8 +1121,18 @@ static void PatchResetChords() {
 // codes[]) writes far past the 512-entry table and corrupts the config object - later bucket
 // walks then crash. Reject out-of-range codes at the choke point.
 static void PatchBucketGuard() {
+    // Verified against FUN_00422a20 (33 bytes, __thiscall, ret 0xc):
+    //   mov eax,[esp+0xc]   ; arg3 str
+    //   mov edx,[esp+8]     ; arg2 bucket
+    //   push eax            ; str arg for the set-text call
+    //   mov eax,[esp+8]     ; (after push) arg1 code
+    //   shl edx,8 ; add edx,eax ; lea ecx,[ecx+edx*4+0x834] ; call set-text ; ret 0xc
+    // The cave must replicate all three head instructions (incl. the push) and jump to
+    // at+9: the entry patch overwrites bytes 0..8, so jumping back to at+8 would execute
+    // a NOP in place of the push (wrong stack layout + string arg lost). An earlier
+    // version expected 0x8b at byte 8 instead of 0x50, so the guard never installed.
     uint8_t* at = (uint8_t*)0x422a20;
-    static const uint8_t expect[9] = {0x8b, 0x44, 0x24, 0x0c, 0x8b, 0x54, 0x24, 0x08, 0x8b};
+    static const uint8_t expect[9] = {0x8b, 0x44, 0x24, 0x0c, 0x8b, 0x54, 0x24, 0x08, 0x50};
     if (!Bytes(0x422a20, expect, 9)) { Log("bucket guard: this swat.exe build is not recognised - left unchanged"); return; }
     uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!cave) { Log("bucket guard: code cave allocation failed"); return; }
@@ -1132,9 +1142,10 @@ static void PatchBucketGuard() {
     code[n++] = 0x3d; *(int32_t*)(code + n) = 0xff; n += 4;                  // cmp eax,0xff
     code[n++] = 0x76; code[n++] = 0x03;                                      // jbe ok
     code[n++] = 0xc2; code[n++] = 0x0c; code[n++] = 0x00;                    // ret 0xc (drop the write)
-    code[n++] = 0x8b; code[n++] = 0x44; code[n++] = 0x24; code[n++] = 0x0c;   // ok: replicated prologue
+    code[n++] = 0x8b; code[n++] = 0x44; code[n++] = 0x24; code[n++] = 0x0c;   // ok: replicated head
     code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x08;
-    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 8) - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x50;                                                        // push eax (str)
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 9) - (uintptr_t)(cave + n + 4)); n += 4;
     memcpy(cave, code, n);
     FlushInstructionCache(GetCurrentProcess(), cave, n);
     uint8_t patch[9] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90};

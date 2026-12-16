@@ -746,7 +746,10 @@ static uint8_t* KeyCapturePrompt() {
 static void ChordSetBucketCmd(Config::Chord& ch) {
     if (!ch.proxyVk || !ch.command[0]) return;
     static const uint8_t expect[4] = {0x8b, 0x44, 0x24, 0x0c};   // mov eax,[esp+0xc] (prologue)
-    if (!Readable((void*)0x422a20, 4) || memcmp((void*)0x422a20, expect, 4)) return;
+    // 0xe9 = the bucket guard's entry jmp (PatchBucketGuard, gamefix.cpp) - expected
+    // once installed; the guard cave replicates the prologue and forwards here.
+    if (!Readable((void*)0x422a20, 4)) return;
+    if (memcmp((void*)0x422a20, expect, 4) && *(const uint8_t*)0x422a20 != 0xe9) return;
     uint8_t* eng = QolEngine();
     if (!eng || !Readable(eng, 0x4c0)) return;
     uint8_t* cfgObj = *(uint8_t**)(eng + 0x4bc);
