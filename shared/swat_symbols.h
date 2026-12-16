@@ -1762,6 +1762,34 @@ static const uintptr_t SWAT_FN_SWITCH_4BA210 = 0x4ba210;        // switch dispat
 static const uintptr_t SWAT_FN_BIG_4BA450 = 0x4ba450;           // big fn (10617)
 static const uintptr_t SWAT_FN_BIG_4BAC50 = 0x4bac50;           // big fn (4066, 7 params)
 static const uintptr_t SWAT_FN_BIG_4BAFB0 = 0x4bafb0;           // big fn (2545, 4 params)
+// element/AI command helpers, batch 76
+static const uintptr_t SWAT_FN_ELEMENT_GET_FIELD = 0x4bb1e0;    // get element field (via 0x624620)
+static const uintptr_t SWAT_FN_ELEMENT_RESET = 0x4bb220;        // reset element state
+static const uintptr_t SWAT_FN_ELEMENT_SELECT_NEAREST = 0x4bb260; // select nearest element indices
+static const uintptr_t SWAT_FN_ELEMENT_APPLY_ACTION = 0x4bb390; // apply action (505110/4ea830)
+static const uintptr_t SWAT_FN_ELEMENT_VALIDATE_INDICES = 0x4bb410; // validate selected indices
+static const uintptr_t SWAT_FN_ELEMENT_MODE_CHECK = 0x4bb540;   // is in element mode (+0x278/+0xdf0==5)
+static const uintptr_t SWAT_FN_ELEMENT_UPDATE_4BB570 = 0x4bb570; // element update (4753, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_UPDATE_4BB8A0 = 0x4bb8a0; // element update (7240, tentative)
+static const uintptr_t SWAT_FN_MODE_IN_RANGE_1_3 = 0x4bbee0;    // mode in 1..3
+static const uintptr_t SWAT_FN_ELEMENT_CMD_4BBF00 = 0x4bbf00;   // big element command (10231, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_QUERY_4BC870 = 0x4bc870; // element query (1347, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_CMD_4BC9C0 = 0x4bc9c0;   // element command (4040, tentative)
+static const uintptr_t SWAT_FN_CMD_STORE_PARAMS = 0x4bccd0;     // store command params (+0x558..)
+static const uintptr_t SWAT_FN_ELEMENT_CMD_4BCD10 = 0x4bcd10;   // element command (6394, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_CMD_4BD310 = 0x4bd310;   // element command (3502, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_STEP_4BD670 = 0x4bd670;  // element step (1556, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_STEP_4BD7C0 = 0x4bd7c0;  // element step (1797, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_STEP_4BD940 = 0x4bd940;  // element step (2253, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_CLEAR_SUBSTATE = 0x4bdb20; // clear substate
+static const uintptr_t SWAT_FN_ELEMENT_APPLY_4BDC10 = 0x4bdc10; // apply helper (1101, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_APPLY_4BDCE0 = 0x4bdce0; // apply helper (1103, tentative)
+static const uintptr_t SWAT_FN_CMD_RESET_STATE = 0x4bddb0;      // reset command state (+0x58a/0x518)
+static const uintptr_t SWAT_FN_ELEMENT_STEP_4BDE50 = 0x4bde50;  // element step (2678, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_ANGLE_CALC = 0x4be0a0;   // angle/distance calc (float10)
+static const uintptr_t SWAT_FN_ELEMENT_DECIDE_4BE170 = 0x4be170; // element decision (5120, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_DECIDE_4BE550 = 0x4be550; // element decision (1451, tentative)
+static const uintptr_t SWAT_FN_ELEMENT_TICK_4BEA30 = 0x4bea30;  // element tick/update (8996, tentative)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

@@ -4930,6 +4930,87 @@ f+ SWAT_FN_BIG_4BAC50 1 @ 0x4bac50
 s 0x4bafb0; afr SWAT_FN_BIG_4BAFB0
 CC big fn  2545, 4 params  @ 0x4bafb0
 f+ SWAT_FN_BIG_4BAFB0 1 @ 0x4bafb0
+s 0x4bb1e0; afr SWAT_FN_ELEMENT_GET_FIELD
+CC get element field  via 0x624620  @ 0x4bb1e0
+f+ SWAT_FN_ELEMENT_GET_FIELD 1 @ 0x4bb1e0
+s 0x4bb220; afr SWAT_FN_ELEMENT_RESET
+CC reset element state @ 0x4bb220
+f+ SWAT_FN_ELEMENT_RESET 1 @ 0x4bb220
+s 0x4bb260; afr SWAT_FN_ELEMENT_SELECT_NEAREST
+CC select nearest element indices @ 0x4bb260
+f+ SWAT_FN_ELEMENT_SELECT_NEAREST 1 @ 0x4bb260
+s 0x4bb390; afr SWAT_FN_ELEMENT_APPLY_ACTION
+CC apply action  505110/4ea830  @ 0x4bb390
+f+ SWAT_FN_ELEMENT_APPLY_ACTION 1 @ 0x4bb390
+s 0x4bb410; afr SWAT_FN_ELEMENT_VALIDATE_INDICES
+CC validate selected indices @ 0x4bb410
+f+ SWAT_FN_ELEMENT_VALIDATE_INDICES 1 @ 0x4bb410
+s 0x4bb540; afr SWAT_FN_ELEMENT_MODE_CHECK
+CC is in element mode  +0x278/+0xdf0==5  @ 0x4bb540
+f+ SWAT_FN_ELEMENT_MODE_CHECK 1 @ 0x4bb540
+s 0x4bb570; afr SWAT_FN_ELEMENT_UPDATE_4BB570
+CC element update  4753, tentative  @ 0x4bb570
+f+ SWAT_FN_ELEMENT_UPDATE_4BB570 1 @ 0x4bb570
+s 0x4bb8a0; afr SWAT_FN_ELEMENT_UPDATE_4BB8A0
+CC element update  7240, tentative  @ 0x4bb8a0
+f+ SWAT_FN_ELEMENT_UPDATE_4BB8A0 1 @ 0x4bb8a0
+s 0x4bbee0; afr SWAT_FN_MODE_IN_RANGE_1_3
+CC mode in 1..3 @ 0x4bbee0
+f+ SWAT_FN_MODE_IN_RANGE_1_3 1 @ 0x4bbee0
+s 0x4bbf00; afr SWAT_FN_ELEMENT_CMD_4BBF00
+CC big element command  10231, tentative  @ 0x4bbf00
+f+ SWAT_FN_ELEMENT_CMD_4BBF00 1 @ 0x4bbf00
+s 0x4bc870; afr SWAT_FN_ELEMENT_QUERY_4BC870
+CC element query  1347, tentative  @ 0x4bc870
+f+ SWAT_FN_ELEMENT_QUERY_4BC870 1 @ 0x4bc870
+s 0x4bc9c0; afr SWAT_FN_ELEMENT_CMD_4BC9C0
+CC element command  4040, tentative  @ 0x4bc9c0
+f+ SWAT_FN_ELEMENT_CMD_4BC9C0 1 @ 0x4bc9c0
+s 0x4bccd0; afr SWAT_FN_CMD_STORE_PARAMS
+CC store command params  +0x558..  @ 0x4bccd0
+f+ SWAT_FN_CMD_STORE_PARAMS 1 @ 0x4bccd0
+s 0x4bcd10; afr SWAT_FN_ELEMENT_CMD_4BCD10
+CC element command  6394, tentative  @ 0x4bcd10
+f+ SWAT_FN_ELEMENT_CMD_4BCD10 1 @ 0x4bcd10
+s 0x4bd310; afr SWAT_FN_ELEMENT_CMD_4BD310
+CC element command  3502, tentative  @ 0x4bd310
+f+ SWAT_FN_ELEMENT_CMD_4BD310 1 @ 0x4bd310
+s 0x4bd670; afr SWAT_FN_ELEMENT_STEP_4BD670
+CC element step  1556, tentative  @ 0x4bd670
+f+ SWAT_FN_ELEMENT_STEP_4BD670 1 @ 0x4bd670
+s 0x4bd7c0; afr SWAT_FN_ELEMENT_STEP_4BD7C0
+CC element step  1797, tentative  @ 0x4bd7c0
+f+ SWAT_FN_ELEMENT_STEP_4BD7C0 1 @ 0x4bd7c0
+s 0x4bd940; afr SWAT_FN_ELEMENT_STEP_4BD940
+CC element step  2253, tentative  @ 0x4bd940
+f+ SWAT_FN_ELEMENT_STEP_4BD940 1 @ 0x4bd940
+s 0x4bdb20; afr SWAT_FN_ELEMENT_CLEAR_SUBSTATE
+CC clear substate @ 0x4bdb20
+f+ SWAT_FN_ELEMENT_CLEAR_SUBSTATE 1 @ 0x4bdb20
+s 0x4bdc10; afr SWAT_FN_ELEMENT_APPLY_4BDC10
+CC apply helper  1101, tentative  @ 0x4bdc10
+f+ SWAT_FN_ELEMENT_APPLY_4BDC10 1 @ 0x4bdc10
+s 0x4bdce0; afr SWAT_FN_ELEMENT_APPLY_4BDCE0
+CC apply helper  1103, tentative  @ 0x4bdce0
+f+ SWAT_FN_ELEMENT_APPLY_4BDCE0 1 @ 0x4bdce0
+s 0x4bddb0; afr SWAT_FN_CMD_RESET_STATE
+CC reset command state  +0x58a/0x518  @ 0x4bddb0
+f+ SWAT_FN_CMD_RESET_STATE 1 @ 0x4bddb0
+s 0x4bde50; afr SWAT_FN_ELEMENT_STEP_4BDE50
+CC element step  2678, tentative  @ 0x4bde50
+f+ SWAT_FN_ELEMENT_STEP_4BDE50 1 @ 0x4bde50
+s 0x4be0a0; afr SWAT_FN_ELEMENT_ANGLE_CALC
+CC angle/distance calc  float10  @ 0x4be0a0
+f+ SWAT_FN_ELEMENT_ANGLE_CALC 1 @ 0x4be0a0
+s 0x4be170; afr SWAT_FN_ELEMENT_DECIDE_4BE170
+CC element decision  5120, tentative  @ 0x4be170
+f+ SWAT_FN_ELEMENT_DECIDE_4BE170 1 @ 0x4be170
+s 0x4be550; afr SWAT_FN_ELEMENT_DECIDE_4BE550
+CC element decision  1451, tentative  @ 0x4be550
+f+ SWAT_FN_ELEMENT_DECIDE_4BE550 1 @ 0x4be550
+s 0x4bea30; afr SWAT_FN_ELEMENT_TICK_4BEA30
+CC element tick/update  8996, tentative  @ 0x4bea30
+f+ SWAT_FN_ELEMENT_TICK_4BEA30 1 @ 0x4bea30
 s 0x4340b0; afr SWAT_FN_NODE_PTR_GET
 CC nodes base + idx 8 @ 0x4340b0
 f+ SWAT_FN_NODE_PTR_GET 1 @ 0x4340b0

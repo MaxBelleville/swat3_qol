@@ -2700,6 +2700,16 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
   (2036), `0x4b86f0` (991), `0x4b8f30`, `0x4b90d0`, `0x4b9370`,
   `0x4b9d60`.
 
+## Batch 76 — sweep 0x4bb000–0x4bf000 (element/AI command helpers)
+
+28 listed (0x4bb500 already named). 0x4000-wide batch; gaps deferred.
+
+- **Element helpers**: `0x4bb1e0` get element field (via 0x624620, returns +0x38 by +0x70 flag); `0x4bb220` reset element state (clears indices, calls 0x471250/0x472670); `0x4bb260` select nearest element indices (9999999 sentinel).
+- **Mode/command checks**: `0x4bb390` applies action (0x505110/0x4ea830); `0x4bb410` validates selected element indices vs globals; `0x4bb540` is-in-element-mode flag check (+0x278/+0xdf0==5); `0x4bbee0` is mode 1..3.
+- **Big element/command logic (tentative names)**: `0x4bb570` (4753), `0x4bb8a0` (7240), `0x4bbf00` (10231), `0x4bc9c0` (4040), `0x4bcd10` (6394), `0x4bd310` (3502), `0x4bd670` (1556), `0x4bd7c0` (1797), `0x4bd940` (2253), `0x4bde50` (2678), `0x4be170` (5120), `0x4be550` (1451), `0x4bea30` (8996).
+- **State stores/helpers**: `0x4bccd0` store command params (+0x558..+0x564); `0x4bdb20` reset/clear substate; `0x4bdc10`/`0x4bdce0` similar param-apply helpers (different EH labels); `0x4bddb0` reset command state (+0x58a/0x518/0x51c); `0x4be0a0` angle/distance calc.
+- Smaller: `0x4bc870` (1347), `0x4be170`/etc. as above.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
