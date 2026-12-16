@@ -20,7 +20,7 @@ $W -O2 -std=c++17 -Wall -Wno-unused-function -Wno-missing-braces -Wno-unused-pri
   -I../renderer/src -I../shared -c ../renderer/src/common.cpp -o build/common.o
 clang --target=i686-w64-windows-gnu -fuse-ld=lld -nostdlib -shared -o build/SwatLastResortASI.asi \
   $OBJS build/common.o build/asi_res.o $RT/cxx.o $RT/rt.o \
-  src/SwatLastResortASI.def -L$L -lkernel32 -luser32 -lgdi32 -lmsvcrt -lole32 \
+  src/SwatLastResortASI.def -L$L -lkernel32 -luser32 -lgdi32 -lmsvcrt -lole32 -lwinmm \
   -Wl,--entry,_DllMainCRTStartup@12 -Wl,--kill-at 2>&1
 echo "built build/SwatLastResortASI.asi"
 llvm-objdump -p build/SwatLastResortASI.asi | grep InitializeASI

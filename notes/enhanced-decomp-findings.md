@@ -45,7 +45,7 @@ Extends `game-facts.md` (engine/display/characters/console basics there).
   now +0x278f4. Mission: enabled[2] s32 at +0xc8. Game: mission ptr +0x4dc
   (in the SWAT_G_ENGINE object). Room: calm +0x114, alert +0x128.
   Cell: firstRoom ptr +0x30. Timer: count s16 at +0x16, `Set` 0x4e9480.
-  Choice object: actor +4, timer at +0x3f4 (count field at timer+0x16),
+  Choice object: actor +4, timer at +0x3ec (count field at timer+0x16),
   action +0x598, first/second targets +0x678/+0x67c,
   lastThink +0x680.
   Think flow: element from actor team; idle if no element/count/order-8;
