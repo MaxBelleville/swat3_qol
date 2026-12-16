@@ -1457,6 +1457,19 @@ static const uintptr_t SWAT_FN_DTOR_CHAIN_65D6D4 = 0x495070;    // dtor chain (0
 static const uintptr_t SWAT_FN_CLAMP_SET = 0x495cc0;            // store + clamp float to ±global
 static const uintptr_t SWAT_FN_CTOR_495E10 = 0x495e10;          // ctor (0x4493c0 base + fields)
 static const uintptr_t SWAT_FN_DTOR_660860 = 0x495f70;          // dtor (vptr 0x660860, releases)
+// view object family + renderer element, batch 64
+static const uintptr_t SWAT_FN_MASK_FROM_ACTOR = 0x4966c0;      // 49a7b0(param, 1 << actorByte[+0xaf4])
+static const uintptr_t SWAT_FN_DTOR_66099C_A = 0x496860;        // view dtor (0x66099c chain) A
+static const uintptr_t SWAT_FN_DTOR_66099C_B = 0x496960;        // view dtor (0x66099c chain) B
+static const uintptr_t SWAT_FN_DTOR_66099C_C = 0x496a40;        // view dtor (0x66099c chain) C
+static const uintptr_t SWAT_FN_VEC3_PAIR_SET = 0x496f30;        // set +0xe4/+0xd8 vec3 pairs
+static const uintptr_t SWAT_FN_SUBOBJ_DTOR_660994 = 0x4971e0;   // sub-object dtor (vptr 0x660994)
+static const uintptr_t SWAT_FN_VPTR_RESET_E924_2 = 0x497280;    // [+0x20]=0x65e924, u16 [+0x44]=0
+static const uintptr_t SWAT_FN_BIG_497390 = 0x497390;           // huge merged blob (27.5k units)
+static const uintptr_t SWAT_FN_CTOR_498A30 = 0x498a30;          // ctor (0x65d6cc base tail)
+static const uintptr_t SWAT_FN_DTOR_65D6D4_A = 0x498b60;        // dtor (0x65d6d4 chain) A
+static const uintptr_t SWAT_FN_DTOR_65D6D4_B = 0x498c30;        // dtor (0x65d6d4 chain) B
+static const uintptr_t SWAT_FN_CTOR_660D60 = 0x498de0;          // ctor (vptr 0x660d60, renderer call)
 // spawn registry + join entries + gun stats, batch 32
 static const uintptr_t SWAT_FN_NODE_PTR_GET = 0x4340b0;           // nodes base + idx*8
 static const uintptr_t SWAT_FN_NODE_SET = 0x4340d0;               // node set w/ grow (vtbl+4)

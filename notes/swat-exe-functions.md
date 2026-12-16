@@ -2442,6 +2442,24 @@ for the second pass (do not gap-walk now per revised workflow).
 - **Clamp setter** `0x495cc0`: `[+0x50] = param2`, `[+0x54] = clamp(param1,
   ±DAT_006c9488)`.
 
+## Batch 64 — sweep 0x496000–0x499000 (view object family, renderer element)
+
+Small gaps deferred (second pass). 13 listed, one already named
+(`SWAT_FN_VIEW_ELEMENT_LOOK` 0x496ff0).
+
+- **Actor mask helper** `0x4966c0`: `0x49a7b0(param, 1 << actorByte[+0xaf4])`
+  with SEH frame (986 units).
+- **View object dtor family** (vptr 0x66099c, member at +0x88 vptr
+  0x660994, release at +0x9c): three identical variants `0x496860`,
+  `0x496960`, `0x496a40`; sub-dtor `0x4971e0` (0x660994).
+- **Vec3 pair setter** `0x496f30`: `[+0xe4..+0xec] = p1`, `[+0xd8..+0xe0] = p2`.
+- **Vptr reset** `0x497280`: `[+0x20] = 0x65e924`, u16 `[+0x44] = 0`.
+- **Huge merged blob** `0x497390` (5659 bytes, 27504 decompile units) —
+  registered by address; likely several functions merged by analysis.
+- `0x498a30` ctor (0x65d6cc base tail), `0x498b60`/`0x498c30` dtor
+  twins (0x65d6d4 chain), `0x498de0` ctor (vptr 0x660d60, renderer
+  vtbl+0x58 call, member 0x660788).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
