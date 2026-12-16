@@ -138,7 +138,8 @@ extern "C" void __cdecl InitializeASI() {
     else Log("renderer API not found (system ddraw.dll?) - overlays/AO/flashlight-post disabled, game patches still active");
     RagdollInit();   // ragdoll config + skin hook (hit hook: GameFixInstall's PatchHitHooks)
     GameFixInstall();
-    EnhancedInstallManualMode();   // [Gameplay.ManualMode] (phase 4, manual mode first)
+    EnhancedInstallManualMode();   // [Gameplay.ManualMode] (phase 4)
+    EnhancedInstallRadio();        // [Gameplay.Radio]
     if (g_qolApi) {
         g_qolApi->onWindow(AsiWindowCb);
         g_qolApi->setPresentCallback(QolPresentFrame);
