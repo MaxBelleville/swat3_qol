@@ -672,6 +672,38 @@ Vtable-adjacent data: the floats between the member tables
 (0x3c888889 ≈ 1/60, 0x478ca000) are embedded constants, not slots —
 those "vtables" are short (2–3 methods) with data following.
 
+## Batch 16 — address-order sweep 0x401120–0x402080 (AmmoDefs internals)
+
+- **0x401120** `SWAT_FN_AMMOVSBODY_TOKEN_PARSE` (only caller 0x4018b0):
+  parses a parenthesized token `"(a, b, SIZE)"` — strips parens,
+  strtok on `","` then `")"`; stores `atof(a)*0.01` → [0],
+  `atof(b)*0.01` → [2], and size word → [1] as raw bits
+  (`"LTL"`→0, `"small"`→1, `"large"`→2). So an AmmoVsBody value is
+  (pct, size-class, pct).
+- **0x401260** `SWAT_FN_AMMOVSMATERIALS_TOKEN_PARSE` (only caller
+  0x401a60): same `(a, b, c)` shape; stores `atof(a)*0.01` → [0] and
+  TEXT_SETs the other two parts (material names, empty if `"0"`).
+- **0x401350** `SWAT_FN_DATATABLE_FIND` — standalone BST key lookup
+  (same 8-byte node walk as the parsers) returning the object ptr or
+  0. Only caller 0x444e70.
+- **0x401c30** `SWAT_FN_AMMODEFS_CLEANUP` (caller 0x4015a0) — destroys
+  the 33-entry (0x21) × 0x14 array at this+4 (`0x62a4c7` with elem
+  dtor 0x401c10) plus two smart-string releases.
+- **0x401ca0** `SWAT_FN_AMMODEFS_LINE_PARSE` (caller 0x4015a0) — tokenizes
+  an AmmoDefs line into 9 tokens: name (TEXT_SET; `"_throw_"` prefix →
+  flag at +700), then float/int fields at +0x298…+0x2b8 (atof/atoi,
+  one ×0.01), final computed/group token via `0x42d830` if `$`-prefixed
+  else literal, TEXT_SET.
+- **0x402020** `SWAT_FN_VEC8_BASE_DTOR` (caller 0x402000) — base-class
+  dtor for VEC8's parent: vptr=`0x65d3a4` (`SWAT_VT_VEC8_BASE`:
+  [0x402000, 0x401f90, 0x401fd0, 0x40f620, then derived slot0...]),
+  conditional `0x555c80(1)` free, `0x555c50()`. Derived VEC8 vtable
+  0x65d3b4 = base+0x10.
+- **0x402080** `SWAT_FN_BST_INSERT` (caller 0x4015a0) — inserts a u16
+  node index into the loader's BST (root at +0, nodes +8-byte stride,
+  names via object table at +0x1c/+0x2a0), linking parent/child
+  (`[2]`/`[3]` slots) — the builder counterpart to DATATABLE_FIND.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

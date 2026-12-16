@@ -51,6 +51,7 @@ static const uintptr_t SWAT_VT_WHEEL_DOOR = 0x668914;       // regular door vtab
 static const uintptr_t SWAT_VT_RM_FIELD_IMAGE = 0x663aec;   // briefing image field vtable (RMField::Apply)
 static const uintptr_t SWAT_VT_RM_FIELD_TEXT = 0x663d88;    // briefing text field vtable
 static const uintptr_t SWAT_VT_VEC8 = 0x65d3b4;             // vector-of-8-byte-elements class vtable
+static const uintptr_t SWAT_VT_VEC8_BASE = 0x65d3a4;        // VEC8 base vtable (derived = base+0x10)
 static const uintptr_t SWAT_VT_GROWBUF = 0x65d4ec;          // growable-buffer class vtable (ctor 0x409a90)
 static const uintptr_t SWAT_VT_406E10_BASE = 0x65d51c;      // base vtable set by ctor 0x406e10
 static const uintptr_t SWAT_VT_406E10_FINAL = 0x65ecdc;     // final vtable installed by 0x44ebc0 in that ctor chain
@@ -99,6 +100,14 @@ static const uintptr_t SWAT_FN_CLONEABLE_RETURN1 = 0x406dc0;       // return 1 (
 static const uintptr_t SWAT_FN_CLONEABLE_SCALAR_DELETING_DTOR = 0x406df0; // dtor 0x406e10 + free-if-flag
 static const uintptr_t SWAT_FN_CLONEABLE_CLONE = 0x406d00;         // clone factory: new 0x28, copy fields, construct
 static const uintptr_t SWAT_FN_VEC_PUSH_BACK = 0x555d10;          // generic dword-vector push_back (growbuf list)
+// AmmoDefs/data-table internals, batch 16
+static const uintptr_t SWAT_FN_AMMOVSBODY_TOKEN_PARSE = 0x401120;     // "(pct, pct, LTL|small|large)" -> {f, enum, f}
+static const uintptr_t SWAT_FN_AMMOVSMATERIALS_TOKEN_PARSE = 0x401260; // "(pct, mat, mat)" -> {f, text, text}
+static const uintptr_t SWAT_FN_DATATABLE_FIND = 0x401350;             // BST key lookup -> object ptr or 0
+static const uintptr_t SWAT_FN_AMMODEFS_CLEANUP = 0x401c30;           // destroy 33-entry array + strings
+static const uintptr_t SWAT_FN_AMMODEFS_LINE_PARSE = 0x401ca0;        // 9-token AmmoDefs line parser
+static const uintptr_t SWAT_FN_VEC8_BASE_DTOR = 0x402020;             // VEC8 base dtor (vptr SWAT_VT_VEC8_BASE)
+static const uintptr_t SWAT_FN_BST_INSERT = 0x402080;                 // BST insert u16 node (loader index builder)
 // MSVC CRT helpers (statically linked runtime, batch 3)
 static const uintptr_t SWAT_FN_CRT_FPU_CTRL_WORD = 0x638965;      // fstcw getter
 static const uintptr_t SWAT_FN_CRT_FPU_STATUS_WORD_A = 0x638948;  // fnstsw getter (twin of _B)
