@@ -71,6 +71,21 @@ boundaries inside the blob, not by REA.
 Giant analysis artifacts that are not real functions (kept as markers, never
 decompiled as functions): `0x4306e0` (spans 1.9 MB), `0x4312e0` (spans 262 KB).
 
+## Unmapped code (discovered after the first pass)
+
+The "0 true gaps" claim above only covered functions rizin already listed. A
+coverage subtraction over `.text` (function ranges removed from the section)
+found 4088 uncovered ranges / 742 KB, of which 1187 ranges >= 32 bytes were
+tested by attempting function creation (`af @ start`):
+
+- **276 new well-formed functions**, **51344 bytes** of previously unmapped code.
+- Full list: `notes/gap-code-candidates.json` (addr + size).
+- Many other ranges are data tables/jump tables/RTTI (e.g. the 128 KB block at
+  `0x639c60-0x6593ea` before `.rdata`), not code.
+
+These 276 functions need the normal sweep treatment (create in project, REA,
+name) - the "gap-code pass" of pass 2.
+
 ## What is NOT in this list
 
 - Unnamed functions inside already-swept ranges: none remain (was 70 before
