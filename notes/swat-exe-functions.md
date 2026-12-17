@@ -6370,6 +6370,18 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 
 162 functions Ghidra knows but rizin never promoted (same diff method). 160 created in the project with `af @ addr` (2 overlap neighbours after creation: 0x6065d2, 0x606740 - registered by flag). All 162 REA-decompiled in two parallel chunks. Bulk are again scalar-deleting dtors and vptr dtors reachable only via vtables, plus state-check helpers around +0x428/+0x4a4/+0x290 and the 0x62a776 registration wrappers. Remaining pass 2: 12 fragments + 23 merged blobs (notes/swat-gaps.md); >=0x639c60 Unwind@ fragments excluded.
 
+## Batch 115 - pass 2 fragments resolved (12)
+
+- REA `resolve_containing_procedure` + incoming references: all 12 fragments are `not_in_procedure` in Ghidra with zero incoming references. Rizin disassembly shows real code Ghidra never analyzed (only reachable via EH/unwind or vtable paths Ghidra skipped).
+- `0x56adf0`: real game function - three `[+0x14]` vtable calls with EM_ALLOC/EM_FREE (load helper, ret 4).
+- `0x583dd0`: real game function - reads a 0x18 record via `[+0x14]`, builds an entry from table lookups (`[edi+0x34]`, `[edi+0x4c]`), calls 0x571030 + VEC_PUSH_BACK, sets flag bit 4 (ret 8).
+- `0x62c844`: CRT wrapper `push 1; call 0x62c84d; ret`.
+- `0x62e7e8` / `0x62e994`: EH filter fragments - compare exception code `0xe06d7363` ('msc'); the latter also checks throw-info magic `0x19930520`.
+- `0x632670`: CRT float helper core (`fld xword` pair, exponent mask `0xe000000`); `0x632c26`/`0x632c39` are its x87-register-storing wrappers.
+- `0x63312e`: CRT fragment (status-word test `0x700`); `0x633334`: float-to-int helper (exponent test `0x7fff0000`).
+- `0x63477e`: fabs/compare fragment vs `[0x6c01de]`; `0x6347c1`: `frndint` rounding fragment (_ftol style).
+- Registry comments updated; FRAG names kept (pass 3 naming can refine). Pass 2 then has only the 23 merged blobs left, plus the 7 overlap entries whose in-project rename couldn't apply.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

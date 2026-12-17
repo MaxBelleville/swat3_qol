@@ -15583,40 +15583,40 @@ s 0x4312e0; afr SWAT_FN_BIG_4312E0
 CC giant analysis artifact  spans 262 KB  - marker only @ 0x4312e0
 f+ SWAT_FN_BIG_4312E0 1 @ 0x4312e0
 s 0x56adf0; afr SWAT_FN_FRAG_56ADF0
-CC REA-refused mapped address  fragment  @ 0x56adf0
+CC rizin-only fn  Ghidra-unanalyzed :  +0x14  load helper, EM_ALLOC/EM_FREE @ 0x56adf0
 f+ SWAT_FN_FRAG_56ADF0 1 @ 0x56adf0
 s 0x583dd0; afr SWAT_FN_FRAG_583DD0
-CC REA-refused mapped address  fragment  @ 0x583dd0
+CC rizin-only fn  Ghidra-unanalyzed : record builder + VEC_PUSH_BACK @ 0x583dd0
 f+ SWAT_FN_FRAG_583DD0 1 @ 0x583dd0
 s 0x62c844; afr SWAT_FN_FRAG_62C844
-CC REA-refused mapped address  fragment  @ 0x62c844
+CC CRT fragment: push 1  call 0x62c84d  ret  _amsg_exit wrapper  @ 0x62c844
 f+ SWAT_FN_FRAG_62C844 1 @ 0x62c844
 s 0x62e7e8; afr SWAT_FN_FRAG_62E7E8
-CC REA-refused mapped address  fragment  @ 0x62e7e8
+CC CRT EH filter fragment  cmp 0xe06d7363  @ 0x62e7e8
 f+ SWAT_FN_FRAG_62E7E8 1 @ 0x62e7e8
 s 0x62e994; afr SWAT_FN_FRAG_62E994
-CC REA-refused mapped address  fragment  @ 0x62e994
+CC CRT EH filter fragment  0xe06d7363 + throw-info 0x19930520  @ 0x62e994
 f+ SWAT_FN_FRAG_62E994 1 @ 0x62e994
 s 0x632670; afr SWAT_FN_FRAG_632670
-CC REA-refused mapped address  fragment  @ 0x632670
+CC CRT float helper core  fld xword pair, exp mask  @ 0x632670
 f+ SWAT_FN_FRAG_632670 1 @ 0x632670
 s 0x632c26; afr SWAT_FN_FRAG_632C26
-CC REA-refused mapped address  fragment  @ 0x632c26
+CC CRT wrapper: store x87 regs, call 0x632670 @ 0x632c26
 f+ SWAT_FN_FRAG_632C26 1 @ 0x632c26
 s 0x632c39; afr SWAT_FN_FRAG_632C39
-CC REA-refused mapped address  fragment  @ 0x632c39
+CC CRT wrapper: store x87 regs  swapped , call 0x632670 @ 0x632c39
 f+ SWAT_FN_FRAG_632C39 1 @ 0x632c39
 s 0x63312e; afr SWAT_FN_FRAG_63312E
-CC REA-refused mapped address  fragment  @ 0x63312e
+CC CRT fragment  status-word test 0x700  @ 0x63312e
 f+ SWAT_FN_FRAG_63312E 1 @ 0x63312e
 s 0x633334; afr SWAT_FN_FRAG_633334
-CC REA-refused mapped address  fragment  @ 0x633334
+CC CRT float-to-int helper fragment  exp test 0x7fff0000  @ 0x633334
 f+ SWAT_FN_FRAG_633334 1 @ 0x633334
 s 0x63477e; afr SWAT_FN_FRAG_63477E
-CC REA-refused mapped address  fragment  @ 0x63477e
+CC CRT fabs/compare fragment @ 0x63477e
 f+ SWAT_FN_FRAG_63477E 1 @ 0x63477e
 s 0x6347c1; afr SWAT_FN_FRAG_6347C1
-CC REA-refused mapped address  fragment  @ 0x6347c1
+CC CRT frndint rounding fragment  _ftol style  @ 0x6347c1
 f+ SWAT_FN_FRAG_6347C1 1 @ 0x6347c1
 s 0x6392e3; afr SWAT_FN_FN_6392E3
 f+ SWAT_FN_FN_6392E3 1 @ 0x6392e3

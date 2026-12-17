@@ -15,25 +15,28 @@ a full-binary rescan means `0x401000 0x65d000`.
 
 ## Fragments (`SWAT_FN_FRAG_*`)
 
-REA reports these as "mapped analysis address that is not a function entry":
-rizin/Cutter sees a function here, Ghidra does not. They are likely jump-table
-targets or tail fragments inside a neighbouring function. To resolve, open the
-*containing* function in Ghidra and map the fragment by address.
+Resolved in batch 115: REA `resolve_containing_procedure` returns
+`not_in_procedure` for all 12 and incoming references are empty - Ghidra never
+disassembled these bytes. Rizin disassembly shows real code reachable only via
+EH/unwind or vtable paths. Classifications (from rizin `pd`):
 
-| Address | Where |
+| Address | Classification |
 |---|---|
-| `0x56adf0` | 0x56xxx UI/sound cluster |
-| `0x583dd0` | 0x58xxx file/grid cluster |
-| `0x62c844` | CRT region |
-| `0x62e7e8` | CRT region |
-| `0x62e994` | CRT region |
-| `0x632670` | CRT region |
-| `0x632c26` | CRT region |
-| `0x632c39` | CRT region |
-| `0x63312e` | CRT region |
-| `0x633334` | CRT region |
-| `0x63477e` | CRT region |
-| `0x6347c1` | CRT region |
+| `0x56adf0` | game fn: `[+0x14]` load helper, EM_ALLOC/EM_FREE, ret 4 |
+| `0x583dd0` | game fn: 0x18-record builder + VEC_PUSH_BACK, ret 8 |
+| `0x62c844` | CRT: `push 1; call 0x62c84d; ret` |
+| `0x62e7e8` | CRT EH filter (`cmp 0xe06d7363`) |
+| `0x62e994` | CRT EH filter (`0xe06d7363` + throw-info `0x19930520`) |
+| `0x632670` | CRT float helper core (`fld xword`, exp mask) |
+| `0x632c26` | CRT wrapper storing x87 regs -> `0x632670` |
+| `0x632c39` | CRT wrapper, swapped store order -> `0x632670` |
+| `0x63312e` | CRT fragment (status-word `0x700` test) |
+| `0x633334` | CRT float-to-int fragment (exp test `0x7fff0000`) |
+| `0x63477e` | CRT fabs/compare fragment |
+| `0x6347c1` | CRT `frndint` rounding fragment |
+
+Pass 3 (naming) can refine the two game functions properly; the CRT fragments
+are library internals.
 
 ## Merged-blob markers
 
