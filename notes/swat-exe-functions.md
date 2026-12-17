@@ -2770,6 +2770,16 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **0x30-stride array family**: `0x4e65b0` alloc count*0x30, `0x4e6630` realloc, `0x4e66c0` free, `0x4e66e0` (4119), `0x4e69b0` find free, `0x4e6a40` first used, `0x4e6a80` next free, `0x4e6ac0` first free, `0x4e6af0` find, `0x4e6b50` (1567), `0x4e6ca0` apply, `0x4e6d10` (1908), `0x4e6e60` (990).
 - `0x4e3a10` (3646 B, 14039 units) and `0x4e4f00` (2847 B, 16485 units) are analysis-merged blobs — markers only.
 
+## Batch 83 — sweep 0x4e7000–0x4ef000 (team/officer AI core + element state machine)
+
+72 listed (0x4e9480 already named). 0x8000 window; pre-classify no trivial matches; 71 REA'd in parallel. Gaps deferred.
+
+- **Officer/team core around `DAT_006c9888`** (+0x1519c officer count): `0x4e8510` team iterate, `0x4e72c0` (3227, the fn wrapped by batch-79 `0x4c8240`), `0x4e7050` (1946), `0x4e7780` (3025), `0x4e7bc0` (6441), `0x4e8600` (10506), `0x4e8dd0` (2078), `0x4e8f80` (1106), `0x4e8fd0` char getter (switch, reads +0x1f), `0x4e9030` wrapper → `0x4e90b0` (3596), `0x4e92f0`, `0x4e93b0`.
+- **Element state machine** (state byte at [0], float at +8): `0x4e9410` reset (14 bytes), `0x4e9420` state-4 float compare, `0x4e9460` init state 1, `0x4e94a0` (799), `0x4e9500` reset (+0x358.. via 0x503ca0), `0x4ea450` check (state 2/4), `0x4ea480` apply, `0x4eaa10` set +0x478, `0x4eaa80` timer (`_DAT_006a76d0+0x448`), `0x4eaae0`/`0x4eab50` ftol compares, `0x4ec4b0` set 0xfe/0xfb.., `0x4ed030` reset (3x 0x503ca0).
+- **Big functions (tentative)**: `0x4e9560` (3178), `0x4e9820` (3264), `0x4e9aa0` (2342), `0x4e9cd0` (7445), `0x4ea4e0` (3562), `0x4ea670` (3457), `0x4ea830` (3887), `0x4eabe0` (1852), `0x4ead40` (1712), `0x4eaec0` (3707), `0x4ebc80` (2612), `0x4ebf60` (5524), `0x4ec950` (9069), `0x4ed060` (3876), `0x4ed470` (3165), `0x4ed6e0` (5065), `0x4edc20` (5897), `0x4ee130` (4601), `0x4ee360` (3370), `0x4ee540` (2646), `0x4ee760` (2723), `0x4ee960` (2866), `0x4eeb70` (6269), `0x4eef60` (2466, name-command fn).
+- **Small helpers**: `0x4e7570`/`0x4e7680` near-identical pair, `0x4e9c90` range get (4..6 → 0x502ff0), `0x4ea310` dir clamp -2..2 → +0x35c, `0x4ebc30` mode check (+0x300 1..3, not 3/4), `0x4ebc60` [+4] byte getter, `0x4ec6c0`/`0x4ec780`/`0x4ec820`/`0x4ec8b0` four near-identical 10000/40000 scale ladders, `0x4ec350` sentinel triple check, `0x4ec570` (1107), `0x4ed3d0` float compare vs `DAT_006c9888+0x278`, `0x4edb30` returns 0, `0x4edb40` (1257), `0x4ee100` init pair 0/1, `0x4ee110` calls angle helpers 0x4d6cf0/0x4d7380.
+- **`0x4eb0b0`** (2744 B, 15079 units) is an analysis-merged blob — marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
