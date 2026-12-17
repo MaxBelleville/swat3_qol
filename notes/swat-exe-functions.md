@@ -5059,6 +5059,69 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - `0x62f831` (19634 units) is an analysis-merged blob - marker only.
 - Everything else auto-named `SWAT_FN_FN_<addr>` for the naming pass.
 
+## Batch 108 — sweep 0x637000-0x647000 (0x10000 window; CRT tail + import thunks)
+
+- `0x637089` SWAT_FN_FN_637089
+- `0x6370f6` SWAT_FN_FN_6370F6
+- `0x63714f` SWAT_FN_FN_63714F
+- `0x6371b8` SWAT_FN_FN_6371B8
+- `0x637288` SWAT_FN_FN_637288
+- `0x6373ab` SWAT_FN_FN_6373AB
+- `0x637427` SWAT_FN_FN_637427
+- `0x6374a6` SWAT_FN_FN_6374A6
+- `0x6374e8` SWAT_FN_FN_6374E8
+- `0x6375c5` SWAT_FN_FN_6375C5
+- `0x637917` SWAT_FN_FN_637917
+- `0x6379ea` SWAT_FN_FN_6379EA
+- `0x637a7c` SWAT_FN_FN_637A7C
+- `0x637abe` SWAT_FN_FN_637ABE
+- `0x637b47` SWAT_FN_FN_637B47
+- `0x637bc4` SWAT_FN_FN_637BC4
+- `0x637da4` SWAT_FN_CRT_ADD_12 — ___add_12
+- `0x637e5d` SWAT_FN_FN_637E5D
+- `0x637f24` SWAT_FN_FN_637F24
+- `0x638144` SWAT_FN_FN_638144
+- `0x6381c0` SWAT_FN_FN_6381C0
+- `0x638453` SWAT_FN_FN_638453
+- `0x638706` SWAT_FN_FN_638706
+- `0x63891d` SWAT_FN_FN_63891D
+- `0x638945` SWAT_FN_RET0_638945 — returns 0
+- `0x638988` SWAT_FN_FN_638988
+- `0x6389e0` SWAT_FN_FN_6389E0
+- `0x638ab0` SWAT_FN_FN_638AB0
+- `0x638bd5` SWAT_FN_CRT_MBSNBICOLL — __mbsnbicoll
+- `0x638c14` SWAT_FN_FN_638C14
+- `0x638c82` SWAT_FN_FN_638C82
+- `0x638ce3` SWAT_FN_FN_638CE3
+- `0x638f60` SWAT_FN_FN_638F60
+- `0x6390e7` SWAT_FN_FN_6390E7
+- `0x63913f` SWAT_FN_FN_63913F
+- `0x6391a6` SWAT_FN_FN_6391A6
+- `0x63923d` SWAT_FN_FN_63923D
+- `0x639270` SWAT_FN_RTLUNWIND — RtlUnwind
+- `0x639276` SWAT_FN_DSOUND_CREATE_THUNK — DirectSoundCreate thunk
+- `0x63927c` SWAT_FN_DDRAW_ENUM_THUNK — DirectDrawEnumerateA thunk
+- `0x639282` SWAT_FN_DDRAW_CREATE_THUNK — DirectDrawCreate thunk
+- `0x639290` SWAT_FN_CRT_MEMCCPY — __memccpy
+- `0x6392e3` SWAT_FN_FN_6392E3
+- `0x63931a` SWAT_FN_FN_63931A
+- `0x639451` SWAT_FN_FN_639451
+- `0x639509` SWAT_FN_FN_639509
+- `0x6397c4` SWAT_FN_FN_6397C4
+- `0x639861` SWAT_FN_FN_639861
+- `0x6399f6` SWAT_FN_FN_6399F6
+- `0x639a68` SWAT_FN_FN_639A68
+- `0x639b0d` SWAT_FN_FN_639B0D
+- `0x639b50` SWAT_FN_FN_639B50
+- `0x639bcb` SWAT_FN_FN_639BCB
+
+67 listed (12 named, 2 library auto-filtered); sweep_plan: 1 ret0 stub (`0x638945`), no hash dups; 52 REA'd in parallel in two chunks. Gaps deferred.
+
+- CRT tail: locale/collation (`__mbsnbicoll`, `__memccpy`, `___add_12`), wide-char and multibyte conversion helpers (`0x638c14`, `0x638ce3` LCID, `0x638f60`, `0x639509` LPCSTR), numeric parsing (`0x639861`, `0x6399f6`, `0x639bcb`), `0x639a68` LPSTR/LPCSTR/DWORD.
+- Import thunks in the CRT tail: `0x639270` RtlUnwind, `0x639276` DirectSoundCreate, `0x63927c` DirectDrawEnumerateA, `0x639282` DirectDrawCreate.
+- Big workers: `0x6381c0` (5216), `0x637f24` (4979), `0x638ce3` (4427), `0x6375c5` (4228), `0x638453` (3840), `0x639509` (3643), `0x638706` (3106).
+- No merged blob in this range.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
