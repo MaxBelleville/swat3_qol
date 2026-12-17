@@ -69,6 +69,12 @@ hub makes every caller easier to read.
   to 3B; ambiguous hubs (e.g. `0x5aa060`, `0x5e2d50`) to 3C.
   MD5 names corroborated by the pre-existing `SWAT_FN_MD5_UPDATE` family
   at `0x5b80xx`.
+- **3A-4**: ranks 121-160; 13 renamed (find-by-name pair `0x622ab0`/`0x622b00`
+  — corroborated by the pass-1 find-by-name family at `0x439440` etc.,
+  addref copy/assign pair, list-erase, CRT `_itoa` and time helper,
+  vector-grow, multi-vptr dtor, 6-byte compare). Deferred 27: `0x5aa270`
+  to the string family and `0x622b80` to the `0x622xxx` find family (3B);
+  huge init bodies `0x5ece40`/`0x5dca00` and other ambiguous hubs to 3C.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

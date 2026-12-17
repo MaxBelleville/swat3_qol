@@ -6429,6 +6429,24 @@ Ranks 41-80 of the centrality queue decompiled with deeper reads (1500-char head
 
 Ranks 81-120 decompiled (REA heads, 1500-char pages; fuller second pages for 0x62bcae/0x55ff40/0x5aea00). Renamed only the confidently identified subset (14); the other 26 stay queued. Deferred: 5b9xxx serializer/stream family (0x5b9f20, 0x5b97a0, 0x5b9df0, 0x5cea90, 0x5cead0) and 55xxxx get-or-create map family (0x55db90, 0x55e060, 0x55a520) and 4e7xxx spatial-grid family (0x4e7050, 0x4e72c0, 0x503d20) go to 3B subsystem clusters; event-state setter 0x5e2d50, string-insert core 0x5aa060, ctor 0x5ed8c0-adjacent members and other ambiguous mid-size hubs go to 3C deep reads. MD5 round functions identified by their exact Boolean/rotate formulas. Phase definitions updated in notes/pass3-naming.md: 3B = subsystem clusters (rizin + REA + rz-ghidra), 3C = deep full-body + procedure_callers reads for ambiguous hubs (REA + Ghidra).
 
+## Batch 3A-4 — pass 3A-4: rename ranks 121-160 centrality hubs (confident subset)
+
+- `0x401fb0` SWAT_FN_RELEASE_MEMBER_401FB0 — was SWAT_FN_FN_401FB0 - if flag byte and member ptr set, vcall member[0](1) (tentative)
+- `0x44ee60` SWAT_FN_VECTOR_GROW_44EE60 — was SWAT_FN_FN_44EE60 - alloc new buffer, copy old, free old, capacity = size
+- `0x54bd10` SWAT_FN_DTOR_6649C8 — was SWAT_FN_FN_54BD10 - multi-vptr dtor (first vptr 0x6649c8, final 0x65d6cc)
+- `0x5af8e0` SWAT_FN_HAS_ID_5AF8E0 — was SWAT_FN_FN_5AF8E0 - return *(this+0x20) != -1 (tentative)
+- `0x5b2020` SWAT_FN_COMPARE_6B_5B2020 — was SWAT_FN_FN_5B2020 - lexicographic compare of 6 bytes at +0x16 (-1/0/1)
+- `0x5b5800` SWAT_FN_ADDREF_COPY_5B5800 — was SWAT_FN_FN_5B5800 - copy shared ptr, InterlockedIncrement refcount at +4
+- `0x5b64c0` SWAT_FN_ADDREF_ASSIGN_5B64C0 — was SWAT_FN_FN_5B64C0 - assign shared ptr with InterlockedIncrement
+- `0x5c0850` SWAT_FN_LIST_ERASE_5C0850 — was SWAT_FN_FN_5C0850 - unlink list node, release, free, count--, return next
+- `0x5e70e0` SWAT_FN_SET_STANCE_BY_NAME_5E70E0 — was SWAT_FN_FN_5E70E0 - posture/stance string lookup ("standing" table) sets byte +0xdf0, 0 on miss (tentative)
+- `0x622ab0` SWAT_FN_FIND_INDEX_BY_NAME_622AB0 — was SWAT_FN_FN_622AB0 - find by vcall-name strcmp, return index or -1
+- `0x622b00` SWAT_FN_FIND_BY_NAME_622B00 — was SWAT_FN_FN_622B00 - find by vcall-name strcmp, return object ptr
+- `0x62c3d9` SWAT_FN_CRT_ITOA_62C3D9 — was SWAT_FN_FN_62C3D9 - _itoa wrapper (sign flag when radix==10 and value<0)
+- `0x62d225` SWAT_FN_CRT_TIME_62D225 — was SWAT_FN_FN_62D225 - CRT time helper: caches local/system time + DST flag, converts to time_t
+
+Ranks 121-160 decompiled (REA heads, 1500-char pages; fuller second pages for 0x54bd10/0x62d225/0x5e70e0/0x44ee60). Renamed only the confidently identified subset (13); the other 27 stay queued. Deferred: 0x5aa270 joins the 0x5aa060 string family and 0x622b80 the 0x622xxx find-family (3B clusters); huge init bodies 0x5ece40/0x5dca00 (which calls 0x5ece40 first) and other ambiguous mid-size hubs go to 3C deep reads. 0x54bd10 confirmed as a multi-vptr destructor from its EH frame, member releases and final vptr 0x65d6cc.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
