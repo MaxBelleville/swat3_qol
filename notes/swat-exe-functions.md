@@ -6464,6 +6464,21 @@ Ranks 121-160 decompiled (REA heads, 1500-char pages; fuller second pages for 0x
 
 Ranks 161-200 decompiled (REA heads, 1500-char pages; inner-callee heads for 0x62b2ea/0x62b477 and tail page for 0x5053e0). Renamed only the confidently identified subset (12); the other 28 stay queued. Deferred: 0x5a9950/0x5b7600 shared-ptr node family (vptr 0x6665fc), 0x5d4bf0/0x5d5690 compare family and the 0x536ab0-adjacent UI list family go to 3B; spatial-grid bodies (0x4e0bf0, 0x4efdc0, 0x4f2090) and other ambiguous hubs go to 3C. 0x62d919 is a Ghidra Library Function match (VS2003/2005 exception::~exception). The locked CRT wrappers were identified from their inner callees: 0x62b477 validates whence 0/1/2 and sets errno 0x16 (EINVAL) via 0x632213, i.e. _fseek; 0x62b2ea is its _ftell-style inner (_lseek(fd,0,SEEK_CUR)).
 
+## Batch 3A-6 — pass 3A-6: rename ranks 201-240 centrality hubs (confident subset)
+
+- `0x51fd50` SWAT_FN_CLAMPED_ADD_51FD50 — was SWAT_FN_FN_51FD50 - field += arg clamped to [0, vcall-max - base] (tentative)
+- `0x557540` SWAT_FN_VECTOR_ASSIGN_557540 — was SWAT_FN_FN_557540 - free old buffer, alloc count*32, copy elements, store count/tag
+- `0x571a70` SWAT_FN_RESET_AABB_571A70 — was SWAT_FN_FN_571A70 - reset bounds to +/-1e8 sentinel triplets (tentative)
+- `0x59db40` SWAT_FN_DTOR_666470 — was SWAT_FN_FN_59DB40 - dtor (vptr 0x666470), releases member refcount
+- `0x5d48c0` SWAT_FN_FIND_LAST_BIT_5D48C0 — was SWAT_FN_FN_5D48C0 - (idx-1)*32 + bit-length of word[idx] (tentative)
+- `0x5d4f20` SWAT_FN_BITSET_CLEAR_5D4F20 — was SWAT_FN_FN_5D4F20 - zero word ptr, count short and flag byte (tentative)
+- `0x5e0db0` SWAT_FN_SET_BIT_5E0DB0 — was SWAT_FN_FN_5E0DB0 - clamp n to 24, store 1<<n at +0xc and pack into +10 low bits (tentative)
+- `0x62b078` SWAT_FN_CRT_FREAD_62B078 — was SWAT_FN_FN_62B078 - locked _fread wrapper (inner reads size*count from FILE)
+- `0x62c02e` SWAT_FN_CRT_TOUPPER_62C02E — was SWAT_FN_FN_62C02E - _toupper (a-z -> A-Z, locale-lock fallback)
+- `0x633be8` SWAT_FN_CRT_LSEEK_633BE8 — was SWAT_FN_FN_633BE8 - _lseek (fd->HANDLE, SetFilePointer, errno EBADF=9)
+
+Ranks 201-240 decompiled (REA heads, 1500-char pages; inner-callee head for 0x62b0a7 and tail page for 0x557540). Renamed only the confidently identified subset (10); the other 30 stay queued. Deferred: string family (0x5a9f90, 0x5b9900, 0x5a8ea0, 0x5dbf60), 5d4xxx bitset family beyond the two named helpers (0x5d55d0, 0x5d5820), twin ctors 0x5b2f70/0x5b3680 (both vptr 0x666588, different overloads - 3B cluster) and 5b9d00 serializer companion go to 3B; spatial-grid bodies and other ambiguous hubs go to 3C. Queue estimate (computed this batch): score>=10 ends at rank 584 (~9 more 40-batches after this one), score>=5 ends at rank 1217 (~25 more), score>=3 bulk ends ~rank 2366; 925 score-0 entries have no xrefs at all and are not 3A material.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -1585,7 +1585,7 @@
 },
 "0da94afc378ca548a6e5f06059559735": {
 "addr": "0x59db40",
-"name": "SWAT_FN_FN_59DB40"
+"name": "SWAT_FN_DTOR_666470"
 },
 "0dbb1fc1e3f125a7cdc681cc59f1615d": {
 "addr": "0x563840",
@@ -2917,7 +2917,7 @@
 },
 "1b1a409f205ec2596191279ab8508fe8": {
 "addr": "0x633be8",
-"name": "SWAT_FN_FN_633BE8"
+"name": "SWAT_FN_CRT_LSEEK_633BE8"
 },
 "1b25967d943ee533d4369e5e96c81fe5": {
 "addr": "0x4b62f0",
@@ -3585,7 +3585,7 @@
 },
 "217e3647a7ea8c2a9ff85472e7af293e": {
 "addr": "0x5d4f20",
-"name": "SWAT_FN_FN_5D4F20"
+"name": "SWAT_FN_BITSET_CLEAR_5D4F20"
 },
 "218219763518e2e22a431f8128a1a27b": {
 "addr": "0x5d1e80",
@@ -9365,7 +9365,7 @@
 },
 "57d5868bf857747a1e3570fec0b63d04": {
 "addr": "0x5d48c0",
-"name": "SWAT_FN_FN_5D48C0"
+"name": "SWAT_FN_FIND_LAST_BIT_5D48C0"
 },
 "57e0e7d0947b7dac8e4cf9e3684e572f": {
 "addr": "0x4b5690",
@@ -12913,7 +12913,7 @@
 },
 "79ec6d3ffed5a125fb17d4d992d3ffc2": {
 "addr": "0x62c02e",
-"name": "SWAT_FN_FN_62C02E"
+"name": "SWAT_FN_CRT_TOUPPER_62C02E"
 },
 "79ed0c820ca1bdd5ef0ab529595fd659": {
 "addr": "0x472fd0",
@@ -15425,7 +15425,7 @@
 },
 "91fc92861b772bbdc1d01b23a41c6f20": {
 "addr": "0x557540",
-"name": "SWAT_FN_FN_557540"
+"name": "SWAT_FN_VECTOR_ASSIGN_557540"
 },
 "921fe2d871cdee682974c8c2f8f5131c": {
 "addr": "0x5feb00",
@@ -16045,7 +16045,7 @@
 },
 "987bc3f784b011c3d57658fc8f67f6ea": {
 "addr": "0x571a70",
-"name": "SWAT_FN_FN_571A70"
+"name": "SWAT_FN_RESET_AABB_571A70"
 },
 "988623cf0d41c0429341eec5291702c3": {
 "addr": "0x534510",
@@ -22681,7 +22681,7 @@
 },
 "d37d30982cd44d80d7341e6d1e6eab9f": {
 "addr": "0x51fd50",
-"name": "SWAT_FN_FN_51FD50"
+"name": "SWAT_FN_CLAMPED_ADD_51FD50"
 },
 "d3916c2ec7cdd48cea7875fa1c140c5b": {
 "addr": "0x4e26b0",
@@ -23561,7 +23561,7 @@
 },
 "db5c4933d4d0b7959618c189a30615c7": {
 "addr": "0x5e0db0",
-"name": "SWAT_FN_FN_5E0DB0"
+"name": "SWAT_FN_SET_BIT_5E0DB0"
 },
 "db6a7d934a90200664056d8ba0c21155": {
 "addr": "0x437d10",
@@ -24877,7 +24877,7 @@
 },
 "e6fb73e7b544d0aac2f6ef971446259c": {
 "addr": "0x62b078",
-"name": "SWAT_FN_FN_62B078"
+"name": "SWAT_FN_CRT_FREAD_62B078"
 },
 "e6ff4d58543a2cef764450c04086d3d2": {
 "addr": "0x62d225",

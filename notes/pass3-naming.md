@@ -81,6 +81,10 @@ hub makes every caller easier to read.
   class alongside pass-1 `SWAT_FN_STRING_ERASE` at `0x4659b0` — list pop-front,
   percent-roll). Deferred 28: shared-ptr node family `0x5a9950`/`0x5b7600` and
   `0x5d4xxx` compare family to 3B; spatial-grid bodies to 3C.
+- **3A-6**: ranks 201-240; 10 renamed (CRT `_toupper`/`_lseek`/`_fread` locked
+  wrapper, dtor `0x666470`, vector-assign, bitset helpers). Deferred 30:
+  string family and twin `0x666588` ctors (`0x5b2f70`/`0x5b3680`) to 3B;
+  spatial-grid bodies to 3C.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.
@@ -90,3 +94,17 @@ Per-function lists are in the matching batch entries in
 Recompute anytime with the `aaa; axlj` recipe above on a disposable copy of
 the latest named project. Extending the queue: names matching
 `^SWAT_FN_FN_[0-9A-F]+$` are the remaining placeholders.
+
+### Remaining 3A estimate (computed at 3A-6)
+
+Queue snapshot: 3,487 entries. Score cutoffs (last rank with that score):
+
+- score>=20 ends rank 279 — **1 more batch** (3A-7 covers to rank 280)
+- score>=10 ends rank 584 — **~9 more 40-rank batches** after 3A-6
+- score>=5 ends rank 1,217 — **~25 more batches**
+- score>=3 bulk ends ~rank 2,366 — ~53 more batches, sharply diminishing
+  returns (mostly score-3 vtable-only dtors/EH fragments)
+- 925 entries score 0 (no xrefs at all) — not 3A material; 3B/3C or leave
+
+Practical suggestion: run 3A through score>=10 (ranks to ~584), then switch
+to 3B clusters; the long score 3-9 tail is better renamed as families.
