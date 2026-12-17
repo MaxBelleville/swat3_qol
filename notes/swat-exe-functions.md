@@ -4317,6 +4317,117 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - Small field kit around +0x9ec/+0x9f0/+0x9f4: `0x5e3040` copy, `0x5e3270` clear, `0x5e32c0` check, `0x5e32f0`/`0x5e3310` checks, `0x5e3380` clear.
 - `0x5dca00` (29912 units) is an analysis-merged blob - marker only.
 
+## Batch 103 — sweep 0x5e7000-0x5f7000 (0x10000 window; sound/UI wrappers + math)
+
+- `0x5e70e0` SWAT_FN_FN_5E70E0
+- `0x5e7190` SWAT_FN_FN_5E7190
+- `0x5e72d0` SWAT_FN_FN_5E72D0
+- `0x5e75d0` SWAT_FN_FN_5E75D0
+- `0x5e77b0` SWAT_FN_FN_5E77B0
+- `0x5e78a0` SWAT_FN_FN_5E78A0
+- `0x5e7990` SWAT_FN_FN_5E7990
+- `0x5e7a60` SWAT_FN_FN_5E7A60
+- `0x5e7d30` SWAT_FN_FN_5E7D30
+- `0x5e7fa0` SWAT_FN_FN_5E7FA0
+- `0x5e80c0` SWAT_FN_FN_5E80C0
+- `0x5e8220` SWAT_FN_FN_5E8220
+- `0x5e84e0` SWAT_FN_FN_5E84E0
+- `0x5e86c0` SWAT_FN_WRAP_623040 — calls 0x623040
+- `0x5e86d0` SWAT_FN_WRAP_622F30 — calls 0x622f30
+- `0x5e86e0` SWAT_FN_WRAP_623250 — calls 0x623250
+- `0x5e86f0` SWAT_FN_WRAP_623150 — calls 0x623150
+- `0x5e8700` SWAT_FN_WRAP_623E30 — calls 0x623e30
+- `0x5e8710` SWAT_FN_WRAP_623E40 — calls 0x623e40
+- `0x5e8720` SWAT_FN_WRAP_623B40 — calls 0x623b40
+- `0x5e8830` SWAT_FN_FN_5E8830
+- `0x5e8d60` SWAT_FN_ANGLE_NORM_D — normalize angle to 2pi
+- `0x5e93d0` SWAT_FN_FN_5E93D0
+- `0x5e9a60` SWAT_FN_FN_5E9A60
+- `0x5e9c50` SWAT_FN_FN_5E9C50
+- `0x5e9c70` SWAT_FN_FN_5E9C70
+- `0x5e9cc0` SWAT_FN_FN_5E9CC0
+- `0x5e9ce0` SWAT_FN_WRAP_622A30 — calls 0x622a30
+- `0x5e9d00` SWAT_FN_FN_5E9D00
+- `0x5e9d10` SWAT_FN_FN_5E9D10
+- `0x5e9d40` SWAT_FN_FN_5E9D40
+- `0x5e9d80` SWAT_FN_FN_5E9D80
+- `0x5e9db0` SWAT_FN_FN_5E9DB0
+- `0x5e9eb0` SWAT_FN_FN_5E9EB0
+- `0x5ea130` SWAT_FN_FN_5EA130
+- `0x5ea190` SWAT_FN_FN_5EA190
+- `0x5ea1f0` SWAT_FN_FN_5EA1F0
+- `0x5ea370` SWAT_FN_FN_5EA370
+- `0x5eaa00` SWAT_FN_FN_5EAA00
+- `0x5eaa30` SWAT_FN_FN_5EAA30
+- `0x5ead90` SWAT_FN_FN_5EAD90
+- `0x5eae20` SWAT_FN_FN_5EAE20
+- `0x5eaf00` SWAT_FN_FN_5EAF00
+- `0x5eb200` SWAT_FN_FN_5EB200
+- `0x5eb280` SWAT_FN_FN_5EB280
+- `0x5eb2b0` SWAT_FN_FN_5EB2B0
+- `0x5eb2e0` SWAT_FN_FN_5EB2E0
+- `0x5eb300` SWAT_FN_FN_5EB300
+- `0x5eb350` SWAT_FN_CTOR_HEAP_5EB350 — ctor (0x555bd0(0x14) + vptr)
+- `0x5eb370` SWAT_FN_FN_5EB370
+- `0x5eb8e0` SWAT_FN_FN_5EB8E0
+- `0x5ec330` SWAT_FN_FN_5EC330
+- `0x5ec350` SWAT_FN_FN_5EC350
+- `0x5ec690` SWAT_FN_FN_5EC690
+- `0x5ece40` SWAT_FN_FN_5ECE40
+- `0x5ed8c0` SWAT_FN_FN_5ED8C0
+- `0x5eda60` SWAT_FN_FN_5EDA60
+- `0x5ee4f0` SWAT_FN_FN_5EE4F0
+- `0x5ee590` SWAT_FN_FN_5EE590
+- `0x5ee9b0` SWAT_FN_FN_5EE9B0
+- `0x5eeb70` SWAT_FN_FN_5EEB70
+- `0x5ef4d0` SWAT_FN_LOG_5EF4D0 — calls 0x403300 (log)
+- `0x5ef500` SWAT_FN_FN_5EF500
+- `0x5ef5c0` SWAT_FN_FN_5EF5C0
+- `0x5ef9c0` SWAT_FN_FN_5EF9C0
+- `0x5efc70` SWAT_FN_FN_5EFC70
+- `0x5f0130` SWAT_FN_FN_5F0130
+- `0x5f02d0` SWAT_FN_FN_5F02D0
+- `0x5f08b0` SWAT_FN_FN_5F08B0
+- `0x5f0ac0` SWAT_FN_FN_5F0AC0
+- `0x5f1090` SWAT_FN_FN_5F1090
+- `0x5f1200` SWAT_FN_FN_5F1200
+- `0x5f1300` SWAT_FN_FN_5F1300
+- `0x5f16a0` SWAT_FN_FN_5F16A0
+- `0x5f26c0` SWAT_FN_FN_5F26C0
+- `0x5f2b70` SWAT_FN_FN_5F2B70
+- `0x5f2da0` SWAT_FN_FN_5F2DA0
+- `0x5f2dc0` SWAT_FN_FN_5F2DC0
+- `0x5f3090` SWAT_FN_FN_5F3090
+- `0x5f3120` SWAT_FN_FN_5F3120
+- `0x5f37c0` SWAT_FN_FN_5F37C0
+- `0x5f3800` SWAT_FN_FN_5F3800
+- `0x5f3a50` SWAT_FN_FN_5F3A50
+- `0x5f4030` SWAT_FN_FN_5F4030
+- `0x5f4230` SWAT_FN_FN_5F4230
+- `0x5f45f0` SWAT_FN_FN_5F45F0
+- `0x5f46c0` SWAT_FN_FN_5F46C0
+- `0x5f4850` SWAT_FN_FN_5F4850
+- `0x5f4920` SWAT_FN_FN_5F4920
+- `0x5f4c40` SWAT_FN_FN_5F4C40
+- `0x5f4de0` SWAT_FN_FN_5F4DE0
+- `0x5f50f0` SWAT_FN_FN_5F50F0
+- `0x5f5200` SWAT_FN_FN_5F5200
+- `0x5f5500` SWAT_FN_FN_5F5500
+- `0x5f5840` SWAT_FN_FN_5F5840
+- `0x5f5ac0` SWAT_FN_FN_5F5AC0
+- `0x5f64d0` SWAT_FN_FN_5F64D0
+- `0x5f66d0` SWAT_FN_FN_5F66D0
+- `0x5f68a0` SWAT_FN_FN_5F68A0
+- `0x5f6cf0` SWAT_FN_FN_5F6CF0
+
+103 listed (3 named); sweep_plan: no trivial stubs, no hash dups; 100 REA'd in parallel in three chunks. Gaps deferred.
+
+- Sound/UI wrappers: `0x5e86c0`-`0x5e8720` seven 67-unit forwards to 0x62xxxx (`0x623040`, `0x622f30`, `0x623250`, `0x623150`, `0x623e30`, `0x623e40`, `0x623b40`).
+- Math kit: `0x5e72d0` (3486, 2 floats), `0x5e75d0`, `0x5e7a60` (float10), `0x5e8830`, `0x5e9a60`, `0x5f26c0` (4899, float*), `0x5f2da0`, `0x5e8d60` angle normalize (dup of 0x578ad0).
+- Big workers: `0x5ece40` (12176), `0x5eda60` (10201), `0x5eb370` (5879), `0x5ec350` (3367), `0x5f4920` (5909), `0x5f68a0` (4497), `0x5e8220` (3780).
+- Ctors/misc: `0x5eb350` heap ctor (0x555bd0(0x14)), `0x5e9ce0` -> 0x622a30, `0x5ef4d0` -> 0x403300, `0x5e9cc0` checks +0x9a8.
+- No merged blob in this range.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
