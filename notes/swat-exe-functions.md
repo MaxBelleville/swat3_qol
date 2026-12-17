@@ -2851,6 +2851,16 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - Misc: `0x534450` bounds-9 get (default 0xfffffffe), `0x534710` clamp(count-1), `0x534aa0` dtor (0x43fb90), `0x534ac0` ctor (0x555bd0(0x14), vptr 0x663434), `0x5356d0` rect store, `0x5354c0` loop (+0x98 count), `0x536720` flag test (0xa0000000), `0x536880`/`0x5368c0`/`0x536970`/`0x536a10` callback wrappers (0x54be60 / 0x425070 with FUN_409d.. callbacks), `0x536ab0` switch (0x556070).
 - `0x527140` (26378 units) marker only.
 
+## Batch 91 — sweep 0x537000–0x547000 (0x10000 window; UI class family continued)
+
+83 listed (3 named). sweep_plan: 1 thunk (`0x540a00` → 0x44ebc0) auto-classified, no hash dups. 79 REA'd in parallel. Gaps deferred.
+
+- UI widget classes continued: ~20 EH ctors (`0x537a90`…`0x546be0`), vptr dtors (`0x5389c0` @0x663c40 → 0x534c10, `0x53f8c0` @0x664218 → 0x536440, `0x545e30` @0x664570 → 0x54d980), vptr ctors (`0x538950` @0x663c40, `0x541540` @0x664418).
+- Global list iteration over `DAT_006ca388`: `0x5377e0`, `0x537840`.
+- Big workers: `0x537240` (5667), `0x5378a0` (4475), `0x538500` (3920), `0x53b9d0` (6503), `0x53c340` (5365), `0x53fa40` (6942), `0x5403b0` (5713), `0x543000` (5778, GetTickCount), `0x545e40` (2958).
+- Misc: `0x537c10`/`0x53ee30` init helpers (0x534ae0 + zeroed slots), `0x537db0` (+0xbc compare), `0x539a40` memcpy-ish, `0x53c7c0` stores +0x108, `0x53e260` (+0x34 → 0x536ab0), `0x53e2e0` (+0x44/+0x45 pair), `0x542940` 10-iter loop, `0x542b90` CHAR[2048] buffer, `0x542ca0` (0x439340), `0x545d60` (+0xa0/+0x94).
+- `0x53c800` (20707 units) marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
