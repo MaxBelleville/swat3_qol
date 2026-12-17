@@ -2831,6 +2831,17 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Per-officer getters** (i*0x138 from `DAT_006c9888`): `0x516b60` u16 +0x58, `0x516b90` u16 +0x6c, `0x516bc0` dword +0x80, `0x516bf0` dword +0x34 (all return defaults out of range); `0x5165e0` checks +0x34.
 - **Misc**: `0x50f760` (calls 0x4e5a20), `0x515dd0` (0x4e6ef0 + 0x42ebd0), `0x5161e0` sprintf switch on +0x14, `0x516c20` (603), `0x516d80` ctor with EH.
 
+## Batch 89 — sweep 0x517000–0x527000 (0x10000 window; UI/MissionPack class family)
+
+87 listed (1 named). First run of the `tools/sweep_plan.py` fast pass: no trivial stubs, no byte-hash duplicates (DB seeded with 2833 hashes from 0x401000–0x517000). 86 REA'd in parallel. Gaps deferred.
+
+- ~25 EH ctors with vptr stores (`0x5172b0`…`0x523120`) registered `CTOR_<addr>`.
+- Big workers: `0x518350` (5775), `0x518080` (3419), `0x51aab0` (2124), `0x51ace0` (3349), `0x51caa0` (4415), `0x51e9d0` (5572), `0x526a50` (5853), plus mid-size fns by address.
+- Math/vector kit: `0x51ce50` 3-float scale, `0x51f590` float pair op, `0x51fd50` accumulator (+0xd), `0x51af80` 5-dword copy.
+- Small dtors setting vptrs: `0x522550` (0x66363c), `0x522a00` (0x6636f4), `0x525970` (0x663844), each calling a base dtor.
+- String/parse: `0x522700` _strstr wrapper, `0x522780`/`0x522800` param-in-{0,3} checks.
+- `0x5214e0` GetTickCount timer.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
