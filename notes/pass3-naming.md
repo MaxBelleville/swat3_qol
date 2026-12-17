@@ -26,6 +26,16 @@ hub makes every caller easier to read.
   12.2 sleigh format). REA remains the decompiler.
 - REA `procedure_callers` corroborates individual hubs when the rizin graph
   is ambiguous.
+- **Fast batch pipeline (added at 3B-1):** the bottleneck is rizin project
+  loads (~2.2 s load, ~5.9 s load+save of the 40 MB `.rzdb`). Full `--apply`
+  reloads per ~500-line chunk (~36 loads + bisect re-runs) and full `record`
+  re-hashes all 6,864 functions (~35 more loads). For rename batches against
+  a copy of the previous named project, use instead:
+  `rizin_import_symbols.py --apply-delta <copy> <exe> <names.json>` (one
+  load+save; measured 8.6 s for 25 symbols, names verified identical to the
+  full-apply project) and `sweep_plan.py record-names <copy> <exe> <names.json>`
+  (one `aflj` + one `pxj` chunk; measured 6.2 s, DB byte-identical). Keep the
+  full `--apply`/`record` for new-symbol batches and periodic regeneration.
 
 ### 3A naming method (heads, REA)
 

@@ -4,6 +4,8 @@
 Usage:
   python3 tools/sweep_plan.py plan   <project.rzdb> <swat.exe> <start> <end>
   python3 tools/sweep_plan.py record <project.rzdb> <swat.exe> <start> <end>
+  python3 tools/sweep_plan.py record-names <project.rzdb> <swat.exe> <names.json>
+    (fast path for rename batches: hash only the listed addresses)
 
 `plan` lists the functions in [start,end) via rizin `aflj`, pulls each
 unnamed function's bytes (`pxj`), then:
@@ -131,13 +133,16 @@ def _hash_db():
 def plan(project, exe, start, end):
     rizin = find_rizin()
     rows = _load_functions(rizin, project, exe, start, end)
-    unnamed = [f for f in rows if not f["name"].startswith("SWAT_FN_")]
+    named = [f for f in rows if f["name"].startswith("SWAT_FN_")]
+    library = [f for f in rows if f["name"].startswith(("flirt.", "sym.imp.", "imp."))]
+    unnamed = [f for f in rows if f not in named and f not in library]
     data = _load_bytes(rizin, project, exe, unnamed) if unnamed else {}
     db = _hash_db()
     result = {
         "range": [hex(start), hex(end)],
         "total": len(rows),
-        "named": len(rows) - len(unnamed),
+        "named": len(named),
+        "library": [hex(f["offset"]) for f in library],
         "trivial": [],
         "dup": [],
         "rea": [],
@@ -177,7 +182,45 @@ def record(project, exe, start, end):
     return 0
 
 
+def record_names(project, exe, names_path):
+    """Targeted record: re-hash only the addresses in a batch names JSON.
+
+    For rename batches the full-range record re-loads the rizin project
+    once per 200 functions just to re-hash unchanged bytes; this does one
+    aflj load plus one pxj chunk for the listed addresses only."""
+    rizin = find_rizin()
+    wanted = {
+        int(f["addr"], 16)
+        for f in json.loads(pathlib.Path(names_path).read_text(encoding="utf-8-sig"))["functions"]
+    }
+    rows = _load_functions(rizin, project, exe, 0, 0x80000000)
+    rows = [f for f in rows if f["offset"] in wanted and f["name"].startswith("SWAT_FN_")]
+    data = _load_bytes(rizin, project, exe, rows) if rows else {}
+    db = _hash_db()
+    added = 0
+    for f in rows:
+        buf = data.get(f["offset"], b"")
+        if not buf:
+            continue
+        digest = hashlib.md5(buf).hexdigest()
+        if digest not in db:
+            added += 1
+        db[digest] = {"addr": hex(f["offset"]), "name": f["name"]}
+    HASHDB.write_text(json.dumps(db, indent=0, sort_keys=True))
+    missing = sorted(wanted - {f["offset"] for f in rows})
+    print("record-names %d functions (%d new hashes, %d total)" % (len(rows), added, len(db)))
+    if missing:
+        print("not in project functions (skipped, as full record would): "
+              + ", ".join(hex(a) for a in missing))
+    return 0
+
+
 def main(argv):
+    if len(argv) >= 2 and argv[1] == "record-names":
+        if len(argv) != 5:
+            print(__doc__)
+            return 2
+        return record_names(argv[2], argv[3], argv[4])
     if len(argv) != 6 or argv[1] not in ("plan", "record"):
         print(__doc__)
         return 2

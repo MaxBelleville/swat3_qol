@@ -13,12 +13,15 @@ Usage:
 
 Apply it headlessly against a project (copy it first if Cutter has it open):
   python3 tools/rizin_import_symbols.py --apply <project.rzdb> <swat.exe>
+For rename batches against a copy of the previous named project, the delta
+fast path applies only the batch's symbols (one rizin load instead of ~36):
+  python3 tools/rizin_import_symbols.py --apply-delta <project.rzdb> <swat.exe> <names.json>
   (drives the bundled rizin.exe in chunks; each chunk ends with `Ps` to save
   the project - Rizin 0.8 does not auto-save on quit, and `-i` scripts run
   before a `-p` project loads, hence the -c chunking)
 or inside Cutter: run the same commands from its console, then save.
 """
-import pathlib, re, shutil, subprocess, sys
+import json, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HEADER = ROOT / "shared" / "swat_symbols.h"
@@ -63,9 +66,7 @@ def _run(rizin, project, exe, lines):
     return "ERROR" not in (r.stdout + r.stderr)
 
 
-def apply(project, exe, rizin):
-    vals, comments, syms = load_symbols()
-    lines = build_lines(vals, comments, syms)
+def _run_chunks(project, exe, rizin, lines):
     # Chunk by joined length (Windows CreateProcess limit ~32k chars);
     # one load+`Ps` per chunk. Within a chunk, if the joined string fails
     # to parse, bisect by prefix to find and drop the offending line.
@@ -101,6 +102,39 @@ def apply(project, exe, rizin):
     return 0
 
 
+def apply(project, exe, rizin):
+    vals, comments, syms = load_symbols()
+    lines = build_lines(vals, comments, syms)
+    return _run_chunks(project, exe, rizin, lines)
+
+
+def apply_delta(project, exe, rizin, names_path):
+    """Apply only the symbols listed in a batch names JSON.
+
+    Valid when `project` is a copy of the previous named project (which
+    already has every other symbol applied): one rizin load+save instead
+    of ~36. Each entry is checked against the header before applying."""
+    vals, comments, syms = load_symbols()
+    data = json.loads(pathlib.Path(names_path).read_text(encoding="utf-8-sig"))
+    lines = ["e scr.color=false"]
+    for f in data["functions"]:
+        name, addr = f["name"], int(f["addr"], 16)
+        if syms.get(name) != addr:
+            raise SystemExit(
+                f"delta: {name} = {f['addr']} does not match header "
+                f"(header: 0x{syms.get(name, 0):x}) - regenerate the header first"
+            )
+        lines.append(f"s 0x{addr:x}; afr {name}")
+        c = re.sub(r"[;`$~#?!*\"'<>{}|&@()\[\]]", " ",
+                   f.get("comment") or comments.get(name, ""))[:80].strip()
+        if c:
+            lines.append(f"CC {c} @ 0x{addr:x}")
+        size = 4 if name.startswith("SWAT_G_") else 1
+        lines.append(f"f+ {name} {size} @ 0x{addr:x}")
+    print(f"delta: {len(data['functions'])} symbols, {len(lines)} lines")
+    return _run_chunks(project, exe, rizin, lines)
+
+
 def build_lines(vals, comments, syms):
     lines = ["e scr.color=false"]
     renamed_at = set()
@@ -117,14 +151,22 @@ def build_lines(vals, comments, syms):
     return lines
 
 
+def _find_rizin():
+    rizin = r"C:\Users\maxbe\Tools\Cutter-2.4.1\rizin.exe"
+    if not pathlib.Path(rizin).exists():
+        rizin = shutil.which("rizin") or "rizin"
+    return rizin
+
+
 def main():
+    if "--apply-delta" in sys.argv:
+        i = sys.argv.index("--apply-delta")
+        project, exe, names_path = sys.argv[i + 1], sys.argv[i + 2], sys.argv[i + 3]
+        sys.exit(apply_delta(project, exe, _find_rizin(), names_path))
     if "--apply" in sys.argv:
         i = sys.argv.index("--apply")
         project, exe = sys.argv[i + 1], sys.argv[i + 2]
-        rizin = r"C:\Users\maxbe\Tools\Cutter-2.4.1\rizin.exe"
-        if not pathlib.Path(rizin).exists():
-            rizin = shutil.which("rizin") or "rizin"
-        sys.exit(apply(project, exe, rizin))
+        sys.exit(apply(project, exe, _find_rizin()))
     vals, comments, syms = load_symbols()
     script = "\n".join(build_lines(vals, comments, syms)) + "\n"
     if "--stdout" in sys.argv:
