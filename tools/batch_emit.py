@@ -38,6 +38,9 @@ def load(path):
     planned = []
     if plan and auto:
         planned = json.loads(pathlib.Path(plan).read_text(encoding="utf-8-sig"))["rea"]
+    elif auto and data.get("auto_file"):
+        src = json.loads(pathlib.Path(data["auto_file"]).read_text(encoding="utf-8-sig"))
+        planned = src[data.get("auto_key", "range1")]
     elif auto and data.get("auto_list"):
         planned = data["auto_list"]
     if auto:
