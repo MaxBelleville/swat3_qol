@@ -6590,6 +6590,29 @@ Caller-led Ghidra 12.2 pseudocode/reference read plus Rizin disassembly. 0x62bd5
 
 Factory `0x526a50` dispatches class labels `button`, `progress`, `text`, `edittext`, `textbutton`, `container`, `pulldownmenu`, and `togglebutton` to these constructors/initializers. `0x537c10` and `0x53b320` initialize derived objects from UI widget base `0x534ae0`; `0x538ce0` initializes the shared text-widget base for edittext/textbutton. `0x534c10` is the shared destructor reached by progress dtor `0x5389c0`; its prior `CTOR` label was incorrect. Progress deleting dtor `0x5389a0` calls `0x5389c0` and invokes heap free only when its delete flag is set. Constructor labels derive from factory tags and inheritance/call relationships. Full field and vptr evidence is recorded in `notes/ui-widget-constructor-family.md`.
 
+## Batch 3C-6 — control menu and loadout command family
+
+- `0x4b4360` SWAT_FN_CMD_MENU_HANDLE_SHOW_OPTIONS_4B4360 — handles Show and Options control names
+- `0x4b4510` SWAT_FN_CMD_REFRESH_PRIMARY_LOADOUT_ITEM_4B4510 — refreshes menu item after IncPrimary/DecPrimary
+- `0x4b4630` SWAT_FN_CMD_REFRESH_TACTICAL_LOADOUT_ITEM_4B4630 — refreshes menu item after IncTactical/DecTactical
+- `0x4b4750` SWAT_FN_REFRESH_SHOES_MENU_ITEM_4B4750 — rebuilds a menu item using the Shoes resource
+- `0x4b4890` SWAT_FN_CTOR_CONTROL_MENU_4B4890 — constructs ControlDataTable-backed menu controller
+- `0x4b4a70` SWAT_FN_DTOR_CONTROL_MENU_4B4A70 — control menu controller destructor
+- `0x4b4e90` SWAT_FN_CONTROL_MENU_SELECT_ENTRY_4B4E90 — selects entry index and invokes its selection callback
+- `0x4b4ed0` SWAT_FN_CONTROL_MENU_ENSURE_ENTRY_4B4ED0 — lazily creates the indexed entry object when absent
+- `0x4b5000` SWAT_FN_CONTROL_MENU_ACTIVATE_ENTRY_4B5000 — dispatches activation to the selected entry
+- `0x4b50d0` SWAT_FN_CONTROL_MENU_TICK_4B50D0 — updates menu dialog timer and selected entry
+- `0x4b5220` SWAT_FN_CONTROL_MENU_FIND_MATCHED_ENTRY_4B5220 — matches three input strings to an entry and updates selection timing
+- `0x4b53a0` SWAT_FN_CTOR_MENU_SPRITE_4B53A0 — MenuSprite constructor; validates sprite width
+- `0x4b54e0` SWAT_FN_DTOR_MENU_SPRITE_DELETE_4B54E0 — scalar deleting destructor for MenuSprite
+- `0x4b5500` SWAT_FN_DTOR_MENU_SPRITE_4B5500 — MenuSprite destructor
+- `0x4b5650` SWAT_FN_MENU_ADVANCE_ANIMATION_FRAME_4B5650 — advances a bounded frame index at 200 ms intervals
+- `0x4b6980` SWAT_FN_CONTROL_MENU_BUILD_SCROLL_CONTROLS_4B6980 — builds up/down scroll arrows and associated control entries
+- `0x4b77d0` SWAT_FN_CONTROL_MENU_LAYOUT_SCROLL_CONTROLS_4B77D0 — positions scroll arrows and associated control entries
+- `0x4ba210` SWAT_FN_EQUIPMENT_ACTION_STATE_DISPATCH_4BA210 — dispatches equipment/tool states by item id
+
+This slice is mixed: the ControlDataTable menu controller and control widgets occupy the first part, while 0x4ba210 is an equipment-action state switch. Ghidra 12.2 pseudocode, incoming references and vtable data were read alongside Rizin disassembly. See notes/control-menu-command-family.md for the call chains, direct strings, field anchors and unresolved class identities.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
@@ -6614,3 +6637,14 @@ Progress deleting destructor `0x5389a0` honors the delete flag before freeing,
 while `0x5389c0` installs the progress vptr and chains to the base destructor.
 See `notes/ui-widget-constructor-family.md` for the full class-to-address table,
 vptrs, and field/call details.
+
+## Batch 3C-6 — control menu and command family
+
+Read `[0x4b4360, 0x4bb000)` as a mixed UI/control region. Named the explicit
+Show/Options menu handler, primary/tactical loadout item refresh paths, shoes
+entry path, ControlDataTable-backed controller lifecycle and dispatch methods,
+MenuSprite constructor/destructor pair, timed animation step, scroll control
+builders, and equipment action state switch. Several vptr-based control
+constructors remain generic until their table records and virtual slots identify
+the concrete control types. Full behavior notes and the next caller/vtable
+reads are in `notes/control-menu-command-family.md`.

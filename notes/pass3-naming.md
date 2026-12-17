@@ -201,3 +201,11 @@ to 3C. 3C queue = whatever clusters leave ambiguous after both passes.
   destructor `0x5389a0` and destructor `0x5389c0`. Factory mapping, vptrs,
   initializer relationships, and destructor behavior are in
   `notes/ui-widget-constructor-family.md`.
+- **3C-6**: began the `0x4b4360`–`0x4bb000` command/menu slice. Decompilation
+  shows a mixed control-menu, menu-sprite, scroll-control, and equipment-state
+  area. Renamed 18 handlers/constructors/helpers using direct command strings,
+  caller paths, vptrs and field behavior; left menu-control subclasses with
+  unresolved class identities queued. Ghidra 12.2 and Rizin were used locally
+  because the REA Cutter bridge had no live session and its configured Ghidra
+  provider was unavailable. Detailed evidence and next reads are in
+  `notes/control-menu-command-family.md`.

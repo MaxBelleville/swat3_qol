@@ -3217,7 +3217,7 @@
 },
 "1e0fe10ef6bcbc29cd03ed8bde5d7f6c": {
 "addr": "0x4b4510",
-"name": "SWAT_FN_TMPL_4B4510"
+"name": "SWAT_FN_CMD_REFRESH_PRIMARY_LOADOUT_ITEM_4B4510"
 },
 "1e1d28d2b459b2f818a77e4d830cde1a": {
 "addr": "0x5b80d0",
@@ -4881,7 +4881,7 @@
 },
 "2d5033660ae2f795fd4d15f0215c5d88": {
 "addr": "0x4b5500",
-"name": "SWAT_FN_DTOR_66152C"
+"name": "SWAT_FN_DTOR_MENU_SPRITE_4B5500"
 },
 "2d5529d62fc63acca7ed313e3486d644": {
 "addr": "0x51b4e0",
@@ -9073,7 +9073,7 @@
 },
 "54aaa4cf2dd3ca14d20feca53e784394": {
 "addr": "0x4b5650",
-"name": "SWAT_FN_FN_4B5650"
+"name": "SWAT_FN_MENU_ADVANCE_ANIMATION_FRAME_4B5650"
 },
 "54c8afdadb24d39de674a9399bae34af": {
 "addr": "0x474600",
@@ -9841,7 +9841,7 @@
 },
 "5c90b453f793fcf4d31c5bb47574c689": {
 "addr": "0x4b4890",
-"name": "SWAT_FN_4B4890"
+"name": "SWAT_FN_CTOR_CONTROL_MENU_4B4890"
 },
 "5c9c20b40e488fc5a6fca4e736dea90c": {
 "addr": "0x5d4ae0",
@@ -10513,7 +10513,7 @@
 },
 "62ec8d037af3a868c8dfa2a30ad3352c": {
 "addr": "0x4b77d0",
-"name": "SWAT_FN_BIG_4B77D0"
+"name": "SWAT_FN_CONTROL_MENU_LAYOUT_SCROLL_CONTROLS_4B77D0"
 },
 "62fa5b14b5a8fedb18b93ef7b4fa0ebd": {
 "addr": "0x5ec350",
@@ -10873,7 +10873,7 @@
 },
 "65cdd2abdcaa68e96f6f073532245331": {
 "addr": "0x4b4360",
-"name": "SWAT_FN_4B4360"
+"name": "SWAT_FN_CMD_MENU_HANDLE_SHOW_OPTIONS_4B4360"
 },
 "65ce1a3417ee5b7176d7f3785a174017": {
 "addr": "0x5c2ad0",
@@ -11933,7 +11933,7 @@
 },
 "6fa2d0d17d8348e65eefe152f7bd3730": {
 "addr": "0x4b4ed0",
-"name": "SWAT_FN_4B4ED0"
+"name": "SWAT_FN_CONTROL_MENU_ENSURE_ENTRY_4B4ED0"
 },
 "6fc4a57c9a05c224e5f1e9d24d94f6e5": {
 "addr": "0x4bf7a0",
@@ -12005,7 +12005,7 @@
 },
 "708e6b6dd7ddc99ee13fa02286827e32": {
 "addr": "0x4b4630",
-"name": "SWAT_FN_TMPL_4B4630"
+"name": "SWAT_FN_CMD_REFRESH_TACTICAL_LOADOUT_ITEM_4B4630"
 },
 "70b2ad9a0ea734d6911c3731f7a98da9": {
 "addr": "0x488b40",
@@ -16209,7 +16209,7 @@
 },
 "99ff2f31762c762a3ecfc2025ec4523f": {
 "addr": "0x4b4750",
-"name": "SWAT_FN_TMPL_4B4750"
+"name": "SWAT_FN_REFRESH_SHOES_MENU_ITEM_4B4750"
 },
 "9a16945073f7766c1069a89dc61f547c": {
 "addr": "0x5392e0",
@@ -17801,7 +17801,7 @@
 },
 "a7637929d8b1476388463d8c141ee940": {
 "addr": "0x4b53a0",
-"name": "SWAT_FN_SEND_4B53A0"
+"name": "SWAT_FN_CTOR_MENU_SPRITE_4B53A0"
 },
 "a773cde27ce1894a802f4cc7d2cbcc98": {
 "addr": "0x5b38b0",
@@ -19849,7 +19849,7 @@
 },
 "b9a89332b44b071ad515da419cc1f5e0": {
 "addr": "0x4b50d0",
-"name": "SWAT_FN_FN_4B50D0"
+"name": "SWAT_FN_CONTROL_MENU_TICK_4B50D0"
 },
 "b9db8354058803f1bd08d5d2bb2d68cb": {
 "addr": "0x4bcd10",
@@ -22921,7 +22921,7 @@
 },
 "d5ca2031e39aa65ace683904c42f3b3b": {
 "addr": "0x4b5000",
-"name": "SWAT_FN_FN_4B5000"
+"name": "SWAT_FN_CONTROL_MENU_ACTIVATE_ENTRY_4B5000"
 },
 "d5d89040a0c9d1fdf185bdbf231d4502": {
 "addr": "0x44a780",
@@ -24233,7 +24233,7 @@
 },
 "e160f61255e238511d27ab54945da921": {
 "addr": "0x4b5220",
-"name": "SWAT_FN_TICK_4B5220"
+"name": "SWAT_FN_CONTROL_MENU_FIND_MATCHED_ENTRY_4B5220"
 },
 "e167568526f921a098a6764f37ff00dc": {
 "addr": "0x4cf0a0",
@@ -24637,7 +24637,7 @@
 },
 "e4c666c896829ea1d591c5b3f0c998bc": {
 "addr": "0x4b6980",
-"name": "SWAT_FN_BIG_4B6980"
+"name": "SWAT_FN_CONTROL_MENU_BUILD_SCROLL_CONTROLS_4B6980"
 },
 "e4c9c5a9ce9fc159c07f63a4721bbe79": {
 "addr": "0x4747d0",
@@ -24773,7 +24773,7 @@
 },
 "e5eb03df4cd9fbed5344f0e76b4f7445": {
 "addr": "0x4b4e90",
-"name": "SWAT_FN_DISPATCH_NAME_4B4E90"
+"name": "SWAT_FN_CONTROL_MENU_SELECT_ENTRY_4B4E90"
 },
 "e5ed7d1e9ae2c4b17f399f5558b7b747": {
 "addr": "0x443be0",
@@ -25289,7 +25289,7 @@
 },
 "eb0fe7d0898bf82d1d6e8f33fcd33d37": {
 "addr": "0x4b54e0",
-"name": "SWAT_FN_FN_4B54E0"
+"name": "SWAT_FN_DTOR_MENU_SPRITE_DELETE_4B54E0"
 },
 "eb125489ff689aa19addd04a0d857e49": {
 "addr": "0x43f0c0",
@@ -26557,7 +26557,7 @@
 },
 "f74b1eaaba8d673a377d88271d80ba7a": {
 "addr": "0x4b4a70",
-"name": "SWAT_FN_DTOR_6614C4"
+"name": "SWAT_FN_DTOR_CONTROL_MENU_4B4A70"
 },
 "f75d47e3ffe2b8a73e9b31178612f82e": {
 "addr": "0x451ae0",
@@ -26869,7 +26869,7 @@
 },
 "faa63f2fc78ed2a97d05f2a247fd3cc9": {
 "addr": "0x4ba210",
-"name": "SWAT_FN_SWITCH_4BA210"
+"name": "SWAT_FN_EQUIPMENT_ACTION_STATE_DISPATCH_4BA210"
 },
 "faac868cfe4e7f411c73bff85d0bc814": {
 "addr": "0x5b8dd0",
