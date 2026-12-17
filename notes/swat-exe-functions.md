@@ -3258,6 +3258,129 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - Int-param handler family (tentative): `0x587ea0`, `0x587fd0`, `0x588530`, `0x588670`.
 - `0x5874f0` bool fn (6206), `0x5874c0` init (+0x28 = 1), `0x587a80` decrements +0x14.
 
+## Batch 97 — sweep 0x597000-0x5a7000 (0x10000 window; crit-section manager + file/stream)
+
+- `0x59a570` SWAT_FN_FN_59A570 — fn (260, int*)
+- `0x59ac90` SWAT_FN_FN_59AC90 — fn (2040)
+- `0x59ae00` SWAT_FN_CTOR_59AE00 — ctor EH (513)
+- `0x59af50` SWAT_FN_FN_59AF50 — fn (438)
+- `0x59afa0` SWAT_FN_FN_59AFA0 — fn (460)
+- `0x59aff0` SWAT_FN_FN_59AFF0 — fn (1468, 4 params)
+- `0x59b100` SWAT_FN_FN_59B100 — fn (6387, int*)
+- `0x59b530` SWAT_FN_FN_59B530 — fn (1313, byte*)
+- `0x59b670` SWAT_FN_FN_59B670 — fn (643, 3 params)
+- `0x59b6f0` SWAT_FN_FN_59B6F0 — fn (982, returns ptr)
+- `0x59b790` SWAT_FN_BIG_59B790 — merged blob marker (18242 units)
+- `0x59c490` SWAT_FN_WRAP_59C490 — 0x59b670 + vcall
+- `0x59c630` SWAT_FN_FN_59C630 — fn (483, 5 params)
+- `0x59c670` SWAT_FN_FN_59C670 — fn (12116)
+- `0x59ce20` SWAT_FN_VCALL_24 — vcall [param+0x24]
+- `0x59ce40` SWAT_FN_FN_59CE40 — fn (826, 5 params)
+- `0x59cef0` SWAT_FN_FN_59CEF0 — fn (7648, 6 params)
+- `0x59d3c0` SWAT_FN_FN_59D3C0 — fn (2122, 6 params)
+- `0x59d550` SWAT_FN_FN_59D550 — fn (246, 4 ptr params)
+- `0x59d580` SWAT_FN_FN_59D580 — fn (2977, 3 params)
+- `0x59d6c0` SWAT_FN_FN_59D6C0 — fn (6354, 6 params)
+- `0x59da50` SWAT_FN_FN_59DA50 — fn (1231, 2 params)
+- `0x59db40` SWAT_FN_FN_59DB40 — fn (598)
+- `0x59dbb0` SWAT_FN_FN_59DBB0 — fn (851)
+- `0x59dc40` SWAT_FN_FN_59DC40 — fn (400)
+- `0x59dcb0` SWAT_FN_FN_59DCB0 — bool fn (225)
+- `0x59dce0` SWAT_FN_FN_59DCE0 — fn (326)
+- `0x59dd10` SWAT_FN_CTOR_59DD10 — ctor EH (1444)
+- `0x59de80` SWAT_FN_CTOR_59DE80 — ctor EH (1444, pair)
+- `0x59dfc0` SWAT_FN_FN_59DFC0 — fn (1234, +0xbc)
+- `0x59e110` SWAT_FN_FN_59E110 — fn (1772)
+- `0x59e900` SWAT_FN_FN_59E900 — fn (3314, crit section)
+- `0x59eb20` SWAT_FN_GET_59EB20 — returns ptr (lazy global)
+- `0x59eb70` SWAT_FN_FN_59EB70 — fn (1862)
+- `0x59f130` SWAT_FN_FN_59F130 — fn (2014, crit)
+- `0x59f380` SWAT_FN_FN_59F380 — fn (2522, crit, int param)
+- `0x59f580` SWAT_FN_FN_59F580 — fn (1321, crit)
+- `0x59f670` SWAT_FN_FN_59F670 — fn (896, crit)
+- `0x59f700` SWAT_FN_FN_59F700 — fn (2374, char param)
+- `0x59f8c0` SWAT_FN_FN_59F8C0 — fn (2331, int param)
+- `0x59fa80` SWAT_FN_FN_59FA80 — fn (1072)
+- `0x59fb40` SWAT_FN_FN_59FB40 — fn (2767, 2 params, crit)
+- `0x59fd10` SWAT_FN_FN_59FD10 — fn (2521, int*)
+- `0x59feb0` SWAT_FN_WRAP_5D8D10 — 0x5d8d10(&DAT_006b32fc, 0x331, 0)
+- `0x59ff00` SWAT_FN_FN_59FF00 — fn (1550)
+- `0x5a0020` SWAT_FN_FN_5A0020 — fn (1024, crit)
+- `0x5a00d0` SWAT_FN_CRIT_WRAP_A — EnterCriticalSection + fn
+- `0x5a0130` SWAT_FN_FN_5A0130 — fn (2379, int param)
+- `0x5a02c0` SWAT_FN_FN_5A02C0 — fn (2167, int param)
+- `0x5a0400` SWAT_FN_FN_5A0400 — fn (2171, int param, pair of 0x5a02c0)
+- `0x5a0540` SWAT_FN_FN_5A0540 — fn (1367, local buffer)
+- `0x5a06f0` SWAT_FN_FN_5A06F0 — fn (1688, crit)
+- `0x5a07d0` SWAT_FN_FN_5A07D0 — fn (1511)
+- `0x5a08b0` SWAT_FN_WRAP_5A3600 — calls 0x5a3600
+- `0x5a08e0` SWAT_FN_FN_5A08E0 — fn (2246)
+- `0x5a0a40` SWAT_FN_FN_5A0A40 — fn (1944, 2 params, crit)
+- `0x5a0bd0` SWAT_FN_FN_5A0BD0 — fn (1301, crit)
+- `0x5a0ca0` SWAT_FN_FN_5A0CA0 — fn (1295, crit)
+- `0x5a0d70` SWAT_FN_WRAP_5A0CA0 — 0x5a0ca0 + 0x5a0bd0
+- `0x5a0d90` SWAT_FN_FN_5A0D90 — fn (1397, 2 params)
+- `0x5a0e80` SWAT_FN_FN_5A0E80 — fn (4507, 2 params)
+- `0x5a11f0` SWAT_FN_FN_5A11F0 — fn (3115, 2 params)
+- `0x5a1420` SWAT_FN_FN_5A1420 — fn (5147, int param)
+- `0x5a1820` SWAT_FN_FN_5A1820 — fn (2852)
+- `0x5a1a40` SWAT_FN_FN_5A1A40 — fn (1421, crit)
+- `0x5a1b30` SWAT_FN_FN_5A1B30 — fn (1294, uint param)
+- `0x5a1c20` SWAT_FN_FN_5A1C20 — fn (1809)
+- `0x5a1d60` SWAT_FN_FN_5A1D60 — fn (1718, crit, int*)
+- `0x5a1e50` SWAT_FN_FN_5A1E50 — fn (1885, 2 params, crit)
+- `0x5a1fa0` SWAT_FN_CRIT_WRAP_B — EnterCriticalSection + int*
+- `0x5a1ff0` SWAT_FN_FN_5A1FF0 — fn (1243, crit)
+- `0x5a20b0` SWAT_FN_FN_5A20B0 — fn (1301, crit, pair of 0x5a0bd0)
+- `0x5a2180` SWAT_FN_FN_5A2180 — fn (2741)
+- `0x5a24c0` SWAT_FN_FN_5A24C0 — fn (2758, 5 params)
+- `0x5a2720` SWAT_FN_FN_5A2720 — fn (1434, crit)
+- `0x5a2860` SWAT_FN_WRAP_5A2C50 — calls 0x5a2c50
+- `0x5a2870` SWAT_FN_WRAP_59DCB0 — calls 0x59dcb0
+- `0x5a2890` SWAT_FN_FN_5A2890 — fn (294)
+- `0x5a28c0` SWAT_FN_FN_5A28C0 — fn (306)
+- `0x5a2900` SWAT_FN_FN_5A2900 — fn (761)
+- `0x5a2c50` SWAT_FN_FN_5A2C50 — fn (514)
+- `0x5a2ca0` SWAT_FN_FN_5A2CA0 — fn (711)
+- `0x5a2d10` SWAT_FN_FN_5A2D10 — fn (3908)
+- `0x5a3030` SWAT_FN_CTOR_5A3030 — ctor (vptr + 729 units)
+- `0x5a30b0` SWAT_FN_FN_5A30B0 — fn (3026, int*)
+- `0x5a32d0` SWAT_FN_FN_5A32D0 — fn (3993, int*)
+- `0x5a3600` SWAT_FN_FN_5A3600 — fn (339)
+- `0x5a3720` SWAT_FN_FN_5A3720 — fn (1418, crit)
+- `0x5a3820` SWAT_FN_FN_5A3820 — fn (4321)
+- `0x5a3ac0` SWAT_FN_FN_5A3AC0 — fn (929, 3 params)
+- `0x5a3bd0` SWAT_FN_FN_5A3BD0 — fn (661, 4 params)
+- `0x5a3c30` SWAT_FN_FN_5A3C30 — fn (415, 3 params)
+- `0x5a3cc0` SWAT_FN_FN_5A3CC0 — fn (273, 3 params)
+- `0x5a3d00` SWAT_FN_FN_5A3D00 — fn (2079)
+- `0x5a3e90` SWAT_FN_FN_5A3E90 — fn (1488, returns ptr)
+- `0x5a4120` SWAT_FN_FN_5A4120 — fn (2129)
+- `0x5a44b0` SWAT_FN_FN_5A44B0 — fn (1295, crit)
+- `0x5a45b0` SWAT_FN_FN_5A45B0 — fn (2216, crit)
+- `0x5a47a0` SWAT_FN_FN_5A47A0 — fn (1889, crit)
+- `0x5a48f0` SWAT_FN_FN_5A48F0 — fn (1214)
+- `0x5a49e0` SWAT_FN_FN_5A49E0 — fn (1134, crit)
+- `0x5a4ad0` SWAT_FN_FN_5A4AD0 — fn (2437, crit)
+- `0x5a54a0` SWAT_FN_BIG_5A54A0 — merged blob marker (14696 units)
+- `0x5a61b0` SWAT_FN_FN_5A61B0 — fn (434)
+- `0x5a6210` SWAT_FN_FN_5A6210 — fn (1839, ptr param)
+- `0x5a65d0` SWAT_FN_CTOR_5A65D0 — ctor EH (498)
+- `0x5a6650` SWAT_FN_CLEAR_217C — clears +0x217c
+- `0x5a6660` SWAT_FN_FN_5A6660 — fn (4639, 2 params)
+- `0x5a69a0` SWAT_FN_FN_5A69A0 — fn (2769, int*)
+- `0x5a6bc0` SWAT_FN_FN_5A6BC0 — fn (3818, ptr param)
+- `0x5a6e30` SWAT_FN_FN_5A6E30 — fn (3484, ptr param)
+
+115 listed (4 named); sweep_plan: no trivial stubs or hash dups; 111 REA'd in parallel in three chunks. Gaps deferred.
+
+- Heavy critical-section usage everywhere (Enter/LeaveCriticalSection, LPCRITICAL_SECTION members) - a thread-safe manager class.
+- File/stream kit: `0x59b530` (release used by batch 96), `0x59b670`, `0x59b6f0`, `0x59c490` wrapper.
+- Big workers: `0x59c670` (12116), `0x59cef0` (7648), `0x59d6c0` (6354), `0x59b100` (6387), `0x5a6660` (4639), `0x5a3820` (4321), `0x5a0e80` (4507), `0x5a1420` (5147).
+- Ctors: `0x59dd10`/`0x59de80` identical pair (1444), `0x59ae00`, `0x5a3030` (vptr), `0x5a65d0`.
+- Lazy global getter `0x59eb20`; vcall `0x59ce20`; `0x5a6650` clears +0x217c.
+- Merged blobs: `0x59b790` (18242 units), `0x5a54a0` (14696 units) - markers only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

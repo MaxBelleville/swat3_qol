@@ -11882,3 +11882,336 @@ f+ SWAT_FN_HANDLER_588530 1 @ 0x588530
 s 0x588670; afr SWAT_FN_HANDLER_588670
 CC int-param handler  tentative  @ 0x588670
 f+ SWAT_FN_HANDLER_588670 1 @ 0x588670
+s 0x59a570; afr SWAT_FN_FN_59A570
+CC fn  260, int   @ 0x59a570
+f+ SWAT_FN_FN_59A570 1 @ 0x59a570
+s 0x59ac90; afr SWAT_FN_FN_59AC90
+CC fn  2040  @ 0x59ac90
+f+ SWAT_FN_FN_59AC90 1 @ 0x59ac90
+s 0x59ae00; afr SWAT_FN_CTOR_59AE00
+CC ctor EH  513  @ 0x59ae00
+f+ SWAT_FN_CTOR_59AE00 1 @ 0x59ae00
+s 0x59af50; afr SWAT_FN_FN_59AF50
+CC fn  438  @ 0x59af50
+f+ SWAT_FN_FN_59AF50 1 @ 0x59af50
+s 0x59afa0; afr SWAT_FN_FN_59AFA0
+CC fn  460  @ 0x59afa0
+f+ SWAT_FN_FN_59AFA0 1 @ 0x59afa0
+s 0x59aff0; afr SWAT_FN_FN_59AFF0
+CC fn  1468, 4 params  @ 0x59aff0
+f+ SWAT_FN_FN_59AFF0 1 @ 0x59aff0
+s 0x59b100; afr SWAT_FN_FN_59B100
+CC fn  6387, int   @ 0x59b100
+f+ SWAT_FN_FN_59B100 1 @ 0x59b100
+s 0x59b530; afr SWAT_FN_FN_59B530
+CC fn  1313, byte   @ 0x59b530
+f+ SWAT_FN_FN_59B530 1 @ 0x59b530
+s 0x59b670; afr SWAT_FN_FN_59B670
+CC fn  643, 3 params  @ 0x59b670
+f+ SWAT_FN_FN_59B670 1 @ 0x59b670
+s 0x59b6f0; afr SWAT_FN_FN_59B6F0
+CC fn  982, returns ptr  @ 0x59b6f0
+f+ SWAT_FN_FN_59B6F0 1 @ 0x59b6f0
+s 0x59b790; afr SWAT_FN_BIG_59B790
+CC merged blob marker  18242 units  @ 0x59b790
+f+ SWAT_FN_BIG_59B790 1 @ 0x59b790
+s 0x59c490; afr SWAT_FN_WRAP_59C490
+CC 0x59b670 + vcall @ 0x59c490
+f+ SWAT_FN_WRAP_59C490 1 @ 0x59c490
+s 0x59c630; afr SWAT_FN_FN_59C630
+CC fn  483, 5 params  @ 0x59c630
+f+ SWAT_FN_FN_59C630 1 @ 0x59c630
+s 0x59c670; afr SWAT_FN_FN_59C670
+CC fn  12116  @ 0x59c670
+f+ SWAT_FN_FN_59C670 1 @ 0x59c670
+s 0x59ce20; afr SWAT_FN_VCALL_24
+CC vcall  param+0x24  @ 0x59ce20
+f+ SWAT_FN_VCALL_24 1 @ 0x59ce20
+s 0x59ce40; afr SWAT_FN_FN_59CE40
+CC fn  826, 5 params  @ 0x59ce40
+f+ SWAT_FN_FN_59CE40 1 @ 0x59ce40
+s 0x59cef0; afr SWAT_FN_FN_59CEF0
+CC fn  7648, 6 params  @ 0x59cef0
+f+ SWAT_FN_FN_59CEF0 1 @ 0x59cef0
+s 0x59d3c0; afr SWAT_FN_FN_59D3C0
+CC fn  2122, 6 params  @ 0x59d3c0
+f+ SWAT_FN_FN_59D3C0 1 @ 0x59d3c0
+s 0x59d550; afr SWAT_FN_FN_59D550
+CC fn  246, 4 ptr params  @ 0x59d550
+f+ SWAT_FN_FN_59D550 1 @ 0x59d550
+s 0x59d580; afr SWAT_FN_FN_59D580
+CC fn  2977, 3 params  @ 0x59d580
+f+ SWAT_FN_FN_59D580 1 @ 0x59d580
+s 0x59d6c0; afr SWAT_FN_FN_59D6C0
+CC fn  6354, 6 params  @ 0x59d6c0
+f+ SWAT_FN_FN_59D6C0 1 @ 0x59d6c0
+s 0x59da50; afr SWAT_FN_FN_59DA50
+CC fn  1231, 2 params  @ 0x59da50
+f+ SWAT_FN_FN_59DA50 1 @ 0x59da50
+s 0x59db40; afr SWAT_FN_FN_59DB40
+CC fn  598  @ 0x59db40
+f+ SWAT_FN_FN_59DB40 1 @ 0x59db40
+s 0x59dbb0; afr SWAT_FN_FN_59DBB0
+CC fn  851  @ 0x59dbb0
+f+ SWAT_FN_FN_59DBB0 1 @ 0x59dbb0
+s 0x59dc40; afr SWAT_FN_FN_59DC40
+CC fn  400  @ 0x59dc40
+f+ SWAT_FN_FN_59DC40 1 @ 0x59dc40
+s 0x59dcb0; afr SWAT_FN_FN_59DCB0
+CC bool fn  225  @ 0x59dcb0
+f+ SWAT_FN_FN_59DCB0 1 @ 0x59dcb0
+s 0x59dce0; afr SWAT_FN_FN_59DCE0
+CC fn  326  @ 0x59dce0
+f+ SWAT_FN_FN_59DCE0 1 @ 0x59dce0
+s 0x59dd10; afr SWAT_FN_CTOR_59DD10
+CC ctor EH  1444  @ 0x59dd10
+f+ SWAT_FN_CTOR_59DD10 1 @ 0x59dd10
+s 0x59de80; afr SWAT_FN_CTOR_59DE80
+CC ctor EH  1444, pair  @ 0x59de80
+f+ SWAT_FN_CTOR_59DE80 1 @ 0x59de80
+s 0x59dfc0; afr SWAT_FN_FN_59DFC0
+CC fn  1234, +0xbc  @ 0x59dfc0
+f+ SWAT_FN_FN_59DFC0 1 @ 0x59dfc0
+s 0x59e110; afr SWAT_FN_FN_59E110
+CC fn  1772  @ 0x59e110
+f+ SWAT_FN_FN_59E110 1 @ 0x59e110
+s 0x59e900; afr SWAT_FN_FN_59E900
+CC fn  3314, crit section  @ 0x59e900
+f+ SWAT_FN_FN_59E900 1 @ 0x59e900
+s 0x59eb20; afr SWAT_FN_GET_59EB20
+CC returns ptr  lazy global  @ 0x59eb20
+f+ SWAT_FN_GET_59EB20 1 @ 0x59eb20
+s 0x59eb70; afr SWAT_FN_FN_59EB70
+CC fn  1862  @ 0x59eb70
+f+ SWAT_FN_FN_59EB70 1 @ 0x59eb70
+s 0x59f130; afr SWAT_FN_FN_59F130
+CC fn  2014, crit  @ 0x59f130
+f+ SWAT_FN_FN_59F130 1 @ 0x59f130
+s 0x59f380; afr SWAT_FN_FN_59F380
+CC fn  2522, crit, int param  @ 0x59f380
+f+ SWAT_FN_FN_59F380 1 @ 0x59f380
+s 0x59f580; afr SWAT_FN_FN_59F580
+CC fn  1321, crit  @ 0x59f580
+f+ SWAT_FN_FN_59F580 1 @ 0x59f580
+s 0x59f670; afr SWAT_FN_FN_59F670
+CC fn  896, crit  @ 0x59f670
+f+ SWAT_FN_FN_59F670 1 @ 0x59f670
+s 0x59f700; afr SWAT_FN_FN_59F700
+CC fn  2374, char param  @ 0x59f700
+f+ SWAT_FN_FN_59F700 1 @ 0x59f700
+s 0x59f8c0; afr SWAT_FN_FN_59F8C0
+CC fn  2331, int param  @ 0x59f8c0
+f+ SWAT_FN_FN_59F8C0 1 @ 0x59f8c0
+s 0x59fa80; afr SWAT_FN_FN_59FA80
+CC fn  1072  @ 0x59fa80
+f+ SWAT_FN_FN_59FA80 1 @ 0x59fa80
+s 0x59fb40; afr SWAT_FN_FN_59FB40
+CC fn  2767, 2 params, crit  @ 0x59fb40
+f+ SWAT_FN_FN_59FB40 1 @ 0x59fb40
+s 0x59fd10; afr SWAT_FN_FN_59FD10
+CC fn  2521, int   @ 0x59fd10
+f+ SWAT_FN_FN_59FD10 1 @ 0x59fd10
+s 0x59feb0; afr SWAT_FN_WRAP_5D8D10
+CC 0x5d8d10  DAT_006b32fc, 0x331, 0  @ 0x59feb0
+f+ SWAT_FN_WRAP_5D8D10 1 @ 0x59feb0
+s 0x59ff00; afr SWAT_FN_FN_59FF00
+CC fn  1550  @ 0x59ff00
+f+ SWAT_FN_FN_59FF00 1 @ 0x59ff00
+s 0x5a0020; afr SWAT_FN_FN_5A0020
+CC fn  1024, crit  @ 0x5a0020
+f+ SWAT_FN_FN_5A0020 1 @ 0x5a0020
+s 0x5a00d0; afr SWAT_FN_CRIT_WRAP_A
+CC EnterCriticalSection + fn @ 0x5a00d0
+f+ SWAT_FN_CRIT_WRAP_A 1 @ 0x5a00d0
+s 0x5a0130; afr SWAT_FN_FN_5A0130
+CC fn  2379, int param  @ 0x5a0130
+f+ SWAT_FN_FN_5A0130 1 @ 0x5a0130
+s 0x5a02c0; afr SWAT_FN_FN_5A02C0
+CC fn  2167, int param  @ 0x5a02c0
+f+ SWAT_FN_FN_5A02C0 1 @ 0x5a02c0
+s 0x5a0400; afr SWAT_FN_FN_5A0400
+CC fn  2171, int param, pair of 0x5a02c0  @ 0x5a0400
+f+ SWAT_FN_FN_5A0400 1 @ 0x5a0400
+s 0x5a0540; afr SWAT_FN_FN_5A0540
+CC fn  1367, local buffer  @ 0x5a0540
+f+ SWAT_FN_FN_5A0540 1 @ 0x5a0540
+s 0x5a06f0; afr SWAT_FN_FN_5A06F0
+CC fn  1688, crit  @ 0x5a06f0
+f+ SWAT_FN_FN_5A06F0 1 @ 0x5a06f0
+s 0x5a07d0; afr SWAT_FN_FN_5A07D0
+CC fn  1511  @ 0x5a07d0
+f+ SWAT_FN_FN_5A07D0 1 @ 0x5a07d0
+s 0x5a08b0; afr SWAT_FN_WRAP_5A3600
+CC calls 0x5a3600 @ 0x5a08b0
+f+ SWAT_FN_WRAP_5A3600 1 @ 0x5a08b0
+s 0x5a08e0; afr SWAT_FN_FN_5A08E0
+CC fn  2246  @ 0x5a08e0
+f+ SWAT_FN_FN_5A08E0 1 @ 0x5a08e0
+s 0x5a0a40; afr SWAT_FN_FN_5A0A40
+CC fn  1944, 2 params, crit  @ 0x5a0a40
+f+ SWAT_FN_FN_5A0A40 1 @ 0x5a0a40
+s 0x5a0bd0; afr SWAT_FN_FN_5A0BD0
+CC fn  1301, crit  @ 0x5a0bd0
+f+ SWAT_FN_FN_5A0BD0 1 @ 0x5a0bd0
+s 0x5a0ca0; afr SWAT_FN_FN_5A0CA0
+CC fn  1295, crit  @ 0x5a0ca0
+f+ SWAT_FN_FN_5A0CA0 1 @ 0x5a0ca0
+s 0x5a0d70; afr SWAT_FN_WRAP_5A0CA0
+CC 0x5a0ca0 + 0x5a0bd0 @ 0x5a0d70
+f+ SWAT_FN_WRAP_5A0CA0 1 @ 0x5a0d70
+s 0x5a0d90; afr SWAT_FN_FN_5A0D90
+CC fn  1397, 2 params  @ 0x5a0d90
+f+ SWAT_FN_FN_5A0D90 1 @ 0x5a0d90
+s 0x5a0e80; afr SWAT_FN_FN_5A0E80
+CC fn  4507, 2 params  @ 0x5a0e80
+f+ SWAT_FN_FN_5A0E80 1 @ 0x5a0e80
+s 0x5a11f0; afr SWAT_FN_FN_5A11F0
+CC fn  3115, 2 params  @ 0x5a11f0
+f+ SWAT_FN_FN_5A11F0 1 @ 0x5a11f0
+s 0x5a1420; afr SWAT_FN_FN_5A1420
+CC fn  5147, int param  @ 0x5a1420
+f+ SWAT_FN_FN_5A1420 1 @ 0x5a1420
+s 0x5a1820; afr SWAT_FN_FN_5A1820
+CC fn  2852  @ 0x5a1820
+f+ SWAT_FN_FN_5A1820 1 @ 0x5a1820
+s 0x5a1a40; afr SWAT_FN_FN_5A1A40
+CC fn  1421, crit  @ 0x5a1a40
+f+ SWAT_FN_FN_5A1A40 1 @ 0x5a1a40
+s 0x5a1b30; afr SWAT_FN_FN_5A1B30
+CC fn  1294, uint param  @ 0x5a1b30
+f+ SWAT_FN_FN_5A1B30 1 @ 0x5a1b30
+s 0x5a1c20; afr SWAT_FN_FN_5A1C20
+CC fn  1809  @ 0x5a1c20
+f+ SWAT_FN_FN_5A1C20 1 @ 0x5a1c20
+s 0x5a1d60; afr SWAT_FN_FN_5A1D60
+CC fn  1718, crit, int   @ 0x5a1d60
+f+ SWAT_FN_FN_5A1D60 1 @ 0x5a1d60
+s 0x5a1e50; afr SWAT_FN_FN_5A1E50
+CC fn  1885, 2 params, crit  @ 0x5a1e50
+f+ SWAT_FN_FN_5A1E50 1 @ 0x5a1e50
+s 0x5a1fa0; afr SWAT_FN_CRIT_WRAP_B
+CC EnterCriticalSection + int  @ 0x5a1fa0
+f+ SWAT_FN_CRIT_WRAP_B 1 @ 0x5a1fa0
+s 0x5a1ff0; afr SWAT_FN_FN_5A1FF0
+CC fn  1243, crit  @ 0x5a1ff0
+f+ SWAT_FN_FN_5A1FF0 1 @ 0x5a1ff0
+s 0x5a20b0; afr SWAT_FN_FN_5A20B0
+CC fn  1301, crit, pair of 0x5a0bd0  @ 0x5a20b0
+f+ SWAT_FN_FN_5A20B0 1 @ 0x5a20b0
+s 0x5a2180; afr SWAT_FN_FN_5A2180
+CC fn  2741  @ 0x5a2180
+f+ SWAT_FN_FN_5A2180 1 @ 0x5a2180
+s 0x5a24c0; afr SWAT_FN_FN_5A24C0
+CC fn  2758, 5 params  @ 0x5a24c0
+f+ SWAT_FN_FN_5A24C0 1 @ 0x5a24c0
+s 0x5a2720; afr SWAT_FN_FN_5A2720
+CC fn  1434, crit  @ 0x5a2720
+f+ SWAT_FN_FN_5A2720 1 @ 0x5a2720
+s 0x5a2860; afr SWAT_FN_WRAP_5A2C50
+CC calls 0x5a2c50 @ 0x5a2860
+f+ SWAT_FN_WRAP_5A2C50 1 @ 0x5a2860
+s 0x5a2870; afr SWAT_FN_WRAP_59DCB0
+CC calls 0x59dcb0 @ 0x5a2870
+f+ SWAT_FN_WRAP_59DCB0 1 @ 0x5a2870
+s 0x5a2890; afr SWAT_FN_FN_5A2890
+CC fn  294  @ 0x5a2890
+f+ SWAT_FN_FN_5A2890 1 @ 0x5a2890
+s 0x5a28c0; afr SWAT_FN_FN_5A28C0
+CC fn  306  @ 0x5a28c0
+f+ SWAT_FN_FN_5A28C0 1 @ 0x5a28c0
+s 0x5a2900; afr SWAT_FN_FN_5A2900
+CC fn  761  @ 0x5a2900
+f+ SWAT_FN_FN_5A2900 1 @ 0x5a2900
+s 0x5a2c50; afr SWAT_FN_FN_5A2C50
+CC fn  514  @ 0x5a2c50
+f+ SWAT_FN_FN_5A2C50 1 @ 0x5a2c50
+s 0x5a2ca0; afr SWAT_FN_FN_5A2CA0
+CC fn  711  @ 0x5a2ca0
+f+ SWAT_FN_FN_5A2CA0 1 @ 0x5a2ca0
+s 0x5a2d10; afr SWAT_FN_FN_5A2D10
+CC fn  3908  @ 0x5a2d10
+f+ SWAT_FN_FN_5A2D10 1 @ 0x5a2d10
+s 0x5a3030; afr SWAT_FN_CTOR_5A3030
+CC ctor  vptr + 729 units  @ 0x5a3030
+f+ SWAT_FN_CTOR_5A3030 1 @ 0x5a3030
+s 0x5a30b0; afr SWAT_FN_FN_5A30B0
+CC fn  3026, int   @ 0x5a30b0
+f+ SWAT_FN_FN_5A30B0 1 @ 0x5a30b0
+s 0x5a32d0; afr SWAT_FN_FN_5A32D0
+CC fn  3993, int   @ 0x5a32d0
+f+ SWAT_FN_FN_5A32D0 1 @ 0x5a32d0
+s 0x5a3600; afr SWAT_FN_FN_5A3600
+CC fn  339  @ 0x5a3600
+f+ SWAT_FN_FN_5A3600 1 @ 0x5a3600
+s 0x5a3720; afr SWAT_FN_FN_5A3720
+CC fn  1418, crit  @ 0x5a3720
+f+ SWAT_FN_FN_5A3720 1 @ 0x5a3720
+s 0x5a3820; afr SWAT_FN_FN_5A3820
+CC fn  4321  @ 0x5a3820
+f+ SWAT_FN_FN_5A3820 1 @ 0x5a3820
+s 0x5a3ac0; afr SWAT_FN_FN_5A3AC0
+CC fn  929, 3 params  @ 0x5a3ac0
+f+ SWAT_FN_FN_5A3AC0 1 @ 0x5a3ac0
+s 0x5a3bd0; afr SWAT_FN_FN_5A3BD0
+CC fn  661, 4 params  @ 0x5a3bd0
+f+ SWAT_FN_FN_5A3BD0 1 @ 0x5a3bd0
+s 0x5a3c30; afr SWAT_FN_FN_5A3C30
+CC fn  415, 3 params  @ 0x5a3c30
+f+ SWAT_FN_FN_5A3C30 1 @ 0x5a3c30
+s 0x5a3cc0; afr SWAT_FN_FN_5A3CC0
+CC fn  273, 3 params  @ 0x5a3cc0
+f+ SWAT_FN_FN_5A3CC0 1 @ 0x5a3cc0
+s 0x5a3d00; afr SWAT_FN_FN_5A3D00
+CC fn  2079  @ 0x5a3d00
+f+ SWAT_FN_FN_5A3D00 1 @ 0x5a3d00
+s 0x5a3e90; afr SWAT_FN_FN_5A3E90
+CC fn  1488, returns ptr  @ 0x5a3e90
+f+ SWAT_FN_FN_5A3E90 1 @ 0x5a3e90
+s 0x5a4120; afr SWAT_FN_FN_5A4120
+CC fn  2129  @ 0x5a4120
+f+ SWAT_FN_FN_5A4120 1 @ 0x5a4120
+s 0x5a44b0; afr SWAT_FN_FN_5A44B0
+CC fn  1295, crit  @ 0x5a44b0
+f+ SWAT_FN_FN_5A44B0 1 @ 0x5a44b0
+s 0x5a45b0; afr SWAT_FN_FN_5A45B0
+CC fn  2216, crit  @ 0x5a45b0
+f+ SWAT_FN_FN_5A45B0 1 @ 0x5a45b0
+s 0x5a47a0; afr SWAT_FN_FN_5A47A0
+CC fn  1889, crit  @ 0x5a47a0
+f+ SWAT_FN_FN_5A47A0 1 @ 0x5a47a0
+s 0x5a48f0; afr SWAT_FN_FN_5A48F0
+CC fn  1214  @ 0x5a48f0
+f+ SWAT_FN_FN_5A48F0 1 @ 0x5a48f0
+s 0x5a49e0; afr SWAT_FN_FN_5A49E0
+CC fn  1134, crit  @ 0x5a49e0
+f+ SWAT_FN_FN_5A49E0 1 @ 0x5a49e0
+s 0x5a4ad0; afr SWAT_FN_FN_5A4AD0
+CC fn  2437, crit  @ 0x5a4ad0
+f+ SWAT_FN_FN_5A4AD0 1 @ 0x5a4ad0
+s 0x5a54a0; afr SWAT_FN_BIG_5A54A0
+CC merged blob marker  14696 units  @ 0x5a54a0
+f+ SWAT_FN_BIG_5A54A0 1 @ 0x5a54a0
+s 0x5a61b0; afr SWAT_FN_FN_5A61B0
+CC fn  434  @ 0x5a61b0
+f+ SWAT_FN_FN_5A61B0 1 @ 0x5a61b0
+s 0x5a6210; afr SWAT_FN_FN_5A6210
+CC fn  1839, ptr param  @ 0x5a6210
+f+ SWAT_FN_FN_5A6210 1 @ 0x5a6210
+s 0x5a65d0; afr SWAT_FN_CTOR_5A65D0
+CC ctor EH  498  @ 0x5a65d0
+f+ SWAT_FN_CTOR_5A65D0 1 @ 0x5a65d0
+s 0x5a6650; afr SWAT_FN_CLEAR_217C
+CC clears +0x217c @ 0x5a6650
+f+ SWAT_FN_CLEAR_217C 1 @ 0x5a6650
+s 0x5a6660; afr SWAT_FN_FN_5A6660
+CC fn  4639, 2 params  @ 0x5a6660
+f+ SWAT_FN_FN_5A6660 1 @ 0x5a6660
+s 0x5a69a0; afr SWAT_FN_FN_5A69A0
+CC fn  2769, int   @ 0x5a69a0
+f+ SWAT_FN_FN_5A69A0 1 @ 0x5a69a0
+s 0x5a6bc0; afr SWAT_FN_FN_5A6BC0
+CC fn  3818, ptr param  @ 0x5a6bc0
+f+ SWAT_FN_FN_5A6BC0 1 @ 0x5a6bc0
+s 0x5a6e30; afr SWAT_FN_FN_5A6E30
+CC fn  3484, ptr param  @ 0x5a6e30
+f+ SWAT_FN_FN_5A6E30 1 @ 0x5a6e30
