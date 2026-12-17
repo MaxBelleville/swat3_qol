@@ -63,8 +63,9 @@ hub makes every caller easier to read.
 
 - For hubs that 3A heads could not identify: full-body REA pseudocode paging
   plus `procedure_callers`/references to identify purpose from call sites.
-- This is where entries deferred from 3A-1/3A-2/3A-3 (e.g. `0x629f61` with
-  2,204 data refs) get resolved.
+- This is where deferred ambiguous hubs get full-body reads and caller/reference
+  checks. The prior high score for `0x629f61` came from EH thunk/landing-pad
+  control-flow references; Ghidra found no incoming data references.
 
 ## Batch log
 
@@ -113,6 +114,18 @@ hub makes every caller easier to read.
   **0.38 names/read** (0.42 per cluster member), below the 0.4 fallback bar.
   Deferred exception-frame members `0x629f61`, `0x629f97`, `0x62a010`,
   `0x62a0c6`, `0x62a13b` and wrapper `0x62a7b7` to 3C rather than force names.
+- **3C-1**: deep CRT follow-up; named `0x629f61` as the C++ EH frame-handler
+  adapter, `0x62a6b2` as a tentative `atol` alias of the existing `atoi` parser,
+  and `0x62a7b7` as the string `sscanf` wrapper. Full Ghidra read plus incoming
+  references showed 2,208 unconditional-call refs to `0x629f61` from unclassified
+  code locations and no data refs; they fall in the excluded EH thunk/landing-pad
+  area. `0x62a6b2` has 399 call sites (105 containing functions) and preserves the
+  parsed integer in EAX; `0x62a7b7` has 115 call sites (74 functions), forwards to
+  the format scanner at `0x62f831`, and preserves its assignment count in EAX.
+  Used local Ghidra 12.2 headless pseudocode/references and Rizin 0.8.1 on a
+  disposable project copy because the REA Cutter session had unresolved cleanup.
+  Three names from thirteen distinct target/helper/caller decompiles (0.23/read);
+  keep the `atol` label tentative.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

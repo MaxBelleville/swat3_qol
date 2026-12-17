@@ -6177,7 +6177,7 @@
 },
 "39e0fa1db30dbe49e481455f6934e2e2": {
 "addr": "0x62a6b2",
-"name": "SWAT_FN_FN_62A6B2"
+"name": "SWAT_FN_CRT_ATOL_62A6B2"
 },
 "39e0fb42cfc1c60f44fa5682da20b78d": {
 "addr": "0x4450e0",
@@ -23829,7 +23829,7 @@
 },
 "ddbf598a28d5fb97353076aeb4da5325": {
 "addr": "0x629f61",
-"name": "SWAT_FN_FN_629F61"
+"name": "SWAT_FN_CRT_CXX_FRAME_HANDLER_629F61"
 },
 "ddbf8d95747e7125e42c39c7692009a1": {
 "addr": "0x4732a0",
@@ -25045,7 +25045,7 @@
 },
 "e8c87ba050736b614ada944cc357a6da": {
 "addr": "0x62a7b7",
-"name": "SWAT_FN_FN_62A7B7"
+"name": "SWAT_FN_CRT_SSCANF_62A7B7"
 },
 "e8e9f00821ef2ea165ca155e74195a6b": {
 "addr": "0x447270",
