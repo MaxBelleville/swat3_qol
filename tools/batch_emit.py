@@ -46,6 +46,9 @@ def load(path):
                 data["functions"].append(
                     {"addr": a, "name": auto + a[2:].upper(), "comment": ""}
                 )
+    skip = {int(a, 16) for a in data.get("skip", [])}
+    if skip:
+        data["functions"] = [f for f in data["functions"] if int(f["addr"], 16) not in skip]
     fns = []
     for f in data["functions"]:
         fns.append((int(f["addr"], 16), f["addr"].lower(), f["name"], f.get("comment", "")))
