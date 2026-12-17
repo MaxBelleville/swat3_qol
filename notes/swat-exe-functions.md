@@ -5128,6 +5128,13 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - `0x657000-0x65d000` (final 0x6000 tail): 2 functions, both already named - nothing to add.
 - **Pass 1 (address-order sweep of the whole .text 0x401000-0x65d000) is complete.** Next: pass 2 (undefined gaps + REA-refused addresses), then pass 3 (naming refinement), then the symbol split.
 
+## Batch 111 - repair: duplicate symbol names + remaining cutter-reported fns
+
+- User reported 20 fns still `fcn.*` in Cutter. Root cause: **11 duplicate symbol names** in the header (e.g. `SWAT_FN_GET_3C` defined at both 0x48b860 and 0x55a1b0). Rizin `afr` refuses the second address because the flag name already exists, and the header had silent C++ redefinitions.
+- Fix: first occurrence keeps the name, later ones get a `_<ADDR>` suffix, exact repeats dropped. `rizin_import_symbols.py` now aborts on duplicates.
+- Registered the last 14 never-registered entries: giant analysis artifacts `0x4306e0`/`0x4312e0` (blob markers) and 12 REA-refused fragments as `SWAT_FN_FRAG_<addr>` (`0x56adf0`, `0x583dd0`, and 10 in the CRT region).
+- Re-applied to `swat-named113.rzdb`; all 20 reported addresses now carry SWAT names (verified via aflj).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

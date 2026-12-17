@@ -31,6 +31,12 @@ def load_symbols():
     for line in text.splitlines():
         m = re.search(r"static const uintptr_t (\w+) = ([^;]+);(.*)", line)
         if m:
+            if m.group(1) in vals:
+                raise SystemExit(
+                    f"duplicate symbol in swat_symbols.h: {m.group(1)} "
+                    f"({vals[m.group(1)]} vs {m.group(2).strip()}) - "
+                    "rename one before generating the import script"
+                )
             vals[m.group(1)] = m.group(2).strip()
             comments[m.group(1)] = m.group(3).strip().lstrip("/").strip()
 
