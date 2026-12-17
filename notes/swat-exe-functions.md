@@ -2798,6 +2798,20 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Command name/log**: `0x4fe160` switch on `[0x165]` formatting command names via sprintf (`0x62ab18`); `0x4fe120` logs "Officer %d changed to command st..." through `0x403300`.
 - **`0x4f8330`** (3131 B, 14857 units) is an analysis-merged blob — marker only. `0x4fb160` stores a pair at +0x187/+0x188.
 
+## Batch 86 — sweep 0x4ff000–0x507000 (officer command view class + state switches)
+
+76 listed (0x506d40 already named). 0x8000 window; pre-classify no trivial matches (small fns here are branchy guards, spot-checked 0x503fa0/0x504080/0x5040b0 by hand); 75 REA'd in parallel. Gaps deferred.
+
+- **State switches on +0x2f0**: `0x502ff0` dispatch, `0x5037a0` dispatch, `0x501ea0` (state 5 → 0x501ef0(0,1)), `0x501ef0` (2865), `0x503050` nearest (9999999 locals).
+- **Linked-list kit** (next at +0x14): `0x503ca0` release head, `0x503ce0` recursive release, `0x503fa0` tail call, `0x503fb0`/`0x503ff0` sentinel init (9999999 triple), `0x504030` pop, `0x504080` advance, `0x504090` u16 get, `0x5040b0` [+4]+0x1c get, `0x5040c0` read +0x18, `0x5040e0` walk, `0x504120` find.
+- **0xc-stride array**: `0x5042e0` lookup, `0x504360` loop (count at +0x300), `0x504270` next index (from +0x12e), `0x504250` reset +0x12e.
+- **Bitset**: `0x504720` bit get, `0x504750` bit set.
+- **Percent/clamp pair**: `0x5050f0` clamp 0..100, `0x505110` set+clamp, `0x505140`/`0x505290` near-identical 912-unit fns, `0x5053e0` (910).
+- **Switch accessor family** (param switch → member ptr / value): `0x5068c0` (+0xc/+0x24), `0x506910` (+0x9c/+0xb4), `0x506970` (+0x1b4/+0x1dc), `0x5069d0` (bool), `0x506a50` (+0x3ac/+0x3d4), `0x506ab0`, `0x506b50`, `0x506bc0`, `0x506630` setter switch.
+- **Vtable/reset**: `0x5063a0` vtable init (0x65d56c at 0x14x..0x156), `0x5064e0` reset (release +0x534, clears +0x540).
+- **Other big functions**: `0x4ff560` (6009), `0x5006d0` (5709), `0x501180` (5743), `0x502990` (6379), `0x506e00` (4919), plus the 0x4ff/0x500/0x501 mid-size fns registered by address.
+- **`0x505620`** (3333 B, 15733 units) is an analysis-merged blob — marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
