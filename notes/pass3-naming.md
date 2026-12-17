@@ -27,23 +27,51 @@ hub makes every caller easier to read.
 - REA `procedure_callers` corroborates individual hubs when the rizin graph
   is ambiguous.
 
-### 3B - decompile and name (REA)
+### 3A naming method (heads, REA)
 
 - For each batch of hubs: REA `procedure_pseudo_code` heads (first page is
   enough when the head shows a Library Function match or a clear pattern;
   fetch more pages for ambiguous ones).
 - CRT/library hubs get `SWAT_FN_CRT_*` names (matching the batch-107 style).
   Game-code hubs get `SWAT_FN_<AREA>_<VERB>_<OBJECT>` names.
-- Rename in place with `batch_emit.py` "rename" mode (JSON functions carry
-  `from` = old name); then verify, regenerate, apply to a fresh copy, and
-  re-record hashes (updates names in `known_hashes.json`).
+- Rename **only the confidently identified subset** per batch; ambiguous
+  entries stay queued for 3C. Rename in place with `batch_emit.py` "rename"
+  mode (JSON functions carry `from` = old name); then verify, regenerate,
+  apply to a fresh copy, and re-record hashes (updates names in
+  `known_hashes.json`).
+
+### 3B - subsystem clusters (rizin + REA + rz-ghidra)
+
+- Name whole address/vtable families at once (e.g. the `0x417xxx` EH-ctor
+  family, the `0x5bxxxx` manager) using rizin disassembly/xrefs, REA heads,
+  and rz-ghidra where it works.
+- Caveat: the bundled rz-ghidra plugin currently fails on Ghidra 12.2 sleigh
+  XML (see Tooling notes), so 3B falls back to rizin `pd`/`pdf` + REA heads
+  until a matching Ghidra/sleigh build is available.
+
+### 3C - deep reads for ambiguous hubs (REA + Ghidra)
+
+- For hubs that 3A heads could not identify: full-body REA pseudocode paging
+  plus `procedure_callers`/references to identify purpose from call sites.
+- This is where entries deferred from 3A-1/3A-2/3A-3 (e.g. `0x629f61` with
+  2,204 data refs) get resolved.
 
 ## Batch log
 
-### 3A-1 (this section)
+- **3A-1**: ranks 1-40; 8 renamed (CRT strcmp/sprintf/crit-section pair,
+  push-ptr, dtor, checked-get, release-ref tentative).
+- **3A-2**: ranks 41-80; 10 renamed (timer remaining, TLS block, fclose,
+  invalid-string throw, refcount release, append byte/word/dword, ctor/dtor).
+- **3A-3**: ranks 81-120; 14 renamed (MD5 F/G/H/I rounds, CRT
+  wcslen/strcpy/fgets/TLS+0xc, vec3-near, wide-string compare, two vptr
+  ctors, find-by-strcmp, open-file tentative). Deferred 26: `0x5b9xxx`
+  serializer, `0x55xxxx` get-or-create map and `0x4e7xxx` spatial families
+  to 3B; ambiguous hubs (e.g. `0x5aa060`, `0x5e2d50`) to 3C.
+  MD5 names corroborated by the pre-existing `SWAT_FN_MD5_UPDATE` family
+  at `0x5b80xx`.
 
-Top-40 queue entries decompiled and renamed. See the batch entry in
-`notes/swat-exe-functions.md` for the per-function list.
+Per-function lists are in the matching batch entries in
+`notes/swat-exe-functions.md`.
 
 ## Queue snapshot source
 

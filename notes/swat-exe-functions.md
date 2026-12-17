@@ -6410,6 +6410,25 @@ In-degree computed from rizin `aaa; axlj` on a disposable copy (112745 xrefs; pr
 
 Ranks 41-80 of the centrality queue decompiled with deeper reads (1500-char heads). Renamed only the confidently identified subset; the rest stay queued for 3B. Notable: 0x62ecc3 is the CRT TLS block getter (GetLastError + TlsGetValue), 0x629d9c throws 'invalid string position', 0x62bbb1 is the locked fclose wrapper, 0x5b6c20 returns ms remaining to a GetTickCount deadline.
 
+## Batch 3A-3 — pass 3A-3: rename ranks 81-120 centrality hubs (confident subset)
+
+- `0x4756b0` SWAT_FN_VEC3_NEAR_4756B0 — was SWAT_FN_FN_4756B0 - vec3 vs vec3: all |diff| < eps
+- `0x55ff40` SWAT_FN_OPEN_FILE_55FF40 — was SWAT_FN_FN_55FF40 - fclose old handle, fopen by mode 1/2/3, store handle (tentative)
+- `0x56af20` SWAT_FN_FIND_BY_STRCMP_56AF20 — was SWAT_FN_FN_56AF20 - linear search of ptr array via CRT_STRCMP2
+- `0x5aea00` SWAT_FN_WSTR_COMPARE_5AEA00 — was SWAT_FN_FN_5AEA00 - wide-string compare (-1/0/1, length tie-break)
+- `0x5b7f80` SWAT_FN_CTOR_66680C — was SWAT_FN_FN_5B7F80 - ctor (vptr 0x66680c)
+- `0x5dae20` SWAT_FN_MD5_F_5DAE20 — was SWAT_FN_FN_5DAE20 - MD5 round-1 F((x^z)&y^z) + rol + B
+- `0x5dae60` SWAT_FN_MD5_G_5DAE60 — was SWAT_FN_FN_5DAE60 - MD5 round-2 G((x^y)&z^y) + rol + B
+- `0x5daea0` SWAT_FN_MD5_H_5DAEA0 — was SWAT_FN_FN_5DAEA0 - MD5 round-3 H(x^y^z) + rol + B
+- `0x5daee0` SWAT_FN_MD5_I_5DAEE0 — was SWAT_FN_FN_5DAEE0 - MD5 round-4 I(y^(x|~z)) + rol + B
+- `0x5ed8c0` SWAT_FN_CTOR_6680A0 — was SWAT_FN_FN_5ED8C0 - ctor (vptr 0x6680a0)
+- `0x62bcae` SWAT_FN_CRT_FGETS_62BCAE — was SWAT_FN_FN_62BCAE - fgets impl (stops at newline/EOF, null-terminates)
+- `0x62c531` SWAT_FN_CRT_WCSLEN — was SWAT_FN_FN_62C531 - wcslen (count wide chars to null)
+- `0x6320b0` SWAT_FN_CRT_STRCPY — was SWAT_FN_FN_6320B0 - strcpy (dword-at-a-time, 0x7efefeff zero-byte trick)
+- `0x63221c` SWAT_FN_CRT_TLS_PLUS_C_63221C — was SWAT_FN_FN_63221C - returns CRT_TLS_BLOCK_62ECC3() + 0xc
+
+Ranks 81-120 decompiled (REA heads, 1500-char pages; fuller second pages for 0x62bcae/0x55ff40/0x5aea00). Renamed only the confidently identified subset (14); the other 26 stay queued. Deferred: 5b9xxx serializer/stream family (0x5b9f20, 0x5b97a0, 0x5b9df0, 0x5cea90, 0x5cead0) and 55xxxx get-or-create map family (0x55db90, 0x55e060, 0x55a520) and 4e7xxx spatial-grid family (0x4e7050, 0x4e72c0, 0x503d20) go to 3B subsystem clusters; event-state setter 0x5e2d50, string-insert core 0x5aa060, ctor 0x5ed8c0-adjacent members and other ambiguous mid-size hubs go to 3C deep reads. MD5 round functions identified by their exact Boolean/rotate formulas. Phase definitions updated in notes/pass3-naming.md: 3B = subsystem clusters (rizin + REA + rz-ghidra), 3C = deep full-body + procedure_callers reads for ambiguous hubs (REA + Ghidra).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
