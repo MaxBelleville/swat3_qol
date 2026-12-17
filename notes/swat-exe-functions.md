@@ -2861,6 +2861,17 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - Misc: `0x537c10`/`0x53ee30` init helpers (0x534ae0 + zeroed slots), `0x537db0` (+0xbc compare), `0x539a40` memcpy-ish, `0x53c7c0` stores +0x108, `0x53e260` (+0x34 → 0x536ab0), `0x53e2e0` (+0x44/+0x45 pair), `0x542940` 10-iter loop, `0x542b90` CHAR[2048] buffer, `0x542ca0` (0x439340), `0x545d60` (+0xa0/+0x94).
 - `0x53c800` (20707 units) marker only.
 
+## Batch 92 — sweep 0x547000–0x557000 (0x10000 window; UI classes + custom heap manager)
+
+124 listed (9 named). sweep_plan: no trivial stubs, no hash dups. 115 REA'd in parallel (split into two calls). Gaps deferred.
+
+- UI class family continues: ~20 EH ctors, ~8 vptr dtors all calling `0x536440` (`0x54b700` @0x664930, `0x54d980` @0x664bc0, `0x54edd0` @0x664d90, `0x54f2a0` @0x664e28, `0x551020` @0x664ff0, `0x5549c0` @0x665448, `0x555380` @0x665580), vptr ctor `0x54c840` @0x664ad0 → `0x54bd10`.
+- **Custom heap manager** at 0x555xxx: `0x555bc0` global get, `0x555bd0` init (vptr 0x665690), `0x555c50` dtor, `0x555ce0` reset, `0x555ad0` (1537), `0x555dc0` (1352), `0x555e50` (1725), `0x555f90`, `0x555fd0` (1514), `0x556070` find, `0x5560a0` (1269), `0x556130` (3799) — the allocator the UI list classes call.
+- Winsock `__WSAFDIsSet` at `0x555a40` (flirt-recognized name kept).
+- Big workers: `0x549050` (8206), `0x549fd0` (6237), `0x54aa80` (6294), `0x54e740` (7515), `0x551b70` (6658), `0x556550` (5943), `0x551510` (3582), `0x553fa0` (3409), `0x54ba00` (3395).
+- Callback registrar `0x54be60` (used by batch-90 wrappers), `0x54c140` vcall [*+0x58], `0x552380` calls 0x47ca40, `0x54bf70` clears +0x24, `0x54be10`/`0x54be20` +0x24 guards, `0x54b710`/`0x54d990` identical param-store pairs.
+- No merged blob in this range.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
