@@ -2872,6 +2872,18 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - Callback registrar `0x54be60` (used by batch-90 wrappers), `0x54c140` vcall [*+0x58], `0x552380` calls 0x47ca40, `0x54bf70` clears +0x24, `0x54be10`/`0x54be20` +0x24 guards, `0x54b710`/`0x54d990` identical param-store pairs.
 - No merged blob in this range.
 
+## Batch 93 — sweep 0x557000–0x567000 (0x10000 window; audio/UI wrappers + float math)
+
+283 listed (22 named). sweep_plan: 1 trivial getter (`0x55a1b0` → +0x3c), no hash dups. 260 REA'd in parallel in five chunks of 52. Gaps deferred.
+
+- **Wrapper-heavy zone**: dozens of thin wrappers forwarding to 0x56xxx/0x57xxx (registered `WRAP_<target>`), plus vcall stubs on fixed member offsets (`VCALL_90/150/180/1B0/30/60/F0`, `VCALL_150_A/B` pairs).
+- **Ctor swarm** (~8 EH ctors + heap-base ctors via `0x555bd0`).
+- **Float/vector math kit**: `0x560c00`/`0x560e00` (2.2k each), `0x562960` length, `0x562b30`/`0x562be0`/`0x562ca0` (1.1–1.6k), `0x562d50`/`0x562e70`, `0x563070` cross, `0x563240`, `0x563360`, `0x5635b0`/`0x5636b0` (5 float* params), `0x563770` (float10), `0x563a10` (3.6k), `0x563d40` double*, `0x564080` (3.1k), `0x564260` (3.1k), `0x565100`/`0x565260`; `0x564060` counts trailing zeros.
+- **Big workers**: `0x559ab0` (6960), `0x55cb70` (4704), `0x55bd80` (4447), `0x564910` (11135), `0x561310` (9977), `0x565950` (5920), `0x565730` (3996).
+- **UI/misc**: cursor show `0x559590` (ShowCursor), mouse `0x557ec0` (HWND/LPPOINT), string kit `0x5591e0`/`0x559230`/`0x559280`/`0x559300`, `0x55f750` (RECT), `0x566b30` (RECT).
+- **Pairs/twins**: many functions registered as A/B pairs with identical shapes (e.g. `0x55a520`/`0x55a8a0`, `0x55da e0`/`0x55db10`, `0x566580`/`0x566690`) — template instantiations.
+- **Merged blobs**: `0x55c350` (15899 units), `0x561c60` (21121 units) — markers only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
