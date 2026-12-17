@@ -4124,6 +4124,82 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - CTOR/DTOR family at vptr 0x667ed8: `0x5d6ed0` ctor, `0x5d4b80`/`0x5d6e80`/`0x5d6ea0` dtors, wrappers `0x5d6df0`/`0x5d6e40`.
 - Filler auto-named `SWAT_FN_FN_<addr>` for the naming pass.
 
+## Batch 101 — catch-up: 70 unprocessed functions below 0x5d7000 (pass-1 rescan)
+
+- `0x406430` SWAT_FN_FN_406430
+- `0x409d40` SWAT_FN_FN_409D40
+- `0x409d50` SWAT_FN_FN_409D50
+- `0x409d70` SWAT_FN_FN_409D70
+- `0x409d80` SWAT_FN_FN_409D80
+- `0x409d90` SWAT_FN_FN_409D90
+- `0x409da0` SWAT_FN_FN_409DA0
+- `0x409db0` SWAT_FN_FN_409DB0
+- `0x409dc0` SWAT_FN_FN_409DC0
+- `0x409dd0` SWAT_FN_FN_409DD0
+- `0x409de0` SWAT_FN_FN_409DE0
+- `0x409df0` SWAT_FN_FN_409DF0
+- `0x409e00` SWAT_FN_FN_409E00
+- `0x40bee0` SWAT_FN_BIG_40BEE0 — merged blob marker (65233 units)
+- `0x4211c0` SWAT_FN_FN_4211C0
+- `0x426f40` SWAT_FN_FN_426F40
+- `0x42d010` SWAT_FN_FN_42D010
+- `0x42d0b0` SWAT_FN_FN_42D0B0
+- `0x42def0` SWAT_FN_FN_42DEF0
+- `0x431160` SWAT_FN_FN_431160
+- `0x43d9c0` SWAT_FN_FN_43D9C0
+- `0x43f250` SWAT_FN_FN_43F250
+- `0x43f7d0` SWAT_FN_FN_43F7D0
+- `0x43fb90` SWAT_FN_FN_43FB90
+- `0x44e080` SWAT_FN_FN_44E080
+- `0x44e350` SWAT_FN_FN_44E350
+- `0x44e510` SWAT_FN_FN_44E510
+- `0x44e5d0` SWAT_FN_FN_44E5D0
+- `0x44e680` SWAT_FN_FN_44E680
+- `0x44e7f0` SWAT_FN_FN_44E7F0
+- `0x44e840` SWAT_FN_FN_44E840
+- `0x44e880` SWAT_FN_CRIT_INIT_44E880 — InitializeCriticalSection
+- `0x44e8d0` SWAT_FN_FN_44E8D0
+- `0x44e930` SWAT_FN_FN_44E930
+- `0x44ea50` SWAT_FN_FN_44EA50
+- `0x44eab0` SWAT_FN_FN_44EAB0
+- `0x44eb80` SWAT_FN_CTOR_65ECDC — ctor (vptr 0x65ecdc)
+- `0x44ebd0` SWAT_FN_DEC_14_44EBD0 — decrement pair (+0x14)
+- `0x44ec00` SWAT_FN_TIMER_44EC00 — timeGetTime based
+- `0x44ec50` SWAT_FN_FN_44EC50
+- `0x44ec90` SWAT_FN_FN_44EC90
+- `0x44ee60` SWAT_FN_FN_44EE60
+- `0x44eed0` SWAT_FN_CTOR_HEAP_44EED0 — ctor (0x555bd0(0x14) + vptr)
+- `0x44eef0` SWAT_FN_FN_44EEF0
+- `0x44ef50` SWAT_FN_WRAP_555C80 — 0x555c80(1)
+- `0x44ef60` SWAT_FN_FN_44EF60
+- `0x44efc0` SWAT_FN_FN_44EFC0
+- `0x453eb0` SWAT_FN_FN_453EB0
+- `0x465800` SWAT_FN_FN_465800
+- `0x466fb0` SWAT_FN_FN_466FB0
+- `0x46ae50` SWAT_FN_FN_46AE50
+- `0x46bd10` SWAT_FN_FN_46BD10
+- `0x46d030` SWAT_FN_FN_46D030
+- `0x473020` SWAT_FN_FN_473020
+- `0x4756b0` SWAT_FN_FN_4756B0
+- `0x484570` SWAT_FN_FN_484570
+- `0x4845d0` SWAT_FN_FN_4845D0
+- `0x484650` SWAT_FN_FN_484650
+- `0x484730` SWAT_FN_FN_484730
+- `0x4847b0` SWAT_FN_FN_4847B0
+- `0x484840` SWAT_FN_FN_484840
+- `0x49a4e0` SWAT_FN_THUNK_490EA0 — thunk -> 0x490ea0
+- `0x4ae280` SWAT_FN_THUNK_460F90 — thunk -> 0x460f90
+- `0x4f1470` SWAT_FN_FN_4F1470
+- `0x55a1b0` SWAT_FN_GET_3C — getter +0x3c
+- `0x5af9c0` SWAT_FN_GET_24 — getter +0x24
+
+Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions below 0x5d7000 (no whole region was missing). Handling: 62 swept here; 5 refused by REA as mapped non-function addresses (`0x426f40`, `0x466fb0`, `0x46d030`, `0x56adf0`, `0x583dd0`) - deferred to a manual/analysis pass; 2 giant analysis artifacts kept as blob markers (`0x4306e0` spans 1.9 MB, `0x4312e0` spans 262 KB); `0x40bee0` decompiled to 65233 units and is a merged blob marker too.
+
+- `0x409d40`-`0x409e00` are 12 near-identical 268-unit dispatch stubs (the callback targets referenced by batch-90 wrappers).
+- `0x44e000` cluster: crit-section kit (`0x44e880` InitializeCriticalSection, `0x44e930`/`0x44ea50`/`0x44eab0` locked fns), heap ctor `0x44eed0` (0x555bd0(0x14)), vptr ctor `0x44eb80` (0x65ecdc), `timeGetTime` `0x44ec00`, `0x44efc0` (1469).
+- Thunks: `0x49a4e0` -> 0x490ea0, `0x4ae280` -> 0x460f90.
+- Two 4-byte getters missed earlier: `0x55a1b0` (+0x3c), `0x5af9c0` (+0x24).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -35,9 +35,13 @@ def load(path):
     listed = {int(f["addr"], 16) for f in data["functions"]}
     plan = data.get("plan")
     auto = data.get("auto")
+    planned = []
     if plan and auto:
-        planned = json.loads(pathlib.Path(plan).read_text(encoding="utf-8-sig"))
-        for a in planned["rea"]:
+        planned = json.loads(pathlib.Path(plan).read_text(encoding="utf-8-sig"))["rea"]
+    elif auto and data.get("auto_list"):
+        planned = data["auto_list"]
+    if auto:
+        for a in planned:
             if int(a, 16) not in listed:
                 data["functions"].append(
                     {"addr": a, "name": auto + a[2:].upper(), "comment": ""}
