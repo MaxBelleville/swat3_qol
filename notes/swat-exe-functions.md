@@ -2780,6 +2780,15 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Small helpers**: `0x4e7570`/`0x4e7680` near-identical pair, `0x4e9c90` range get (4..6 → 0x502ff0), `0x4ea310` dir clamp -2..2 → +0x35c, `0x4ebc30` mode check (+0x300 1..3, not 3/4), `0x4ebc60` [+4] byte getter, `0x4ec6c0`/`0x4ec780`/`0x4ec820`/`0x4ec8b0` four near-identical 10000/40000 scale ladders, `0x4ec350` sentinel triple check, `0x4ec570` (1107), `0x4ed3d0` float compare vs `DAT_006c9888+0x278`, `0x4edb30` returns 0, `0x4edb40` (1257), `0x4ee100` init pair 0/1, `0x4ee110` calls angle helpers 0x4d6cf0/0x4d7380.
 - **`0x4eb0b0`** (2744 B, 15079 units) is an analysis-merged blob — marker only.
 
+## Batch 84 — sweep 0x4ef000–0x4f7000 (cover-choice AI + list class + cleanup)
+
+53 listed (9 already named). 0x8000 window; pre-classify no trivial matches; 44 REA'd in parallel. Gaps deferred.
+
+- **Dynamic list class** (calls 0x555bd0/0x555ce0/0x555d10/0x555d70, vptr 0x660344): `0x4f1300` ctor, `0x4f1f90` ctor head, `0x4f1320` (780), `0x4f13b0` clear+loop, `0x4f1400`/`0x4f1430` near-identical find-from-end, `0x4f1470` insert (memmove), `0x4f15a0` apply loop, `0x4f15e0` (2121), `0x4f17a0` reset, `0x4f17c0` (8030), plus `0x4f0690` vptr pair init and `0x4f0e70` sentinel reset.
+- **Cover-choice AI continuation** (after the named 0x4f45b0 family): `0x4ef070` (calls 0x4e90b0), `0x4ef100` (3256, bool), `0x4ef3c0`/`0x4ef480`/`0x4ef5d0`/`0x4ef670` (send-style family), `0x4ef7e0` (1942), `0x4ef9d0`, `0x4efa40`, `0x4efbd0`, `0x4efdc0` (3467), `0x4f0200` (1149), `0x4f0540` (1094), `0x4f07e0` (3016), `0x4f0ac0` (846), `0x4f0ec0` (5164), `0x4f1280` list find, `0x4f2090` (6702), `0x4f2580` (12808), `0x4f2cf0`/`0x4f2d70`/`0x4f2de0`/`0x4f2f60`/`0x4f2fd0`, `0x4f3060` (9850), `0x4f4580` mode check (+0x594 in {5,1,0x1c,0}), `0x4f6b60` (12936).
+- **Ctors/dtors/cleanup**: `0x4f0690` vptr pair (0x65d56c/0x65e6cc), `0x4f3040` dtor (0x48eba0 + conditional delete), `0x4f37e0` cleanup (same shape as 0x4d9fc0).
+- **`0x4f39d0`** (2979 B, 18809 units) is an analysis-merged blob — marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
