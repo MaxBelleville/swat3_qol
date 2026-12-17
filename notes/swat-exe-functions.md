@@ -5122,6 +5122,12 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - Big workers: `0x6381c0` (5216), `0x637f24` (4979), `0x638ce3` (4427), `0x6375c5` (4228), `0x638453` (3840), `0x639509` (3643), `0x638706` (3106).
 - No merged blob in this range.
 
+## Batch 109-110 (pass 1 complete) - 0x647000-0x65d000
+
+- `0x647000-0x657000`: no functions (empty window).
+- `0x657000-0x65d000` (final 0x6000 tail): 2 functions, both already named - nothing to add.
+- **Pass 1 (address-order sweep of the whole .text 0x401000-0x65d000) is complete.** Next: pass 2 (undefined gaps + REA-refused addresses), then pass 3 (naming refinement), then the symbol split.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
