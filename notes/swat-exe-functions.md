@@ -6501,6 +6501,36 @@ Ranks 201-240 decompiled (REA heads, 1500-char pages; inner-callee head for 0x62
 
 Ranks 241-280 decompiled (REA heads, 1500-char pages; inner-callee heads for 0x62b1be/0x62f831). Renamed 17 confidently identified; 23 deferred (rank 280 at 0x4e9cd0 is the first sub-20 entry and was included in the sweep). This clears the score>=20 tier (ends rank 279); remaining 3A by score: >=15 ends rank 431 (~4 batches), >=10 ends rank 584 (~8 batches), >=5 ends rank 1217 (~24 batches). Deferred notable: 0x534ae0 ctor pairs with the 3A-4 DTOR_6649C8 class (same final vptr 0x65d6cc) - deferred to the 3B cluster pass; 0x55f8f0 is another 0x55xxxx get-or-create map sibling; 0x62bd5e/0x62f831 locked-wrapper pair too ambiguous from heads (3C). Ctor/dtor pairs identified this batch: 0x5732d0/0x5733a0 share vptr 0x665a80; 0x62d865 exception ctor pairs with 3A-5 CRT_EXCEPTION_DTOR (vptr 0x66b14c).
 
+## Batch 3B-1 — pass 3B-1: 0x5b9xxx serializer/stream cluster (25 named) - cost-per-name comparison vs 3A
+
+- `0x5b97a0` SWAT_FN_WSTR_FROM_STR_5B97A0 — was SWAT_FN_FN_5B97A0 - wide-string ctor converting narrow src via MB_TO_WIDE_5B98D0
+- `0x5b9900` SWAT_FN_STR_FROM_WSTR_5B9900 — was SWAT_FN_FN_5B9900 - narrow-string ctor converting wide src via WIDE_TO_MB_5B9A50
+- `0x5b9a90` SWAT_FN_TIMER_CTOR_5B9A90 — was SWAT_FN_FN_5B9A90 - timer/event ctor (CreateEventA, vptr 0x6667dc)
+- `0x5b9b00` SWAT_FN_TIMER_DTOR_5B9B00 — was SWAT_FN_FN_5B9B00 - timer/event dtor (CloseHandle)
+- `0x5b9b80` SWAT_FN_STREAM_FLUSH_5B9B80 — was SWAT_FN_FN_5B9B80 - if flag byte+5 set, vcall slot+8 (tentative)
+- `0x5b9b90` SWAT_FN_STREAM_FINISH_5B9B90 — was SWAT_FN_FN_5B9B90 - flush via 5B9B80, on 0 vcall slot+4 (tentative)
+- `0x5b9bb0` SWAT_FN_STREAM_RESET_5B9BB0 — was SWAT_FN_FN_5B9BB0 - free buffer, zero cap/cursor, cursor=type byte+4
+- `0x5b9be0` SWAT_FN_STREAM_DETACH_RESET_5B9BE0 — was SWAT_FN_FN_5B9BE0 - null buffer then STREAM_RESET (ownership transferred out)
+- `0x5b9c20` SWAT_FN_SCALAR_DTOR_5B9C20 — was SWAT_FN_FN_5B9C20 - scalar deleting dtor (DTOR_66684C + free if flag&1)
+- `0x5b9c60` SWAT_FN_STREAM_RESERVE_5B9C60 — was SWAT_FN_FN_5B9C60 - ensure capacity >= cursor+n, doubling from 0x20
+- `0x5b9c90` SWAT_FN_STREAM_GROW_5B9C90 — was SWAT_FN_FN_5B9C90 - grow buffer to n bytes, copy cursor bytes
+- `0x5b9ce0` SWAT_FN_STREAM_RESIZE_5B9CE0 — was SWAT_FN_FN_5B9CE0 - grow(n) then cursor = n
+- `0x5b9d00` SWAT_FN_STREAM_ADVANCE_5B9D00 — was SWAT_FN_FN_5B9D00 - reserve(n), cursor += n (skip gap)
+- `0x5b9d20` SWAT_FN_STREAM_APPEND_5B9D20 — was SWAT_FN_FN_5B9D20 - append core: reserve, copy at buf+cursor, cursor += n
+- `0x5b9d70` SWAT_FN_APPEND_BOOL_5B9D70 — was SWAT_FN_FN_5B9D70 - append normalized bool byte via STREAM_APPEND
+- `0x5b9db0` SWAT_FN_STREAM_WRITE_TYPED_5B9DB0 — was SWAT_FN_FN_5B9DB0 - typed length-prefix dispatch (1=byte 2=word 4=dword appends)
+- `0x5b9df0` SWAT_FN_STREAM_WRITE_BYTES_5B9DF0 — was SWAT_FN_FN_5B9DF0 - typed length prefix then raw bytes from src(+4/+8)
+- `0x5b9e30` SWAT_FN_STREAM_WRITE_WIDE_5B9E30 — was SWAT_FN_FN_5B9E30 - typed length prefix then wide bytes (len*2)
+- `0x5b9e70` SWAT_FN_STREAM_WRITE_STR_5B9E70 — was SWAT_FN_FN_5B9E70 - typed length prefix then bytes from string obj (+8/+0xc) (tentative)
+- `0x5b9eb0` SWAT_FN_STREAM_PUT_AT_5B9EB0 — was SWAT_FN_FN_5B9EB0 - copy n bytes to buf+offset (absolute, no cursor)
+- `0x5b9ee0` SWAT_FN_STREAM_PUT_BYTE_AT_5B9EE0 — was SWAT_FN_FN_5B9EE0 - put 1 byte at offset via STREAM_PUT_AT
+- `0x5b9f00` SWAT_FN_STREAM_PUT_WORD_AT_5B9F00 — was SWAT_FN_FN_5B9F00 - put 2 bytes at offset via STREAM_PUT_AT
+- `0x5b9f20` SWAT_FN_STREAM_DETACH_5B9F20 — was SWAT_FN_FN_5B9F20 - backpatch cursor at buf[0] (typed), wrap (buf,len) via CTOR_66680C into *param1
+- `0x5cea90` SWAT_FN_PACKET_BEGIN_5CEA90 — was SWAT_FN_FN_5CEA90 - reset stream, append header bytes 3, 7+flag, arg (tentative)
+- `0x5cead0` SWAT_FN_CTOR_666550 — was SWAT_FN_FN_5CEAD0 - stream-derived ctor (vptr 0x666550), finalizes via STREAM_DETACH (tentative)
+
+Family layout recovered once, then every sibling readable from its head: stream object (vptr 0x66684c, ctor 0x5b9bf0 / dtor 0x5b9c40 already named) has type byte +0x4 (1/2/4 element codes), backpatch flag byte +0x5, capacity +0x8, cursor +0xc, buffer +0x10. Reserve doubles from 0x20 (5b9c60->5b9c90 grow); appends copy at buf+cursor (5b9d20 core; byte/word/dword wrappers named in 3A-2); typed writers emit a LENGTH prefix via 5b9db0 dispatch then raw bytes (5b9df0 bytes, 5b9e30 wide x2, 5b9e70 string obj); absolute-offset putters (5b9eb0/ee0/f00); detach backpatches the cursor at buf[0] and wraps (buf,len) into a shared holder via 3A-3 CTOR_66680C (5b9f20, with 5b9be0 detach-reset used by packet ctor 5cead0). Adjacent in the same sweep: timer/event ctor+dtor pair (CreateEventA/CloseHandle, vptr 0x6667dc) and the conversion-string pair (5b97a0 uses MB_TO_WIDE 0x5b98d0, 5b9900 uses WIDE_TO_MB 0x5b9a50, both already named). COST COMPARISON: 25 distinct functions decompiled (29 REA reads incl. 4 tail pages) -> 25 names (6 tentative) = 1.00 names/function, 0.86 names/REA-read. 3A measured ranks 1-280: 280 decompiles -> 84 names = 0.30 names/function. Cluster method yielded ~3.3x per decompile here, but this family was pre-selected dense (append anchors already named) and many members are one-line wrappers; opaque families (spatial grid) will yield less. Recommendation recorded in notes/pass3-naming.md: pivot to 3B as primary, ordered by deferred-hub score; do not run global 3A to >=15 or >=10.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

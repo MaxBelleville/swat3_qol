@@ -91,6 +91,10 @@ hub makes every caller easier to read.
   3A-5's `LOOKUP_BY_ID_560780`). **Score>=20 tier cleared** (rank 280 is the
   first sub-20 entry). Deferred 23 incl. `0x534ae0` (ctor pairing with
   `DTOR_6649C8`) to 3B.
+- **3B-1**: serializer/stream cluster `0x5b9b80-0x5b9f20` + adjacent timer pair,
+  conversion-string pair and packet users `0x5cea90`/`0x5cead0`; **25 named**
+  (6 tentative). Layout recovered once (type byte +4, flag +5, capacity +8,
+  cursor +0xc, buffer +0x10), then every sibling read from its head.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.
@@ -114,3 +118,26 @@ Queue snapshot: 3,487 entries. Score cutoffs (last rank with that score):
 
 Practical suggestion: run 3A through score>=10 (ranks to ~584), then switch
 to 3B clusters; the long score 3-9 tail is better renamed as families.
+
+### 3A vs 3B cost-per-name (measured at 3B-1)
+
+| Method | Decompiles | Names | Names/function |
+|---|---|---|---|
+| 3A ranks 1-280 (7 batches) | 280 | 84 | 0.30 |
+| 3B-1 serializer cluster | 25 (+4 tail pages) | 25 (6 tentative) | 1.00 |
+
+Caveats: the cluster was pre-selected dense (3A-2 had already named the
+append wrappers, giving anchors), and many members are one-line wrappers
+around the core. Opaque families (spatial grid state machines) will yield
+far less; conversely 3A's 0.30 includes CRT hubs that are trivially named
+from anywhere. Tentative share is comparable (~24% in 3B-1).
+
+### Recommendation (adopted): C) pivot fully to 3B, queue-ordered
+
+Neither A (global 3A to >=10, ~8 more batches) nor B (stop at >=15) as a
+global sweep. Instead: process clusters in descending order of their
+highest deferred-hub score, so the >=10 and >=15 tier functions get named
+when their family is done — at cluster yield where families are coherent.
+Fallback rule: if a cluster yields <0.4 names/function, drop back to
+head-sweeping its individual hubs (3A-style) or defer the opaque remainder
+to 3C. 3C queue = whatever clusters leave ambiguous after both passes.
