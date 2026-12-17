@@ -4317,7 +4317,7 @@
 },
 "275db4be1dd46198e42d5942f6b149fb": {
 "addr": "0x4c1150",
-"name": "SWAT_FN_AI_CMD_4C1150"
+"name": "SWAT_FN_AI_SELECT_WEIGHTED_STATE_4C1150"
 },
 "276d8eebb0bde4e5a302baa6652b010e": {
 "addr": "0x62f30b",
@@ -5921,7 +5921,7 @@
 },
 "36db43c510836a25670238c7ba286705": {
 "addr": "0x4c2ec0",
-"name": "SWAT_FN_AI_CMD_4C2EC0"
+"name": "SWAT_FN_AI_UPDATE_COVER_STATE_4C2EC0"
 },
 "36db52bc61d0baa4fdd8469f7c5e2db5": {
 "addr": "0x56bb10",
@@ -13881,7 +13881,7 @@
 },
 "83551435e8e11737854e6e045f02c2fc": {
 "addr": "0x4c2260",
-"name": "SWAT_FN_AI_CMD_4C2260"
+"name": "SWAT_FN_AI_UPDATE_FLEE_STATE_4C2260"
 },
 "83562f350538e521220144e5bcea6f6a": {
 "addr": "0x4a61b0",
@@ -19385,7 +19385,7 @@
 },
 "b572b63c0aaf9ab972d2d5cd05f95a5c": {
 "addr": "0x4c0d50",
-"name": "SWAT_FN_AI_CMD_4C0D50"
+"name": "SWAT_FN_AI_UPDATE_COMMAND_MODE_4C0D50"
 },
 "b5783349b106dbbde7fb841c07c2704f": {
 "addr": "0x4d12c0",
@@ -24181,7 +24181,7 @@
 },
 "e0e5ddc162ea0044e6fa7fa44a3c0ef6": {
 "addr": "0x4c2af0",
-"name": "SWAT_FN_AI_CMD_4C2AF0"
+"name": "SWAT_FN_AI_UPDATE_WAITING_STATE_4C2AF0"
 },
 "e0f9e2478852690476c5e4bcc8c5c9a1": {
 "addr": "0x43b450",

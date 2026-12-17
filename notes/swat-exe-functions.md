@@ -6613,6 +6613,16 @@ Factory `0x526a50` dispatches class labels `button`, `progress`, `text`, `editte
 
 This slice is mixed: the ControlDataTable menu controller and control widgets occupy the first part, while 0x4ba210 is an equipment-action state switch. Ghidra 12.2 pseudocode, incoming references and vtable data were read alongside Rizin disassembly. See notes/control-menu-command-family.md for the call chains, direct strings, field anchors and unresolved class identities.
 
+## Batch 3C-7 — element and AI command state
+
+- `0x4c0d50` SWAT_FN_AI_UPDATE_COMMAND_MODE_4C0D50 — dispatches actor-mode-specific command work from the command update path
+- `0x4c1150` SWAT_FN_AI_SELECT_WEIGHTED_STATE_4C1150 — computes eight state weights, randomly selects a state, and dispatches its handler
+- `0x4c2260` SWAT_FN_AI_UPDATE_FLEE_STATE_4C2260 — selects/updates flee destination; status string Fleeing
+- `0x4c2af0` SWAT_FN_AI_UPDATE_WAITING_STATE_4C2AF0 — sets Waiting status and state 3; may issue DO_NOTHING
+- `0x4c2ec0` SWAT_FN_AI_UPDATE_COVER_STATE_4C2EC0 — checks or searches cover destination and sets In_Cover status
+
+See notes/element-ai-command-state.md for the field map, sentinel rules, callers, and remaining uncertainties.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
