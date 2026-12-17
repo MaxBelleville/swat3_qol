@@ -4520,6 +4520,74 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - Math/geometry helpers: `0x5f7d60`, `0x5f7e30`, `0x5f7f20`, `0x6047e0` (2231, float*).
 - `0x5fb8d0` (16667 units) is an analysis-merged blob - marker only.
 
+## Batch 105 — sweep 0x607000-0x617000 (0x10000 window; class members + math kit)
+
+- `0x607010` SWAT_FN_FN_607010
+- `0x607bd0` SWAT_FN_FN_607BD0
+- `0x608140` SWAT_FN_FN_608140
+- `0x608350` SWAT_FN_FN_608350
+- `0x608490` SWAT_FN_FN_608490
+- `0x6088f0` SWAT_FN_FN_6088F0
+- `0x608d90` SWAT_FN_FN_608D90
+- `0x609230` SWAT_FN_FN_609230
+- `0x609360` SWAT_FN_FN_609360
+- `0x6096b0` SWAT_FN_FN_6096B0
+- `0x609a40` SWAT_FN_FN_609A40
+- `0x609e80` SWAT_FN_FN_609E80
+- `0x60a250` SWAT_FN_MATH_60A250 — float10 dot-ish
+- `0x60a280` SWAT_FN_FN_60A280
+- `0x60a610` SWAT_FN_FN_60A610
+- `0x60a6c0` SWAT_FN_FN_60A6C0
+- `0x60ab20` SWAT_FN_FN_60AB20
+- `0x60ae80` SWAT_FN_FN_60AE80
+- `0x60b050` SWAT_FN_CTOR_6694EC — ctor (vptr 0x6694ec)
+- `0x60ba80` SWAT_FN_FN_60BA80
+- `0x60bce0` SWAT_FN_CTOR_6695B4 — ctor (vptr 0x6695b4)
+- `0x60c5b0` SWAT_FN_FN_60C5B0
+- `0x60c900` SWAT_FN_FN_60C900
+- `0x60d8f0` SWAT_FN_FN_60D8F0
+- `0x60db80` SWAT_FN_FN_60DB80
+- `0x60de40` SWAT_FN_FN_60DE40
+- `0x60e120` SWAT_FN_FN_60E120
+- `0x60e260` SWAT_FN_FN_60E260
+- `0x60e440` SWAT_FN_FN_60E440
+- `0x60e650` SWAT_FN_FN_60E650
+- `0x60e9b0` SWAT_FN_FN_60E9B0
+- `0x60eb90` SWAT_FN_FN_60EB90
+- `0x60ef50` SWAT_FN_FN_60EF50
+- `0x60f6c0` SWAT_FN_FN_60F6C0
+- `0x610330` SWAT_FN_FN_610330
+- `0x610ff0` SWAT_FN_FN_610FF0
+- `0x611130` SWAT_FN_FN_611130
+- `0x611500` SWAT_FN_FN_611500
+- `0x611a60` SWAT_FN_FN_611A60
+- `0x612250` SWAT_FN_FN_612250
+- `0x6126a0` SWAT_FN_FN_6126A0
+- `0x6127f0` SWAT_FN_CTOR_6699EC — ctor (vptr 0x6699ec)
+- `0x612b30` SWAT_FN_FN_612B30
+- `0x612f10` SWAT_FN_CTOR_669AD8 — ctor (vptr 0x669ad8)
+- `0x614100` SWAT_FN_FN_614100
+- `0x614330` SWAT_FN_FN_614330
+- `0x614580` SWAT_FN_FN_614580
+- `0x615100` SWAT_FN_SUB_3F — subtract 3 floats
+- `0x615130` SWAT_FN_FN_615130
+- `0x615350` SWAT_FN_FN_615350
+- `0x6153c0` SWAT_FN_VPTR_INIT_65E6CC — vptr 0x65e6cc
+- `0x615420` SWAT_FN_FN_615420
+- `0x6157c0` SWAT_FN_CTOR_669BE4 — ctor (vptr 0x669be4)
+- `0x615ee0` SWAT_FN_FN_615EE0
+- `0x615fe0` SWAT_FN_FN_615FE0
+- `0x616250` SWAT_FN_FN_616250
+- `0x6168a0` SWAT_FN_FN_6168A0
+- `0x616920` SWAT_FN_FN_616920
+
+58 listed (0 named); sweep_plan: no trivial stubs, no hash dups; 58 REA'd in parallel in two chunks. Gaps deferred.
+
+- Class member families with vptr ctors at 0x6694ec, 0x6695b4, 0x6699ec, 0x669ad8, 0x669be4 and a 0x65e6cc vptr init.
+- Math kit: `0x609a40` (4024), `0x609e80` (3928), `0x611500` (5234), `0x611a60` (3962), `0x612250` (5032), `0x614330` (2559), `0x614100` (2284), `0x614580` (11752, float), `0x615100` subtract-3-floats, `0x615fe0` (1094, floats/dot-ish), `0x610ff0` (1376), `0x611130` (3238), `0x609360`/`0x6096b0` (float params).
+- Big workers: `0x60ef50` (8047), `0x616250` (6744), `0x608d90` (4845), `0x608490` (4707).
+- Merged blobs: `0x607010` (22947 units), `0x610330` (20701 units) - markers only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
