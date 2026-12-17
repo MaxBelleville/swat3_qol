@@ -1,0 +1,79 @@
+# swat.exe gap inventory (pass 2)
+
+Rescan of `swat-named113.rzdb` (rizin `aflj` over the whole binary), last run after
+batch 111. Re-run with `tools/sweep_plan.py plan <rzdb> <swat.exe> <start> <end>`;
+a full-binary rescan means `0x401000 0x65d000`.
+
+## Summary
+
+| Category | Count | Meaning |
+|---|---|---|
+| True gaps (unnamed, non-library functions) | **0** | every function rizin knows carries a name |
+| Fragments (`SWAT_FN_FRAG_*`) | 12 | named, but REA refuses to decompile them |
+| Merged-blob markers (`SWAT_FN_BIG_*`, blob comments) | 23 | one rizin function spanning many merged functions |
+| Library functions (`flirt.*` / `sym.imp.*`) | many | left with rizin's own names on purpose |
+
+## Fragments (`SWAT_FN_FRAG_*`)
+
+REA reports these as "mapped analysis address that is not a function entry":
+rizin/Cutter sees a function here, Ghidra does not. They are likely jump-table
+targets or tail fragments inside a neighbouring function. To resolve, open the
+*containing* function in Ghidra and map the fragment by address.
+
+| Address | Where |
+|---|---|
+| `0x56adf0` | 0x56xxx UI/sound cluster |
+| `0x583dd0` | 0x58xxx file/grid cluster |
+| `0x62c844` | CRT region |
+| `0x62e7e8` | CRT region |
+| `0x62e994` | CRT region |
+| `0x632670` | CRT region |
+| `0x632c26` | CRT region |
+| `0x632c39` | CRT region |
+| `0x63312e` | CRT region |
+| `0x633334` | CRT region |
+| `0x63477e` | CRT region |
+| `0x6347c1` | CRT region |
+
+## Merged-blob markers
+
+Rizin analysis merged a whole region into a single function; REA returns one
+giant pseudocode body (or nothing). They are registered as markers only. If we
+ever want them split, the work is done in Ghidra by re-defining function
+boundaries inside the blob, not by REA.
+
+| Address | Size note |
+|---|---|
+| `0x474710` | 1 MB span |
+| `0x497390` | 27.5k units |
+| `0x4a8790` | 36k units |
+| `0x4aba80` | 19.5k units |
+| `0x4ae900` | 39.6k units |
+| `0x4c39e0` | 39.2k units |
+| `0x4e3a10` | 14k units |
+| `0x4e4f00` | 16.5k units |
+| `0x4eb0b0` | 15.1k units |
+| `0x4f39d0` | 18.8k units |
+| `0x4f8330` | 14.9k units |
+| `0x505620` | 15.7k units |
+| `0x50a710` | 14.8k units |
+| `0x527140` | 26.4k units |
+| `0x53c800` | 20.7k units |
+| `0x55c350` | 15.9k units |
+| `0x561c60` | 21.1k units |
+| `0x56a000` | 18.7k units |
+| `0x5779d0` | 22.7k units |
+| `0x581290` | 17.3k units |
+| `0x59b790` | 18.2k units |
+| `0x5a54a0` | 14.7k units |
+| `0x40bee0` | 65.2k units |
+
+Giant analysis artifacts that are not real functions (kept as markers, never
+decompiled as functions): `0x4306e0` (spans 1.9 MB), `0x4312e0` (spans 262 KB).
+
+## What is NOT in this list
+
+- Unnamed functions inside already-swept ranges: none remain (was 70 before
+  batch 101, all named since).
+- The 0x6000 tail `0x657000-0x65d000`: 2 functions, both named.
+- Empty windows (`0x647000-0x657000`): no functions at all.
