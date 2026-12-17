@@ -1773,7 +1773,7 @@
 },
 "0f40981df0762e8659dca2b5b7c9f51e": {
 "addr": "0x4efdc0",
-"name": "SWAT_FN_FN_4EFDC0"
+"name": "SWAT_FN_TRACE_SPATIAL_SEGMENT_4EFDC0"
 },
 "0f45cde762c3124134b57e42aead899f": {
 "addr": "0x41bef0",
@@ -7681,7 +7681,7 @@
 },
 "47fe98766b517e2d3193e10bf9812bcd": {
 "addr": "0x503d20",
-"name": "SWAT_FN_FN_503D20"
+"name": "SWAT_FN_APPEND_SPATIAL_NODE_503D20"
 },
 "4801b13f56d118e44f31741641c02eca": {
 "addr": "0x5b68e0",
@@ -12101,7 +12101,7 @@
 },
 "71bd3ee49da2e7912227b5b36db4c8b8": {
 "addr": "0x4e0bf0",
-"name": "SWAT_FN_FN_4E0BF0"
+"name": "SWAT_FN_PROCESS_OFFICER_TARGET_POSITIONS_4E0BF0"
 },
 "71c0078224dc22eb63ab66e833985878": {
 "addr": "0x601b00",
@@ -13681,7 +13681,7 @@
 },
 "8133ee7cc62e19ff1e22b86781ab7f84": {
 "addr": "0x4f2090",
-"name": "SWAT_FN_FN_4F2090"
+"name": "SWAT_FN_SCORE_SPATIAL_ROUTE_CANDIDATES_4F2090"
 },
 "814b3509fc659eb660c4954c8224533d": {
 "addr": "0x45fae0",

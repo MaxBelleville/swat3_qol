@@ -5746,9 +5746,9 @@ f+ SWAT_FN_FN_4E06B0 1 @ 0x4e06b0
 s 0x4e0820; afr SWAT_FN_OFC_CMD_RESTRAIN
 CC find officer + RESTRAIN command @ 0x4e0820
 f+ SWAT_FN_OFC_CMD_RESTRAIN 1 @ 0x4e0820
-s 0x4e0bf0; afr SWAT_FN_FN_4E0BF0
-CC fn  7462, tentative  @ 0x4e0bf0
-f+ SWAT_FN_FN_4E0BF0 1 @ 0x4e0bf0
+s 0x4e0bf0; afr SWAT_FN_PROCESS_OFFICER_TARGET_POSITIONS_4E0BF0
+CC filters and scores officer target coordinates  updates target state @ 0x4e0bf0
+f+ SWAT_FN_PROCESS_OFFICER_TARGET_POSITIONS_4E0BF0 1 @ 0x4e0bf0
 s 0x4e1200; afr SWAT_FN_FN_4E1200
 CC fn  2108, tentative  @ 0x4e1200
 f+ SWAT_FN_FN_4E1200 1 @ 0x4e1200
@@ -6178,9 +6178,9 @@ f+ SWAT_FN_FN_4EFA40 1 @ 0x4efa40
 s 0x4efbd0; afr SWAT_FN_FN_4EFBD0
 CC fn  2116, tentative  @ 0x4efbd0
 f+ SWAT_FN_FN_4EFBD0 1 @ 0x4efbd0
-s 0x4efdc0; afr SWAT_FN_FN_4EFDC0
-CC fn  3467, tentative  @ 0x4efdc0
-f+ SWAT_FN_FN_4EFDC0 1 @ 0x4efdc0
+s 0x4efdc0; afr SWAT_FN_TRACE_SPATIAL_SEGMENT_4EFDC0
+CC world-space segment trace via engine query helpers  nontrivial return convention @ 0x4efdc0
+f+ SWAT_FN_TRACE_SPATIAL_SEGMENT_4EFDC0 1 @ 0x4efdc0
 s 0x4f0200; afr SWAT_FN_FN_4F0200
 CC fn  1149, tentative  @ 0x4f0200
 f+ SWAT_FN_FN_4F0200 1 @ 0x4f0200
@@ -6238,9 +6238,9 @@ f+ SWAT_FN_FN_4F17C0 1 @ 0x4f17c0
 s 0x4f1f90; afr SWAT_FN_CTOR_660344_4F1F90
 CC list ctor head  0x555bd0, vptr 0x660344  @ 0x4f1f90
 f+ SWAT_FN_CTOR_660344_4F1F90 1 @ 0x4f1f90
-s 0x4f2090; afr SWAT_FN_FN_4F2090
-CC fn  6702, tentative  @ 0x4f2090
-f+ SWAT_FN_FN_4F2090 1 @ 0x4f2090
+s 0x4f2090; afr SWAT_FN_SCORE_SPATIAL_ROUTE_CANDIDATES_4F2090
+CC scores route candidates from validated coordinate triples @ 0x4f2090
+f+ SWAT_FN_SCORE_SPATIAL_ROUTE_CANDIDATES_4F2090 1 @ 0x4f2090
 s 0x4f2580; afr SWAT_FN_FN_4F2580
 CC fn  12808, tentative  @ 0x4f2580
 f+ SWAT_FN_FN_4F2580 1 @ 0x4f2580
@@ -6463,9 +6463,9 @@ f+ SWAT_FN_LIST_RELEASE 1 @ 0x503ca0
 s 0x503ce0; afr SWAT_FN_LIST_RELEASE_REC
 CC recursive release  +0x14  @ 0x503ce0
 f+ SWAT_FN_LIST_RELEASE_REC 1 @ 0x503ce0
-s 0x503d20; afr SWAT_FN_FN_503D20
-CC fn  1600, tentative  @ 0x503d20
-f+ SWAT_FN_FN_503D20 1 @ 0x503d20
+s 0x503d20; afr SWAT_FN_APPEND_SPATIAL_NODE_503D20
+CC appends 0x20-byte XYZ node to doubly-linked list @ 0x503d20
+f+ SWAT_FN_APPEND_SPATIAL_NODE_503D20 1 @ 0x503d20
 s 0x503e10; afr SWAT_FN_FN_503E10
 CC fn  1552, tentative  @ 0x503e10
 f+ SWAT_FN_FN_503E10 1 @ 0x503e10

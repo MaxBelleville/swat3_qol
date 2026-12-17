@@ -132,6 +132,13 @@ hub makes every caller easier to read.
   actor and 91 Char reflected descriptors, their raw kind/flag values, metadata
   globals, and the `SuspectFireDelay` global consumed by the event timer in
   `notes/actor-char-init.md`. Three names from three deep reads.
+- **3C-3**: spatial follow-up for `0x4e0bf0`, `0x4efdc0`, `0x4f2090`, and
+  `0x503d20`, anchored on the `9999999` coordinate sentinel and the
+  `0x503d20` 0x20-byte doubly-linked XYZ node. Named all four; `0x4efdc0`
+  retains a caveat that its return is not a plain bool. Full fields, globals,
+  and call paths are in `notes/spatial-hubs.md`. Used local Ghidra 12.2
+  pseudocode/references and Rizin disassembly after the active REA Cutter
+  dispatcher reported an unresolved completion receipt.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

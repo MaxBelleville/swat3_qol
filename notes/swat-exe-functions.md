@@ -6557,6 +6557,15 @@ This cluster was anchored on the deferred 0x629f61 hub and the static-initialize
 
 Deep-read all three target pseudocode bodies in Ghidra 12.2 and checked references/disassembly with Rizin 0.8.1. Char 0x5dca00 calls actor 0x5ece40 with the same this pointer; the reverse call is absent. actor and Char each register reflected member tables and class-info caches; the full offset/kind/flag maps, globals, and event-state field relationship are recorded in notes/actor-char-init.md. Char init chooses the difficulty-keyed SuspectFireDelay and stores it at global 0x740318; event-state helper 0x5e2d50 uses it to compute the timer at this+0xf08. Names: 3 / 3 deep reads.
 
+## Batch 3C-3 — spatial hubs and coordinate-node list
+
+- `0x4e0bf0` SWAT_FN_PROCESS_OFFICER_TARGET_POSITIONS_4E0BF0 — filters and scores officer target coordinates; updates target state
+- `0x4efdc0` SWAT_FN_TRACE_SPATIAL_SEGMENT_4EFDC0 — world-space segment trace via engine query helpers; nontrivial return convention
+- `0x4f2090` SWAT_FN_SCORE_SPATIAL_ROUTE_CANDIDATES_4F2090 — scores route candidates from validated coordinate triples
+- `0x503d20` SWAT_FN_APPEND_SPATIAL_NODE_503D20 — appends 0x20-byte XYZ node to doubly-linked list
+
+Static Ghidra 12.2 pseudocode and reference sweep centered on the 9999999 invalid-coordinate sentinel and the 0x503d20 node layout. 0x4e0bf0 scans 0x688/0x5e8 officer records and uses 0x4e1200/0x4eabe0; 0x4efdc0 converts/interpolates endpoint triples then calls engine spatial queries, with a non-plain-bool result; 0x4f2090 scores/reorders route candidates and calls 0x4f2580; 0x503d20 allocates 0x20-byte doubly-linked XYZ nodes. Full call relationships, globals, limitations, and field offsets are in notes/spatial-hubs.md.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
