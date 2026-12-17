@@ -75,6 +75,12 @@ hub makes every caller easier to read.
   vector-grow, multi-vptr dtor, 6-byte compare). Deferred 27: `0x5aa270`
   to the string family and `0x622b80` to the `0x622xxx` find family (3B);
   huge init bodies `0x5ece40`/`0x5dca00` and other ambiguous hubs to 3C.
+- **3A-5**: ranks 161-200; 12 renamed (CRT LCMapString/`_strlwr`/`_ftell`/`_fseek`
+  locked wrappers + `exception` dtor library match, map-find `0x56b670` used by
+  the `0x55xxxx` get-or-create family, string-erase `0x5ab6f0` — second string
+  class alongside pass-1 `SWAT_FN_STRING_ERASE` at `0x4659b0` — list pop-front,
+  percent-roll). Deferred 28: shared-ptr node family `0x5a9950`/`0x5b7600` and
+  `0x5d4xxx` compare family to 3B; spatial-grid bodies to 3C.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

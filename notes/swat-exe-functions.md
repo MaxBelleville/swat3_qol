@@ -6447,6 +6447,23 @@ Ranks 81-120 decompiled (REA heads, 1500-char pages; fuller second pages for 0x6
 
 Ranks 121-160 decompiled (REA heads, 1500-char pages; fuller second pages for 0x54bd10/0x62d225/0x5e70e0/0x44ee60). Renamed only the confidently identified subset (13); the other 27 stay queued. Deferred: 0x5aa270 joins the 0x5aa060 string family and 0x622b80 the 0x622xxx find-family (3B clusters); huge init bodies 0x5ece40/0x5dca00 (which calls 0x5ece40 first) and other ambiguous mid-size hubs go to 3C deep reads. 0x54bd10 confirmed as a multi-vptr destructor from its EH frame, member releases and final vptr 0x65d6cc.
 
+## Batch 3A-5 — pass 3A-5: rename ranks 161-200 centrality hubs (confident subset)
+
+- `0x5053e0` SWAT_FN_ROLL_PERCENT_5053E0 — was SWAT_FN_FN_5053E0 - roll _rand()%100 vs percent short |count| times, sign = any/all (tentative)
+- `0x536ab0` SWAT_FN_MOVE_ITEM_536AB0 — was SWAT_FN_FN_536AB0 - swap array item at +0x34 with neighbour by mode 0/1/2 (tentative)
+- `0x560780` SWAT_FN_LOOKUP_BY_ID_560780 — was SWAT_FN_FN_560780 - lookup via 0x57f5d0, 0xffff sentinel -> 0, else array[+0x110][id] (tentative)
+- `0x56b670` SWAT_FN_MAP_FIND_56B670 — was SWAT_FN_FN_56B670 - BST/hash find by string key (strcmp walk, 0xffff sentinel links)
+- `0x5ab6f0` SWAT_FN_STRING_ERASE_5AB6F0 — was SWAT_FN_FN_5AB6F0 - string erase(pos,count): bounds throw, detach-on-shared
+- `0x5abcb0` SWAT_FN_LIST_POP_FRONT_5ABCB0 — was SWAT_FN_FN_5ABCB0 - pop list head: *this = head->next, return old head
+- `0x62b2c8` SWAT_FN_CRT_FTELL_62B2C8 — was SWAT_FN_FN_62B2C8 - locked _ftell wrapper (inner _lseek SEEK_CUR)
+- `0x62b44b` SWAT_FN_CRT_FSEEK_62B44B — was SWAT_FN_FN_62B44B - locked _fseek wrapper (whence check, errno EINVAL)
+- `0x62befa` SWAT_FN_CRT_STRLWR_62BEFA — was SWAT_FN_FN_62BEFA - _strlwr (in-place A-Z to a-z, locale-lock path)
+- `0x62d919` SWAT_FN_CRT_EXCEPTION_DTOR — was SWAT_FN_FN_62D919 - std::exception dtor (Library Function match, VS2003/2005)
+- `0x6321a0` SWAT_FN_CRT_ERRNO_LOOKUP_6321A0 — was SWAT_FN_FN_6321A0 - store errno to TLS, map via 0x6bfd90 table (tentative)
+- `0x634055` SWAT_FN_CRT_LCMAPSTRING_634055 — was SWAT_FN_FN_634055 - LCMapStringA/W wrapper (LCID/DWORD/LPCSTR signature)
+
+Ranks 161-200 decompiled (REA heads, 1500-char pages; inner-callee heads for 0x62b2ea/0x62b477 and tail page for 0x5053e0). Renamed only the confidently identified subset (12); the other 28 stay queued. Deferred: 0x5a9950/0x5b7600 shared-ptr node family (vptr 0x6665fc), 0x5d4bf0/0x5d5690 compare family and the 0x536ab0-adjacent UI list family go to 3B; spatial-grid bodies (0x4e0bf0, 0x4efdc0, 0x4f2090) and other ambiguous hubs go to 3C. 0x62d919 is a Ghidra Library Function match (VS2003/2005 exception::~exception). The locked CRT wrappers were identified from their inner callees: 0x62b477 validates whence 0/1/2 and sets errno 0x16 (EINVAL) via 0x632213, i.e. _fseek; 0x62b2ea is its _ftell-style inner (_lseek(fd,0,SEEK_CUR)).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
