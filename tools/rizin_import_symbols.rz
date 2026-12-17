@@ -14939,25 +14939,30 @@ f+ SWAT_FN_FN_62A28E 1 @ 0x62a28e
 s 0x62a2c0; afr SWAT_FN_CRT_STRCHR
 CC _strchr @ 0x62a2c0
 f+ SWAT_FN_CRT_STRCHR 1 @ 0x62a2c0
-s 0x62a37c; afr SWAT_FN_FN_62A37C
-f+ SWAT_FN_FN_62A37C 1 @ 0x62a37c
-s 0x62a3d3; afr SWAT_FN_FN_62A3D3
-f+ SWAT_FN_FN_62A3D3 1 @ 0x62a3d3
+s 0x62a37c; afr SWAT_FN_CRT_ATOF_62A37C
+CC skips whitespace  converts through CRT strtod helper @ 0x62a37c
+f+ SWAT_FN_CRT_ATOF_62A37C 1 @ 0x62a37c
+s 0x62a3d3; afr SWAT_FN_CRT_STRTOK_62A3D3
+CC delimiter bitmap  per-thread saved cursor @ 0x62a3d3
+f+ SWAT_FN_CRT_STRTOK_62A3D3 1 @ 0x62a3d3
 s 0x62a48f; afr SWAT_FN_FN_62A48F
 f+ SWAT_FN_FN_62A48F 1 @ 0x62a48f
 s 0x62a547; afr SWAT_FN_FN_62A547
 f+ SWAT_FN_FN_62A547 1 @ 0x62a547
-s 0x62a627; afr SWAT_FN_FN_62A627
-f+ SWAT_FN_FN_62A627 1 @ 0x62a627
+s 0x62a627; afr SWAT_FN_CRT_ATOI_62A627
+CC whitespace/sign/decimal parser @ 0x62a627
+f+ SWAT_FN_CRT_ATOI_62A627 1 @ 0x62a627
 s 0x62a6b2; afr SWAT_FN_FN_62A6B2
 f+ SWAT_FN_FN_62A6B2 1 @ 0x62a6b2
 s 0x62a6c0; afr SWAT_FN_CRT_STRNCMP
 CC _strncmp @ 0x62a6c0
 f+ SWAT_FN_CRT_STRNCMP 1 @ 0x62a6c0
-s 0x62a6f8; afr SWAT_FN_FN_62A6F8
-f+ SWAT_FN_FN_62A6F8 1 @ 0x62a6f8
-s 0x62a776; afr SWAT_FN_FN_62A776
-f+ SWAT_FN_FN_62A776 1 @ 0x62a776
+s 0x62a6f8; afr SWAT_FN_CRT_ONEXIT_62A6F8
+CC locked append to dynamic exit callback table @ 0x62a6f8
+f+ SWAT_FN_CRT_ONEXIT_62A6F8 1 @ 0x62a6f8
+s 0x62a776; afr SWAT_FN_CRT_ATEXIT_62A776
+CC normalizes registration result to 0/-1 @ 0x62a776
+f+ SWAT_FN_CRT_ATEXIT_62A776 1 @ 0x62a776
 s 0x62a7b7; afr SWAT_FN_FN_62A7B7
 f+ SWAT_FN_FN_62A7B7 1 @ 0x62a7b7
 s 0x62a813; afr SWAT_FN_FN_62A813

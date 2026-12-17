@@ -2013,7 +2013,7 @@
 },
 "11f4d56642d784a0d2ebb5569f7f2885": {
 "addr": "0x62a776",
-"name": "SWAT_FN_FN_62A776"
+"name": "SWAT_FN_CRT_ATEXIT_62A776"
 },
 "11f55104f05a87a12d298a3697ee8638": {
 "addr": "0x6304fc",
@@ -3013,7 +3013,7 @@
 },
 "1bf9cfa19496cacd5f422ea3aaca4885": {
 "addr": "0x62a627",
-"name": "SWAT_FN_FN_62A627"
+"name": "SWAT_FN_CRT_ATOI_62A627"
 },
 "1c133aa38d43f553bb18e793724ce2af": {
 "addr": "0x4a6430",
@@ -6797,7 +6797,7 @@
 },
 "3f62232ff47104775839d83a5ca7a67f": {
 "addr": "0x62a37c",
-"name": "SWAT_FN_FN_62A37C"
+"name": "SWAT_FN_CRT_ATOF_62A37C"
 },
 "3f63250ff3dfafada497e08bff4b4982": {
 "addr": "0x628a80",
@@ -7161,7 +7161,7 @@
 },
 "42d75d2fde5a66e673b9706bd17c8a0c": {
 "addr": "0x62a6f8",
-"name": "SWAT_FN_FN_62A6F8"
+"name": "SWAT_FN_CRT_ONEXIT_62A6F8"
 },
 "42dea2b6c1ca5080b3b29939f25b7ee4": {
 "addr": "0x5b7790",
@@ -19785,7 +19785,7 @@
 },
 "b928e4b794a85297ddb04c46d2ddad69": {
 "addr": "0x62a3d3",
-"name": "SWAT_FN_FN_62A3D3"
+"name": "SWAT_FN_CRT_STRTOK_62A3D3"
 },
 "b93252cec62073f298dcbecd2a3b7720": {
 "addr": "0x568180",

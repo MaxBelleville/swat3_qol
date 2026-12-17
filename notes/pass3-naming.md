@@ -105,6 +105,14 @@ hub makes every caller easier to read.
   conversion-string pair and packet users `0x5cea90`/`0x5cead0`; **25 named**
   (6 tentative). Layout recovered once (type byte +4, flag +5, capacity +8,
   cursor +0xc, buffer +0x10), then every sibling read from its head.
+- **3B-2**: CRT string parser and exit-registration cluster around `0x62a3xx-
+  0x62a7xx`; **5 named** (`atof`, `strtok`, `atoi`, `_onexit`, `atexit`). REA/
+  Ghidra 12.2 pseudocode plus Rizin 0.8.1 disassembly established the parser
+  behavior and the locked callback-table append/adapter pair. Twelve cluster
+  members plus supporting callee `0x62e3f5` read (13 decompiles) -> 5 names,
+  **0.38 names/read** (0.42 per cluster member), below the 0.4 fallback bar.
+  Deferred exception-frame members `0x629f61`, `0x629f97`, `0x62a010`,
+  `0x62a0c6`, `0x62a13b` and wrapper `0x62a7b7` to 3C rather than force names.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.
@@ -129,12 +137,13 @@ Queue snapshot: 3,487 entries. Score cutoffs (last rank with that score):
 Practical suggestion: run 3A through score>=10 (ranks to ~584), then switch
 to 3B clusters; the long score 3-9 tail is better renamed as families.
 
-### 3A vs 3B cost-per-name (measured at 3B-1)
+### 3A vs 3B cost-per-name (measured through 3B-2)
 
 | Method | Decompiles | Names | Names/function |
 |---|---|---|---|
 | 3A ranks 1-280 (7 batches) | 280 | 84 | 0.30 |
 | 3B-1 serializer cluster | 25 (+4 tail pages) | 25 (6 tentative) | 1.00 |
+| 3B-2 CRT cluster | 13 | 5 | 0.38 |
 
 Caveats: the cluster was pre-selected dense (3A-2 had already named the
 append wrappers, giving anchors), and many members are one-line wrappers
