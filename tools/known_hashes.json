@@ -287,6 +287,10 @@
 "addr": "0x5bf370",
 "name": "SWAT_FN_FN_5BF370"
 },
+"03bad34cfe3f192021a4c32019a86d9c": {
+"addr": "0x5d9560",
+"name": "SWAT_FN_FN_5D9560"
+},
 "03c2038e9d5afcd942b1be9d050b1528": {
 "addr": "0x420460",
 "name": "SWAT_FN_RAYMARCH_STEP_B"
@@ -358,6 +362,10 @@
 "04760176c858ed0ce076cb5a5ba9d3c1": {
 "addr": "0x4711e0",
 "name": "SWAT_FN_ENTITY_BASE_INIT"
+},
+"047e5ee296073ddd72947de269f36bdd": {
+"addr": "0x5e3310",
+"name": "SWAT_FN_CHECK_9EC_B"
 },
 "047fd73e596c100f457ce2fe30880e21": {
 "addr": "0x434140",
@@ -579,6 +587,10 @@
 "addr": "0x504a90",
 "name": "SWAT_FN_COPY_PAIR_504A90"
 },
+"0712ca1fe1920f2f145f06cbda455a59": {
+"addr": "0x5e3270",
+"name": "SWAT_FN_CLEAR_9F0"
+},
 "073a0cba6c17b9ebb06ec6f09600f305": {
 "addr": "0x53f8c0",
 "name": "SWAT_FN_DTOR_53F8C0"
@@ -767,6 +779,10 @@
 "addr": "0x42ebd0",
 "name": "SWAT_FN_TRACERAY_COUNTER"
 },
+"0964750fb64234838c884ecf7d87699e": {
+"addr": "0x5da4d0",
+"name": "SWAT_FN_FN_5DA4D0"
+},
 "0969300648c16ca24729d12bc8e4bb14": {
 "addr": "0x45e570",
 "name": "SWAT_FN_SUBOBJ_CTOR_65EDC0"
@@ -883,6 +899,10 @@
 "addr": "0x4de770",
 "name": "SWAT_FN_OFFICER_FN_4DE770"
 },
+"0a73c8a044bb9184f85738b55ec8c6b6": {
+"addr": "0x5d7920",
+"name": "SWAT_FN_FN_5D7920"
+},
 "0a7471086d27ccadf7a8d4683186bd8d": {
 "addr": "0x5af1a0",
 "name": "SWAT_FN_FN_5AF1A0"
@@ -987,6 +1007,10 @@
 "addr": "0x555770",
 "name": "SWAT_FN_CTOR_555770"
 },
+"0bf41a6465975216fdbfd104cb6e6e2e": {
+"addr": "0x5db710",
+"name": "SWAT_FN_FN_5DB710"
+},
 "0bf9a342fb31e3e23a938cbc32deafcb": {
 "addr": "0x5be740",
 "name": "SWAT_FN_FN_5BE740"
@@ -1078,6 +1102,10 @@
 "0ce2088a0418232627e986e656729d56": {
 "addr": "0x401350",
 "name": "SWAT_FN_DATATABLE_FIND"
+},
+"0cf1258e5c644f50b9780694c545619a": {
+"addr": "0x5e3380",
+"name": "SWAT_FN_CLEAR_9EC"
 },
 "0cf7a746b05a7d3fed35af1d65a2812b": {
 "addr": "0x50bce0",
@@ -1739,6 +1767,10 @@
 "addr": "0x4828c0",
 "name": "SWAT_FN_BIG_4828C0"
 },
+"15d270b4ee5733136a720212c8500a63": {
+"addr": "0x5d7440",
+"name": "SWAT_FN_FN_5D7440"
+},
 "15da34f574c0c135c93af2c4de754676": {
 "addr": "0x571aa0",
 "name": "SWAT_FN_FN_571AA0"
@@ -1883,6 +1915,10 @@
 "addr": "0x474730",
 "name": "SWAT_FN_MODEL_NAME"
 },
+"17b6522a1cdbb588c0a7521e9b018d3e": {
+"addr": "0x5d7360",
+"name": "SWAT_FN_WRAP_5D5690"
+},
 "17c180296bdc00df4cebf46dbdeeea57": {
 "addr": "0x420b60",
 "name": "SWAT_FN_VEC3_SCALE_OUT"
@@ -1974,6 +2010,10 @@
 "19ea57990f7b154562f95cc50c703219": {
 "addr": "0x4361b0",
 "name": "SWAT_FN_GUN_CLAMP_A2"
+},
+"19eb6f9d474ba798b93dc5e57940c3cb": {
+"addr": "0x5d7df0",
+"name": "SWAT_FN_FN_5D7DF0"
 },
 "19fccb8f248fc619e4e3056eb62ccfb6": {
 "addr": "0x576580",
@@ -2175,6 +2215,10 @@
 "addr": "0x537a90",
 "name": "SWAT_FN_CTOR_537A90"
 },
+"1d1d11716aae919f5b251ae0904fd44f": {
+"addr": "0x5d7260",
+"name": "SWAT_FN_FN_5D7260"
+},
 "1d25d2f4403e3ae5cfd427f4124e9c23": {
 "addr": "0x51f900",
 "name": "SWAT_FN_CTOR_51F900"
@@ -2290,6 +2334,10 @@
 "1e6ec7b36d73088154064f04775067d9": {
 "addr": "0x537b30",
 "name": "SWAT_FN_CTOR_537B30"
+},
+"1e71b6f92549cefccef7d07b47b7bb44": {
+"addr": "0x5db870",
+"name": "SWAT_FN_FN_5DB870"
 },
 "1e8125442062611b03ecc7162dfaa8f7": {
 "addr": "0x582f90",
@@ -2458,6 +2506,10 @@
 "211aac51266530a224399c3652c50c8d": {
 "addr": "0x572da0",
 "name": "SWAT_FN_FN_572DA0"
+},
+"211e2dd0569891822a9616996c4ce41b": {
+"addr": "0x5da6c0",
+"name": "SWAT_FN_FN_5DA6C0"
 },
 "2124b9701401ba8095737c515857a2e1": {
 "addr": "0x46d120",
@@ -2711,6 +2763,10 @@
 "addr": "0x444fe0",
 "name": "SWAT_FN_GUN_NAME_BY_INDEX"
 },
+"2419de24dc818607b9d7d3d1b68acec2": {
+"addr": "0x5d71e0",
+"name": "SWAT_FN_FN_5D71E0"
+},
 "241bfecf2a44e5910361b9e4fd838e03": {
 "addr": "0x5b9df0",
 "name": "SWAT_FN_FN_5B9DF0"
@@ -2770,6 +2826,10 @@
 "24b81873da73b5712adf0df829934af3": {
 "addr": "0x440f50",
 "name": "SWAT_FN_PREF_LABEL_DIFF"
+},
+"24cc048838978a347848c6ae5519bc54": {
+"addr": "0x5d9b00",
+"name": "SWAT_FN_FN_5D9B00"
 },
 "24dc7de204404b3cb57c446b5f50c122": {
 "addr": "0x5b04c0",
@@ -2966,6 +3026,10 @@
 "26d229d3e3fecec0e1fb73623c64de66": {
 "addr": "0x55a0a0",
 "name": "SWAT_FN_GET_38_BOOL"
+},
+"26ee0768b0076bccd5ed4d7d02903995": {
+"addr": "0x5daf20",
+"name": "SWAT_FN_WRAP_5DAF40"
 },
 "26f66af3d475f8ba992ec191705cdebe": {
 "addr": "0x51f2e0",
@@ -3263,6 +3327,10 @@
 "addr": "0x45be10",
 "name": "SWAT_FN_ACTOR_DESC_CTOR"
 },
+"2b7d05e72d2823e3574f40ad81e8a5ca": {
+"addr": "0x5e2650",
+"name": "SWAT_FN_FN_5E2650"
+},
 "2b85ef6134c47cd8ec6b02fade8da238": {
 "addr": "0x4a3d60",
 "name": "SWAT_FN_TMPL_4A3D60"
@@ -3462,6 +3530,10 @@
 "2d96e355b7a0246955cc74892cd626c7": {
 "addr": "0x409680",
 "name": "SWAT_FN_POSTMISSION_ACTOR_MARK"
+},
+"2da91ccc2118a7ba2b08bdbed1a8a763": {
+"addr": "0x5e4bf0",
+"name": "SWAT_FN_FN_5E4BF0"
 },
 "2dafa8ddfe4e6f535a0497a49a0816f8": {
 "addr": "0x49c3e0",
@@ -3735,6 +3807,10 @@
 "addr": "0x559040",
 "name": "SWAT_FN_CTOR_559040"
 },
+"3158d653c777b7369f77f4bfbd415ce3": {
+"addr": "0x5dc100",
+"name": "SWAT_FN_FN_5DC100"
+},
 "3166028ad0b8942dbe9238c53ed0d626": {
 "addr": "0x4eaae0",
 "name": "SWAT_FN_FTOL_CMP_4EAAE0"
@@ -3747,6 +3823,10 @@
 "addr": "0x4ea350",
 "name": "SWAT_FN_FN_4EA350"
 },
+"31ad91852637824c9574a26b4ac737c0": {
+"addr": "0x5da8f0",
+"name": "SWAT_FN_WRAP_5DAC00"
+},
 "31b73eb7f290291282381de7007593c1": {
 "addr": "0x430bf0",
 "name": "SWAT_FN_TEMPLATE_INIT_B"
@@ -3754,6 +3834,10 @@
 "31c81da4afabcfdee709e47843d7bb72": {
 "addr": "0x41c2b0",
 "name": "SWAT_FN_BLOB_INIT"
+},
+"31db75cbe5dce5d56af65abd8b5f2314": {
+"addr": "0x5e09d0",
+"name": "SWAT_FN_FN_5E09D0"
 },
 "31f3baf6c4610e675b2ecba747db6cc3": {
 "addr": "0x502560",
@@ -3911,6 +3995,10 @@
 "addr": "0x4776d0",
 "name": "SWAT_FN_WIDGET_FLAG2"
 },
+"342197bd9e9e53099eecfbe96bb49bba": {
+"addr": "0x5d8df0",
+"name": "SWAT_FN_CLEAR_1A0"
+},
 "342b8e87fbb54343634f565c9ae85008": {
 "addr": "0x4e1500",
 "name": "SWAT_FN_OFC_FN_4E1500"
@@ -3986,6 +4074,10 @@
 "34f638d230bd3e90f731bda7b3ab8381": {
 "addr": "0x4e5a20",
 "name": "SWAT_FN_MODE_WORLD_POS"
+},
+"350c17aabfceaf631a8bee5f6da52eea": {
+"addr": "0x5dbcf0",
+"name": "SWAT_FN_FN_5DBCF0"
 },
 "3511382cb652ed3a976e41c83c383d66": {
 "addr": "0x515220",
@@ -4195,6 +4287,10 @@
 "addr": "0x55df20",
 "name": "SWAT_FN_WRAP_5676F0"
 },
+"37205c78c1045d310ca1a30ef833a436": {
+"addr": "0x5d8ae0",
+"name": "SWAT_FN_FN_5D8AE0"
+},
 "373b9b488cc932ed4a347b82ead8818a": {
 "addr": "0x4127e0",
 "name": "SWAT_FN_DUALOBJ_CTOR2"
@@ -4230,6 +4326,10 @@
 "37e5291562e48ae7e4e1749fb7d7ce81": {
 "addr": "0x430cf0",
 "name": "SWAT_FN_ITER_INIT_A"
+},
+"37eac820df66419098b385be0316893d": {
+"addr": "0x5dc1c0",
+"name": "SWAT_FN_FN_5DC1C0"
 },
 "37f569ec5dc6042249ef49d84880aad2": {
 "addr": "0x5c2750",
@@ -4631,6 +4731,10 @@
 "addr": "0x56ca30",
 "name": "SWAT_FN_FN_56CA30"
 },
+"3dfe90ec395b522bdd54b0772fd2e4cd": {
+"addr": "0x5dae60",
+"name": "SWAT_FN_FN_5DAE60"
+},
 "3dfea8fad7c2b6b2ee0655f475611256": {
 "addr": "0x4ee360",
 "name": "SWAT_FN_FN_4EE360"
@@ -4650,6 +4754,10 @@
 "3e2e9d8d317d440fa892ac23ee29d35a": {
 "addr": "0x4a1ef0",
 "name": "SWAT_FN_SUBOBJ_DTOR_661354"
+},
+"3e359e959fb748ccc5d09ea7edb6674c": {
+"addr": "0x5d70c0",
+"name": "SWAT_FN_WRAP_5D48C0"
 },
 "3e4481b28dc21d7bfcd956f1c1f32915": {
 "addr": "0x41b920",
@@ -4674,6 +4782,10 @@
 "3e6fb77bd2c99e3d2de81fa7fb373885": {
 "addr": "0x4ab0a0",
 "name": "SWAT_FN_GET_SHOES_NAME"
+},
+"3e7b76314978092a252161b16f26b1e4": {
+"addr": "0x5da7c0",
+"name": "SWAT_FN_SET_50"
 },
 "3e7dc408dfb3546975eed54ae1a978e3": {
 "addr": "0x49d7a0",
@@ -4795,6 +4907,14 @@
 "addr": "0x4c0b10",
 "name": "SWAT_FN_CTOR_66033C_4C0B10"
 },
+"40320007d93d541e9cce3699d90333cb": {
+"addr": "0x5da770",
+"name": "SWAT_FN_FN_5DA770"
+},
+"403f229b804df0aec4dee2c81a9ede59": {
+"addr": "0x5daee0",
+"name": "SWAT_FN_FN_5DAEE0"
+},
 "406907d82556b74fa1919d5842717fc8": {
 "addr": "0x57e640",
 "name": "SWAT_FN_FN_57E640"
@@ -4866,6 +4986,10 @@
 "4171045a7ecc45b0e31f10da0a82acd3": {
 "addr": "0x411720",
 "name": "SWAT_FN_CAMPAIGN_SELECT_APPLY"
+},
+"418f0a89f717bd8120206bf5dec9f236": {
+"addr": "0x5d8f90",
+"name": "SWAT_FN_FN_5D8F90"
 },
 "4191c2ed0c57ee8748e6cfcdf2029782": {
 "addr": "0x40e420",
@@ -4962,6 +5086,10 @@
 "42dea2b6c1ca5080b3b29939f25b7ee4": {
 "addr": "0x5b7790",
 "name": "SWAT_FN_FN_5B7790"
+},
+"42e0a754a2b027a189e052e746428c9c": {
+"addr": "0x5e0de0",
+"name": "SWAT_FN_FN_5E0DE0"
 },
 "42e34d170f3f6dcdf2acf758ac355068": {
 "addr": "0x401f40",
@@ -5150,6 +5278,10 @@
 "459d687cc483f3e239a8e1588c16be50": {
 "addr": "0x4f0690",
 "name": "SWAT_FN_VPTR_INIT_4F0690"
+},
+"45a58c15732061dee0450de888b15cdc": {
+"addr": "0x5e37f0",
+"name": "SWAT_FN_FN_5E37F0"
 },
 "45af6d46b1b6b764d905377bcb147a4d": {
 "addr": "0x446b60",
@@ -5719,6 +5851,10 @@
 "addr": "0x56e580",
 "name": "SWAT_FN_FN_56E580"
 },
+"4f41bd6654abf4181d2746e359584a55": {
+"addr": "0x5e3500",
+"name": "SWAT_FN_FN_5E3500"
+},
 "4f45fe6f39e62584f78f9e385c54021d": {
 "addr": "0x534860",
 "name": "SWAT_FN_FN_534860"
@@ -5778,6 +5914,14 @@
 "50029eaed02d548278e1fd017b0ed740": {
 "addr": "0x5c7380",
 "name": "SWAT_FN_FN_5C7380"
+},
+"5004211cf2b3d2f6f4c9269de0ce36ed": {
+"addr": "0x5e6030",
+"name": "SWAT_FN_FN_5E6030"
+},
+"500494db584552f0160d4b858a4b15b1": {
+"addr": "0x5db930",
+"name": "SWAT_FN_FN_5DB930"
 },
 "5012773bab0a77fc6c2baefca614ad51": {
 "addr": "0x56ae90",
@@ -5907,6 +6051,10 @@
 "addr": "0x565f30",
 "name": "SWAT_FN_TEXTURE_CREATE"
 },
+"5145a8c22207800622a209841b0b6487": {
+"addr": "0x5e1f30",
+"name": "SWAT_FN_FN_5E1F30"
+},
 "514bf5de0fb8459bc010451c0574c427": {
 "addr": "0x5c85a0",
 "name": "SWAT_FN_FN_5C85A0"
@@ -5950,6 +6098,10 @@
 "51a27d0e52aea0555ee298f7e058ae7a": {
 "addr": "0x47b150",
 "name": "SWAT_FN_DTOR_47B150"
+},
+"51b988292188587709d67a19071b11a0": {
+"addr": "0x5d73a0",
+"name": "SWAT_FN_BOOL_5D73A0"
 },
 "51c1274a2b8cbd65212d0da545fa6278": {
 "addr": "0x464100",
@@ -6019,9 +6171,17 @@
 "addr": "0x4a26e0",
 "name": "SWAT_FN_SELECTION_GET_15"
 },
+"52b276d705ee27a018b5b21b75d9148f": {
+"addr": "0x5e52c0",
+"name": "SWAT_FN_FN_5E52C0"
+},
 "52c0187e3ad687c4fd05f8bedf544613": {
 "addr": "0x546a20",
 "name": "SWAT_FN_FN_546A20"
+},
+"52c026ad9b2a600c56c0a4b02cf86854": {
+"addr": "0x5e32c0",
+"name": "SWAT_FN_CHECK_9F4"
 },
 "52c2d649094da646d3e3c451c054fe10": {
 "addr": "0x42e5a0",
@@ -6150,6 +6310,10 @@
 "53de2f57454ca20b4f5092870beea010": {
 "addr": "0x5b9bf0",
 "name": "SWAT_FN_FN_5B9BF0"
+},
+"53fba33cbeec42985e33899d3cd3e460": {
+"addr": "0x5d82c0",
+"name": "SWAT_FN_FN_5D82C0"
 },
 "53fba67bc956de7398b30435a02691c3": {
 "addr": "0x508cd0",
@@ -6431,6 +6595,10 @@
 "addr": "0x4d7080",
 "name": "SWAT_FN_CLEAR_9_ARRAY_B"
 },
+"58156ff9b31f4d57aabe8d28982a81bd": {
+"addr": "0x5e57c0",
+"name": "SWAT_FN_FN_5E57C0"
+},
 "581cf2526b21e4c511c4d808ee7b088e": {
 "addr": "0x504080",
 "name": "SWAT_FN_LIST_ADVANCE"
@@ -6471,6 +6639,10 @@
 "addr": "0x562830",
 "name": "SWAT_FN_CTOR_562830"
 },
+"58c6cf2f54a1c31347237a4a7b30f935": {
+"addr": "0x5d8d10",
+"name": "SWAT_FN_FN_5D8D10"
+},
 "58cc021b9801bd510a898bdbfdd71ccb": {
 "addr": "0x5c1360",
 "name": "SWAT_FN_FN_5C1360"
@@ -6498,6 +6670,10 @@
 "590c05788b7529d0781ad3d622b08d60": {
 "addr": "0x576fa0",
 "name": "SWAT_FN_FN_576FA0"
+},
+"5916dda5e3d955de06e3c3674de66a1d": {
+"addr": "0x5d7000",
+"name": "SWAT_FN_WRAP_5D4A20"
 },
 "591e867868dbbf677c760004291c92e0": {
 "addr": "0x48c460",
@@ -6583,6 +6759,10 @@
 "addr": "0x4a28a0",
 "name": "SWAT_FN_SELECTION_GET_22"
 },
+"5a6114817b467537e1d0e90db4097426": {
+"addr": "0x5d9e20",
+"name": "SWAT_FN_FN_5D9E20"
+},
 "5a7c450bf20d95d09d301e290ef10974": {
 "addr": "0x42c160",
 "name": "SWAT_FN_ENTITYLIST_INDEX_OF"
@@ -6630,6 +6810,10 @@
 "5b3413a9d0c754a0fe1a860a8cb3051d": {
 "addr": "0x56b670",
 "name": "SWAT_FN_FN_56B670"
+},
+"5b35be5f3de0e55ebd4472443205ded8": {
+"addr": "0x5e3560",
+"name": "SWAT_FN_FN_5E3560"
 },
 "5b3a1bf70b68483e28f67b28765dfd84": {
 "addr": "0x57c660",
@@ -6707,9 +6891,17 @@
 "addr": "0x47fd40",
 "name": "SWAT_FN_BIG_47FD40"
 },
+"5c5b7dbd9396f861174995a66848fe1c": {
+"addr": "0x5e51b0",
+"name": "SWAT_FN_FN_5E51B0"
+},
 "5c699c3236c248fe98018a8e7a5a5824": {
 "addr": "0x5645f0",
 "name": "SWAT_FN_FN_5645F0"
+},
+"5c761a38f0bddc08fcf36182043fa692": {
+"addr": "0x5da0d0",
+"name": "SWAT_FN_FN_5DA0D0"
 },
 "5c786450edfd92c50b10e344cd2d289b": {
 "addr": "0x4c0a50",
@@ -6995,9 +7187,17 @@
 "addr": "0x5a3e90",
 "name": "SWAT_FN_FN_5A3E90"
 },
+"60618d220016455c62b74fc46f9ba259": {
+"addr": "0x5e25b0",
+"name": "SWAT_FN_FN_5E25B0"
+},
 "606d3e79f59585c8fca177c37340a79e": {
 "addr": "0x43a860",
 "name": "SWAT_FN_SLOT_NAME"
+},
+"607bc8c13647d0a6104438d73ac07315": {
+"addr": "0x5e0640",
+"name": "SWAT_FN_FN_5E0640"
 },
 "609573a02b53783e6f74f5431cff3162": {
 "addr": "0x47f9e0",
@@ -7167,6 +7367,10 @@
 "addr": "0x5c4170",
 "name": "SWAT_FN_FN_5C4170"
 },
+"62a8fbf69673a96118ea70369719efd6": {
+"addr": "0x5dbe50",
+"name": "SWAT_FN_FN_5DBE50"
+},
 "62ab4c0d6e013316b0370b7578fbc3b1": {
 "addr": "0x457100",
 "name": "SWAT_FN_COUNT_FLAG_10"
@@ -7266,6 +7470,14 @@
 "636cd8aa3f950df733f57b1c380a8fe8": {
 "addr": "0x5a7f30",
 "name": "SWAT_FN_FN_5A7F30"
+},
+"636d229c65a2d590b2af86ddb3428e3c": {
+"addr": "0x5d8740",
+"name": "SWAT_FN_FN_5D8740"
+},
+"637009fcc01da61285157826c764d950": {
+"addr": "0x5d99c0",
+"name": "SWAT_FN_FN_5D99C0"
 },
 "63712e2316abb08c0d402cf966476d18": {
 "addr": "0x517680",
@@ -7378,6 +7590,10 @@
 "651aeb79bd8136526ca1e45dc05b0f0a": {
 "addr": "0x522800",
 "name": "SWAT_FN_FN_522800"
+},
+"65349a554dcddc079d4e7d303380f3ab": {
+"addr": "0x5dac00",
+"name": "SWAT_FN_FN_5DAC00"
 },
 "6538a13482a88534f69f43901bf51f93": {
 "addr": "0x4e6ac0",
@@ -7599,9 +7815,17 @@
 "addr": "0x42e0a0",
 "name": "SWAT_FN_ROSTER_FLAG_BIT1"
 },
+"6766633ccc3d7068955746bb845cfbaf": {
+"addr": "0x5d7160",
+"name": "SWAT_FN_FN_5D7160"
+},
 "6768d401f478ff0f6baf265430d8ec6f": {
 "addr": "0x5b9120",
 "name": "SWAT_FN_FN_5B9120"
+},
+"677586eebbc8c99e22c9f66605954b33": {
+"addr": "0x5d7380",
+"name": "SWAT_FN_WRAP_5D5820"
 },
 "67a0cf626bb1244bb6adba829abdfe3a": {
 "addr": "0x43f7d0",
@@ -7687,6 +7911,10 @@
 "addr": "0x5a2d10",
 "name": "SWAT_FN_FN_5A2D10"
 },
+"689553bfa5893dec4c9561e940981365": {
+"addr": "0x5d8e20",
+"name": "SWAT_FN_FN_5D8E20"
+},
 "689aecb87c8760792e9af2df4e7084ed": {
 "addr": "0x55bb40",
 "name": "SWAT_FN_FN_55BB40"
@@ -7730,6 +7958,10 @@
 "694d42da52e778e7be333799583eb31a": {
 "addr": "0x551020",
 "name": "SWAT_FN_DTOR_664FF0"
+},
+"696490f673fe77909f5efe69d9cb2fdb": {
+"addr": "0x5e0eb0",
+"name": "SWAT_FN_FN_5E0EB0"
 },
 "698e9277ddce5119a3c96bccda332ab9": {
 "addr": "0x5c0d00",
@@ -7783,6 +8015,10 @@
 "addr": "0x450b80",
 "name": "SWAT_FN_ITEMBUF_RESET"
 },
+"6a350a3ad0c28f3fa286dc9cab0a3205": {
+"addr": "0x5dc040",
+"name": "SWAT_FN_FN_5DC040"
+},
 "6a38d3fb7fd590c221fd9fb02a10d320": {
 "addr": "0x450de0",
 "name": "SWAT_FN_BIG_SEND"
@@ -7822,6 +8058,10 @@
 "6a7e9048dfd7bc3d6788b895f3c1b887": {
 "addr": "0x55fce0",
 "name": "SWAT_FN_FN_55FCE0"
+},
+"6a8ad54c7d9e21bb390a7576dc47fb8a": {
+"addr": "0x5da420",
+"name": "SWAT_FN_FN_5DA420"
 },
 "6a9a30d93ba336ba15bca7d5bebb08f5": {
 "addr": "0x557040",
@@ -8227,6 +8467,10 @@
 "addr": "0x435b10",
 "name": "SWAT_FN_JOINENTRY_CONFIGURE"
 },
+"712bf4ed729f28da0dfc5ac779c2ec88": {
+"addr": "0x5daf40",
+"name": "SWAT_FN_FN_5DAF40"
+},
 "71459779c09b62bd94a6d41d9be731fc": {
 "addr": "0x4a8790",
 "name": "SWAT_FN_BIG_4A8790"
@@ -8370,6 +8614,10 @@
 "72e4c4968550ba0d3b1dcd13ab17757a": {
 "addr": "0x5003f0",
 "name": "SWAT_FN_FN_5003F0"
+},
+"7302a3177ff35c2436a623158c1ec50b": {
+"addr": "0x5d72e0",
+"name": "SWAT_FN_FN_5D72E0"
 },
 "730d9752155e8ab1079d1ea8e9649a59": {
 "addr": "0x579480",
@@ -9183,6 +9431,10 @@
 "addr": "0x4a86f0",
 "name": "SWAT_FN_WRAP_46E230"
 },
+"7e542dd11c455ea56e43cc48b7ad7032": {
+"addr": "0x5e5580",
+"name": "SWAT_FN_CHAR_SECURE"
+},
 "7e5529df35fac0aabdc153c4e2acf034": {
 "addr": "0x555ad0",
 "name": "SWAT_FN_HEAP_FN_555AD0"
@@ -9334,6 +9586,10 @@
 "80b487e8d1f3baa3d1da36f23455cb72": {
 "addr": "0x4deda0",
 "name": "SWAT_FN_INIT_SENTINEL_4DEDA0"
+},
+"80b9a5325c7b1567aff0f56d25ac0754": {
+"addr": "0x5da370",
+"name": "SWAT_FN_FN_5DA370"
 },
 "80c0c7f8351495ce5fc09610a59912b8": {
 "addr": "0x42e290",
@@ -9523,6 +9779,10 @@
 "addr": "0x4e5b20",
 "name": "SWAT_FN_OFC_SLOT_SET"
 },
+"83484a2998d0cd1861ad518c4b445e0e": {
+"addr": "0x5e4a70",
+"name": "SWAT_FN_FN_5E4A70"
+},
 "83551435e8e11737854e6e045f02c2fc": {
 "addr": "0x4c2260",
 "name": "SWAT_FN_AI_CMD_4C2260"
@@ -9602,6 +9862,10 @@
 "8416f5b809d7a3b809098942612f2417": {
 "addr": "0x535070",
 "name": "SWAT_FN_VCALL80_E"
+},
+"84290a0513c01c491352eaf1187daee2": {
+"addr": "0x5d7520",
+"name": "SWAT_FN_FN_5D7520"
 },
 "842d5dd9a39c7d4e9fbbdb2154c709b9": {
 "addr": "0x4f0ec0",
@@ -10095,6 +10359,10 @@
 "addr": "0x55d370",
 "name": "SWAT_FN_FN_55D370"
 },
+"8bda5da7cb090cd7337a7418b4a96462": {
+"addr": "0x5d73c0",
+"name": "SWAT_FN_FN_5D73C0"
+},
 "8be26ec36dfd5ed0e26ba84c67f73e0f": {
 "addr": "0x46ef50",
 "name": "SWAT_FN_FONT_OBJ_CTOR"
@@ -10150,6 +10418,10 @@
 "8c7974f4001070151da6071bbc126dc3": {
 "addr": "0x4672d0",
 "name": "SWAT_FN_WIDGET_DTOR_A"
+},
+"8c7df83e369f5b61853fbb788b731495": {
+"addr": "0x5e32f0",
+"name": "SWAT_FN_CHECK_9EC_A"
 },
 "8c84927608b26a7c095f1c0786eb192d": {
 "addr": "0x491770",
@@ -10351,6 +10623,10 @@
 "addr": "0x4851a0",
 "name": "SWAT_FN_STRING_ASSIGN_N"
 },
+"8ef85c4f7461922d56f6a7c18f001581": {
+"addr": "0x5dae20",
+"name": "SWAT_FN_FN_5DAE20"
+},
 "8f017aa52b34e691dd9518dca00cfb62": {
 "addr": "0x556070",
 "name": "SWAT_FN_HEAP_FIND"
@@ -10399,6 +10675,10 @@
 "addr": "0x556bd0",
 "name": "SWAT_FN_FN_556BD0"
 },
+"8f9a5ce5959e35fa925141ad33309262": {
+"addr": "0x5d9ff0",
+"name": "SWAT_FN_FN_5D9FF0"
+},
 "8f9b48282c49c8517b7bb971f2a52acf": {
 "addr": "0x551030",
 "name": "SWAT_FN_FN_551030"
@@ -10406,6 +10686,10 @@
 "8fa02835f702b05e968764311b554238": {
 "addr": "0x44e710",
 "name": "SWAT_FN_BLOB_APPEND"
+},
+"8fcea9ef98ac39c489623c22804e9129": {
+"addr": "0x5d70d0",
+"name": "SWAT_FN_FN_5D70D0"
 },
 "8fd8f416608533ff065e02be601b6057": {
 "addr": "0x5031f0",
@@ -10734,6 +11018,10 @@
 "951b7c1afdb4a76fb0bc21a9d7db6be7": {
 "addr": "0x460740",
 "name": "SWAT_FN_LOOP_460740"
+},
+"953309392fa48838fd3c29f0e6a4a847": {
+"addr": "0x5d7040",
+"name": "SWAT_FN_FN_5D7040"
 },
 "95339b3e7acffa065b31ccab80669c12": {
 "addr": "0x414270",
@@ -11567,6 +11855,10 @@
 "addr": "0x45b250",
 "name": "SWAT_FN_RANDOM_SPAWN_PICK"
 },
+"9f11fb52e02501cae19cc5f72c9792c0": {
+"addr": "0x5e56b0",
+"name": "SWAT_FN_FN_5E56B0"
+},
 "9f1a06b4ccfbbbebd423ea0270afd429": {
 "addr": "0x440e60",
 "name": "SWAT_FN_PREF_LABEL_NUM_A"
@@ -11667,6 +11959,10 @@
 "addr": "0x446530",
 "name": "SWAT_FN_STARTUP_SUBSYS_B"
 },
+"a0843cd90a24832716035ea66fc14e75": {
+"addr": "0x5de4d0",
+"name": "SWAT_FN_FN_5DE4D0"
+},
 "a08d5c4bbbfaa49159ac9bf22e118c4f": {
 "addr": "0x4129a0",
 "name": "SWAT_FN_DUALOBJ_DTOR_C"
@@ -11722,6 +12018,10 @@
 "a12334b0d1b43644814d9674465df884": {
 "addr": "0x544160",
 "name": "SWAT_FN_FN_544160"
+},
+"a125d8951adb3034fd74fcf95c556a10": {
+"addr": "0x5e05d0",
+"name": "SWAT_FN_FN_5E05D0"
 },
 "a13a492ed7c609be5bcde593f9c7d058": {
 "addr": "0x470760",
@@ -11790,6 +12090,10 @@
 "a25cc325219d841127f09fca71993fd5": {
 "addr": "0x57c780",
 "name": "SWAT_FN_CTOR_57C780"
+},
+"a2676337c06b87709496101fdea7f2bc": {
+"addr": "0x5da7f0",
+"name": "SWAT_FN_FN_5DA7F0"
 },
 "a27502e10158f5a8dbf3d91c9fe80a56": {
 "addr": "0x5676f0",
@@ -11866,6 +12170,10 @@
 "a3838a4a64c66ea09376020d50bce721": {
 "addr": "0x5a2870",
 "name": "SWAT_FN_WRAP_59DCB0"
+},
+"a385b32c5c3dcd218a9649a24b7fc661": {
+"addr": "0x5d90f0",
+"name": "SWAT_FN_FN_5D90F0"
 },
 "a38dcd44dc293b716d695e129ef0abce": {
 "addr": "0x518000",
@@ -11970,6 +12278,10 @@
 "a4b59a0c8d1f066960f4b36ec53cd792": {
 "addr": "0x4d6460",
 "name": "SWAT_FN_TILE_INDEX_SWITCH"
+},
+"a4c292c282c17d19c9a737801b59082a": {
+"addr": "0x5d8e10",
+"name": "SWAT_FN_GET_5D8E10"
 },
 "a4c6565355c0c4b333119a072410517b": {
 "addr": "0x485400",
@@ -12595,6 +12907,10 @@
 "addr": "0x430130",
 "name": "SWAT_FN_ACTOR_TOUCH"
 },
+"ad13437f768bc0a0f67393ac477f45e4": {
+"addr": "0x5d83c0",
+"name": "SWAT_FN_FN_5D83C0"
+},
 "ad245a611f9d45485223d9ac5e5e0cd8": {
 "addr": "0x40e3b0",
 "name": "SWAT_FN_DUALOBJ_DTOR_TAIL"
@@ -12634,6 +12950,10 @@
 "adb11589a261becce39452b679ff3690": {
 "addr": "0x4bb540",
 "name": "SWAT_FN_ELEMENT_MODE_CHECK"
+},
+"adbb55991c1515abe6cdbf383eecc004": {
+"addr": "0x5dca00",
+"name": "SWAT_FN_FN_5DCA00"
 },
 "addaa7ce34d0d7b3c5c090e2e62dfecf": {
 "addr": "0x53f710",
@@ -13219,6 +13539,10 @@
 "addr": "0x45fb30",
 "name": "SWAT_FN_SERVER_FRAME"
 },
+"b503fe8139bb1795947766af7296a44e": {
+"addr": "0x5d7840",
+"name": "SWAT_FN_FN_5D7840"
+},
 "b50d70b91c4a9aea3680e4916b4d1f5d": {
 "addr": "0x4b8130",
 "name": "SWAT_FN_ALLOC_STORE_4B8130"
@@ -13274,6 +13598,10 @@
 "b57cd6319b5d6303294ec072327dc961": {
 "addr": "0x5cb300",
 "name": "SWAT_FN_FN_5CB300"
+},
+"b57d5c3b45d7d4419881821697ef422d": {
+"addr": "0x5e2160",
+"name": "SWAT_FN_FN_5E2160"
 },
 "b580aa8a083120f4cf5c5e1ccee06c5b": {
 "addr": "0x4d6ae0",
@@ -13495,6 +13823,10 @@
 "addr": "0x5bee80",
 "name": "SWAT_FN_FN_5BEE80"
 },
+"b8c75610c87a982e7b3f0310d43c893f": {
+"addr": "0x5e1310",
+"name": "SWAT_FN_FN_5E1310"
+},
 "b8cf6d8d846d503fbbb55e8cb2b17ff9": {
 "addr": "0x465d00",
 "name": "SWAT_FN_STRING_SET_LEN"
@@ -13666,6 +13998,10 @@
 "bad2a4ff719d723f1f90c159d7c91778": {
 "addr": "0x4503d0",
 "name": "SWAT_FN_FILELINE_PARSE2"
+},
+"bada84d4f1c06fafafc72a22a5ddbf04": {
+"addr": "0x5d74d0",
+"name": "SWAT_FN_FN_5D74D0"
 },
 "badd039d0ba673c307d9fbaab2e2143a": {
 "addr": "0x4a5a40",
@@ -13866,6 +14202,10 @@
 "bdd12d08e1938cdffedc2f42306865d3": {
 "addr": "0x540100",
 "name": "SWAT_FN_FN_540100"
+},
+"bdd4787f3206bc0a8014aafda8c647ab": {
+"addr": "0x5e2d50",
+"name": "SWAT_FN_FN_5E2D50"
 },
 "bdd7558765437da86a8c5bcb514a53c9": {
 "addr": "0x4915f0",
@@ -14135,6 +14475,10 @@
 "addr": "0x45b040",
 "name": "SWAT_FN_DM_SCORES_INIT_A"
 },
+"c14bbc4bb259e15bee23ef125ce19c25": {
+"addr": "0x5da280",
+"name": "SWAT_FN_FN_5DA280"
+},
 "c156b9fe4de2ac7ae3eb8b0150ede9cc": {
 "addr": "0x460d70",
 "name": "SWAT_FN_SEND_SNAPSHOT"
@@ -14347,6 +14691,10 @@
 "addr": "0x5b93a0",
 "name": "SWAT_FN_FN_5B93A0"
 },
+"c487da49cbf9ce3f7820f2ec14db070b": {
+"addr": "0x5e1e20",
+"name": "SWAT_FN_FN_5E1E20"
+},
 "c48f8950186ccb75a3e53f1d25139a46": {
 "addr": "0x585d60",
 "name": "SWAT_FN_FN_585D60"
@@ -14462,6 +14810,10 @@
 "c6113ead37bbaf28739bae3984f411d1": {
 "addr": "0x5ca5d0",
 "name": "SWAT_FN_FN_5CA5D0"
+},
+"c625de1ce9305d931cd14e9de3109be7": {
+"addr": "0x5e1dd0",
+"name": "SWAT_FN_FN_5E1DD0"
 },
 "c64ed1cc01801bc050594627edd11ba6": {
 "addr": "0x5c1390",
@@ -14667,6 +15019,10 @@
 "addr": "0x4dc2c0",
 "name": "SWAT_FN_CTOR_4DC2C0"
 },
+"c84bbaac03befe67e86300e489dac5bf": {
+"addr": "0x5e3040",
+"name": "SWAT_FN_COPY_9F0"
+},
 "c84f696e6729d9532c7fcef08eed29de": {
 "addr": "0x438750",
 "name": "SWAT_FN_ROSTER_ENTRY_INIT2"
@@ -14690,6 +15046,10 @@
 "c8ae7fc095c9b6b87defc5beec5fd62b": {
 "addr": "0x410bd0",
 "name": "SWAT_FN_CAMPAIGN_SUBOBJ_DTOR_C"
+},
+"c8b45ba431e88dc6df24ada4a9997cda": {
+"addr": "0x5d8e00",
+"name": "SWAT_FN_GET_5D8E00"
 },
 "c8bb54f866152665c3d4abfd88be0217": {
 "addr": "0x440af0",
@@ -14727,6 +15087,10 @@
 "addr": "0x5bf7e0",
 "name": "SWAT_FN_FN_5BF7E0"
 },
+"c90994cb3c544556e2cc495ac110c8d1": {
+"addr": "0x5db810",
+"name": "SWAT_FN_FN_5DB810"
+},
 "c90aee85b40250075fa65e32f847f5cf": {
 "addr": "0x44fea0",
 "name": "SWAT_FN_STRINGTABLE_FIND"
@@ -14758,6 +15122,10 @@
 "c962514540217adbc2a175be67bfa067": {
 "addr": "0x569ba0",
 "name": "SWAT_FN_CTOR_569BA0"
+},
+"c962ebc47960f64404c2120c97f81d8f": {
+"addr": "0x5e5850",
+"name": "SWAT_FN_FN_5E5850"
 },
 "c964858ee58de6c674e4cf99514e41d0": {
 "addr": "0x4bb500",
@@ -14878,6 +15246,10 @@
 "ca985f128ef81168866f3f26b1e7e98d": {
 "addr": "0x5718b0",
 "name": "SWAT_FN_FN_5718B0"
+},
+"ca9ce0b05d86b189cea8e641d1aa4e9e": {
+"addr": "0x5d8c60",
+"name": "SWAT_FN_FN_5D8C60"
 },
 "ca9ea058935b9454f7c0b2872603ef4c": {
 "addr": "0x4392f0",
@@ -15099,6 +15471,10 @@
 "addr": "0x46d280",
 "name": "SWAT_FN_STRINGTABLE_FIND_TOKEN"
 },
+"cdb23fe807f766ca6ab7ab3bc0137cef": {
+"addr": "0x5e5b10",
+"name": "SWAT_FN_FN_5E5B10"
+},
 "cdb39cb6d872d1f96c60e4758952822a": {
 "addr": "0x409db0",
 "name": "SWAT_FN_FN_409DB0"
@@ -15254,6 +15630,10 @@
 "cfd6d2611defa8794b0bef41cc222b38": {
 "addr": "0x485530",
 "name": "SWAT_FN_RBTREE_ERASE_NODE"
+},
+"cfd73f6c09799f0ffa8172dd16b38cf5": {
+"addr": "0x5daea0",
+"name": "SWAT_FN_FN_5DAEA0"
 },
 "d000189f076cf9e260e242b5e557ec49": {
 "addr": "0x45e2a0",
@@ -15655,6 +16035,10 @@
 "addr": "0x4b5ba0",
 "name": "SWAT_FN_DTOR_6615FC"
 },
+"d56b4b2812deb3bc313d595c4f5cb0c6": {
+"addr": "0x5e04a0",
+"name": "SWAT_FN_FN_5E04A0"
+},
 "d56c26962c97e136143fcbe69ac9b469": {
 "addr": "0x5cfd10",
 "name": "SWAT_FN_FN_5CFD10"
@@ -15807,9 +16191,17 @@
 "addr": "0x4c8240",
 "name": "SWAT_FN_WRAP_BOOL_4E72C0"
 },
+"d7b08928ed37c75bd4ccf2df7742cdef": {
+"addr": "0x5e0480",
+"name": "SWAT_FN_FN_5E0480"
+},
 "d7b99a2152780a0653677fec86ef0d94": {
 "addr": "0x5a1a40",
 "name": "SWAT_FN_FN_5A1A40"
+},
+"d7bba8275f1f25264f894df685050d73": {
+"addr": "0x5e4eb0",
+"name": "SWAT_FN_FN_5E4EB0"
 },
 "d7be78ab8e4d96a60ecf3d9410702c3b": {
 "addr": "0x56b550",
@@ -15878,6 +16270,10 @@
 "d85a73c895ef63450ae82daa9fd3b1d6": {
 "addr": "0x454700",
 "name": "SWAT_FN_LOAD_OR_FAIL_A"
+},
+"d865c3ec5425e4bc4b7097715f96a17d": {
+"addr": "0x5dbac0",
+"name": "SWAT_FN_FN_5DBAC0"
 },
 "d86c0f8f5ac316073331c360b023fc9b": {
 "addr": "0x4a3fc0",
@@ -16003,6 +16399,10 @@
 "addr": "0x4e9c90",
 "name": "SWAT_FN_GET_4E9C90"
 },
+"d997c2e314e5024fd9055c0b465e3af9": {
+"addr": "0x5e1330",
+"name": "SWAT_FN_FN_5E1330"
+},
 "d99c6452c468d0d5dd969b9d8c379bbd": {
 "addr": "0x5d5980",
 "name": "SWAT_FN_FN_5D5980"
@@ -16050,6 +16450,10 @@
 "d9d9bc91ed6c48d575388ebde205f57d": {
 "addr": "0x59aff0",
 "name": "SWAT_FN_FN_59AFF0"
+},
+"d9f083b14474ba7dad370b2aa2ce3233": {
+"addr": "0x5dac20",
+"name": "SWAT_FN_FN_5DAC20"
 },
 "d9fe12392404cf83e8d2b2bfd4248773": {
 "addr": "0x55e810",
@@ -16158,6 +16562,10 @@
 "db4a6c1c2de26156c9e225513732472c": {
 "addr": "0x55b450",
 "name": "SWAT_FN_CTOR_55B450"
+},
+"db5c4933d4d0b7959618c189a30615c7": {
+"addr": "0x5e0db0",
+"name": "SWAT_FN_FN_5E0DB0"
 },
 "db6a7d934a90200664056d8ba0c21155": {
 "addr": "0x437d10",
@@ -16410,6 +16818,10 @@
 "de9c1f39bb9f4415a34e84193e409597": {
 "addr": "0x4ccc90",
 "name": "SWAT_FN_PATH_FN_4CCC90"
+},
+"de9f0d71abd661904dc281c5c6ba2db8": {
+"addr": "0x5dbf60",
+"name": "SWAT_FN_FN_5DBF60"
 },
 "deb422022c1e777714eb40780c1c3d3e": {
 "addr": "0x44bbc0",
@@ -17827,6 +18239,10 @@
 "addr": "0x5c2410",
 "name": "SWAT_FN_FN_5C2410"
 },
+"f141343d678a74b0fd26ace254a3d72b": {
+"addr": "0x5e3430",
+"name": "SWAT_FN_FN_5E3430"
+},
 "f146b3d725c0ee517823a93d966601f7": {
 "addr": "0x472ec0",
 "name": "SWAT_FN_CTOR_65F74C"
@@ -17938,6 +18354,10 @@
 "f305416a8638686e779b4c3439887741": {
 "addr": "0x5aeaa0",
 "name": "SWAT_FN_WON_CLIENT_SETUP"
+},
+"f309c7db17612e7b4bfd702c9d428cee": {
+"addr": "0x5da530",
+"name": "SWAT_FN_FN_5DA530"
 },
 "f320ba43e755987d48a62ac3ec06a79c": {
 "addr": "0x506e00",
@@ -18611,6 +19031,10 @@
 "addr": "0x42d0b0",
 "name": "SWAT_FN_FN_42D0B0"
 },
+"fbc458e6b963f5e5aa744460fc62e171": {
+"addr": "0x5da920",
+"name": "SWAT_FN_FN_5DA920"
+},
 "fbda176e3afb75d0d6d55bd9699744d1": {
 "addr": "0x453190",
 "name": "SWAT_FN_SLOT38_INC"
@@ -18886,6 +19310,10 @@
 "ffde60d8f402fd4dd16adbada5ef0464": {
 "addr": "0x433980",
 "name": "SWAT_FN_SCHEDULE_FWD"
+},
+"ffea9fcdb773b96e4ee933dc4ae42917": {
+"addr": "0x5e2050",
+"name": "SWAT_FN_FN_5E2050"
 },
 "ffec2ded93148299d4a6ff04f7d656f2": {
 "addr": "0x5cf2c0",

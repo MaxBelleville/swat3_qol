@@ -4200,6 +4200,123 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - Thunks: `0x49a4e0` -> 0x490ea0, `0x4ae280` -> 0x460f90.
 - Two 4-byte getters missed earlier: `0x55a1b0` (+0x3c), `0x5af9c0` (+0x24).
 
+## Batch 102 — sweep 0x5d7000-0x5e7000 (0x10000 window; manager continuation + repeated worker families)
+
+- `0x5d7000` SWAT_FN_WRAP_5D4A20 — calls 0x5d4a20
+- `0x5d7040` SWAT_FN_FN_5D7040
+- `0x5d70c0` SWAT_FN_WRAP_5D48C0 — calls 0x5d48c0
+- `0x5d70d0` SWAT_FN_FN_5D70D0
+- `0x5d7160` SWAT_FN_FN_5D7160
+- `0x5d71e0` SWAT_FN_FN_5D71E0
+- `0x5d7260` SWAT_FN_FN_5D7260
+- `0x5d72e0` SWAT_FN_FN_5D72E0
+- `0x5d7360` SWAT_FN_WRAP_5D5690 — calls 0x5d5690
+- `0x5d7380` SWAT_FN_WRAP_5D5820 — calls 0x5d5820
+- `0x5d73a0` SWAT_FN_BOOL_5D73A0 — bool (calls 0x5d7360)
+- `0x5d73c0` SWAT_FN_FN_5D73C0
+- `0x5d7440` SWAT_FN_FN_5D7440
+- `0x5d74d0` SWAT_FN_FN_5D74D0
+- `0x5d7520` SWAT_FN_FN_5D7520
+- `0x5d7840` SWAT_FN_FN_5D7840
+- `0x5d7920` SWAT_FN_FN_5D7920
+- `0x5d7df0` SWAT_FN_FN_5D7DF0
+- `0x5d82c0` SWAT_FN_FN_5D82C0
+- `0x5d83c0` SWAT_FN_FN_5D83C0
+- `0x5d8740` SWAT_FN_FN_5D8740
+- `0x5d8ae0` SWAT_FN_FN_5D8AE0
+- `0x5d8c60` SWAT_FN_FN_5D8C60
+- `0x5d8d10` SWAT_FN_FN_5D8D10
+- `0x5d8df0` SWAT_FN_CLEAR_1A0 — clears +0x1a0
+- `0x5d8e00` SWAT_FN_GET_5D8E00 — byte getter
+- `0x5d8e10` SWAT_FN_GET_5D8E10 — byte getter (pair)
+- `0x5d8e20` SWAT_FN_FN_5D8E20
+- `0x5d8f90` SWAT_FN_FN_5D8F90
+- `0x5d90f0` SWAT_FN_FN_5D90F0
+- `0x5d9560` SWAT_FN_FN_5D9560
+- `0x5d99c0` SWAT_FN_FN_5D99C0
+- `0x5d9b00` SWAT_FN_FN_5D9B00
+- `0x5d9e20` SWAT_FN_FN_5D9E20
+- `0x5d9ff0` SWAT_FN_FN_5D9FF0
+- `0x5da0d0` SWAT_FN_FN_5DA0D0
+- `0x5da280` SWAT_FN_FN_5DA280
+- `0x5da370` SWAT_FN_FN_5DA370
+- `0x5da420` SWAT_FN_FN_5DA420
+- `0x5da4d0` SWAT_FN_FN_5DA4D0
+- `0x5da530` SWAT_FN_FN_5DA530
+- `0x5da6c0` SWAT_FN_FN_5DA6C0
+- `0x5da770` SWAT_FN_FN_5DA770
+- `0x5da7c0` SWAT_FN_SET_50 — stores +0x50
+- `0x5da7f0` SWAT_FN_FN_5DA7F0
+- `0x5da8f0` SWAT_FN_WRAP_5DAC00 — calls 0x5dac00
+- `0x5da920` SWAT_FN_FN_5DA920
+- `0x5dac00` SWAT_FN_FN_5DAC00
+- `0x5dac20` SWAT_FN_FN_5DAC20
+- `0x5dae20` SWAT_FN_FN_5DAE20
+- `0x5dae60` SWAT_FN_FN_5DAE60
+- `0x5daea0` SWAT_FN_FN_5DAEA0
+- `0x5daee0` SWAT_FN_FN_5DAEE0
+- `0x5daf20` SWAT_FN_WRAP_5DAF40 — 0x5db710 + 0x5daf40
+- `0x5daf40` SWAT_FN_FN_5DAF40
+- `0x5db710` SWAT_FN_FN_5DB710
+- `0x5db810` SWAT_FN_FN_5DB810
+- `0x5db870` SWAT_FN_FN_5DB870
+- `0x5db930` SWAT_FN_FN_5DB930
+- `0x5dbac0` SWAT_FN_FN_5DBAC0
+- `0x5dbcf0` SWAT_FN_FN_5DBCF0
+- `0x5dbe50` SWAT_FN_FN_5DBE50
+- `0x5dbf60` SWAT_FN_FN_5DBF60
+- `0x5dc040` SWAT_FN_FN_5DC040
+- `0x5dc100` SWAT_FN_FN_5DC100
+- `0x5dc1c0` SWAT_FN_FN_5DC1C0
+- `0x5dca00` SWAT_FN_FN_5DCA00
+- `0x5de4d0` SWAT_FN_FN_5DE4D0
+- `0x5e0480` SWAT_FN_FN_5E0480
+- `0x5e04a0` SWAT_FN_FN_5E04A0
+- `0x5e05d0` SWAT_FN_FN_5E05D0
+- `0x5e0640` SWAT_FN_FN_5E0640
+- `0x5e09d0` SWAT_FN_FN_5E09D0
+- `0x5e0db0` SWAT_FN_FN_5E0DB0
+- `0x5e0de0` SWAT_FN_FN_5E0DE0
+- `0x5e0eb0` SWAT_FN_FN_5E0EB0
+- `0x5e1310` SWAT_FN_FN_5E1310
+- `0x5e1330` SWAT_FN_FN_5E1330
+- `0x5e1dd0` SWAT_FN_FN_5E1DD0
+- `0x5e1e20` SWAT_FN_FN_5E1E20
+- `0x5e1f30` SWAT_FN_FN_5E1F30
+- `0x5e2050` SWAT_FN_FN_5E2050
+- `0x5e2160` SWAT_FN_FN_5E2160
+- `0x5e25b0` SWAT_FN_FN_5E25B0
+- `0x5e2650` SWAT_FN_FN_5E2650
+- `0x5e2d50` SWAT_FN_FN_5E2D50
+- `0x5e3040` SWAT_FN_COPY_9F0 — copies into +0x9f0
+- `0x5e3270` SWAT_FN_CLEAR_9F0 — clears +0x9f0
+- `0x5e32c0` SWAT_FN_CHECK_9F4 — checks +0x9f4
+- `0x5e32f0` SWAT_FN_CHECK_9EC_A — checks +0x9ec
+- `0x5e3310` SWAT_FN_CHECK_9EC_B — checks +0x9ec
+- `0x5e3380` SWAT_FN_CLEAR_9EC — clears +0x9ec
+- `0x5e3430` SWAT_FN_FN_5E3430
+- `0x5e3500` SWAT_FN_FN_5E3500
+- `0x5e3560` SWAT_FN_FN_5E3560
+- `0x5e37f0` SWAT_FN_FN_5E37F0
+- `0x5e4a70` SWAT_FN_FN_5E4A70
+- `0x5e4bf0` SWAT_FN_FN_5E4BF0
+- `0x5e4eb0` SWAT_FN_FN_5E4EB0
+- `0x5e51b0` SWAT_FN_FN_5E51B0
+- `0x5e52c0` SWAT_FN_FN_5E52C0
+- `0x5e56b0` SWAT_FN_FN_5E56B0
+- `0x5e57c0` SWAT_FN_FN_5E57C0
+- `0x5e5850` SWAT_FN_FN_5E5850
+- `0x5e5b10` SWAT_FN_FN_5E5B10
+- `0x5e6030` SWAT_FN_FN_5E6030
+
+108 listed (1 named, 1 library auto-filtered); sweep_plan: no trivial stubs, no hash dups; 106 REA'd in parallel in three chunks. Gaps deferred.
+
+- Repeated families: seven identical 424-unit parameterized members (`0x5d7040`...`0x5d7440`), the `0x5dae20`-`0x5daee0` quartet, identical 5549-unit pair `0x5d7920`/`0x5d7df0`, and the ~3.78k-unit quartet `0x5e4bf0`/`0x5e52c0`/`0x5e5850`/`0x5e5b10`.
+- Wrappers: `0x5d7000` -> 0x5d4a20, `0x5d70c0` -> 0x5d48c0, `0x5d7360` -> 0x5d5690, `0x5d7380` -> 0x5d5820, `0x5da8f0` -> 0x5dac00, `0x5daf20` (0x5db710 + 0x5daf40).
+- Big workers: `0x5daf40` (5502), `0x5d7520` (5215), `0x5d8740` (6587), `0x5d83c0` (5538), `0x5dc1c0` (4843), `0x5de4d0` (4583), `0x5e09d0` (4899), `0x5e0640` (4037), `0x5e2650` (6528).
+- Small field kit around +0x9ec/+0x9f0/+0x9f4: `0x5e3040` copy, `0x5e3270` clear, `0x5e32c0` check, `0x5e32f0`/`0x5e3310` checks, `0x5e3380` clear.
+- `0x5dca00` (29912 units) is an analysis-merged blob - marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
