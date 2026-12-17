@@ -2789,6 +2789,15 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Ctors/dtors/cleanup**: `0x4f0690` vptr pair (0x65d56c/0x65e6cc), `0x4f3040` dtor (0x48eba0 + conditional delete), `0x4f37e0` cleanup (same shape as 0x4d9fc0).
 - **`0x4f39d0`** (2979 B, 18809 units) is an analysis-merged blob — marker only.
 
+## Batch 85 — sweep 0x4f7000–0x4ff000 (cover-choice AI tail + officer command state)
+
+34 listed (3 already named: ACT5/ACT6/IDLE cover choice). 0x8000 window; pre-classify no trivial matches; 31 REA'd in parallel. Gaps deferred.
+
+- **Cover-choice / officer command AI**: `0x4f77d0` (1681, 5 params), `0x4f82b0` (574, float10 result), `0x4f9360` (1986, mode +0x59c check), `0x4f94c0` (2965), `0x4f9720` (13032), `0x4fa170` (9828), `0x4fa940` (4214), `0x4fae70` (3073, 7 params), `0x4fb220` (4654), `0x4fb6a0` (9441), `0x4fbe70` (1826), `0x4fc010` (3201), `0x4fc2e0` (2116), `0x4fc4d0` (10937), `0x4fcd90` (5489), `0x4fd190` (2662), `0x4fd3a0` (1281), `0x4fd5a0` (4232), `0x4fd900` (5806), `0x4fde50` (875), `0x4fdef0` (2649), `0x4fe630` (2575), `0x4fe840` (6523), `0x4fee00` (2940).
+- **Mode field +0x594 kit**: `0x4fbda0` (mode 0x1d check), `0x4fd510` (mode + +0x590 compare), `0x4fa870` (switch on `[+4]+0xb1c`).
+- **Command name/log**: `0x4fe160` switch on `[0x165]` formatting command names via sprintf (`0x62ab18`); `0x4fe120` logs "Officer %d changed to command st..." through `0x403300`.
+- **`0x4f8330`** (3131 B, 14857 units) is an analysis-merged blob — marker only. `0x4fb160` stores a pair at +0x187/+0x188.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

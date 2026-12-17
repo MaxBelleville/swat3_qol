@@ -6268,6 +6268,99 @@ f+ SWAT_FN_MODE_CHECK_4F4580 1 @ 0x4f4580
 s 0x4f6b60; afr SWAT_FN_FN_4F6B60
 CC fn  12936, tentative  @ 0x4f6b60
 f+ SWAT_FN_FN_4F6B60 1 @ 0x4f6b60
+s 0x4f77d0; afr SWAT_FN_FN_4F77D0
+CC fn  1681, 5 params, tentative  @ 0x4f77d0
+f+ SWAT_FN_FN_4F77D0 1 @ 0x4f77d0
+s 0x4f82b0; afr SWAT_FN_FN_4F82B0
+CC fn  574, float10, tentative  @ 0x4f82b0
+f+ SWAT_FN_FN_4F82B0 1 @ 0x4f82b0
+s 0x4f8330; afr SWAT_FN_BIG_4F8330
+CC merged blob marker  14857 units  @ 0x4f8330
+f+ SWAT_FN_BIG_4F8330 1 @ 0x4f8330
+s 0x4f9360; afr SWAT_FN_FN_4F9360
+CC fn  1986, mode +0x59c, tentative  @ 0x4f9360
+f+ SWAT_FN_FN_4F9360 1 @ 0x4f9360
+s 0x4f94c0; afr SWAT_FN_FN_4F94C0
+CC fn  2965, tentative  @ 0x4f94c0
+f+ SWAT_FN_FN_4F94C0 1 @ 0x4f94c0
+s 0x4f9720; afr SWAT_FN_FN_4F9720
+CC fn  13032, tentative  @ 0x4f9720
+f+ SWAT_FN_FN_4F9720 1 @ 0x4f9720
+s 0x4fa170; afr SWAT_FN_FN_4FA170
+CC fn  9828, tentative  @ 0x4fa170
+f+ SWAT_FN_FN_4FA170 1 @ 0x4fa170
+s 0x4fa870; afr SWAT_FN_SWITCH_4FA870
+CC switch on  +4 +0xb1c @ 0x4fa870
+f+ SWAT_FN_SWITCH_4FA870 1 @ 0x4fa870
+s 0x4fa940; afr SWAT_FN_FN_4FA940
+CC fn  4214, tentative  @ 0x4fa940
+f+ SWAT_FN_FN_4FA940 1 @ 0x4fa940
+s 0x4fae70; afr SWAT_FN_FN_4FAE70
+CC fn  3073, 7 params, tentative  @ 0x4fae70
+f+ SWAT_FN_FN_4FAE70 1 @ 0x4fae70
+s 0x4fb160; afr SWAT_FN_SET_PAIR_4FB160
+CC store pair at +0x187/+0x188 @ 0x4fb160
+f+ SWAT_FN_SET_PAIR_4FB160 1 @ 0x4fb160
+s 0x4fb220; afr SWAT_FN_FN_4FB220
+CC fn  4654, tentative  @ 0x4fb220
+f+ SWAT_FN_FN_4FB220 1 @ 0x4fb220
+s 0x4fb6a0; afr SWAT_FN_FN_4FB6A0
+CC fn  9441, tentative  @ 0x4fb6a0
+f+ SWAT_FN_FN_4FB6A0 1 @ 0x4fb6a0
+s 0x4fbda0; afr SWAT_FN_FN_4FBDA0
+CC fn  1133, mode 0x1d check  @ 0x4fbda0
+f+ SWAT_FN_FN_4FBDA0 1 @ 0x4fbda0
+s 0x4fbe70; afr SWAT_FN_FN_4FBE70
+CC fn  1826, tentative  @ 0x4fbe70
+f+ SWAT_FN_FN_4FBE70 1 @ 0x4fbe70
+s 0x4fc010; afr SWAT_FN_FN_4FC010
+CC fn  3201, tentative  @ 0x4fc010
+f+ SWAT_FN_FN_4FC010 1 @ 0x4fc010
+s 0x4fc2e0; afr SWAT_FN_FN_4FC2E0
+CC fn  2116, tentative  @ 0x4fc2e0
+f+ SWAT_FN_FN_4FC2E0 1 @ 0x4fc2e0
+s 0x4fc4d0; afr SWAT_FN_FN_4FC4D0
+CC fn  10937, tentative  @ 0x4fc4d0
+f+ SWAT_FN_FN_4FC4D0 1 @ 0x4fc4d0
+s 0x4fcd90; afr SWAT_FN_FN_4FCD90
+CC fn  5489, tentative  @ 0x4fcd90
+f+ SWAT_FN_FN_4FCD90 1 @ 0x4fcd90
+s 0x4fd190; afr SWAT_FN_FN_4FD190
+CC fn  2662, tentative  @ 0x4fd190
+f+ SWAT_FN_FN_4FD190 1 @ 0x4fd190
+s 0x4fd3a0; afr SWAT_FN_FN_4FD3A0
+CC fn  1281, tentative  @ 0x4fd3a0
+f+ SWAT_FN_FN_4FD3A0 1 @ 0x4fd3a0
+s 0x4fd510; afr SWAT_FN_MODE_CMP_4FD510
+CC mode compare  +0x594/+0x590  @ 0x4fd510
+f+ SWAT_FN_MODE_CMP_4FD510 1 @ 0x4fd510
+s 0x4fd5a0; afr SWAT_FN_FN_4FD5A0
+CC fn  4232, tentative  @ 0x4fd5a0
+f+ SWAT_FN_FN_4FD5A0 1 @ 0x4fd5a0
+s 0x4fd900; afr SWAT_FN_FN_4FD900
+CC fn  5806, tentative  @ 0x4fd900
+f+ SWAT_FN_FN_4FD900 1 @ 0x4fd900
+s 0x4fde50; afr SWAT_FN_FN_4FDE50
+CC fn  875, tentative  @ 0x4fde50
+f+ SWAT_FN_FN_4FDE50 1 @ 0x4fde50
+s 0x4fdef0; afr SWAT_FN_FN_4FDEF0
+CC fn  2649, tentative  @ 0x4fdef0
+f+ SWAT_FN_FN_4FDEF0 1 @ 0x4fdef0
+s 0x4fe120; afr SWAT_FN_LOG_CMD_CHANGE
+CC logs officer command change  0x403300  @ 0x4fe120
+f+ SWAT_FN_LOG_CMD_CHANGE 1 @ 0x4fe120
+s 0x4fe160; afr SWAT_FN_CMD_NAME_SWITCH
+CC switch on  0x165 , sprintf names @ 0x4fe160
+f+ SWAT_FN_CMD_NAME_SWITCH 1 @ 0x4fe160
+s 0x4fe630; afr SWAT_FN_FN_4FE630
+CC fn  2575, tentative  @ 0x4fe630
+f+ SWAT_FN_FN_4FE630 1 @ 0x4fe630
+s 0x4fe840; afr SWAT_FN_FN_4FE840
+CC fn  6523, tentative  @ 0x4fe840
+f+ SWAT_FN_FN_4FE840 1 @ 0x4fe840
+s 0x4fee00; afr SWAT_FN_FN_4FEE00
+CC fn  2940, tentative  @ 0x4fee00
+f+ SWAT_FN_FN_4FEE00 1 @ 0x4fee00
 s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
 CC AI command fn  3547, tentative  @ 0x4c3320
 f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320
