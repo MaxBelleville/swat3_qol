@@ -3233,6 +3233,31 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - Critical-section kit: `0x585950` InitializeCriticalSection, `0x5859a0` (869), `0x585a40` (2359).
 - Ctors/dtors: ~20 EH ctors, `0x57aa10` (vptr 0x665b5c), `0x586140` (vptr 0x665d88), plus vptr pairs.
 
+## Batch 96 — sweep 0x587000-0x597000 (0x10000 window; sparse: file mapping + float kit)
+
+- `0x587070` SWAT_FN_RESET_587070 — reset fields
+- `0x5870a0` SWAT_FN_FILE_OPEN — CreateFile wrapper
+- `0x587160` SWAT_FN_FILE_MAP — MapViewOfFile wrapper
+- `0x5871f0` SWAT_FN_FILE_UNMAP — UnmapViewOfFile
+- `0x587250` SWAT_FN_FILE_RELEASE — release via 0x59b530
+- `0x587270` SWAT_FN_MATH_587270 — float math (1389)
+- `0x5873c0` SWAT_FN_MATH_5873C0 — float math (1067)
+- `0x5874c0` SWAT_FN_INIT_5874C0 — init (+0x28 = 1)
+- `0x5874f0` SWAT_FN_FN_5874F0 — bool fn (6206)
+- `0x5878c0` SWAT_FN_MATH_5878C0 — float math (2766)
+- `0x587a80` SWAT_FN_DEC_14 — decrements +0x14
+- `0x587ea0` SWAT_FN_HANDLER_587EA0 — int-param handler (tentative)
+- `0x587fd0` SWAT_FN_HANDLER_587FD0 — int-param handler (tentative)
+- `0x588530` SWAT_FN_HANDLER_588530 — int-param handler (tentative)
+- `0x588670` SWAT_FN_HANDLER_588670 — int-param handler (tentative)
+
+15 listed; sweep_plan: no trivial stubs or hash dups; all 15 REA'd. This window is mostly empty address space (only 15 functions in 64 KB) - remaining gaps noted for the second pass.
+
+- File-mapping kit: `0x5870a0` open (CreateFile), `0x587160` map (MapViewOfFile), `0x5871f0` unmap (UnmapViewOfFile), `0x587250` release via 0x59b530, `0x587070` field reset.
+- Float math: `0x587270` (1389), `0x5873c0` (1067), `0x5878c0` (2766).
+- Int-param handler family (tentative): `0x587ea0`, `0x587fd0`, `0x588530`, `0x588670`.
+- `0x5874f0` bool fn (6206), `0x5874c0` init (+0x28 = 1), `0x587a80` decrements +0x14.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
