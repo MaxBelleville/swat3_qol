@@ -6395,6 +6395,21 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 
 In-degree computed from rizin `aaa; axlj` on a disposable copy (112745 xrefs; projects don't persist xrefs and `aa` alone creates none). Queue: 3487 placeholders, score = 2*CALL + refs. Top hubs are mostly CRT (0x6389e0 strcmp with 1159 callers, 0x62ab18 sprintf-family with 651). Only confidently identified entries renamed here; the rest stay queued for 3B. rz-ghidra plugin present but fails on Ghidra 12.2 sleigh XML, so REA remains the decompiler - see notes/pass3-naming.md.
 
+## Batch 3A-2 — pass 3A-2: rename next-40 centrality hubs (confident subset)
+
+- `0x406d90` SWAT_FN_DTOR_406D90 — was SWAT_FN_FN_406D90 - releases both members
+- `0x5b6760` SWAT_FN_RELEASE_REFCOUNT_5B6760 — was SWAT_FN_FN_5B6760 - InterlockedDecrement release + vcall delete
+- `0x5b6c20` SWAT_FN_TIMER_REMAINING_5B6C20 — was SWAT_FN_FN_5B6C20 - ms remaining to deadline (+0x28/+0x2c)
+- `0x5b9bf0` SWAT_FN_CTOR_66684C — was SWAT_FN_FN_5B9BF0 - ctor (vptr 0x66684c), pair of DTOR_66684C
+- `0x5b9d60` SWAT_FN_APPEND_BYTE_5B9D60 — was SWAT_FN_FN_5B9D60 - append 1 byte via 0x5b9d20
+- `0x5b9d90` SWAT_FN_APPEND_WORD_5B9D90 — was SWAT_FN_FN_5B9D90 - append 2 bytes via 0x5b9d20
+- `0x5b9da0` SWAT_FN_APPEND_DWORD_5B9DA0 — was SWAT_FN_FN_5B9DA0 - append 4 bytes via 0x5b9d20
+- `0x629d9c` SWAT_FN_CRT_THROW_INVALID_STRING_POSITION — was SWAT_FN_FN_629D9C - throws "invalid string position"
+- `0x62bbb1` SWAT_FN_CRT_FCLOSE — was SWAT_FN_FN_62BBB1 - locked fclose wrapper (__fclose_lk)
+- `0x62ecc3` SWAT_FN_CRT_TLS_BLOCK_62ECC3 — was SWAT_FN_FN_62ECC3 - CRT TLS get block (TlsGetValue)
+
+Ranks 41-80 of the centrality queue decompiled with deeper reads (1500-char heads). Renamed only the confidently identified subset; the rest stay queued for 3B. Notable: 0x62ecc3 is the CRT TLS block getter (GetLastError + TlsGetValue), 0x629d9c throws 'invalid string position', 0x62bbb1 is the locked fclose wrapper, 0x5b6c20 returns ms remaining to a GetTickCount deadline.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

@@ -1533,7 +1533,7 @@
 },
 "0d48ea561bd102646b7540a7129ebc32": {
 "addr": "0x62bbb1",
-"name": "SWAT_FN_FN_62BBB1"
+"name": "SWAT_FN_CRT_FCLOSE"
 },
 "0d512db70f103bfe8129794c8afde389": {
 "addr": "0x629b40",
@@ -3553,7 +3553,7 @@
 },
 "21437f914bb99279010b530d6f60966e": {
 "addr": "0x5b6c20",
-"name": "SWAT_FN_FN_5B6C20"
+"name": "SWAT_FN_TIMER_REMAINING_5B6C20"
 },
 "214656797db0800cd72477e7c25e32ee": {
 "addr": "0x62a90e",
@@ -4361,7 +4361,7 @@
 },
 "27e82f188dd26ea283c8f09af85c3ed8": {
 "addr": "0x5b6760",
-"name": "SWAT_FN_FN_5B6760"
+"name": "SWAT_FN_RELEASE_REFCOUNT_5B6760"
 },
 "27eac6e52b91adb73f17b346a0e04670": {
 "addr": "0x426e10",
@@ -7969,7 +7969,7 @@
 },
 "4af772f6634ddbdfc790de171c73425a": {
 "addr": "0x5b9d60",
-"name": "SWAT_FN_FN_5B9D60"
+"name": "SWAT_FN_APPEND_BYTE_5B9D60"
 },
 "4b09092a64e3f70ae7f55f9a3a96fb4d": {
 "addr": "0x5a52c0",
@@ -8973,7 +8973,7 @@
 },
 "53de2f57454ca20b4f5092870beea010": {
 "addr": "0x5b9bf0",
-"name": "SWAT_FN_FN_5B9BF0"
+"name": "SWAT_FN_CTOR_66684C"
 },
 "53fba33cbeec42985e33899d3cd3e460": {
 "addr": "0x5d82c0",
@@ -17937,7 +17937,7 @@
 },
 "a872d98d32bccc8aeb45cc88678fab11": {
 "addr": "0x629d9c",
-"name": "SWAT_FN_FN_629D9C"
+"name": "SWAT_FN_CRT_THROW_INVALID_STRING_POSITION"
 },
 "a87cae77262c77fe93bbc2810ae97121": {
 "addr": "0x542940",
@@ -21053,7 +21053,7 @@
 },
 "c4d7a36431c1155450ffa2cacb73583f": {
 "addr": "0x5b9d90",
-"name": "SWAT_FN_FN_5B9D90"
+"name": "SWAT_FN_APPEND_WORD_5B9D90"
 },
 "c4e431e81bcfb9b0d015ee64e6172214": {
 "addr": "0x4df270",
@@ -22997,7 +22997,7 @@
 },
 "d6c83a77672a505c43f562d3b71c240b": {
 "addr": "0x5b9da0",
-"name": "SWAT_FN_FN_5B9DA0"
+"name": "SWAT_FN_APPEND_DWORD_5B9DA0"
 },
 "d6cca58bdf18dee23b1ccbbd4d272fd7": {
 "addr": "0x457190",
@@ -25153,7 +25153,7 @@
 },
 "e9cf61f8358bf8bb8e58d1003c222f32": {
 "addr": "0x406d90",
-"name": "SWAT_FN_FN_406D90"
+"name": "SWAT_FN_DTOR_406D90"
 },
 "e9d9427319a6ab8b25f52f9b8f2dea12": {
 "addr": "0x47b640",
@@ -25305,7 +25305,7 @@
 },
 "eb4074570e46708af2b09c9af36ce238": {
 "addr": "0x62ecc3",
-"name": "SWAT_FN_FN_62ECC3"
+"name": "SWAT_FN_CRT_TLS_BLOCK_62ECC3"
 },
 "eb481fb89e44dae8e3a29e1e32ebb2ff": {
 "addr": "0x5044f0",
