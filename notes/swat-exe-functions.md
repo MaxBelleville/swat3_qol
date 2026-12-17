@@ -2842,6 +2842,15 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - String/parse: `0x522700` _strstr wrapper, `0x522780`/`0x522800` param-in-{0,3} checks.
 - `0x5214e0` GetTickCount timer.
 
+## Batch 90 — sweep 0x527000–0x537000 (0x10000 window; UI widget class + 0xc array family)
+
+68 listed (2 named). sweep_plan: 2 trivial setters (+0x24) auto-classified, no hash dups. 64 REA'd in parallel. Gaps deferred.
+
+- UI widget class: ~8 EH ctors, vtable stubs dispatching through `[*+0x80]` (six `VCALL80_*`) and `[*+0x68]`, window/client-rect accessors (LPRECT), `0x536440` base dtor (called by batch-89 dtors 0x522550/0x522a00), big workers `0x5350f0` (4545), `0x535cc0` (5605), `0x536d30` (7205), `0x535710` (4865).
+- 0xc-stride array family: `0x5342f0` ptr lookup + six element getters (`0x534310`…`0x5343b0`, 0..0xc clamp), `0x5343d0`/`0x5343f0` (bool).
+- Misc: `0x534450` bounds-9 get (default 0xfffffffe), `0x534710` clamp(count-1), `0x534aa0` dtor (0x43fb90), `0x534ac0` ctor (0x555bd0(0x14), vptr 0x663434), `0x5356d0` rect store, `0x5354c0` loop (+0x98 count), `0x536720` flag test (0xa0000000), `0x536880`/`0x5368c0`/`0x536970`/`0x536a10` callback wrappers (0x54be60 / 0x425070 with FUN_409d.. callbacks), `0x536ab0` switch (0x556070).
+- `0x527140` (26378 units) marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
