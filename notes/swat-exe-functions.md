@@ -6479,6 +6479,28 @@ Ranks 161-200 decompiled (REA heads, 1500-char pages; inner-callee heads for 0x6
 
 Ranks 201-240 decompiled (REA heads, 1500-char pages; inner-callee head for 0x62b0a7 and tail page for 0x557540). Renamed only the confidently identified subset (10); the other 30 stay queued. Deferred: string family (0x5a9f90, 0x5b9900, 0x5a8ea0, 0x5dbf60), 5d4xxx bitset family beyond the two named helpers (0x5d55d0, 0x5d5820), twin ctors 0x5b2f70/0x5b3680 (both vptr 0x666588, different overloads - 3B cluster) and 5b9d00 serializer companion go to 3B; spatial-grid bodies and other ambiguous hubs go to 3C. Queue estimate (computed this batch): score>=10 ends at rank 584 (~9 more 40-batches after this one), score>=5 ends at rank 1217 (~25 more), score>=3 bulk ends ~rank 2366; 925 score-0 entries have no xrefs at all and are not 3A material.
 
+## Batch 3A-7 — pass 3A-7: rename ranks 241-280 hubs - score>=20 tier cleared (confident subset)
+
+- `0x5564d0` SWAT_FN_DTOR_665734 — was SWAT_FN_FN_5564D0 - component dtor (vptrs 0x665734/0x66572c) (tentative)
+- `0x5594e0` SWAT_FN_INIT_INI_PATH_5594E0 — was SWAT_FN_FN_5594E0 - builds .ini path (module filename ext swap / cwd) (tentative)
+- `0x5732d0` SWAT_FN_CTOR_665A80 — was SWAT_FN_FN_5732D0 - ctor (vptr 0x665a80), pair of DTOR_665A80
+- `0x5733a0` SWAT_FN_DTOR_665A80 — was SWAT_FN_FN_5733A0 - dtor (vptr 0x665a80), pair of CTOR_665A80
+- `0x57f5d0` SWAT_FN_BSP_LOOKUP_57F5D0 — was SWAT_FN_FN_57F5D0 - BSP tree point lookup (plane dot vs -0.01, stride-0x10 nodes) (tentative)
+- `0x5ab690` SWAT_FN_MEMMOVE_5AB690 — was SWAT_FN_FN_5AB690 - overlap-safe byte copy (memmove)
+- `0x5af1a0` SWAT_FN_GET_SINGLETON_5AF1A0 — was SWAT_FN_FN_5AF1A0 - Meyers singleton getter (static-init guard, atexit 0x62a776) (tentative)
+- `0x5b0c70` SWAT_FN_GET_ADDREF_5B0C70 — was SWAT_FN_FN_5B0C70 - copy *(this+0x70) with InterlockedIncrement
+- `0x5b59e0` SWAT_FN_MAKE_NODE_5B59E0 — was SWAT_FN_FN_5B59E0 - alloc 12-byte list node (value, next=self if null) (tentative)
+- `0x5b9240` SWAT_FN_DTOR_666820 — was SWAT_FN_FN_5B9240 - dtor (vptr 0x666820), RegCloseKey + releases
+- `0x6003b0` SWAT_FN_CTOR_668AD0 — was SWAT_FN_FN_6003B0 - ctor (vptr 0x668ad0), sibling of CTOR_6680A0
+- `0x618940` SWAT_FN_CTOR_65DCDC — was SWAT_FN_FN_618940 - ctor (vptr 0x65dcdc) (tentative)
+- `0x62b18f` SWAT_FN_CRT_FWRITE_62B18F — was SWAT_FN_FN_62B18F - locked _fwrite wrapper (inner writes size*count to FILE)
+- `0x62b94e` SWAT_FN_CRT_ISCTYPE_BIT4_62B94E — was SWAT_FN_FN_62B94E - __isctype(c, 4) table/bit test (digit-class bit)
+- `0x62d865` SWAT_FN_CRT_EXCEPTION_CTOR — was SWAT_FN_FN_62D865 - std::exception ctor (vptr 0x66b14c), pair of CRT_EXCEPTION_DTOR
+- `0x62e0c0` SWAT_FN_CRT_MEMMOVE_62E0C0 — was SWAT_FN_FN_62E0C0 - CRT memmove (dword backward path for overlap)
+- `0x6374a6` SWAT_FN_CRT_FD_TO_HANDLE_6374A6 — was SWAT_FN_FN_6374A6 - fd to HANDLE lookup (fd table stride 0x24, errno EBADF)
+
+Ranks 241-280 decompiled (REA heads, 1500-char pages; inner-callee heads for 0x62b1be/0x62f831). Renamed 17 confidently identified; 23 deferred (rank 280 at 0x4e9cd0 is the first sub-20 entry and was included in the sweep). This clears the score>=20 tier (ends rank 279); remaining 3A by score: >=15 ends rank 431 (~4 batches), >=10 ends rank 584 (~8 batches), >=5 ends rank 1217 (~24 batches). Deferred notable: 0x534ae0 ctor pairs with the 3A-4 DTOR_6649C8 class (same final vptr 0x65d6cc) - deferred to the 3B cluster pass; 0x55f8f0 is another 0x55xxxx get-or-create map sibling; 0x62bd5e/0x62f831 locked-wrapper pair too ambiguous from heads (3C). Ctor/dtor pairs identified this batch: 0x5732d0/0x5733a0 share vptr 0x665a80; 0x62d865 exception ctor pairs with 3A-5 CRT_EXCEPTION_DTOR (vptr 0x66b14c).
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

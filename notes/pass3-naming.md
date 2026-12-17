@@ -85,6 +85,12 @@ hub makes every caller easier to read.
   wrapper, dtor `0x666470`, vector-assign, bitset helpers). Deferred 30:
   string family and twin `0x666588` ctors (`0x5b2f70`/`0x5b3680`) to 3B;
   spatial-grid bodies to 3C.
+- **3A-7**: ranks 241-280; 17 renamed (CRT `_fwrite` locked wrapper, fd-to-HANDLE,
+  `__isctype` bit-4, memmove pair, exception ctor pairing with 3A-5 dtor;
+  ctor/dtor pairs `0x665a80`, `0x666820`; BSP lookup — the callee behind
+  3A-5's `LOOKUP_BY_ID_560780`). **Score>=20 tier cleared** (rank 280 is the
+  first sub-20 entry). Deferred 23 incl. `0x534ae0` (ctor pairing with
+  `DTOR_6649C8`) to 3B.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.
