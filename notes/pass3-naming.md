@@ -193,3 +193,11 @@ when their family is done — at cluster yield where families are coherent.
 Fallback rule: if a cluster yields <0.4 names/function, drop back to
 head-sweeping its individual hubs (3A-style) or defer the opaque remainder
 to 3C. 3C queue = whatever clusters leave ambiguous after both passes.
+- **3C-5**: named the UI widget constructor family using class tags dispatched by
+  factory `0x526a50`, constructor call chains, and final vptrs. Renamed the
+  button, progress, text, edittext, textbutton, container, pulldownmenu, and
+  togglebutton construction entries. Corrected `0x534c10` from a mislabeled
+  constructor to the shared UI widget base destructor; named progress deleting
+  destructor `0x5389a0` and destructor `0x5389c0`. Factory mapping, vptrs,
+  initializer relationships, and destructor behavior are in
+  `notes/ui-widget-constructor-family.md`.

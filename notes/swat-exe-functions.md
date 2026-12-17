@@ -6574,6 +6574,22 @@ Static Ghidra 12.2 pseudocode and reference sweep centered on the 9999999 invali
 
 Caller-led Ghidra 12.2 pseudocode/reference read plus Rizin disassembly. 0x62bd5e locks a FILE-like stream, takes the address of the first variadic argument, calls 0x62f831, unlocks, and returns the saved count; 0x5d0dc0 uses %d %[^_] / %s %[^_] formats and tests for two assignments. 0x62f831 is the common scanf conversion core, called by file wrapper 0x62bd5e and string wrapper 0x62a7b7; returns assignment count or -1 on pre-assignment input failure. 0x534ae0 is selected for sprite/vfsprite by UI loader 0x526a50 and is called by derived widget constructors. Its base cleanup family includes existing dtor 0x54bd10; full field offsets, vptr transitions, helper symmetry, and caller relationships are recorded in notes/locked-ui-scan.md.
 
+## Batch 3C-5 — UI widget constructor and destructor family
+
+- `0x534c10` SWAT_FN_DTOR_UI_WIDGET_BASE_534C10 — shared UI widget base destructor
+- `0x537c10` SWAT_FN_CTOR_BUTTON_WIDGET_537C10 — button widget ctor initializer
+- `0x538950` SWAT_FN_CTOR_PROGRESS_WIDGET_538950 — progress widget constructor
+- `0x5389a0` SWAT_FN_DTOR_PROGRESS_WIDGET_DELETE_5389A0 — scalar deleting destructor; delete flag controls heap free
+- `0x5389c0` SWAT_FN_DTOR_PROGRESS_WIDGET_5389C0 — progress widget destructor; chains to UI widget base
+- `0x538ce0` SWAT_FN_CTOR_TEXT_WIDGET_BASE_538CE0 — text widget base constructor
+- `0x539860` SWAT_FN_CTOR_EDITTEXT_WIDGET_539860 — edit-text widget constructor
+- `0x53a9b0` SWAT_FN_CTOR_TEXTBUTTON_WIDGET_53A9B0 — text-button widget constructor
+- `0x53b320` SWAT_FN_CTOR_CONTAINER_WIDGET_53B320 — container widget constructor initializer
+- `0x53be10` SWAT_FN_CTOR_PULLDOWN_MENU_WIDGET_53BE10 — pulldown-menu widget constructor
+- `0x53ee30` SWAT_FN_CTOR_TOGGLE_BUTTON_WIDGET_53EE30 — toggle-button widget constructor
+
+Factory `0x526a50` dispatches class labels `button`, `progress`, `text`, `edittext`, `textbutton`, `container`, `pulldownmenu`, and `togglebutton` to these constructors/initializers. `0x537c10` and `0x53b320` initialize derived objects from UI widget base `0x534ae0`; `0x538ce0` initializes the shared text-widget base for edittext/textbutton. `0x534c10` is the shared destructor reached by progress dtor `0x5389c0`; its prior `CTOR` label was incorrect. Progress deleting dtor `0x5389a0` calls `0x5389c0` and invokes heap free only when its delete flag is set. Constructor labels derive from factory tags and inheritance/call relationships. Full field and vptr evidence is recorded in `notes/ui-widget-constructor-family.md`.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
@@ -6585,3 +6601,16 @@ Caller-led Ghidra 12.2 pseudocode/reference read plus Rizin disassembly. 0x62bd5
 - `DAT_006c0d28` = shared empty-string sentinel used when a text pointer
   is null (candidate: SWAT_STR_EMPTY).
 - `FUN_00559330` = buffered line reader used by the section parsers.
+
+## Batch 3C-5 — UI widget constructor and destructor family
+
+Class factory `0x526a50` maps the class tags `button`, `progress`, `text`,
+`edittext`, `textbutton`, `container`, `pulldownmenu`, and `togglebutton` to
+these widget constructors/initializers. The composed button/text subclasses
+confirm base relationships, and final vptrs distinguish each derived widget.
+`0x534c10` was incorrectly labeled as a constructor; its cleanup behavior and
+incoming destructor calls establish it as the shared UI widget base destructor.
+Progress deleting destructor `0x5389a0` honors the delete flag before freeing,
+while `0x5389c0` installs the progress vptr and chains to the base destructor.
+See `notes/ui-widget-constructor-family.md` for the full class-to-address table,
+vptrs, and field/call details.
