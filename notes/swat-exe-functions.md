@@ -6549,6 +6549,14 @@ This cluster was anchored on the deferred 0x629f61 hub and the static-initialize
 
 3C deep-read follow-up to 3B-2. REA MCP could not run because its Cutter session reported an unresolved command receipt; used local Ghidra 12.2 headless pseudocode/reference queries on swat_original.exe and read-only Rizin 0.8.1 against a disposable copy of swat-named126.rzdb. Fully read 0x629f61: it forwards four EH arguments plus saved EAX and zeroed slots to 0x62e3f5, which validates EH magic 0x19930520 and dispatches MSVC C++ exception handling. Ghidra found 2,208 incoming references, all UNCONDITIONAL_CALL edges from locations with no containing function; none were data refs. These thunk/landing-pad edges occur in the excluded >=0x639c60 Unwind region, so the old high centrality score was not data usage. 0x62a6b2 calls 0x62a627 and returns its EAX unchanged (pop ecx; ret); 399 call sites across 105 callers consume the result as an integer, consistent with atol, though the identical parser makes that alias inferred. 0x62a7b7 packages a string source and mode 'I' for the vsscanf-like core 0x62f831; 115 call sites across 74 callers include format-driven parses and consume the assignment count, while the wrapper preserves the core's EAX return. Three names from thirteen distinct target/helper/caller decompiles: 0.23 names/read; the atol alias remains tentative.
 
+## Batch 3C-2 — actor, Char, and event-state initialization cluster
+
+- `0x5dca00` SWAT_FN_CTOR_CHAR_5DCA00 — Char initializer/constructor; calls actor ctor, vptr 0x667f08; registers 91 Char fields
+- `0x5e2d50` SWAT_FN_ACTOR_SET_EVENT_STATE_5E2D50 — resolves and dispatches event, updates state byte +0xdc4, schedules timer +0xf08
+- `0x5ece40` SWAT_FN_CTOR_ACTOR_5ECE40 — actor initializer/constructor; vptr 0x6680a0; registers 36 actor fields over GameEntity
+
+Deep-read all three target pseudocode bodies in Ghidra 12.2 and checked references/disassembly with Rizin 0.8.1. Char 0x5dca00 calls actor 0x5ece40 with the same this pointer; the reverse call is absent. actor and Char each register reflected member tables and class-info caches; the full offset/kind/flag maps, globals, and event-state field relationship are recorded in notes/actor-char-init.md. Char init chooses the difficulty-keyed SuspectFireDelay and stores it at global 0x740318; event-state helper 0x5e2d50 uses it to compute the timer at this+0xf08. Names: 3 / 3 deep reads.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

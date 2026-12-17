@@ -126,6 +126,12 @@ hub makes every caller easier to read.
   disposable project copy because the REA Cutter session had unresolved cleanup.
   Three names from thirteen distinct target/helper/caller decompiles (0.23/read);
   keep the `atol` label tentative.
+- **3C-2**: full Ghidra pseudocode/reference reads for `0x5dca00`, `0x5ece40`,
+  and `0x5e2d50`; named Char and actor constructors plus the actor event-state
+  setter. Confirmed one-way constructor chain `Char -> actor`; recorded all 36
+  actor and 91 Char reflected descriptors, their raw kind/flag values, metadata
+  globals, and the `SuspectFireDelay` global consumed by the event timer in
+  `notes/actor-char-init.md`. Three names from three deep reads.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

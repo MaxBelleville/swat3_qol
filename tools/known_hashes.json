@@ -18497,7 +18497,7 @@
 },
 "adbb55991c1515abe6cdbf383eecc004": {
 "addr": "0x5dca00",
-"name": "SWAT_FN_FN_5DCA00"
+"name": "SWAT_FN_CTOR_CHAR_5DCA00"
 },
 "adc8ee629da1c0dafe67a27385ac4c9b": {
 "addr": "0x51e420",
@@ -20309,7 +20309,7 @@
 },
 "bdd4787f3206bc0a8014aafda8c647ab": {
 "addr": "0x5e2d50",
-"name": "SWAT_FN_FN_5E2D50"
+"name": "SWAT_FN_ACTOR_SET_EVENT_STATE_5E2D50"
 },
 "bdd7558765437da86a8c5bcb514a53c9": {
 "addr": "0x4915f0",
@@ -20413,7 +20413,7 @@
 },
 "be706b4732e4dd7dfc35b2980f89b084": {
 "addr": "0x5ece40",
-"name": "SWAT_FN_FN_5ECE40"
+"name": "SWAT_FN_CTOR_ACTOR_5ECE40"
 },
 "be7561b45bf6414956999e7ab9ff982b": {
 "addr": "0x618f60",
