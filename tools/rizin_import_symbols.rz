@@ -7276,9 +7276,9 @@ f+ SWAT_FN_DTOR_534AA0 1 @ 0x534aa0
 s 0x534ac0; afr SWAT_FN_CTOR_534AC0
 CC ctor  0x555bd0 0x14 , vptr 0x663434  @ 0x534ac0
 f+ SWAT_FN_CTOR_534AC0 1 @ 0x534ac0
-s 0x534ae0; afr SWAT_FN_FN_534AE0
-CC fn  1119, EH, tentative  @ 0x534ae0
-f+ SWAT_FN_FN_534AE0 1 @ 0x534ae0
+s 0x534ae0; afr SWAT_FN_CTOR_UI_WIDGET_BASE_534AE0
+CC common UI widget base ctor  x/y and 1x1 initial rect  resource slot setup @ 0x534ae0
+f+ SWAT_FN_CTOR_UI_WIDGET_BASE_534AE0 1 @ 0x534ae0
 s 0x534c10; afr SWAT_FN_CTOR_534C10
 CC ctor with EH  1229  @ 0x534c10
 f+ SWAT_FN_CTOR_534C10 1 @ 0x534c10
@@ -15072,8 +15072,9 @@ s 0x62bcae; afr SWAT_FN_CRT_FGETS_62BCAE
 f+ SWAT_FN_CRT_FGETS_62BCAE 1 @ 0x62bcae
 s 0x62bd10; afr SWAT_FN_FN_62BD10
 f+ SWAT_FN_FN_62BD10 1 @ 0x62bd10
-s 0x62bd5e; afr SWAT_FN_FN_62BD5E
-f+ SWAT_FN_FN_62BD5E 1 @ 0x62bd5e
+s 0x62bd5e; afr SWAT_FN_CRT_FSCANF_LK_62BD5E
+CC locked variadic file-scan wrapper  preserves assignment count @ 0x62bd5e
+f+ SWAT_FN_CRT_FSCANF_LK_62BD5E 1 @ 0x62bd5e
 s 0x62bd90; afr SWAT_FN_CRT_STRNCAT
 CC _strncat @ 0x62bd90
 f+ SWAT_FN_CRT_STRNCAT 1 @ 0x62bd90
@@ -15278,8 +15279,9 @@ s 0x62f7ad; afr SWAT_FN_FN_62F7AD
 f+ SWAT_FN_FN_62F7AD 1 @ 0x62f7ad
 s 0x62f828; afr SWAT_FN_FN_62F828
 f+ SWAT_FN_FN_62F828 1 @ 0x62f828
-s 0x62f831; afr SWAT_FN_FN_62F831
-f+ SWAT_FN_FN_62F831 1 @ 0x62f831
+s 0x62f831; afr SWAT_FN_CRT_SCAN_FORMAT_CORE_62F831
+CC format conversion engine shared by file and string scan wrappers @ 0x62f831
+f+ SWAT_FN_CRT_SCAN_FORMAT_CORE_62F831 1 @ 0x62f831
 s 0x630256; afr SWAT_FN_FN_630256
 f+ SWAT_FN_FN_630256 1 @ 0x630256
 s 0x6302a7; afr SWAT_FN_FN_6302A7

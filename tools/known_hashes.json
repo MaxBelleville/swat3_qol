@@ -2165,7 +2165,7 @@
 },
 "134c2d5ea5c7dc2cee1c3adf31e2bebc": {
 "addr": "0x62f831",
-"name": "SWAT_FN_FN_62F831"
+"name": "SWAT_FN_CRT_SCAN_FORMAT_CORE_62F831"
 },
 "1357bf8ac574f962f99240418b9a85ae": {
 "addr": "0x4a3140",
@@ -17117,7 +17117,7 @@
 },
 "a17bab01001b2dd4e5ea5f8647423de3": {
 "addr": "0x62bd5e",
-"name": "SWAT_FN_FN_62BD5E"
+"name": "SWAT_FN_CRT_FSCANF_LK_62BD5E"
 },
 "a194d3de04fec6ee27c6e73db7c8741c": {
 "addr": "0x44ec00",
@@ -18289,7 +18289,7 @@
 },
 "abcb3ae70bd1104233ff2c51f07498a1": {
 "addr": "0x534ae0",
-"name": "SWAT_FN_FN_534AE0"
+"name": "SWAT_FN_CTOR_UI_WIDGET_BASE_534AE0"
 },
 "abdda0cb05c516e699dc23a03e661e8b": {
 "addr": "0x4b2880",

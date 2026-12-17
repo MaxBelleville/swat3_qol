@@ -139,6 +139,13 @@ hub makes every caller easier to read.
   and call paths are in `notes/spatial-hubs.md`. Used local Ghidra 12.2
   pseudocode/references and Rizin disassembly after the active REA Cutter
   dispatcher reported an unresolved completion receipt.
+- **3C-4**: caller-led CRT and UI reads. Named `0x62bd5e` as the locked
+  variadic `fscanf` wrapper, `0x62f831` as the shared format scanner core, and
+  `0x534ae0` as the common UI widget base constructor. Caller `0x5d0dc0`
+  checks two scan assignments for `%d %[^_]`/`%s %[^_]`; UI loader `0x526a50`
+  selects the constructor for sprite classes and reaches it through derived
+  widget constructors. Compared base vptr/resource cleanup with existing dtor
+  `0x54bd10`. Details are in `notes/locked-ui-scan.md`.
 
 Per-function lists are in the matching batch entries in
 `notes/swat-exe-functions.md`.

@@ -6566,6 +6566,14 @@ Deep-read all three target pseudocode bodies in Ghidra 12.2 and checked referenc
 
 Static Ghidra 12.2 pseudocode and reference sweep centered on the 9999999 invalid-coordinate sentinel and the 0x503d20 node layout. 0x4e0bf0 scans 0x688/0x5e8 officer records and uses 0x4e1200/0x4eabe0; 0x4efdc0 converts/interpolates endpoint triples then calls engine spatial queries, with a non-plain-bool result; 0x4f2090 scores/reorders route candidates and calls 0x4f2580; 0x503d20 allocates 0x20-byte doubly-linked XYZ nodes. Full call relationships, globals, limitations, and field offsets are in notes/spatial-hubs.md.
 
+## Batch 3C-4 — locked scan wrappers and UI widget base
+
+- `0x534ae0` SWAT_FN_CTOR_UI_WIDGET_BASE_534AE0 — common UI widget base ctor; x/y and 1x1 initial rect; resource slot setup
+- `0x62bd5e` SWAT_FN_CRT_FSCANF_LK_62BD5E — locked variadic file-scan wrapper; preserves scan assignment count
+- `0x62f831` SWAT_FN_CRT_SCAN_FORMAT_CORE_62F831 — format conversion engine shared by file and string scan wrappers
+
+Caller-led Ghidra 12.2 pseudocode/reference read plus Rizin disassembly. 0x62bd5e locks a FILE-like stream, takes the address of the first variadic argument, calls 0x62f831, unlocks, and returns the saved count; 0x5d0dc0 uses %d %[^_] / %s %[^_] formats and tests for two assignments. 0x62f831 is the common scanf conversion core, called by file wrapper 0x62bd5e and string wrapper 0x62a7b7; returns assignment count or -1 on pre-assignment input failure. 0x534ae0 is selected for sprite/vfsprite by UI loader 0x526a50 and is called by derived widget constructors. Its base cleanup family includes existing dtor 0x54bd10; full field offsets, vptr transitions, helper symmetry, and caller relationships are recorded in notes/locked-ui-scan.md.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
