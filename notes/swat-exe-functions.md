@@ -2822,6 +2822,15 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Switch dispatch**: `0x507480` (switch on param_2). `0x50e250` sentinel check. `0x50a6f0` calls `0x4e9030`.
 - **`0x50a710`** (2129 B, 14842 units) is an analysis-merged blob — marker only.
 
+## Batch 88 — sweep 0x50f000–0x517000 (officer HUD panel + per-officer accessors)
+
+72 listed (0x512e40 already named). 0x8000 window; pre-classify no trivial matches; 71 REA'd in parallel. Gaps deferred.
+
+- **Command panel class** (0x138-stride officer records under `DAT_006c9888`): `0x512ed0` stores command id at +0x24 (used by batch-87 setters), `0x5124f0` sets +0x108/+0xfe flags, `0x512660` resets +0x65 to -1, `0x513fd0` init (0xff + sentinel triple), `0x513ff0` field copy, `0x5149e0` dword copy (0,1,2,4), plus big members `0x50f900`/`0x50ffd0`/`0x510310` (3673 each), `0x50fc30` (4078), `0x510640` (4235), `0x511090` (7060), `0x511710` (8664), `0x5126e0` (6586), `0x513010` (5906), `0x513730` (3513), `0x513a00` (7927), `0x514080` (12396), `0x5153c0` (6071), `0x515eb0` (3930).
+- **Per-officer guard wrappers** (`-1 < idx < 6`): `0x516410`→0x513010, `0x516450`→0x513570, `0x5165b0`→0x50eb20, `0x516620`→0x514080, `0x516870`→0x514c10, `0x5168a0`→0x514ce0, `0x5168d0`→0x514de0, `0x516910`/`0x516990`→0x5153c0, `0x516a30`→0x515a40, `0x516a70`→0x515b20; loops `0x516480`/`0x516660`; flag set `0x5167d0` (+0x154 + i*0x138); get officer `0x516800` (0x4e5a60).
+- **Per-officer getters** (i*0x138 from `DAT_006c9888`): `0x516b60` u16 +0x58, `0x516b90` u16 +0x6c, `0x516bc0` dword +0x80, `0x516bf0` dword +0x34 (all return defaults out of range); `0x5165e0` checks +0x34.
+- **Misc**: `0x50f760` (calls 0x4e5a20), `0x515dd0` (0x4e6ef0 + 0x42ebd0), `0x5161e0` sprintf switch on +0x14, `0x516c20` (603), `0x516d80` ctor with EH.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
