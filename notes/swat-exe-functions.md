@@ -2812,6 +2812,16 @@ Sparse-ish range (13 listed); gaps deferred to the second pass.
 - **Other big functions**: `0x4ff560` (6009), `0x5006d0` (5709), `0x501180` (5743), `0x502990` (6379), `0x506e00` (4919), plus the 0x4ff/0x500/0x501 mid-size fns registered by address.
 - **`0x505620`** (3333 B, 15733 units) is an analysis-merged blob — marker only.
 
+## Batch 87 — sweep 0x507000–0x50f000 (officer AI command continuation + queue appends)
+
+43 listed (0x507680 already named). 0x8000 window; pre-classify no trivial matches; 42 REA'd in parallel. Gaps deferred.
+
+- **Officer AI command continuation (tentative by address)**: `0x5070e0` (4415), `0x507a20` (3673), `0x507db0` (2016), `0x507f40` (6619), `0x508590` (1848), `0x508750` (1641), `0x5088a0` (829, count +0x127 > 99 clamp), `0x508970`/`0x508a60`/`0x508b50` float-param selectors (1227/1255/1585), `0x508cd0` (786), `0x508d80` (2063), `0x508f40` (2585), `0x509170` (3994), `0x5094a0` (4969), `0x5098f0` (5432), `0x509d70` (10381), `0x50af70` (2223), `0x50b190` (3624), `0x50b4d0` (7233), `0x50bd70` (5066), `0x50c440` (2932), `0x50c6c0` (5064), `0x50cbc0` (4849), `0x50cfe0` (3078), `0x50d520` (2660), `0x50d9a0` (2758), `0x50dd80` (5929), `0x50e2e0` (9156), `0x50eb20` (1137), `0x50ec30` (3677, bool), `0x50ef10` (2353).
+- **Queue/record list** (count byte at +0x1d, entries from +0x19): `0x50bcc0` sentinel init, `0x50bce0` append (count++), `0x50c290` iterate.
+- **Command setters through 0x512ed0**: `0x50d300` (0xc), `0x50d900` (0x10), `0x50d950` (6).
+- **Switch dispatch**: `0x507480` (switch on param_2). `0x50e250` sentinel check. `0x50a6f0` calls `0x4e9030`.
+- **`0x50a710`** (2129 B, 14842 units) is an analysis-merged blob — marker only.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line

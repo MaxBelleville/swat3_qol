@@ -6586,6 +6586,132 @@ f+ SWAT_FN_SWITCH_FN_506BC0 1 @ 0x506bc0
 s 0x506e00; afr SWAT_FN_FN_506E00
 CC fn  4919, tentative  @ 0x506e00
 f+ SWAT_FN_FN_506E00 1 @ 0x506e00
+s 0x5070e0; afr SWAT_FN_FN_5070E0
+CC fn  4415, tentative  @ 0x5070e0
+f+ SWAT_FN_FN_5070E0 1 @ 0x5070e0
+s 0x507480; afr SWAT_FN_SWITCH_507480
+CC switch dispatch  param_2  @ 0x507480
+f+ SWAT_FN_SWITCH_507480 1 @ 0x507480
+s 0x507a20; afr SWAT_FN_FN_507A20
+CC fn  3673, tentative  @ 0x507a20
+f+ SWAT_FN_FN_507A20 1 @ 0x507a20
+s 0x507db0; afr SWAT_FN_FN_507DB0
+CC fn  2016, tentative  @ 0x507db0
+f+ SWAT_FN_FN_507DB0 1 @ 0x507db0
+s 0x507f40; afr SWAT_FN_FN_507F40
+CC fn  6619, tentative  @ 0x507f40
+f+ SWAT_FN_FN_507F40 1 @ 0x507f40
+s 0x508590; afr SWAT_FN_FN_508590
+CC fn  1848, tentative  @ 0x508590
+f+ SWAT_FN_FN_508590 1 @ 0x508590
+s 0x508750; afr SWAT_FN_FN_508750
+CC fn  1641, tentative  @ 0x508750
+f+ SWAT_FN_FN_508750 1 @ 0x508750
+s 0x5088a0; afr SWAT_FN_FN_5088A0
+CC fn  829, count +0x127 clamp  @ 0x5088a0
+f+ SWAT_FN_FN_5088A0 1 @ 0x5088a0
+s 0x508970; afr SWAT_FN_SELECT_508970
+CC float-param selector  1227, tentative  @ 0x508970
+f+ SWAT_FN_SELECT_508970 1 @ 0x508970
+s 0x508a60; afr SWAT_FN_SELECT_508A60
+CC float-param selector  1255, tentative  @ 0x508a60
+f+ SWAT_FN_SELECT_508A60 1 @ 0x508a60
+s 0x508b50; afr SWAT_FN_SELECT_508B50
+CC float-param selector  1585, tentative  @ 0x508b50
+f+ SWAT_FN_SELECT_508B50 1 @ 0x508b50
+s 0x508cd0; afr SWAT_FN_FN_508CD0
+CC fn  786, tentative  @ 0x508cd0
+f+ SWAT_FN_FN_508CD0 1 @ 0x508cd0
+s 0x508d80; afr SWAT_FN_FN_508D80
+CC fn  2063, tentative  @ 0x508d80
+f+ SWAT_FN_FN_508D80 1 @ 0x508d80
+s 0x508f40; afr SWAT_FN_FN_508F40
+CC fn  2585, tentative  @ 0x508f40
+f+ SWAT_FN_FN_508F40 1 @ 0x508f40
+s 0x509170; afr SWAT_FN_FN_509170
+CC fn  3994, tentative  @ 0x509170
+f+ SWAT_FN_FN_509170 1 @ 0x509170
+s 0x5094a0; afr SWAT_FN_FN_5094A0
+CC fn  4969, tentative  @ 0x5094a0
+f+ SWAT_FN_FN_5094A0 1 @ 0x5094a0
+s 0x5098f0; afr SWAT_FN_FN_5098F0
+CC fn  5432, tentative  @ 0x5098f0
+f+ SWAT_FN_FN_5098F0 1 @ 0x5098f0
+s 0x509d70; afr SWAT_FN_FN_509D70
+CC fn  10381, tentative  @ 0x509d70
+f+ SWAT_FN_FN_509D70 1 @ 0x509d70
+s 0x50a6f0; afr SWAT_FN_WRAP_4E9030_B
+CC calls 0x4e9030 @ 0x50a6f0
+f+ SWAT_FN_WRAP_4E9030_B 1 @ 0x50a6f0
+s 0x50a710; afr SWAT_FN_BIG_50A710
+CC merged blob marker  14842 units  @ 0x50a710
+f+ SWAT_FN_BIG_50A710 1 @ 0x50a710
+s 0x50af70; afr SWAT_FN_FN_50AF70
+CC fn  2223, tentative  @ 0x50af70
+f+ SWAT_FN_FN_50AF70 1 @ 0x50af70
+s 0x50b190; afr SWAT_FN_FN_50B190
+CC fn  3624, tentative  @ 0x50b190
+f+ SWAT_FN_FN_50B190 1 @ 0x50b190
+s 0x50b4d0; afr SWAT_FN_FN_50B4D0
+CC fn  7233, tentative  @ 0x50b4d0
+f+ SWAT_FN_FN_50B4D0 1 @ 0x50b4d0
+s 0x50bcc0; afr SWAT_FN_SENTINEL_INIT_50BCC0
+CC sentinel init  9999999 triple  @ 0x50bcc0
+f+ SWAT_FN_SENTINEL_INIT_50BCC0 1 @ 0x50bcc0
+s 0x50bce0; afr SWAT_FN_QUEUE_APPEND
+CC append  count at +0x1d, entries +0x19  @ 0x50bce0
+f+ SWAT_FN_QUEUE_APPEND 1 @ 0x50bce0
+s 0x50bd70; afr SWAT_FN_FN_50BD70
+CC fn  5066, tentative  @ 0x50bd70
+f+ SWAT_FN_FN_50BD70 1 @ 0x50bd70
+s 0x50c290; afr SWAT_FN_QUEUE_ITER
+CC iterate queue  +0x1d count  @ 0x50c290
+f+ SWAT_FN_QUEUE_ITER 1 @ 0x50c290
+s 0x50c440; afr SWAT_FN_FN_50C440
+CC fn  2932, tentative  @ 0x50c440
+f+ SWAT_FN_FN_50C440 1 @ 0x50c440
+s 0x50c6c0; afr SWAT_FN_FN_50C6C0
+CC fn  5064, tentative  @ 0x50c6c0
+f+ SWAT_FN_FN_50C6C0 1 @ 0x50c6c0
+s 0x50cbc0; afr SWAT_FN_FN_50CBC0
+CC fn  4849, tentative  @ 0x50cbc0
+f+ SWAT_FN_FN_50CBC0 1 @ 0x50cbc0
+s 0x50cfe0; afr SWAT_FN_FN_50CFE0
+CC fn  3078, tentative  @ 0x50cfe0
+f+ SWAT_FN_FN_50CFE0 1 @ 0x50cfe0
+s 0x50d300; afr SWAT_FN_CMD_SET_50D300
+CC 0x512ed0 0xc, param  @ 0x50d300
+f+ SWAT_FN_CMD_SET_50D300 1 @ 0x50d300
+s 0x50d520; afr SWAT_FN_FN_50D520
+CC fn  2660, 6 params, tentative  @ 0x50d520
+f+ SWAT_FN_FN_50D520 1 @ 0x50d520
+s 0x50d900; afr SWAT_FN_CMD_SET_50D900
+CC 0x512ed0 0x10, param_3  @ 0x50d900
+f+ SWAT_FN_CMD_SET_50D900 1 @ 0x50d900
+s 0x50d950; afr SWAT_FN_CMD_SET_50D950
+CC 0x512ed0 6, param_3  @ 0x50d950
+f+ SWAT_FN_CMD_SET_50D950 1 @ 0x50d950
+s 0x50d9a0; afr SWAT_FN_FN_50D9A0
+CC fn  2758, 5 params, tentative  @ 0x50d9a0
+f+ SWAT_FN_FN_50D9A0 1 @ 0x50d9a0
+s 0x50dd80; afr SWAT_FN_FN_50DD80
+CC fn  5929, tentative  @ 0x50dd80
+f+ SWAT_FN_FN_50DD80 1 @ 0x50dd80
+s 0x50e250; afr SWAT_FN_SENTINEL_CHECK_50E250
+CC sentinel check  9999999 triple  @ 0x50e250
+f+ SWAT_FN_SENTINEL_CHECK_50E250 1 @ 0x50e250
+s 0x50e2e0; afr SWAT_FN_FN_50E2E0
+CC fn  9156, tentative  @ 0x50e2e0
+f+ SWAT_FN_FN_50E2E0 1 @ 0x50e2e0
+s 0x50eb20; afr SWAT_FN_FN_50EB20
+CC fn  1137, tentative  @ 0x50eb20
+f+ SWAT_FN_FN_50EB20 1 @ 0x50eb20
+s 0x50ec30; afr SWAT_FN_FN_50EC30
+CC bool fn  3677, tentative  @ 0x50ec30
+f+ SWAT_FN_FN_50EC30 1 @ 0x50ec30
+s 0x50ef10; afr SWAT_FN_FN_50EF10
+CC fn  2353, tentative  @ 0x50ef10
+f+ SWAT_FN_FN_50EF10 1 @ 0x50ef10
 s 0x4c3320; afr SWAT_FN_AI_CMD_4C3320
 CC AI command fn  3547, tentative  @ 0x4c3320
 f+ SWAT_FN_AI_CMD_4C3320 1 @ 0x4c3320
