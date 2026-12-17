@@ -97,6 +97,24 @@ def write_in(block, path, anchor, after_anchor):
     path.write_text(new, encoding="utf-8", newline="\n")
 
 
+def rename_in(text, fns):
+    import re as _re
+
+    lines = text.split("\n")
+    for _, addr, name, _comment in fns:
+        pat = _re.compile(
+            r"(static const uintptr_t )(\w+)( = %s;)" % _re.escape(addr)
+        )
+        hits = [i for i, ln in enumerate(lines) if pat.search(ln)]
+        if len(hits) != 1:
+            raise SystemExit(
+                "rename: expected exactly 1 line for %s, found %d" % (addr, len(hits))
+            )
+        i = hits[0]
+        lines[i] = pat.sub(lambda m: m.group(1) + name + m.group(3), lines[i], count=1)
+    return "\n".join(lines)
+
+
 def main(argv):
     if len(argv) < 2:
         print(__doc__)
@@ -107,9 +125,17 @@ def main(argv):
     if "--title" in argv:
         data["title"] = argv[argv.index("--title") + 1]
     nb = notes_block(data, fns)
-    sb = symbols_block(fns)
+    if data.get("rename"):
+        sb = "(rename mode: %d entries replaced in place)" % len(fns)
+    else:
+        sb = symbols_block(fns)
     if "--write" in argv:
         write_in(nb, NOTES, NOTES_ANCHOR, False)
+        if data.get("rename"):
+            text = SYMBOLS.read_text(encoding="utf-8")
+            SYMBOLS.write_text(rename_in(text, fns), encoding="utf-8", newline="\n")
+            print("wrote notes section (%d fns) and renamed %d entries" % (len(fns), len(fns)))
+            return 0
         last = None
         for line in SYMBOLS.read_text(encoding="utf-8").splitlines():
             if line.startswith("static const uintptr_t"):

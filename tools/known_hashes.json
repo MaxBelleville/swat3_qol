@@ -1261,7 +1261,7 @@
 },
 "0aa28d9b2e7a7d315fb4fc4decff0ef5": {
 "addr": "0x6389e0",
-"name": "SWAT_FN_FN_6389E0"
+"name": "SWAT_FN_CRT_STRCMP2"
 },
 "0aa744abea6f81d989c1d3b7ab92a586": {
 "addr": "0x476ed0",
@@ -2085,7 +2085,7 @@
 },
 "12816e568d87896c7e0037ac9797fbde": {
 "addr": "0x5cc2f0",
-"name": "SWAT_FN_FN_5CC2F0"
+"name": "SWAT_FN_RELEASE_REF_5CC2F0"
 },
 "128b47f2cb4c444ca37e7069c2bdc7c0": {
 "addr": "0x440eb0",
@@ -6429,7 +6429,7 @@
 },
 "3c2d19fc2d5755207889e9a1b995d018": {
 "addr": "0x5b9c40",
-"name": "SWAT_FN_FN_5B9C40"
+"name": "SWAT_FN_DTOR_66684C"
 },
 "3c2dc858bfbd3b3ba2f77c806c315b9e": {
 "addr": "0x47c360",
@@ -11531,6 +11531,10 @@
 "addr": "0x488400",
 "name": "SWAT_FN_SET_42"
 },
+"6b143e1f7a0d3e9511ab30759b268a1d": {
+"addr": "0x65bb8c",
+"name": "SWAT_FN_SEH_BULLET_HIT"
+},
 "6b1f21946425e28d76cc65f737a7c58f": {
 "addr": "0x426df0",
 "name": "SWAT_FN_FN_426DF0"
@@ -13649,7 +13653,7 @@
 },
 "81006b6c4af07cffc96daafee43d0adc": {
 "addr": "0x631752",
-"name": "SWAT_FN_FN_631752"
+"name": "SWAT_FN_CRT_LEAVE_CRITICAL_SECTION"
 },
 "81062b25eb89b58f6d7a84c98cf18140": {
 "addr": "0x634c45",
@@ -15993,7 +15997,7 @@
 },
 "97cc1f7a568a71b73e9750ee96603bda": {
 "addr": "0x55fe30",
-"name": "SWAT_FN_FN_55FE30"
+"name": "SWAT_FN_PUSH_PTR_55FE30"
 },
 "97d22bbc36542fd3213c80a7ef8fdad9": {
 "addr": "0x448d40",
@@ -17737,7 +17741,7 @@
 },
 "a6d53c80d21417c8f73701431536d58a": {
 "addr": "0x62ab18",
-"name": "SWAT_FN_FN_62AB18"
+"name": "SWAT_FN_CRT_SPRINTF"
 },
 "a6d722f94934a4cb96341b73b1df6f11": {
 "addr": "0x62aff4",
@@ -20789,7 +20793,7 @@
 },
 "c238e70303252bcb4af2c2dd36304ae3": {
 "addr": "0x534430",
-"name": "SWAT_FN_FN_534430"
+"name": "SWAT_FN_ARRAY_GET_CHECKED_534430"
 },
 "c23e38a400412b52a079ce9c3a59b22b": {
 "addr": "0x51d160",
@@ -21779,6 +21783,10 @@
 "addr": "0x44ec50",
 "name": "SWAT_FN_FN_44EC50"
 },
+"caba699db58503ad906d02e76df4b006": {
+"addr": "0x6593ea",
+"name": "SWAT_FN_SEH_CLIENT_TICK"
+},
 "cacbf85fbd7b18cfc7fba765db2c435f": {
 "addr": "0x4727f0",
 "name": "SWAT_FN_WORLD_ENTITY_BY_ID"
@@ -22413,7 +22421,7 @@
 },
 "d0d6870fc3979b637b0584787a4c31bb": {
 "addr": "0x6316f1",
-"name": "SWAT_FN_FN_6316F1"
+"name": "SWAT_FN_CRT_ENTER_CRITICAL_SECTION"
 },
 "d0d8d7b44d35a1ce7434dd6fb73cf870": {
 "addr": "0x4d6110",

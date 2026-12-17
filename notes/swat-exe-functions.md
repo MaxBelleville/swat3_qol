@@ -6382,6 +6382,19 @@ Rescan of `swat-named103.rzdb` found exactly 70 unnamed non-library functions be
 - `0x63477e`: fabs/compare fragment vs `[0x6c01de]`; `0x6347c1`: `frndint` rounding fragment (_ftol style).
 - Registry comments updated; FRAG names kept (pass 3 naming can refine). Pass 2 then has only the 23 merged blobs left, plus the 7 overlap entries whose in-project rename couldn't apply.
 
+## Batch 3A-1 — pass 3A-1: rename top centrality hubs (confident subset)
+
+- `0x534430` SWAT_FN_ARRAY_GET_CHECKED_534430 — was SWAT_FN_FN_534430 - bounds-checked array get (+0x30)
+- `0x55fe30` SWAT_FN_PUSH_PTR_55FE30 — was SWAT_FN_FN_55FE30 - append ptr to +0x18 array (cap 500)
+- `0x5b9c40` SWAT_FN_DTOR_66684C — was SWAT_FN_FN_5B9C40 - dtor (vptr 0x66684c)
+- `0x5cc2f0` SWAT_FN_RELEASE_REF_5CC2F0 — was SWAT_FN_FN_5CC2F0 - interlocked release (tentative)
+- `0x62ab18` SWAT_FN_CRT_SPRINTF — was SWAT_FN_FN_62AB18 - sprintf (651 callers)
+- `0x6316f1` SWAT_FN_CRT_ENTER_CRITICAL_SECTION — was SWAT_FN_FN_6316F1 - EnterCriticalSection by index
+- `0x631752` SWAT_FN_CRT_LEAVE_CRITICAL_SECTION — was SWAT_FN_FN_631752 - LeaveCriticalSection by index
+- `0x6389e0` SWAT_FN_CRT_STRCMP2 — was SWAT_FN_FN_6389E0 - strcmp impl (1159 callers)
+
+In-degree computed from rizin `aaa; axlj` on a disposable copy (112745 xrefs; projects don't persist xrefs and `aa` alone creates none). Queue: 3487 placeholders, score = 2*CALL + refs. Top hubs are mostly CRT (0x6389e0 strcmp with 1159 callers, 0x62ab18 sprintf-family with 651). Only confidently identified entries renamed here; the rest stay queued for 3B. rz-ghidra plugin present but fails on Ghidra 12.2 sleigh XML, so REA remains the decompiler - see notes/pass3-naming.md.
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
