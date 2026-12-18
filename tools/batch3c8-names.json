@@ -1,0 +1,14 @@
+{
+  "batch": "3C-8",
+  "title": "text input, grid, coordinates, and pathing",
+  "rename": true,
+  "functions": [
+    {"addr":"0x4c8c20","name":"SWAT_FN_BUILD_CELL_GRID_4C8C20","comment":"builds 0x68-stride cell records, parses transitions, assigns points, validates cover"},
+    {"addr":"0x4c9100","name":"SWAT_FN_ASSIGN_POINTS_TO_CELLS_4C9100","comment":"assigns waypoint and point-list entries to cell indices"},
+    {"addr":"0x4c9930","name":"SWAT_FN_CALC_CELL_GRID_DIMS_4C9930","comment":"derives cell-grid bounds, dimensions, and volume from child entities"},
+    {"addr":"0x4cbc70","name":"SWAT_FN_CELL_COORDS_TO_LINEAR_INDEX_4CBC70","comment":"row-major linear index from signed 16-bit cell coordinate triple"},
+    {"addr":"0x4cbcb0","name":"SWAT_FN_WORLD_TO_CELL_INDEX_4CBCB0","comment":"converts world position to cell triple and linear index"},
+    {"addr":"0x4cbe80","name":"SWAT_FN_WORLD_TO_CELL_COORDS_4CBE80","comment":"quantizes and clamps world position into cell coordinate triple"},
+    {"addr":"0x4d08d0","name":"SWAT_FN_LOAD_CUBE_CELL_MAP_4D08D0","comment":"loads Cube_Cell_Map entities and constructs map records"}
+  ]
+}

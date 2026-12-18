@@ -2937,7 +2937,7 @@
 },
 "1b6517d1b67787ddcf045077fdb39c49": {
 "addr": "0x4c9930",
-"name": "SWAT_FN_GRID_OP_4C9930"
+"name": "SWAT_FN_CALC_CELL_GRID_DIMS_4C9930"
 },
 "1b6671207bb29580ee560828c31efd7c": {
 "addr": "0x412640",
@@ -4145,7 +4145,7 @@
 },
 "262e3819e6a205e59aa93a197fe6280b": {
 "addr": "0x4cbe80",
-"name": "SWAT_FN_COORD_COMPOSE"
+"name": "SWAT_FN_WORLD_TO_CELL_COORDS_4CBE80"
 },
 "2634a0a913077df0e8f914237cf3cbb9": {
 "addr": "0x43b500",
@@ -4825,7 +4825,7 @@
 },
 "2ce206c0ec49fb7715f5416764a1b4d2": {
 "addr": "0x4cbc70",
-"name": "SWAT_FN_LINEAR_INDEX_3SHORT"
+"name": "SWAT_FN_CELL_COORDS_TO_LINEAR_INDEX_4CBC70"
 },
 "2ce6be785f0c2c5e7292c2a8f15d773d": {
 "addr": "0x629b70",
@@ -5809,7 +5809,7 @@
 },
 "35f122a000a412a83e7fc56cfd8a4f04": {
 "addr": "0x4c9100",
-"name": "SWAT_FN_GRID_INIT_4C9100"
+"name": "SWAT_FN_ASSIGN_POINTS_TO_CELLS_4C9100"
 },
 "35f3a0f9a201c233e07b41078089e9d9": {
 "addr": "0x4ce360",
@@ -13889,7 +13889,7 @@
 },
 "836a02dffaa7abda1a61f87728a3108d": {
 "addr": "0x4c8c20",
-"name": "SWAT_FN_GRID_SELECT_4C8C20"
+"name": "SWAT_FN_BUILD_CELL_GRID_4C8C20"
 },
 "837c1f15103b53e639a0203bad49f3b2": {
 "addr": "0x40f7c0",
@@ -20957,7 +20957,7 @@
 },
 "c3ca66b5006a0e2160a93c3974121426": {
 "addr": "0x4cbcb0",
-"name": "SWAT_FN_INDEX_VIA_DECOMPOSE"
+"name": "SWAT_FN_WORLD_TO_CELL_INDEX_4CBCB0"
 },
 "c3e714c9a306336234f65e0b75398009": {
 "addr": "0x5abd00",
@@ -22625,7 +22625,7 @@
 },
 "d2e2be6975c3f8c1fc149a6dbf43ce77": {
 "addr": "0x4d08d0",
-"name": "SWAT_FN_GRID_FN_4D08D0"
+"name": "SWAT_FN_LOAD_CUBE_CELL_MAP_4D08D0"
 },
 "d313bfd890555768480f2aac11157c98": {
 "addr": "0x404630",

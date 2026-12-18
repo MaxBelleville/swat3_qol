@@ -6623,6 +6623,16 @@ This slice is mixed: the ControlDataTable menu controller and control widgets oc
 
 See notes/element-ai-command-state.md for the field map, sentinel rules, callers, and remaining uncertainties.
 
+## Batch 3C-8 — text input, grid, coordinates, and pathing
+
+- `0x4c8c20` SWAT_FN_BUILD_CELL_GRID_4C8C20 — builds 0x68-stride cell records, parses transitions, assigns points, validates cover
+- `0x4c9100` SWAT_FN_ASSIGN_POINTS_TO_CELLS_4C9100 — assigns waypoint and point-list entries to cell indices
+- `0x4c9930` SWAT_FN_CALC_CELL_GRID_DIMS_4C9930 — derives cell-grid bounds, dimensions, and volume from child entities
+- `0x4cbc70` SWAT_FN_CELL_COORDS_TO_LINEAR_INDEX_4CBC70 — row-major linear index from signed 16-bit cell coordinate triple
+- `0x4cbcb0` SWAT_FN_WORLD_TO_CELL_INDEX_4CBCB0 — converts world position to cell triple and linear index
+- `0x4cbe80` SWAT_FN_WORLD_TO_CELL_COORDS_4CBE80 — quantizes and clamps world position into cell coordinate triple
+- `0x4d08d0` SWAT_FN_LOAD_CUBE_CELL_MAP_4D08D0 — loads Cube_Cell_Map entities and constructs map records
+
 ## Patterns worth remembering
 
 - **Data-section loader idiom** (0x4015a0 / 0x4018b0 / 0x401a60): line
