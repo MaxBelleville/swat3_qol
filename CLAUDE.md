@@ -10,7 +10,8 @@ Mods for SWAT 3 (1999, GOG Elite Edition) by Marvin (not a coder: explain things
   2026-11-18 workspace reset; 0.15.1 confirmed working by Marvin. Wall blood was dropped on purpose.
 - `ragdoll/` - dsound.dll (swat3ragdoll.ini). Rewritten after the reset (0.5). `ragdoll/tests/run.sh`
   runs an offline physics test against a fake game (a simulation, not SWAT 3) and draws the poses.
-- `notes/` - reverse-engineering notes about swat.exe.
+- `notes/` - reverse-engineering notes about swat.exe. The main RE workspace (Ghidra decompile, symbols,
+  AI internals) now lives on Marvin's PC at `source\repos\swat3-re` (local only).
 
 ## Rules
 - Commit and push after every meaningful change, so a workspace reset never loses work again.
