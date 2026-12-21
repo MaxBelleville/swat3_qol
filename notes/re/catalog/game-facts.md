@@ -298,6 +298,10 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Entity table: single player / host: session = engine+0x4d4, count +0x809c, wrappers +0x409c[i];
   multiplayer client: session = engine+0x4d8, count +0x8040, wrappers +0x4040[i].
 - Wrapper: +0x12 char[32] name (officers spawn with their roster name), +0x34 game object.
+- Entity base ctor `0x471330` (vptr 0x65F5F0, after 0x4711E0 id/member init from an
+  interned string): +0x08 word 0xFFFF, +0x0A word 0xFFF, +0x0C 0xFFF,
+  +0x10..+0x3C four triples of +/-1e8 AABB sentinels. Entity lists/iterators and
+  family ctors are in `notes/re/catalog/swat-exe-functions.md` Batch 51.
 - Session Char (via wrapper+0x34) +0xfa0 -> a second Char allocation ("owner
   Char", same vtable 0x669d04, same position) that owns the player's weapon
   entity (weapon+0x48 back-pointer). Found empirically 2026-12-12 via the
@@ -557,13 +561,30 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   through untouched.
 - 32-bit surfaces experiment (Surface32Bit ini, default off): frontend default
   format 8888 instead of 565 (display-mode reporting, primary/back creation,
-  screen lock/readback generalized). The game explicitly rejects non-16-bit
-  modes: FUN_0055bc80 compares GetDisplayMode bitcount to 0x10 and shows
-  "Sorry, this program requires %d-bit color mode." (string/format at
-  0x6b1390) - then returns 1 anyway and the caller null-derefs (crash at
-  startup: log "message box suppressed: Sorry..." + c0000005 at 0x5560a8).
+  screen lock/readback generalized). Verified flow in DISPLAYMODE_CHECK
+  (0x55bc80, caller PROCESS_55B890+0xB9 which DOES check the return):
+  SetCooperativeLevel(0x17) -> SetDisplayMode([FS+0x6C],[FS+0x70],0x10,0,0)
+  (push 0x10 at 0x55BCC1) -> create primary surface -> verify surface bpp at
+  SWAT_SITE_16BIT_CHECK (0x55BD55, cmp eax,0x10 / JZ 0x55BD58) ->
+  FATAL_ERROR("Sorry, this program requires %d-bit color mode.", 0x10)
+  (string 0x6B1390). With the message box suppressed by our hook the fatal
+  continues into a null-object heap insert (c0000005 at 0x5560A8 =
+  HEAP_FN_5560A0+8).
   Patch16BitCheck (gamefix.cpp, only with Surface32Bit on) turns the JZ at
-  0x55bd58 into an unconditional JMP over the error call. A second use of
+  0x55bd58 into an unconditional JMP over the error call.
+
+  Full 32-bit roadmap (future feature; targets from this RE pass):
+  1. 0x55BCC1 push 0x10 (SetDisplayMode bpp) -> 0x20.
+  2. SWAT_SITE_16BIT_CHECK cmp 0x10 -> 0x20 (or keep the JZ patch).
+  3. Primary/back DDSURFACEDESC setup (0x55BD16..): pixel format masks must
+     describe 32-bit (existing Surface32Bit experiment generalizes part).
+  4. Every 565-assuming upload/convert path: TEXTURE_CONVERT 0x57F910 and
+     its LM32 caves, the 16bit-color sites (see 16bit-color-sites.md), the
+     TGA loader 0x584480, and CTexture::Create/LoadFromStream size paths.
+  5. Lightmap pages: CELL_LIGHTMAP_PAGES_INIT builds 128x128 pages in mono or
+   colour form by engine+0x388 (the `-monolmaps` switch): CTOR_665CD0_583F30
+   (ARGB4444 class A) vs CTOR_665D48_584F70 (565 class B) - neither is 32-bit
+   (verified 2026-12-20; see 16bit-color-sites.md). A second use of
   the same string at 0x55d6ee (FUN_0055d690) is a null-DD-object check, not
   a bitcount check - left alone. The game still calls SetDisplayMode with
   bpp=16 (from its video config); our frontend ignores the bpp argument.
@@ -582,12 +603,16 @@ the second loop; first loop uses engine fields 0x13b/0x13c). Flag strings cluste
   copies 565-packed rows (2-byte stride) into the 8888 buffers, ignoring the
   reported pitch/masks (the mask-programmable conversion in FUN_0057f910 is
   only for the lightmap page *contents* it builds itself, and even there it
-  writes ushorts). Like whole-surface 32-bit, texture-32 would need the
-  loader's row-copy sites patched in the exe; not worthwhile. Option left
-  default-off as a documented dead end (matches dgVoodoo creator Dege's
-  analysis on the LR forum: the game converts all bitmaps to 16-bit itself,
-  so wrappers never see 24/32-bit data; full cure = patching every bitmap
-  converter site in the exe, not attempted). Full census of 16-bit sites:
+  writes ushorts). 2026-12-20: implemented properly (default off) - the five
+  CPU converters (0x584200/0x584320/0x584530/0x585240/0x585360) and class-B mip
+  generation (0x5855f0) are detoured to format-aware replacements
+  (`PatchTexture32` in gamefix.cpp) that dword-write into frontend-forced 8888
+  surfaces (g_tex32Bases registry) and fall back to the original code otherwise.
+  128x128 surfaces stay 16-bit (lightmap pages are Lightmap32Bit's job, below);
+  mipmapped surfaces and lowres/mip mode (eng+0x39c) also stay 16-bit. Class
+  formats: B = 565 (display globals), A = ARGB4444 (texture globals +0x2c:
+  f000/0f00/00f0/000f) - live values dumped 2026-12-20. Verified working in
+  missione + main menu (screenshots + soak). Full census of 16-bit sites:
   `16bit-color-sites.md` (mask-immediate clustering + decompiles, SCNEdit
   cross-check; software-rasterizer span blocks at 0x5892c0+ are the largest
   concentration, dead under our frontend).
