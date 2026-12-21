@@ -469,7 +469,7 @@
 },
 "03fe12044cf433a64ef720298e42aba5": {
 "addr": "0x5e2460",
-"name": "PROCESS_5E2460"
+"name": "CHAR_HIT_DISPATCH_5E2460"
 },
 "04056221fdc39fd33be589be4ee6d958": {
 "addr": "0x459950",
@@ -1569,7 +1569,7 @@
 },
 "0d6e7490f043e52b825fcac23a6ba5a5": {
 "addr": "0x61e150",
-"name": "PROCESS_HUGE_61E150"
+"name": "WEAPON_FIRE_61E150"
 },
 "0d87e507faa55720b3d75e054c8c3b1f": {
 "addr": "0x473750",
@@ -8369,7 +8369,7 @@
 },
 "4f3f36da10ebc75fbe3609432c7eebce": {
 "addr": "0x56e580",
-"name": "SWAT_FN_PUSH_FLAG_56E580"
+"name": "CELL_ADD_LIGHT_56E580"
 },
 "4f41bd6654abf4181d2746e359584a55": {
 "addr": "0x5e3500",
@@ -9353,7 +9353,7 @@
 },
 "57aa9a745e32f4b860d104fc9364cf89": {
 "addr": "0x61b300",
-"name": "PROCESS_BIG_61B300"
+"name": "CHAR_DAMAGE_APPLY_61B300"
 },
 "57c44cb13b41f836c913c5cfa7656c13": {
 "addr": "0x55f410",
@@ -13105,7 +13105,7 @@
 },
 "7bf2beaabad91fbd011be63de00043c6": {
 "addr": "0x5f9c00",
-"name": "PROCESS_5F9C00"
+"name": "EFFECT_SPAWN_5F9C00"
 },
 "7bf92ed5527170232fc1528ced3ae38e": {
 "addr": "0x635825",
@@ -13185,7 +13185,7 @@
 },
 "7cb53681b43ba59fd1e743ae105e44ad": {
 "addr": "0x502990",
-"name": "PROCESS_BIG_502990"
+"name": "PATH_ROUTE_BUILD_502990"
 },
 "7cb980fc73030facadcb2a06f2399bea": {
 "addr": "0x4e3210",
@@ -14217,7 +14217,7 @@
 },
 "859fb33e5570c436c8807bff81a43bc9": {
 "addr": "0x4e72c0",
-"name": "PROCESS_4E72C0"
+"name": "AI_LOS_TEST_4E72C0"
 },
 "85a432357457dfe6d3d4c65c13e01431": {
 "addr": "0x5c9f40",
@@ -15505,7 +15505,7 @@
 },
 "92cd21a2d1f53069a0291f6eba509186": {
 "addr": "0x4e4f00",
-"name": "SWAT_FN_BIG_4E4F00"
+"name": "DEATHMATCH_DEATH_HANDLER_4E4F00"
 },
 "92cfb3969875ab15f25da6c76afdeb00": {
 "addr": "0x516620",
@@ -18101,7 +18101,7 @@
 },
 "a9e0c358e0b89bde1f28b60d75a1e470": {
 "addr": "0x61ab90",
-"name": "COPY_FIELDS_61AB90"
+"name": "BULLET_PROJ_INIT_61AB90"
 },
 "a9f59ced72faefe7417fe114fb2d6b62": {
 "addr": "0x555f30",
@@ -18285,7 +18285,7 @@
 },
 "aba0f91631e906637cc8494ac0179c7a": {
 "addr": "0x42f4f0",
-"name": "SWAT_FN_COLOR_PACK"
+"name": "HIT_EVENT_SEND_42F4F0"
 },
 "aba2501a2186c9740fe7dd08ddea03ba": {
 "addr": "0x4529e0",
@@ -23305,7 +23305,7 @@
 },
 "d8eba366d76b27ad5c3cb971cc075a80": {
 "addr": "0x4e6470",
-"name": "PROCESS_4E6470"
+"name": "SAME_CELL_FACING_LOS_4E6470"
 },
 "d8ef0475d8fec81a947fc23e1601e23a": {
 "addr": "0x5b65a0",

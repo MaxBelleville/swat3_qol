@@ -160,7 +160,7 @@ static const uintptr_t SWAT_FN_PATH_FN_4E5B70 = 0x4e5b70;  // path fn (1793, ten
 static const uintptr_t SWAT_FN_PATH_FN_4E5CE0 = 0x4e5ce0;  // path fn (2373, tentative)
 static const uintptr_t SWAT_FN_PATH_FN_4E5ED0 = 0x4e5ed0;  // path fn (1652, tentative)
 static const uintptr_t UPDATE_MAXIMA_4EAA80 = 0x4eaa80;  // fn (547, timer check +0x448)
-static const uintptr_t SWAT_FN_UPDATE_OFFICER_AI_STATE_4F39D0 = 0x4f39d0;  // merged blob marker (18809 units)
+static const uintptr_t SWAT_FN_UPDATE_OFFICER_AI_STATE_4F39D0 = 0x4f39d0;  // officer AI state machine (single 2,979-byte fn, 158 blocks - NOT a merged blob): mode dispatch +0x364, Idle/cover/hunt/handling branches, tail 4BB570 + 4EAB50; case map in notes/re/ai/officer-ai-cover-choice.md
 static const uintptr_t SWAT_FN_SWITCH_4FA870 = 0x4fa870;  // switch on [+4]+0xb1c
 static const uintptr_t SWAT_FN_LOG_CMD_CHANGE = 0x4fe120;  // logs officer command change (0x403300)
 static const uintptr_t SWAT_FN_STATE_DISPATCH_501EA0 = 0x501ea0;  // +0x2f0==5 -> 0x501ef0(0,1)
