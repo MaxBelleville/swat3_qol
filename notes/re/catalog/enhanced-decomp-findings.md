@@ -285,6 +285,25 @@ Chain found by following the char-hit notify and the health writer:
 So: bullet trace (61AC10) -> char vtable -> 5E2460 -> 61B300 (health, downed,
 killed, FX), and 42F6E0 -> 4DF520 (AI reaction + contact record).
 
+## Use/door aim and hit-event notes (REA, 2026-12-21)
+
+- `TraceAim 619060` (not a Ghidra function; on-the-fly decompile): builds a
+  ray from the actor eye (`5E9DE0`) along pitch `param_1` / yaw `param_2`
+  scaled by `_DAT_006bc864`, world-traces with `(param_3 | 0x210088)` mode 2,
+  ignores `[this+0x2C]`, and returns the hit entity when distance < 1e8, else
+  0. It has no direct callers (indirect dispatch).
+- `42F4F0(event, actor, actor2)` packs `event | role(actor)<<8 |
+  role(actor2)<<16` and sends it to `606660`; the 2/4/6 values from `5E2460`
+  are event ids.
+- `+0xFA8` (killer/attacker handle) consumers in the AI range: `4E4F00` (22
+  accesses, 16,485 units - the main one) and `4DF520` (3). `+0xDD8` is read
+  only by `5126E0`.
+- Server/client reconciliation: `TraceAim` has no direct callers and the use
+  target is an index/generation handle resolved through the generic `4727B0`
+  (64 callers), so static xrefs cannot isolate the server-side validation.
+  Needs a trace of the WheelInput (kind 0x59) handler and the index/generation
+  resolve.
+
 ## Projectile fire loop (REA, 2026-12-21)
 
 Bullets are hitscan: the per-shot routine computes the ray and calls
