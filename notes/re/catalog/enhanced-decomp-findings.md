@@ -299,6 +299,23 @@ killed, FX), and 42F6E0 -> 4DF520 (AI reaction + contact record).
   accesses, 16,485 units - the main one) and `4DF520` (3). `+0xDD8` is read
   only by `5126E0`. TODO: decompile `4E4F00` in a later pass (big, but it is
   the killer-handle consumer).
+
+### 4E4F00 - deathmatch/LMS death handler (first pass, 2026-12-21)
+
+- Entry: `43ACD0` role/team resolve (nonzero -> return), then `42E290`
+  net/deathmatch check (0 -> single-player path at `LAB_004E574C`).
+- Killer handle `+0xFA8`: when set, logs `DeathmatchKilled`; for kinds 2/4
+  (civilian/suspect) it resolves the killer (`407C10`) and adds to the
+  killer's `+0xBC0` kill counter.
+- Strings used: `DeathmatchKilled`, `DeathmatchKilledFriend`, `Armed`,
+  `Unarmed`, `Named`, `Deathmatch{Suspect,Civilian}Evac[LMS]`.
+- Callees: `4606D0` (server message), `460FA0`/`461010` (event text),
+  `4CFAF0` (another LOS caller), `4D3B70`, `4DDA30` (handle resolve),
+  `4DF440`, `4E4C40`, `4FBDA0`, `5E0EB0`, `5E25B0`, `5E56B0`, `471250`.
+- Role: death scoring/evacuation for deathmatch and LMS (armed/unarmed,
+  friendly kill, named), not the single-player death path.
+- Only the first ~1.7k of 16.5k units were read; the rest is the per-mode
+  branches.
 - Server/client reconciliation: `TraceAim` has no direct callers and the use
   target is an index/generation handle resolved through the generic `4727B0`
   (64 callers), so static xrefs cannot isolate the server-side validation.
