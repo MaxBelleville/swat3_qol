@@ -79,3 +79,36 @@ Whole-program instruction search, grouped by containing function
 
 Caveat: these offsets are not unique to actors, so some matches may belong to
 other classes - the search is per-offset, not per-type.
+
+## The two shared predicates (REA, 2026-12-21)
+
+### 4FA170 - officer/target interaction tick (called from 4F39D0)
+
+- `this` = cover object; target actor = 4E9030(this, this+3, 1).
+- Command state = 516BF0(byte [this+0x590]). State 7 has its own branch;
+  otherwise the target cell (+0x50) must match ours (+0x50) or
+  516B60(state).
+- Gates on target +0x278 active / +0xDF0 condition, then dispatches contact
+  text through vcall+0x64: HOST_CONTACT/CIVI_CONTACT, HOST_COMPLIED/
+  CIVI_COMPLIED, HOST_/CIVI_ SECURED/DOWN/NEUT, MULTI_DOWN, DYNAMIC_EVENT.
+- Calls 4BB8A0(target, target+0xC, time, 0, flag) to step the element action,
+  plus 4FA940, 4FF070, 4FFCA0, 4EAA10, 4EDB40, 5E51B0, 4FA870, 500EE0.
+- It is the actor-to-officer interaction state machine, not a pure predicate.
+
+### 4E0BF0 - proximity/contact event scan over the three collections
+
+- `this` = world manager (DAT_006c9888); param_1 = point triple, param_2 =
+  actor record, param_3 = mode, param_4 = time.
+- 4F0200 snaps the point against the actor cell; bVar9 = actor+0xD6C == 1.
+- mode 1..2: loop i < byte [world+0x48C0] over the 0x688 objects at
+  world+0x770: skip sentinel positions +0x77C..+0x784 (object+0xC);
+  actor = +0x774 (object+4); accept active with condition 0 or 5 (or
+  4DD3E0); 4E1200(point, actorRec, object, time) -> cell/id, 4EAAE0 time
+  gate, 4EABE0 registers. When param_4 == [0x6A7748]: 507680(groupMode>4),
+  stamp world+0x8C/+0x90 per group and set the flag at world+0x80/+0x81.
+- then, when the actor is not in team mode, the same over the 0x5E8 array
+  (world+0x151A0, count byte +0x278F0) requiring actor+0xD6C == 1.
+- mode 3: the same registration over 0x5E8 and the 0x54C array
+  (world+0x48C4, count +0x1519C) without the team-mode filter.
+- So this is the per-frame "which actors are near this point" scan that
+  feeds the AI event system; it reads the entity collections directly.
