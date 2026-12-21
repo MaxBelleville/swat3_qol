@@ -667,3 +667,32 @@ via a direct coordinate parameter.
   then calls `501EA0` (state dispatch) and, when `4EF0C0(1) != 0`, targets
   `4E9030(this, this+3, 3)` or `TRY_GRID_A`, plans via `4D6680`, compares
   direction `4D6EF0` and hands off to `4BE170`.
+
+### 4F39D0 case map (full body read, 18,809 units)
+
+Every branch ends by setting the action label at `+0x4AF` and the handled flag
+`+0x19A`, then falls into the shared tail.
+
+1. Entry: clear `+0x58A`/`+0x66B`; `4EBC60` mode check; state `+0x364` in 4..6
+   -> `501EA0` state dispatch, target/`PLAN_FN`/`DIR_COMPARE`, `4BE170`
+   handoff.
+2. Actor gate: invalid actor or condition not 0/1 -> `4EAE60(time)`; early out
+   when time < `+0x128` and `actor+0xA68 == 0`.
+3. No actor or `+0xA68` set: `TRY_GRID_A` / `4E9030` target distance scoring.
+4. `42E340 == 0` -> Idle `4F8FF0`.
+5. Covering: `+0x46E` cover record -> `4BBF00(record+0xC, time, record,
+   +0x12A, 1)` "Covering_Shooter".
+6. `+0x594` (`+0x165`) in {0xB, 0x12, 0x11, 0xE} -> clear handled.
+7. Else: `4EF0C0(1)` -> `4F9720` -> "Handling_Suspect" / "Handling_Civilian"
+   / "Hunting_Gunfire" / "Hunting" / "Target_Shooting"; hunting moves via
+   `4BB8A0(0, in_ECX+0x115, ...)`, i.e. the best-contact triple `+0x454`.
+8. Other-actor branch: `4BB8A0` against `[0x27910]`, SHOT_OFFICER message,
+   clear `+0x594`, `4FE120`/`4F4580`, `516870(state)`, per-group stamp
+   `507680`.
+9. Tail (every path): `4BB570(time, 0)`; if unhandled and `42E340`: Think
+   `4F45B0` when group mode 0/5, then `4F8330`; if handled: `+0x66B = 1`,
+   `405940(state, time, +0x158)`, Think when group 0/5.
+10. Cell/timer: cell record `+0x1A8`/`+0x1BC` -> `+0x168 = 1`,
+    `+0x169 = time+5`; crossing the timer -> `6229C0` (sound cue).
+11. Cover record lifetime: `+0x46C + +0x474 < time` -> clear `+0x46E`/`+0x470`.
+12. `4EAB50(time)` contact-record aging, `585560(0)`, return.
