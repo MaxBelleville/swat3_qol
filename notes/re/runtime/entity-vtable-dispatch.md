@@ -105,7 +105,7 @@ other classes - the search is per-offset, not per-type.
   actor = +0x774 (object+4); accept active with condition 0 or 5 (or
   4DD3E0); 4E1200(point, actorRec, object, time) -> cell/id, 4EAAE0 time
   gate, 4EABE0 registers. When param_4 == [0x6A7748]: 507680(groupMode>4),
-  stamp world+0x8C/+0x90 per group and set the flag at world+0x80/+0x81.
+  stamp world+0x14/+0x18 per group and set the flag at world+0x10/+0x11.
 - then, when the actor is not in team mode, the same over the 0x5E8 array
   (world+0x151A0, count byte +0x278F0) requiring actor+0xD6C == 1.
 - mode 3: the same registration over 0x5E8 and the 0x54C array
@@ -166,3 +166,27 @@ Finally `62AB18(+0x4AF, actionName)` sets the action text and `+0x59C` stores
 the chosen index. So the best-contact record is the Hunting target and the
 proximity weight's source; UPDATE_OFFICER_AI_STATE (`4F39D0`) and the
 508xxx/509xxx command-view functions read the same record.
+
+### 4F9360 - Idle weight source
+
+- Returns 0 when the previous action (`+0x59C`) is 1 or 3, or when
+  `4E8FD0(1,1) == 0` (and resets `+0x59C` from 4 to 0).
+- Otherwise target = `4E9030(this, this+0xC, 1)` -> `+0x5BC`; if the target
+  actor is active and condition == 1 (complying), it scores the weighted
+  distance to the target (`+0x18`) and returns `max(0, 400 - distance)`.
+
+=> the `[4]` Idle weight is a "complying suspect nearby" bonus
+(`400 - distance`).
+
+### 4EAAE0 - contact time gate
+
+- If `+0x450 != 0`: `ftol(arg)` clamped to at least `[0x6A776A]`; returns 1
+  when the candidate score is below the clamp.
+- Otherwise returns `vcall+0x1C != 0`.
+
+### Suspect census (+0xB30 compared to 3)
+
+Only three functions compare the kind byte with 3: `4D9410` (world init, 1),
+`4EC950` (1) and `4FA940` (2) - and `4FA940` is called from `4FA170`, the
+officer-target tick. The suspect-specific branch is concentrated in
+`4FA940`, not spread across the AI.
