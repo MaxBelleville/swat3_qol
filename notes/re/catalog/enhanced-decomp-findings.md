@@ -307,3 +307,13 @@ TraceAndFire immediately, so there is no per-frame bullet flight update.
     61AB90 + TraceAndFire.
   - impact effects afterwards (42D7F0 impact type, 42F330, 460FA0/461010
     event strings).
+- `61AB90` (BulletProj init): origin -> startPos +0xC and curPos +0; dir ->
+  +0x18; range -> energy +0x24 AND threshold +0x28 (the half-energy cutoff is
+  what yields the ~3600-unit first-contact range); ammo id -> +0x2C; weapon
+  field -> +0x30; shooter -> +0x34; +0x38 = 0; can-fire flag -> +0x3C;
+  +0x40/+0x44 from the remaining args.
+- Impact-effect branch (61E150 when target+0x2BC != 0): a visual effect
+  entity is spawned at the origin; the effect name is resolved by 42D7F0
+  (407AA0 + 42B260 name -> count) and spawned by 42F330, which forwards to
+  5F9C00 only when the session effects object (+0x1408C) exists. 5F9C00 is
+  the next hop (effect entity creation).
