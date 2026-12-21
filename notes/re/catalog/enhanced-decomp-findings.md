@@ -323,3 +323,28 @@ TraceAndFire immediately, so there is no per-frame bullet flight update.
   when none), direction via 4201B0/41D360, +0x2C = serial byte. It releases
   the old slot fields and the parallel 0x18-stride record at
   [this+0x1C+index*0x18+4], and passes the name to 460FA0.
+
+### Character hit dispatch and penetration
+
+- `5E2460` is the character's virtual hit method (vtable-dispatched, no direct
+  callers), called with the hit position and the BulletProj:
+  - calls `61B300(hitPos, char)` (damage), stamps char+0xFAC = now unless
+    42E2C0, sets bVar2 when kind == 3 and the last hit was < 6 s ago,
+    resolves param_2+0x2C via 42DAA0, fires AI events `42F4F0(2 - bVar2)`
+    when the resolved object has no +0x2A8,
+  - on death (health 0, kind != 1) `42F4F0(6 - bVar2)` and stores the killer
+    handle (+0x34) into +0xFA8; on downed (health < 0x10 <= old)
+    `42F4F0(4 - bVar2)` and stores it too; then stores it into +0xE38,
+  - for an officer already at health <= 0xF it returns; otherwise when the
+    victim was already downed/dead it zeroes the bullet's energy
+    (param_2+0x24), stopping the bullet.
+- `61B170` Penetrate (this = BulletProj): traces ahead from curPos + dir*12
+  (48 when 42E170(2)); no hit -> energy = 0; hit -> distance to the surface,
+  quartered in that mode; `energy *= 1 - distance * ammoTable[hitType*0x14]`;
+  if energy >= threshold/2 the bullet continues from hitpoint + dir*2.
+  There is no direction reflection - bullets penetrate or stop, they do not
+  ricochet (the bouncing particle 51CAA0 is a separate visual effect).
+- Multi-pellet: in 61E150, when target+0x2BC != 0 the fire routine repeats
+  9 times, each pellet with origin jitter +/-0.25 and yaw/pitch jitter
+  +/-12.74 degrees (doubled when +0x2BC != 0), each calling 61AB90 +
+  TraceAndFire. Consistent with a shotgun spread.
