@@ -1,0 +1,137 @@
+{
+  "batch": "GAP-1",
+  "title": "gap-code sweep: small wrapper stubs",
+  "functions": [
+    {
+      "addr": "0x005cb0f0",
+      "name": "RETCONST_18704_005CB0F0",
+      "comment": "returns constant 0x18704"
+    },
+    {
+      "addr": "0x005cebf0",
+      "name": "WRAP_LOCKED_CLEAR_5B6840_005CEBF0",
+      "comment": "thin wrapper of LOCKED_CLEAR_5B6840"
+    },
+    {
+      "addr": "0x005d0ad0",
+      "name": "WRAP_CRT_ATEXIT_62A776_005D0AD0",
+      "comment": "thin wrapper of CRT_ATEXIT_62A776"
+    },
+    {
+      "addr": "0x005d4870",
+      "name": "WRAP_CRT_ATEXIT_62A776_005D4870",
+      "comment": "thin wrapper of CRT_ATEXIT_62A776"
+    },
+    {
+      "addr": "0x005dc130",
+      "name": "WRAP_CRT_ATEXIT_62A776_005DC130",
+      "comment": "thin wrapper of CRT_ATEXIT_62A776"
+    },
+    {
+      "addr": "0x005de4b0",
+      "name": "WRAP_ARRAY_DESTROY_005DE4B0",
+      "comment": "thin wrapper of ARRAY_DESTROY"
+    },
+    {
+      "addr": "0x005e2cc0",
+      "name": "WRAP_VCALL2C_6229C0_005E2CC0",
+      "comment": "thin wrapper of VCALL2C_6229C0"
+    },
+    {
+      "addr": "0x005e3290",
+      "name": "WRAP_WHEEL_NET_FIELD_DIRTY_005E3290",
+      "comment": "thin wrapper of WHEEL_NET_FIELD_DIRTY"
+    },
+    {
+      "addr": "0x005e8620",
+      "name": "WRAP_PROCESS_622B80_005E8620",
+      "comment": "thin wrapper of PROCESS_622B80"
+    },
+    {
+      "addr": "0x005e8730",
+      "name": "WRAP_PROCESS_623C00_005E8730",
+      "comment": "thin wrapper of PROCESS_623C00"
+    },
+    {
+      "addr": "0x005eac20",
+      "name": "WRAP_WORLD_TRACE_B_005EAC20",
+      "comment": "thin wrapper of WORLD_TRACE_B"
+    },
+    {
+      "addr": "0x005ed880",
+      "name": "WRAP_ARRAY_DESTROY_005ED880",
+      "comment": "thin wrapper of ARRAY_DESTROY"
+    },
+    {
+      "addr": "0x005eff00",
+      "name": "WRAP_TRACE_DISPATCH_005EFF00",
+      "comment": "thin wrapper of TRACE_DISPATCH"
+    },
+    {
+      "addr": "0x005f32c0",
+      "name": "WRAP_WHEEL_NET_FIELD_DIRTY_005F32C0",
+      "comment": "thin wrapper of WHEEL_NET_FIELD_DIRTY"
+    },
+    {
+      "addr": "0x006014e0",
+      "name": "WRAP_PROCESS_5F0130_006014E0",
+      "comment": "thin wrapper of PROCESS_5F0130"
+    },
+    {
+      "addr": "0x006016f0",
+      "name": "WRAP_ARRAY_DESTROY_006016F0",
+      "comment": "thin wrapper of ARRAY_DESTROY"
+    },
+    {
+      "addr": "0x00603e50",
+      "name": "WRAP_WHEEL_NET_FIELD_DIRTY_00603E50",
+      "comment": "thin wrapper of WHEEL_NET_FIELD_DIRTY"
+    },
+    {
+      "addr": "0x00606500",
+      "name": "WRAP_WHEEL_NET_FIELD_DIRTY_00606500",
+      "comment": "thin wrapper of WHEEL_NET_FIELD_DIRTY"
+    },
+    {
+      "addr": "0x0060ae40",
+      "name": "WRAP_PROCESS_VEC_609E80_0060AE40",
+      "comment": "thin wrapper of PROCESS_VEC_609E80"
+    },
+    {
+      "addr": "0x0060b070",
+      "name": "WRAP_SET_PARAMS_60A6C0_0060B070",
+      "comment": "thin wrapper of SET_PARAMS_60A6C0"
+    },
+    {
+      "addr": "0x006153d0",
+      "name": "WRAP_CRT_SPRINTF_006153D0",
+      "comment": "thin wrapper of CRT_SPRINTF"
+    },
+    {
+      "addr": "0x006212c0",
+      "name": "WRAP_CRT_SPRINTF_006212C0",
+      "comment": "thin wrapper of CRT_SPRINTF"
+    },
+    {
+      "addr": "0x00629e84",
+      "name": "WRAP_REGISTER_403300_629EAE_00629E84",
+      "comment": "thin wrapper of REGISTER_403300_629EAE"
+    },
+    {
+      "addr": "0x0062ae04",
+      "name": "WRAP_FLOAT_MOD_63307C_0062AE04",
+      "comment": "thin wrapper of FLOAT_MOD_63307C"
+    },
+    {
+      "addr": "0x00639c60",
+      "name": "WRAP_EM_FREE_00639C60",
+      "comment": "thin wrapper of EM_FREE"
+    },
+    {
+      "addr": "0x00659400",
+      "name": "WRAP_EM_FREE_00659400",
+      "comment": "thin wrapper of EM_FREE"
+    }
+  ],
+  "notes": "Auto-derived from the 197-function gap triage (rizin size pass); only unambiguous single-pattern functions."
+}
