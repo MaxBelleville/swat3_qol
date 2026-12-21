@@ -190,3 +190,31 @@ Only three functions compare the kind byte with 3: `4D9410` (world init, 1),
 `4EC950` (1) and `4FA940` (2) - and `4FA940` is called from `4FA170`, the
 officer-target tick. The suspect-specific branch is concentrated in
 `4FA940`, not spread across the AI.
+
+### Behavior handlers and the contact record
+
+The 508xxx/509xxx group is officer behavior, not UI:
+
+- `508B50` patience score: when `+0x451 != 0` and `+0x450 != 0` it adds 0x14;
+  `+0x464` (score), `+0x468` (time) and `+0x46C` (flag) feed the time-window
+  check. Returns a wait/priority value (halved for `+0x590 == 6`, plus a
+  state bonus for `+0x590 == 5`).
+- `509170` compliance/surrender: near or complying actors get COMPLY_1/2/3
+  text and timer `+0x120`; far from the actor, when `4E8FD0(3,1) == 0` and
+  `+0x450 != 0`, it moves to the best contact `+0x454..+0x45C` via `4EAEC0`,
+  otherwise to the slot point `4E5A60`. Texts: "Surrendering", "Waiting to
+  Escape", "Complying".
+- `5098F0` hiding place: with `+0x46C/+0x468/+0x464` valid and the time in
+  range the target is `+0x454..+0x45C`, else the slot point; routes through
+  `4F2090` into `+0x5C4..`. Texts: "Seeking Hiding Place" (`+0x590 = 2`),
+  "In Hiding Place".
+- `509D70` hostage/patrol/guard: reads `+0x450/+0x451` in the drop-contact
+  branch. Texts: "Handling Hostage", "Shooting a Hostage" (`+0x590 = 7`),
+  "Patrolling", "Guarding", "Walking", "Waiting".
+- `5280A0`: 126,886-unit merged blob - record accesses cannot be attributed
+  to one function; needs a split pass first.
+
+=> The best-contact record is the officer's last/best-known suspect position,
+with validity (`+0x450`), replacement flag (`+0x451`), score (`+0x464`),
+timestamp (`+0x468`) and flags (`+0x46C/+0x46D`), consumed by the surrender,
+hiding and hostage/patrol handlers.
