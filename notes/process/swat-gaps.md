@@ -82,7 +82,7 @@ found 4088 uncovered ranges / 742 KB, of which 1187 ranges >= 32 bytes were
 tested by attempting function creation (`af @ start`):
 
 - **276 new well-formed functions**, **51344 bytes** of previously unmapped code.
-- Full list: `notes/gap-code-candidates.json` (addr + size).
+- Full list: `notes/process/gap-code-candidates.json` (addr + size).
 - Many other ranges are data tables/jump tables/RTTI (e.g. the 128 KB block at
   `0x639c60-0x6593ea` before `.rdata`), not code.
 
@@ -95,3 +95,21 @@ name) - the "gap-code pass" of pass 2.
   batch 101, all named since).
 - The 0x6000 tail `0x657000-0x65d000`: 2 functions, both named.
 - Empty windows (`0x647000-0x657000`): no functions at all.
+
+## Gap-code pass status (2026-12-21, REA)
+
+- 276 candidates. 70 are already resolved in the registry (66 hash
+  duplicates, 4 exception-handler stubs).
+- Byte classification of all candidates against `swat_original.exe` (same
+  `_classify` rules as `sweep_plan`): 78 constant-return getters, 1 thunk,
+  **197 non-trivial functions** - and all 197 have unique bodies (no
+  duplicates among themselves).
+- Most of the 206 uncreated candidates are not functions in the `.rzdb` yet;
+  they need `af @ addr` in a project copy before the normal sweep/record.
+- First REA chunk (0x5CB0F0..0x5CEBF0): the 0x5Cxxxx entries are packet
+  handler stubs returning ids (0xB, 0xC, 0x10, 0x11, 0x14, 0x16, 0x22, 0x23,
+  0x2C, 0x2E, 0x33) or the reject code 0x18704; a few are real handlers
+  (0x5CC7B0, 0x5CD7D0 list teardown, 0x5CDA30, 0x5CEBF0).
+- Continuation: decompile the remaining unique functions in chunks of ~16,
+  classify them by the returned constant / callee family, then register a
+  names JSON and continue the `.rzdb` chain.
