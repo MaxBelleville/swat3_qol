@@ -537,3 +537,36 @@ The "cells" key matches names against [owner+0x60]+0x110 (count +0x114), then
 same cell array and marks every cell whose bounds contain the light box. This
 is the static .scn setup; dynamic per-frame light processing is still
 unlocated (render-side dispatch candidate above).
+
+## Light render path (REA, 2026-12-21)
+
+- `55E690` is a one-line wrapper (sole caller `41D5D0`) forwarding to
+  `57E410` scene dispatch. `57E410`: when `[renderer+0x418]` is dirty and
+  `[renderer+0x240] == 4`, walks solid-group entries (0x54 stride, count at
+  entry+0x8C, array at +0x90) calling `57F910` on each; then `57A2D0` scene
+  update, camera matrix from `[[renderer+0xC]+0x7C]+0x2C`, draw-list build
+  `56BCA0` (max 100 entries at +0x1E5B8, 0x40 stride), scene vcall +0x20/+0x2C,
+  per-param vcall +0x2C, `57A870`, `57A310` when `[renderer+0x244] == 3`, final
+  vcall +0x20, `57EAF0` every 64 frames, frame counter +0x54++.
+- `57F910` = per-solid surface blit. It first touches the cell's lightmap
+  pages (`56E1F0`), copies per-surface texture pixels (3 x w x h), sums the
+  per-surface colors plus the global ambient `[renderer+0x414]` (clamped to
+  0xFF), converts to the renderer pixel format (`[renderer+0x388]` selects the
+  branch), and writes through the surface lock/unlock (`56B160`/`56B1C0`).
+- `56E1F0` = per-cell init: `cell+0x7C` init flag; `cell+0x88` array of
+  0x1C-byte lightmap page objects (count `+0x8C`), each created by `584F70` or
+  `583F30` depending on `[renderer+0x388]`; a second array `+0x90` with count
+  `+0x94` is allocated through the vtable of `[[cell+0x80]+0xC0]` (+0x10/+0x14).
+- `56E580` appends a pointer to vectors at owner+0x38 and owner+0x54 (second
+  only when the appended object's flags at +0xC have bit 2), then sets
+  owner+0x84 = 1; `555D10` is the growable pointer-array append. Whether the
+  owner is the light or the cell is unresolved - the decompiler does not show
+  ECX at the call site.
+- Light class vtable `0x6659FC`: 5706C0, 571A20, 57ECC0 (undecoded address),
+  572600, 4468A0, 572020, 5720A0, 572100, 406DE0, 572690/6A0/6B0/660, then
+  629EC7 defaults. No render entry identified.
+
+Remaining unknown: where the per-cell light lists are walked to shade
+surfaces. Next step is a trace/debugger watchpoint on the light-list append
+(56E580) or on `[renderer+0x414]` consumers, since static xrefs do not
+distinguish the list owner.
