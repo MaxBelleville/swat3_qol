@@ -557,16 +557,21 @@ unlocated (render-side dispatch candidate above).
   0x1C-byte lightmap page objects (count `+0x8C`), each created by `584F70` or
   `583F30` depending on `[renderer+0x388]`; a second array `+0x90` with count
   `+0x94` is allocated through the vtable of `[[cell+0x80]+0xC0]` (+0x10/+0x14).
-- `56E580` appends a pointer to vectors at owner+0x38 and owner+0x54 (second
-  only when the appended object's flags at +0xC have bit 2), then sets
-  owner+0x84 = 1; `555D10` is the growable pointer-array append. Whether the
-  owner is the light or the cell is unresolved - the decompiler does not show
-  ECX at the call site.
-- Light class vtable `0x6659FC`: 5706C0, 571A20, 57ECC0 (undecoded address),
-  572600, 4468A0, 572020, 5720A0, 572100, 406DE0, 572690/6A0/6B0/660, then
-  629EC7 defaults. No render entry identified.
+- `56E580` appends a pointer to cell-side vectors at cell+0x38 and cell+0x54
+  (second only when the light's flags at +0xC have bit 2), then sets
+  cell+0x84 = 1; `555D10` is the growable pointer-array append. Assembly at
+  the 5706E0 call sites: `LEA ECX,[ESI+0x80]; CALL 555D10` (ESI = light, so
+  the light keeps its cell list at +0x80) and `MOV ECX,cell; CALL 56E580`
+  (56E580's `this` is the cell).
+- Light class vtable `0x6659FC`: 5706C0, 571A20, 57ECC0 (undecoded address,
+  no listing entry), 572600, 4468A0, 572020, 5720A0, 572100, 406DE0,
+  572690/6A0/6B0/660, then 629EC7 defaults. All real entries have zero
+  direct callers - the class is dispatched only through the vtable, so static
+  call edges cannot identify the render consumer.
+- `57A2D0` (scene update from 57E410) is only a render-mode reset
+  ([+0x240] 4 -> 3) plus an indirect vtable call on `[renderer+0xC]`.
 
-Remaining unknown: where the per-cell light lists are walked to shade
-surfaces. Next step is a trace/debugger watchpoint on the light-list append
-(56E580) or on `[renderer+0x414]` consumers, since static xrefs do not
-distinguish the list owner.
+Remaining unknown: where the cell light lists are walked to shade surfaces.
+Static xrefs stop at the vtable boundary, so the next step is runtime:
+watchpoint on 56E580's append (cell+0x38/+0x54) or on `[renderer+0x414]`
+consumers, or arm the light vtable entries in a trace.
