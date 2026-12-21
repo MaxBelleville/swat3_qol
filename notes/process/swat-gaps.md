@@ -123,3 +123,9 @@ name) - the "gap-code pass" of pass 2.
 - Continuation: decompile the remaining unique functions in chunks of ~16,
   classify them by the returned constant / callee family, then register a
   names JSON and continue the `.rzdb` chain.
+- Rizin triage of the 197 (one project load, `af` + `afl` on a scratch copy,
+  195 parsed): size min 1, median 102, p90 525, max 7,164 bytes. Buckets:
+  <=16: 17, 17-64: 60, 65-256: 71, 257-1024: 38, >1024: 9. So the batch is
+  not all stubs - the ~47 functions over 256 bytes are the ones that deserve
+  Ghidra/REA attention; the rest can be named by pattern.
+- Note: `afl` columns are `addr blocks size` (not addr/size/blocks).
