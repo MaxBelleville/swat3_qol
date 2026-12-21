@@ -48,3 +48,34 @@ Each family vtable must be mapped on its own.
 xrefs cannot name the methods that run. Next step: arm the vtable entries (and
 the four iterators) in an ASI trace run; the entity lists and the wrapper
 `+0x34` game object give the runtime object to log.
+
+## Actor/Char field readers in the AI range (0x4D0000-0x530000)
+
+Whole-program instruction search, grouped by containing function
+(accesses / distinct functions):
+
+| field | acc | fns | top readers |
+|---|---|---|---|
+| +0x278 active | 305 | 98 | 4FA170 13, 4E0BF0 11, 4E8600 11, 4DD4B0 9, 4F9720 9, 4DD190 8, 4DDF40 8, 507A20 7, 50B4D0 7 |
+| +0xDF0 condition | 295 | 95 | same set - read together with active |
+| +0xB1C group mode | 85 | 34 | 4F45B0 13, 4F5A60 8, 4F4E20 6, 4F6B60 5, 4F39D0 4, 4F54D0 4 |
+| +0xA68 | 76 | 47 | 4DF520 6, 50E2E0 5, 4E4F00 4, 4F39D0 4 |
+| +0xB30 kind | 24 | 13 | 4E4F00 3, 4FA170 3, 4FA940 3 |
+| +0xB08 role | 20 | 16 | 4DC2E0 3, 4F9720 3 |
+| +0x9A8 | 5 | 1 | 50EC30 |
+
+- +0x278/+0xDF0 form one combined "active and in condition X" gate: the same
+  functions read both with matching counts.
+- +0xB1C is the cover-choice brain's field: Think 4F45B0 (13), Act4 4F5A60
+  (8), 4F4E20 (6), 4F6B60 (5), UPDATE_OFFICER_AI_STATE 4F39D0 (4), Act2
+  4F54D0 (4).
+- AI reachability: 4FA170 (13 reads of each of active/condition) is called
+  directly from UPDATE_OFFICER_AI_STATE 4F39D0; 4E0BF0 (11) has 9 callers
+  (4DF520, 4DFFA0, 4E03F0, 4E0540, 4E06B0, 4E3450, 4EB0B0, 4EE130, 4EEF60).
+  4DD4B0/4DD190 have no direct callers (indirect dispatch).
+- Entity -> AI connection: world actor list -> actor object -> the
+  active/condition gate (+0x278/+0xDF0) in shared predicates -> officer AI
+  state machine; cover decisions additionally key on +0xB1C.
+
+Caveat: these offsets are not unique to actors, so some matches may belong to
+other classes - the search is per-offset, not per-type.
