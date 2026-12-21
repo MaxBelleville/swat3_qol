@@ -57,3 +57,18 @@ Callers of `4E72C0` grouped by the subsystem their own callers belong to:
 
 Takeaway: the AI LOS ray is a general geometric visibility test shared by
 navigation/path setup and cover scoring, not just perception.
+
+## Path/route cluster follow-up (2026-12-21)
+
+- `4E6470` (caller of the LOS bool wrapper `4C8240`): resolves the grid cell
+  of `param_1` and of `this`, requires the same cell, calls
+  `PLAN_FN(this, param_1)`, normalizes the direction (`4D69E0(4)`), compares
+  it (`4D6EF0`) and returns 1 only when the direction matches and `4C8240`
+  (LOS) passes. A combined same-cell + facing + LOS predicate.
+- `502990` (dispatcher of `4CEE10`/`4F2CF0`/`4F2D70`): route build between
+  two points. It scores the point distance (over `[0x6A76F4]^2` goes straight
+  to `4D43B0` validation), resolves both points to path nodes via `4CEE10`,
+  builds a route with `4F1470`/`4F3060`, and walks it with `4F2F60`.
+  Endpoint snapping is `4F2CF0` (start) and `4F2D70` (start+end), both of
+  which use the LOS test; final validation is `4D43B0` on both endpoints.
+  Returns 0xFF (no), 1 (route accepted) or the `4D43B0` result.
