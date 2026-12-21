@@ -211,10 +211,23 @@ The 508xxx/509xxx group is officer behavior, not UI:
 - `509D70` hostage/patrol/guard: reads `+0x450/+0x451` in the drop-contact
   branch. Texts: "Handling Hostage", "Shooting a Hostage" (`+0x590 = 7`),
   "Patrolling", "Guarding", "Walking", "Waiting".
-- `5280A0`: 126,886-unit merged blob - record accesses cannot be attributed
-  to one function; needs a split pass first.
+- `5280A0`: false positive - every hit in the 48 KB blob (0x5280A0-0x533E33)
+  is `LEA reg,[ESP+0x45x]`, a stack local, not the cover object. No split is
+  needed for this question.
 
 => The best-contact record is the officer's last/best-known suspect position,
 with validity (`+0x450`), replacement flag (`+0x451`), score (`+0x464`),
 timestamp (`+0x468`) and flags (`+0x46C/+0x46D`), consumed by the surrender,
 hiding and hostage/patrol handlers.
+
+### 507680 - per-group teardown (called from 4E0BF0)
+
+- `this` = world manager; arg = group (0 or 1, chosen by `actor+0xB1C > 4`).
+- Group 0 records: `+0x328..+0x360` (releases `+0x328/+0x33C/+0x350/+0x534`,
+  sets `+0x540 = 1`). Group 1: `+0x364..+0x398` (releases
+  `+0x364/+0x378/+0x38C/+0x55C`, sets `+0x568 = 1`).
+- String ids in `{0x1C..0x1F}` are released and reset to 1; each record's
+  `+0x10` byte is set to 1 (refresh/disable).
+
+=> `4E0BF0` stamps `world+0x14/+0x18` (time) and `world+0x10/+0x11` (flag) per
+group, and `507680` clears that group's previous contact display first.
