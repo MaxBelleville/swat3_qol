@@ -74,6 +74,16 @@ boundaries inside the blob, not by REA.
 Giant analysis artifacts that are not real functions (kept as markers, never
 decompiled as functions): `0x4306e0` (spans 1.9 MB), `0x4312e0` (spans 262 KB).
 
+Blob triage 2026-12-21 (Ghidra `procedure_info` on the 23 markers): the
+"blob" label is a Rizin-side artifact for almost all of them. Ghidra has
+normal functions with plausible extents - 2 to 8.4 KB and 17 to 467 blocks
+for 20 of them (e.g. `0x497390` 5,659 B/251 blocks, `0x40bee0` 8,411 B/467
+blocks) - and `0x474710` is 13 B/3 blocks in Ghidra (the 1 MB span was
+Rizin's). Only `0x5280A0` is a genuine giant (48,532 B, 2,135 blocks).
+`0x4E4F00` and `0x4F39D0` were already rechecked as single functions. So no
+split work is queued: the remaining task is reading the big functions, not
+repairing boundaries.
+
 ## Unmapped code (discovered after the first pass)
 
 The "0 true gaps" claim above only covered functions rizin already listed. A
