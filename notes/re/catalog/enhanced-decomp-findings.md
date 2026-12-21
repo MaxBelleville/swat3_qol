@@ -315,5 +315,11 @@ TraceAndFire immediately, so there is no per-frame bullet flight update.
 - Impact-effect branch (61E150 when target+0x2BC != 0): a visual effect
   entity is spawned at the origin; the effect name is resolved by 42D7F0
   (407AA0 + 42B260 name -> count) and spawned by 42F330, which forwards to
-  5F9C00 only when the session effects object (+0x1408C) exists. 5F9C00 is
-  the next hop (effect entity creation).
+  5F9C00 only when the session effects object (+0x1408C) exists.
+- `5F9C00` (effect spawn; this = effects manager): resolves the effect name to
+  a count via 42D7F0, bumps the serial DAT_006BAC74, and fills the next
+  0x50-byte slot of a 64-entry ring at [this+0x10] (index [this+0x40], wraps
+  at 0x40): slot+0x10 = count+1, +0x14/+0x18/+0x1C = position triple (zeros
+  when none), direction via 4201B0/41D360, +0x2C = serial byte. It releases
+  the old slot fields and the parallel 0x18-stride record at
+  [this+0x1C+index*0x18+4], and passes the name to 460FA0.
