@@ -112,3 +112,24 @@ other classes - the search is per-offset, not per-type.
   (world+0x48C4, count +0x1519C) without the team-mode filter.
 - So this is the per-frame "which actors are near this point" scan that
   feeds the AI event system; it reads the entity collections directly.
+
+### 4E1200 - proximity score (arg: point, actorRec, object, base score)
+
+- Plain distance^2 from the point to object+0xC -> point[3]; `iVar4` =
+  ftol(distance-ish).
+- Cell validity (4E8F80) for object and actor. Without an actor, 4D2F50(point,
+  object+0xC, 0) decides; with one, 4D3090(actor cell, object cell, 0). On
+  failure the score halves; invalid cells halve it again.
+- Score = base - ftol(distance/[0x6A7764]), then clamped to 0 when it falls
+  below the cell record's byte +0x194. Returns the short score.
+
+### 4EABE0 - per-object "best contact" record
+
+- this+0x450 = 1 on every call. If the new score < stored +0x464 and the
+  stored point +0x454..+0x45C is valid, distance^2 to it goes to +0x460; when
+  that exceeds [0x6C9920]^2, +0x451 = 1 (record replaced).
+- Stores point +0x454/+0x458/+0x45C, score +0x464, word +0x466, time +0x468,
+  bytes +0x46C/+0x46D.
+
+Together: 4E0BF0 scans the collections, 4E1200 scores each candidate, and
+4EABE0 keeps the best contact per cover object at +0x454..+0x46D.
