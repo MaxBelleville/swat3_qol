@@ -133,3 +133,36 @@ other classes - the search is per-offset, not per-type.
 
 Together: 4E0BF0 scans the collections, 4E1200 scores each candidate, and
 4EABE0 keeps the best contact per cover object at +0x454..+0x46D.
+
+### 4EAB50 - contact-record aging
+
+- `ftol(arg)` clamped to at least `[0x6A776A]`; when the clamped value exceeds
+  the window only `+0x451 = 0`; otherwise it fully invalidates the record:
+  `+0x450 = 0`, `+0x464 = 0`, `+0x46D = 0`, `+0x454..+0x45C = 9999999`,
+  `+0x451 = 0`.
+
+### 4F8FF0 Idle - the best-contact consumer
+
+Weighted chooser over five actions (weights are `local_14[0..3]` + `local_4`):
+
+- `[0]` = 0
+- `[1]` = 1000 when `4EF0C0(0) != 0` and `TRY_GRID_A_4EF070()` returned a
+  record (its triple is copied to `+0x608`..`+0x610`, record ptr to `+0x5BC`)
+- `[2]` = 100 when the previous action (`+0x59C`) was 0 or 2
+- `[3]` = `800 - ftol(distance)` when `+0x450 != 0` and `+0x59C != 1`
+- `[4]` = `4F9360()` score
+
+A weighted random pick chooses the index, then:
+
+- 1: `4BBF00(+0x608, time, +0x5BC, 0, 1)` - "Taking_Cover"
+- 2: if `+0x364` not in 1..3: `4BC870(+0x61C, time, 1)` - "Wandering"
+- 3: copy the best contact `+0x454..+0x45C` to `+0x61C..+0x624`; if distance^2
+  < 40000 and the score is > 0x14 and `rand()%5 == 0`: jitter the point and
+  `4BB8A0(..., 1, 0)` - "Firing_Blind"; else `4BB8A0(0, +0x454, time, 0, 1)`
+  - "Hunting"
+- 4: `4BC9C0(+0x5BC, time)` - "Handling_Civilian"
+
+Finally `62AB18(+0x4AF, actionName)` sets the action text and `+0x59C` stores
+the chosen index. So the best-contact record is the Hunting target and the
+proximity weight's source; UPDATE_OFFICER_AI_STATE (`4F39D0`) and the
+508xxx/509xxx command-view functions read the same record.
