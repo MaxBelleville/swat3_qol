@@ -251,5 +251,36 @@ Extends `game-facts.md` (engine/display/characters/console basics there).
   Prologue first-8-bytes for all 28 hooks were extracted from
   swat_original.exe during the port (in each ported file's install fn).
 - Our own findings NOT in Enhanced: our HUD hook site, speech wrapper,
-  lightmap32 converter caves, chord machinery, movie proxy — their
+  lightmap32 converter caves, chord machinery, movie proxy - their
   decompile neither confirms nor contradicts those; ours stand.
+
+## Bullet damage path (REA, 2026-12-21)
+
+Chain found by following the char-hit notify and the health writer:
+
+- `42F6E0` `_M71_NotifyCharHit` is a thin forwarder: if the AI world manager
+  (`DAT_006C9888`) exists it calls `4DF520`.
+- `4DF520` is the reaction/AI side, not the health math. It resolves
+  shooter/victim entities (`4DDA30`), runs the proximity contact scan
+  `4E0BF0(shooter+0xC, shooter, kind, sVar5, kind==3, 1)` and stamps the
+  per-group contact (`507680(group)`, `world+0x14/+0x18`, `world+0x10/+0x11`).
+  It branches by victim kind: officers get pain voice + `4A0` timer (505140
+  +/-0x14, 507DB0, 4C1020); suspects/civilians get group/respect handling
+  (`+0xD80` discipline, OFF_HIM/NO_RESPECT/RESPECT/SHOT_OFFICER messages,
+  `4F94C0`); deathmatch kills go through "DeathmatchPlayer"/"Death"/
+  "NamedDeath" and the `4606D0` server message. It reads health (+0xA54) but
+  never writes it.
+- The only health writer is `61B300` (`MOV word [EBP+0xA54], SI` at 0x61B7DC):
+  - hit-location id at hitEntity+0x2C maps to bone names (l_foot, l_thigh,
+    abdomen, chest, r_elbow, ..., pelvis, l_hand);
+  - hit distance to the entity position sets a scale (1.0 when >= 60 units);
+  - health `+0xA54`, `+0xAB8` and `+0xAE0` are reduced and clamped at 0;
+  - deathmatch/LMS scoring hooks, downed (health forced to 0xF) and killed
+    transitions, `vcall+0x30(&text,1,0)` action, a blood/spray trace via
+    `vcall+0xA8(..., 0x100000, ...)`, and the debug line
+    "Shot in %s, health = %d, skill = %d...".
+- `61B300`'s only caller is `5E2460`, which is vtable-dispatched (no direct
+  callers): the bullet code calls the character's virtual damage method.
+
+So: bullet trace (61AC10) -> char vtable -> 5E2460 -> 61B300 (health, downed,
+killed, FX), and 42F6E0 -> 4DF520 (AI reaction + contact record).
