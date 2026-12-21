@@ -575,3 +575,13 @@ Remaining unknown: where the cell light lists are walked to shade surfaces.
 Static xrefs stop at the vtable boundary, so the next step is runtime:
 watchpoint on 56E580's append (cell+0x38/+0x54) or on `[renderer+0x414]`
 consumers, or arm the light vtable entries in a trace.
+
+Trace plan kept for the next in-game run (user hypothesis, 2026-12-21): the
+light entity is assumed to feed only blmaps / the per-surface colors some
+meshes carry, while most of the game's lighting is baked into the .scn
+lightmaps. If so, the vtable consumer should turn out to be the lightmap page
+path (56E1F0/57F910), not a per-frame dynamic light pass. Plan: arm the light
+vtable entries (5706C0, 571A20, 572600, 4468A0, 572020, 5720A0, 572100,
+406DE0, 572690/6A0/6B0/660) and 56E580 in an ASI trace run; whichever entry
+fires per frame during rendering is the plug-in point if dynamic lights are
+wanted later.
