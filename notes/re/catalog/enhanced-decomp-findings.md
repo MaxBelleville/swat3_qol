@@ -284,3 +284,26 @@ Chain found by following the char-hit notify and the health writer:
 
 So: bullet trace (61AC10) -> char vtable -> 5E2460 -> 61B300 (health, downed,
 killed, FX), and 42F6E0 -> 4DF520 (AI reaction + contact record).
+
+## Projectile fire loop (REA, 2026-12-21)
+
+Bullets are hitscan: the per-shot routine computes the ray and calls
+TraceAndFire immediately, so there is no per-frame bullet flight update.
+
+- `61E150` (vtable-dispatched, no direct callers; this = shooter's weapon
+  state, +0x2C = character, +0x220 = weapon config, +0x218 = last shot time):
+  - aim: when char+0xF54/+0xF58 are both set, direction = normalize(+0xF58 -
+    +0xF54); otherwise from eye yaw +0x704 / pitch +0x734 with AI spread
+    jitter.
+  - spread/recoil: radius from [char+0x488]+0xFC/+0x100/+0x104, weapon
+    +0x74, char+0xAF4 (<10 = officer), +0xA68; skill from char+0x2B4 and
+    weapon+0x68 caps the recoil; halved for officers, x1.5 in 42E270 mode.
+  - random spread cone (rand(-r,r) pitch, rand(0,360) yaw degrees), then a
+    0.2 s rate gate on +0x218 (`local_104` = can-fire).
+  - single projectile: 61AB90(origin, dir, dist, weapon fields, shooter,
+    canFire), then TraceAndFire 61AC10.
+  - when the resolved target field +0x2BC != 0: a 9-iteration pellet loop
+    (shotgun-style), each iteration with its own jittered direction,
+    61AB90 + TraceAndFire.
+  - impact effects afterwards (42D7F0 impact type, 42F330, 460FA0/461010
+    event strings).
