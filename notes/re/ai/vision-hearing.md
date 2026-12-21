@@ -31,8 +31,29 @@ Target swat.exe sha256 038bb1ee (REA/Ghidra 12.2).
 
 ## Next
 
-- Map the 14 `4E72C0` callers by AI subsystem (threat/cover/target) and the
-  cone/candidate producer feeding `4E6B50`.
+- Map the 14 `4E72C0` callers by AI subsystem (done below).
 - Hearing: trace `5E2D50` callers or search actor fields written on sound events.
 - Door/server aim reconciliation (`TraceAim 619060` client-only finding) is
   still open.
+
+## LOS caller map (2026-12-21)
+
+Callers of `4E72C0` grouped by the subsystem their own callers belong to:
+
+- Officer path/navigation setup and scoring: `4CF300` (called from `511090`,
+  the officer route setup), `4CD880` (from `4D17A0`), `4CE0B0` (from
+  `4D1E50`), `4CE360` (from `4D1F00`), `4E6B50` (from the 4CC/4CD/4D3 path
+  code), `4D32C0` (from `4BB8A0`, `4BC9C0`, `4C35E0`, `4F9720`, `4FA170`,
+  `4FD5A0`, `4FF560`, `500000` - broad cover/AI route scoring).
+- Command view / path command: `4CEE10`, `4F2CF0`, `4F2D70` (all called from
+  `502990`).
+- Entity/network factory & server update: `4CFAF0` (from `45C2B0`, `45C9E0`,
+  `45CEB0`, `45D210`, `45D720`, `45DA00`, `45E1D0`, `4D3B70`).
+- Actor AI internals: `4E9CD0` (from `4EB0B0`, `4EDB40`, `4EE130`,
+  `4EE360`), `4FE840` (from `4F8330`, `50F180`, `50F270`).
+- Officer behavior layer: `50A710` (from `507F40`, `5098F0`, `509D70`,
+  `50B190`, `50B4D0`).
+- Unclassified: `4C8240` (bool wrapper, called from `4E6470`).
+
+Takeaway: the AI LOS ray is a general geometric visibility test shared by
+navigation/path setup and cover scoring, not just perception.

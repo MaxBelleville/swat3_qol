@@ -297,7 +297,8 @@ killed, FX), and 42F6E0 -> 4DF520 (AI reaction + contact record).
   are event ids.
 - `+0xFA8` (killer/attacker handle) consumers in the AI range: `4E4F00` (22
   accesses, 16,485 units - the main one) and `4DF520` (3). `+0xDD8` is read
-  only by `5126E0`.
+  only by `5126E0`. TODO: decompile `4E4F00` in a later pass (big, but it is
+  the killer-handle consumer).
 - Server/client reconciliation: `TraceAim` has no direct callers and the use
   target is an index/generation handle resolved through the generic `4727B0`
   (64 callers), so static xrefs cannot isolate the server-side validation.
