@@ -1,0 +1,212 @@
+#pragma once
+// SWAT 3 address registry - renderer, textures, surfaces, models, entities and scene drawing.
+// Part of the registry included by shared/swat_symbols.h; add new
+// findings to the family file they belong to (never inline an address).
+#include <stdint.h>
+
+static const uintptr_t SWAT_FN_VIEW_UPDATE_VIEWPORT = 0x406450;  // ViewGame::UpdateViewport (Enhanced)
+static const uintptr_t SWAT_FN_BRIGHTNESS_UP = 0x406520;  // +0x778 += 10 clamp 100, apply (tentative)
+static const uintptr_t SWAT_FN_BRIGHTNESS_DOWN = 0x406550;  // +0x778 -= 10 clamp 10, apply (tentative)
+static const uintptr_t SWAT_FN_CAMOS_SECTION_PARSE = 0x40ebc0;  // Camos section parser
+static const uintptr_t SWAT_FN_CAMOTEX_SECTION_PARSE = 0x40ee90;  // CamoTex section parser
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_A = 0x41ca60;  // spawn by packet type param[3]
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_B = 0x41cb80;  // spawn by packet type param[2]
+static const uintptr_t SWAT_FN_ENTITY_SPAWN_BY_NAME = 0x41cca0;  // spawn by classname lookup
+static const uintptr_t SWAT_FN_MESH_RESOLVE = 0x41d400;  // string->mesh resolve + create/push (tentative)
+static const uintptr_t BLMAPS_BUILD_HANDLER_422380 = 0x422380;  // console "blmaps" handler (table entry name 0x698804): scene/lights guards, fast arg, timing, calls BLMAP_BUILD_CORE
+static const uintptr_t REGISTER_MISSION_SCENE_4280A0 = 0x4280a0;  // parses missioninfo.dat section, OPEN_SCENE-validates .scn, registers into maps BST (callback pushed at 0x42754B)
+static const uintptr_t SWAT_FN_OPEN_SCENE = 0x428540;  // mission loader: opens "<scene>.scn" via FS slot+4, reads 0x98 header via stream slot+0x14, checks NCSM/269, rewinds (slot0)
+static const uintptr_t SWAT_FN_ENTITYLIST_SUBCLASS_DTOR = 0x42beb0;  // entity-list subclass dtor (0x65e4bc chain)
+static const uintptr_t SWAT_FN_ENTITYLIST_CTOR = 0x42bf50;  // entity list ctor (0x1000 slots, mode param)
+static const uintptr_t SWAT_FN_ENTITYLIST_DTOR = 0x42bfe0;  // entity list dtor (destroy entries if mode)
+static const uintptr_t SWAT_FN_ENTITYLIST_ADD = 0x42c030;  // add (free slot or append; full fatal)
+static const uintptr_t SWAT_FN_ENTITYLIST_SET_AT = 0x42c0a0;  // set-at index (destroy old, grow count)
+static const uintptr_t SWAT_FN_ENTITYLIST_REMOVE_AT = 0x42c0f0;  // destroy + zero slot
+static const uintptr_t SWAT_FN_ENTITYLIST_REMOVE_VALUE = 0x42c120;  // zero slot by ptr value
+static const uintptr_t SWAT_FN_ENTITYLIST_INDEX_OF = 0x42c160;  // index-of ptr or -1
+static const uintptr_t SWAT_FN_ENTITYLIST_FIND_NAME = 0x42c190;  // cursor name find -> entry+0x34 object
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_A = 0x42c210;  // broadcast 0x4711b0 gated (entry+0x84==0)
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_B = 0x42c270;  // broadcast 0x431420
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_C = 0x42c2b0;  // broadcast 0x431430
+static const uintptr_t SWAT_FN_ENTITYLIST_SWEEP = 0x42c2f0;  // two-phase sweep (431450 + actor sweep + 431490)
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_D = 0x42c360;  // broadcast 0x4312e0
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_E = 0x42c3a0;  // broadcast 0x431440
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_F = 0x42c3e0;  // broadcast 0x431570(param)
+static const uintptr_t SWAT_FN_ENTITYLIST_GATED = 0x42c420;  // gated broadcast 0x4711d0 -> 0x431350
+static const uintptr_t SWAT_FN_ENTITYLIST_APPLY_G = 0x42c470;  // broadcast 0x431500(p1,p2)
+static const uintptr_t SWAT_FN_ENTITYLIST_GATHER = 0x42c4b0;  // gather via 0x4316d0 count advance
+static const uintptr_t SWAT_FN_MAPS_FWD_443CA0 = 0x42d970;  // maps table facade -> 0x443ca0
+static const uintptr_t SWAT_FN_MAPLOAD_FWD = 0x42d990;  // mapload table facade -> 0x448400
+static const uintptr_t SWAT_FN_BITMAP_RESOLVE = 0x42dd70;  // append .bmp + exists check
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE = 0x42de30;  // texture ensure/init (tentative)
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE2 = 0x42dea0;  // texture ensure variant
+static const uintptr_t SWAT_FN_TEXTURE_CREATE = 0x42def0;  // "CreateTexture %d" maker + count++
+static const uintptr_t SWAT_FN_TEXTURED_QUAD = 0x42dfa0;  // textured quad draw (tentative)
+static const uintptr_t SWAT_FN_ENTITY_BASE_CTOR = 0x4310a0;  // entity base ctor (0x88, vptr 0x65e5ac)
+static const uintptr_t SWAT_FN_ENTITY_BASE_DTOR = 0x4311e0;  // entity base dtor (0x65e5ac chain)
+static const uintptr_t SWAT_FN_ENTITY_RELEASE = 0x4312c0;  // --refcount[+0xc], destroy at 0
+static const uintptr_t SWAT_FN_ENTITY_FWD_14 = 0x4313d0;  // [this+0x34] vtbl+0x14 + collect +0x28s
+static const uintptr_t SWAT_FN_ENTITY_FWD_18 = 0x431420;  // [+0x34] vtbl+0x18 thunk
+static const uintptr_t SWAT_FN_ENTITY_FWD_1C = 0x431430;  // [+0x34] vtbl+0x1c thunk
+static const uintptr_t SWAT_FN_ENTITY_FWD_28 = 0x431440;  // [+0x34] vtbl+0x28 thunk
+static const uintptr_t SWAT_FN_ENTITY_BROADCAST_ON = 0x431450;  // list vtbl+0x1c(p,1) + [+0x34]+0x20
+static const uintptr_t SWAT_FN_ENTITY_FWD_24 = 0x431490;  // [+0x34] vtbl+0x24 thunk
+static const uintptr_t SWAT_FN_ENTITY_FWD_SPECIAL = 0x4314a0;  // id 65000 -> 471110 else vtbl+0x2c
+static const uintptr_t SWAT_FN_ENTITY_REFRESH = 0x431520;  // vtbl+0x40 + timeGetTime stamp + collect
+static const uintptr_t SWAT_FN_ENTITY_BROADCAST_OFF = 0x431570;  // list vtbl+0x1c(p,0) + [+0x34]+0x44
+static const uintptr_t SWAT_FN_ENTITY_SPECIAL_REFRESH = 0x4315b0;  // id 65000 + refresh variant
+static const uintptr_t SWAT_FN_ENTITY_REFRESH2 = 0x431650;  // 471110 + refresh-if-unstamped
+static const uintptr_t SWAT_FN_ENTITY_FWD_4C = 0x4316d0;  // [+0x34] vtbl+0x4c forward
+static const uintptr_t SWAT_FN_ENTITY_INIT_U16 = 0x4316f0;  // 472610 + u16 fields from param obj
+static const uintptr_t SWAT_FN_ENTITY_SUBCLASS_DTOR = 0x4318a0;  // entity subclass dtor (0x65e5c0 chain)
+static const uintptr_t SWAT_FN_ENTITY_BASE_CTOR_TAIL = 0x434140;  // vptr=0x65e6cc + spawn-temp backlink
+static const uintptr_t SWAT_FN_ENTITY_LOG = 0x434160;  // vsprintf + Client/Server entity log
+static const uintptr_t ENTITY_REGISTER_OR_UNLINK_4347F0 = 0x4347f0;  // per-entity register/unlink (trace-confirmed: type1 ? ADD_ENTITY_IF_ABSENT 460a60 : roster unlink; called by 0x6067A0 blob pre-MSS and MSS+0xC2 post-grid, equal counts)
+static const uintptr_t SWAT_FN_CAMO_SET = 0x436840;  // camo index setter -> name TEXT_SET
+static const uintptr_t SWAT_FN_VIDEO_MODE_APPLY = 0x440420;  // mode apply after KEYMAP_APPLY (tentative)
+static const uintptr_t SWAT_FN_LINES3D_CTOR = 0x446d20;  // Lines3D ctor (register "Lines3D")
+static const uintptr_t SWAT_FN_LINES3D_DTOR = 0x446d80;  // Lines3D dtor
+static const uintptr_t SWAT_FN_LINES3D_SET_BUFFER = 0x446e10;  // Lines3D buffer set (realloc+memcpy)
+static const uintptr_t SWAT_FN_LINES3D_SUBDTOR = 0x447270;  // Lines3D sub-dtor (0x65e94c chain)
+static const uintptr_t SWAT_FN_GAMMA_SET = 0x449970;  // scaled gamma setter (tentative)
+static const uintptr_t SWAT_FN_ENTITY_FACTORY_CTOR = 0x45b7f0;  // entity factory ctor (0x65edb0 chain)
+static const uintptr_t SWAT_FN_ENTITY_FACTORY_DTOR = 0x45b980;  // entity factory dtor
+static const uintptr_t SWAT_FN_ENTITY_CREATE_PARAMS = 0x45dce0;  // entity create from params (6.3k)
+static const uintptr_t SWAT_FN_ADD_ENTITY_IF_ABSENT = 0x460a60;  // add to entity list + 1000ms stamp
+static const uintptr_t SWAT_FN_ADD_ENTITY_IF_ZERO = 0x460c00;  // add to entity list when +0x84==0
+static const uintptr_t SWAT_FN_BILLBOARD_ORIENT = 0x467790;  // billboard orient (negate+normalize+matrix)
+static const uintptr_t SWAT_FN_DRAW_WITH_CAMERA = 0x468800;  // orient+project+draw (0x56ca30)
+static const uintptr_t SWAT_FN_BILLBOARD_ORIENT2 = 0x46a190;  // billboard orient (second instance)
+static const uintptr_t SWAT_FN_TEXTURE_ENSURE2_46BD10 = 0x46bd10;  // texture ensure/create (engine+0x388)
+static const uintptr_t SWAT_FN_MULTILINE_PARSE = 0x46db10;  // multiline [tag] text parse
+static const uintptr_t SWAT_FN_ENTITY_BASE_INIT = 0x4711e0;  // entity base fields init (id, member)
+static const uintptr_t SWAT_FN_3D_PUSH = 0x471630;  // 3D push helper (0x563a10)
+static const uintptr_t SWAT_FN_3DDRAW_DISPATCH = 0x471af0;  // 3D draw dispatch (camo table -> big draw)
+static const uintptr_t SWAT_FN_3DDRAW_BIG = 0x471b40;  // big world-space draw (matrix, sort, trace)
+static const uintptr_t SWAT_FN_ENTITY_BY_ID = 0x472780;  // entity by u16 id pair (list +0x4004)
+static const uintptr_t SWAT_FN_ENTITY_LOOKUP_LOG = 0x472970;  // entity lookup + log
+static const uintptr_t SWAT_FN_ENTITY_ENTRY_DTOR = 0x472f10;  // entity list entry dtor (0x65f74c)
+static const uintptr_t SWAT_FN_SURFACE_ACQUIRE = 0x472f70;  // lazy surface acquire + forward 0x571560
+static const uintptr_t SWAT_FN_MODEL_POS_A = 0x473020;  // get vec at [+0x10]+0x10
+static const uintptr_t SWAT_FN_MODEL_POS_B = 0x473060;  // get vec at [+0x10]+0x28
+static const uintptr_t SWAT_FN_MODEL_POS_C = 0x4730a0;  // get vec at [+0x10]+0x1c (type 1)
+static const uintptr_t SWAT_FN_MODEL_SPEED = 0x4730e0;  // get float at [+0x10]+0x54 (type 1)
+static const uintptr_t SWAT_FN_MODEL_IS_TYPE1 = 0x473100;  // [+0x10]->[+8] == 1
+static const uintptr_t SWAT_FN_MODEL_FLAG_OR4 = 0x473140;  // [+0x10][+0xc] |= 4
+static const uintptr_t SWAT_FN_MODEL_GET_C = 0x474720;  // [[+0x14]+0xc]
+static const uintptr_t SWAT_FN_MODEL_NAME = 0x474730;  // name via vtbl+0x10 (or empty)
+static const uintptr_t SWAT_FN_MODEL_TIME = 0x474760;  // time = [entry+4] * 0.001
+static const uintptr_t SWAT_FN_MODEL_VT14 = 0x4747b0;  // vtbl+0x14 forward
+static const uintptr_t SWAT_FN_MODEL_VT18 = 0x4747d0;  // vtbl+0x18 forward
+static const uintptr_t SWAT_FN_MODEL_SET_A = 0x4747f0;  // lazy create + set A
+static const uintptr_t SWAT_FN_MODEL_SET_B = 0x474870;  // lazy create + set B
+static const uintptr_t SWAT_FN_MODEL_SET_C = 0x474910;  // lazy create + set C
+static const uintptr_t SWAT_FN_MODEL_GET_434 = 0x4749a0;  // [[+0x14]+0x434]
+static const uintptr_t SWAT_FN_MODEL_GET_NAME_IDX = 0x4749c0;  // name at +0x1b4 + idx*0x40
+static const uintptr_t SWAT_FN_REFRESH_MODEL = 0x474c20;  // refresh by id (0x42d550 + rebuild)
+static const uintptr_t SWAT_FN_MODEL_MATCH = 0x474f50;  // compare model state fields
+static const uintptr_t SWAT_FN_MODEL_XFORM_A = 0x4750b0;  // transform helper A
+static const uintptr_t SWAT_FN_MODEL_XFORM_B = 0x475280;  // transform helper B
+static const uintptr_t SWAT_FN_MODEL_APPLY_A = 0x4754e0;  // per-entry apply A
+static const uintptr_t SWAT_FN_MODEL_FIND_NAME = 0x475580;  // name find (0x576fa0) -> bool
+static const uintptr_t SWAT_FN_MODEL_APPLY_B = 0x4755e0;  // per-entry apply B
+static const uintptr_t SWAT_FN_MODEL_FIND2 = 0x475640;  // find variant (0x576fa0)
+static const uintptr_t SWAT_FN_MODEL_APPLY_C = 0x475700;  // per-entry apply C (wildcard 40f1a0)
+static const uintptr_t SWAT_FN_MODEL_SLOT_A = 0x475780;  // slot op A
+static const uintptr_t SWAT_FN_MODEL_SLOT_B = 0x475890;  // slot op B (quad)
+static const uintptr_t SWAT_FN_MODEL_INDEX_A = 0x475950;  // index + 1 (0x573800)
+static const uintptr_t SWAT_FN_MODEL_POS_A_475970 = 0x475970;  // position get (0x94 stride)
+static const uintptr_t SWAT_FN_MODEL_LOOKUP_A = 0x4759e0;  // lookup via 0x5784a0
+static const uintptr_t SWAT_FN_MODEL_BOUNDS = 0x475a20;  // bounds get
+static const uintptr_t SWAT_FN_MODEL_RENDER = 0x475b00;  // render pass (tentative)
+static const uintptr_t SWAT_FN_MODEL_RELEASE_ALL = 0x475f20;  // release both slots via 0x5744c0
+static const uintptr_t SWAT_FN_MODEL_BBOX = 0x475f50;  // bbox get (1e8 defaults)
+static const uintptr_t SWAT_FN_MODEL_FLOAT_64 = 0x476000;  // float at active entry+0x64
+static const uintptr_t SWAT_FN_MODEL_SLOT_GET = 0x476030;  // slot ptr by idx (-1 = current)
+static const uintptr_t SWAT_FN_MODEL_FIRST_ACTOR = 0x476050;  // actor of first entry (0x460b20)
+static const uintptr_t SWAT_FN_MODEL_XFORM_C = 0x476240;  // transform helper C
+static const uintptr_t SWAT_FN_MODEL_XFORM_D = 0x476330;  // transform helper D
+static const uintptr_t SWAT_FN_MODEL_PTR = 0x476460;  // model ptr from renderer
+static const uintptr_t SWAT_FN_MODEL_ENTRY_GET2 = 0x4764a0;  // model entry get + frame counter
+static const uintptr_t SWAT_FN_MODEL_GET_C_PTR = 0x476510;  // model +0xc ptr
+static const uintptr_t SWAT_FN_MODEL_POS_158 = 0x476550;  // vec3 at model+0x158
+static const uintptr_t SWAT_FN_MODEL_FWD_34 = 0x476590;  // model vtbl+0x34 forward
+static const uintptr_t SWAT_FN_MODEL_FWD_38 = 0x4765d0;  // model vtbl+0x38 forward
+static const uintptr_t SWAT_FN_MODEL_APPLY_D = 0x476630;  // model apply D (tentative)
+static const uintptr_t SWAT_FN_MODEL_SET_FLAGS = 0x476780;  // set flag bits 0x2000000/0x4000000
+static const uintptr_t SWAT_FN_MAP_CTOR = 0x484360;  // rb-tree header ctor
+static const uintptr_t SWAT_FN_MAP_INSERT_HINT = 0x4843d0;  // rb-tree insert with hint
+static const uintptr_t SWAT_FN_MAP_CTOR2 = 0x484d50;  // rb-tree header ctor 2
+static const uintptr_t SWAT_FN_DRAW_TEXT_RECT = 0x486f00;  // draw text in rect (font select)
+static const uintptr_t SWAT_FN_VIEWPORT_SETUP = 0x4870c0;  // viewport/state setup (tentative)
+static const uintptr_t SWAT_FN_DRAW_TEXT_150 = 0x48e340;  // draw text into 150x21 rect
+static const uintptr_t SWAT_FN_RENDER_48F510 = 0x48f510;  // big render/list function (tentative)
+static const uintptr_t SWAT_FN_RENDER_48FBE0 = 0x48fbe0;  // big render w/ local tables (tentative)
+static const uintptr_t SWAT_FN_DRAW_TEXT_150_A = 0x490a20;  // text into 150x21 rect A
+static const uintptr_t SWAT_FN_DRAW_WHEEL_RECT_A = 0x4915f0;  // wheel list rect draw A
+static const uintptr_t SWAT_FN_DRAW_WHEEL_RECT_B = 0x4916c0;  // wheel list rect draw B
+static const uintptr_t SWAT_FN_DRAW_WHEEL_COLOR = 0x491770;  // wheel draw w/ color + mode
+static const uintptr_t SWAT_FN_DRAW_TEXT_150_B = 0x491a90;  // text into 150x21 rect B
+static const uintptr_t SWAT_FN_DRAW_TEXT_150_C = 0x491ca0;  // text into 150x21 rect C
+static const uintptr_t SWAT_FN_DRAW_TEXT_150_D = 0x491f20;  // text into 150x21 rect D
+static const uintptr_t SWAT_FN_DRAW_RECT_493F30 = 0x493f30;  // rect draw + text
+static const uintptr_t DRAW_IF_SET_496F70 = 0x496f70;
+static const uintptr_t SWAT_FN_VIEW_ELEMENT_LOOK = 0x496ff0;  // view element: delta-from-centre + warp back
+static const uintptr_t SWAT_FN_DRAW_TEXT_150_E = 0x49a2d0;  // text into 150x21 rect E
+static const uintptr_t SWAT_FN_DRAW_49A3B0 = 0x49a3b0;  // full draw (rect + list)
+static const uintptr_t SWAT_FN_DRAW_RECT_49C3E0 = 0x49c3e0;  // rect draw
+static const uintptr_t SWAT_FN_CELL_COORDS_TO_LINEAR_INDEX_4CBC70 = 0x4cbc70;  // row-major index from signed 16-bit cell triple
+static const uintptr_t SWAT_FN_RENDER_4E38F0 = 0x4e38f0;  // render helper (DAT_00697a30)
+static const uintptr_t MAP_STATE_A_522780 = 0x522780;  // fn (676, param in {0,3})
+static const uintptr_t MAP_STATE_B_522800 = 0x522800;  // fn (690, param in {0,3})
+static const uintptr_t SWAT_FN_DRAW_WIDGET_SURFACE_AND_SELECTION_BORDER_535710 = 0x535710;  // draws the widget bitmap or fill and, for the active widget, the animated selection border
+static const uintptr_t DRAW_IF_PARENT_5365F0 = 0x5365f0;
+static const uintptr_t SWAT_FN_VIDEO_INIT = 0x55b6a0;  // mode select + DirectDrawCreate + QI IDD4 + renderer alloc
+static const uintptr_t SWAT_FN_DISPLAYMODE_CHECK = 0x55bc80;  // 16-bit colour-mode check tail (FUN_0055bc80)
+static const uintptr_t SWAT_FN_VIDEO_ENUM_MODES = 0x55d690;  // EnumDisplayModes + per-mode surface probes
+static const uintptr_t CELLS_LOAD_560640 = 0x560640;  // cells loader(solid, n): alloc 0xA4 cell objs (CELL_CTOR), CELL_LOAD each, push solid+0x10C, then CELL_MAP_IDS over [solid+0x110]
+static const uintptr_t SWAT_FN_BSP_LOOKUP_OBJ_560820 = 0x560820;  // fn (277)
+static const uintptr_t LMAP_SECTION_PARSE_560E00 = 0x560e00;  // lightmap section parser (tentative): reads per-surf lMapHeader_t (LMAP_HEADERS_READ), cell lump vcall (+0x2B5), CELL_LIGHTMAP_PAGES_INIT (+0x2D8)
+static const uintptr_t BLMAP_BUILD_CORE_5645F0 = 0x5645f0;  // blmaps builder core (handler-only entry, trace-confirmed x1 per build)
+static const uintptr_t BLMAP_SURF_SAMPLE_564910 = 0x564910;  // per-surface lightmap sample compute (trace: x4982 solo = world surfs, then alternating; builder-only)
+static const uintptr_t BLMAP_SETUP_5655A0 = 0x5655a0;  // blmaps setup (core x1): BLMAP_TABLE_READ x2 + progress ticks
+static const uintptr_t BLMAP_TABLE_READ_565950 = 0x565950;  // builder table reader (13 stream reads); zero hits at normal load (trace-confirmed builder-only)
+static const uintptr_t SWAT_VT_TEXBITMAP_4444 = 0x665cd0;   // class-A texture bitmap vtable (ARGB4444 template)
+static const uintptr_t SWAT_VT_TEXBITMAP_565 = 0x665d48;    // class-B texture bitmap vtable (565 template)
+static const uintptr_t SWAT_VT_SPRITE = 0x665d88;           // sprite/image bitmap vtable (565 template)
+static const uintptr_t SWAT_FN_TEXTURE_CREATE_565F30 = 0x565f30;  // CTexture::Create (Enhanced)
+static const uintptr_t SWAT_FN_TEXTURE_LOAD_FROM_STREAM = 0x5661f0;  // CTexture::LoadFromStream (Enhanced)
+static const uintptr_t MAP_INSERT_5699E0 = 0x5699e0;  // ushort param fn (1231)
+static const uintptr_t MAP_INSERT_B_569AB0 = 0x569ab0;  // ushort param fn (979)
+static const uintptr_t MAP_FIND_56A910 = 0x56a910;
+static const uintptr_t MAP_GET_56A9D0 = 0x56a9d0;  // returns int* (2171)
+static const uintptr_t SWAT_FN_SURFACE_LOCK_56B160 = 0x56b160;  // fn (532)
+static const uintptr_t SWAT_FN_SURFACE_UNLOCK_56B1C0 = 0x56b1c0;  // fn (355)
+static const uintptr_t SWAT_FN_MAP_FIND_56B670 = 0x56b670;  // fn (1347)
+static const uintptr_t TRANSFORM_POINTS_56C880 = 0x56c880;  // fn (1423, 2 params)
+static const uintptr_t CELL_CTOR_56DB90 = 0x56db90;  // cell ctor: zeroes +0x7c/+0x88/+0x8c/+0x90/+0x94/+0x9c, sets +0x80 owner, heap inits
+static const uintptr_t CELL_LOAD_56DE30 = 0x56de30;  // cell content loader (stream): EM_COPY, QSORT, PORTAL_READ x n_portals, GET_OR_CREATE_57E840, CELL_BVH_BUILD
+static const uintptr_t CELL_MAP_IDS_56E0D0 = 0x56e0d0;  // post-load cell id mapping, called by CELLS_LOAD per cell
+static const uintptr_t CELL_LIGHTMAP_PAGES_INIT_56E1F0 = 0x56e1f0;  // lazy per-cell lightmap page builder: reads cell lump (stream+0x14) into cell+0x90/+0x94, allocs +0x8c page objects (128x128 via vtable+0x2c; 16/32-bit by engine+0x388)
+static const uintptr_t CELL_SET_LUMP_56E3A0 = 0x56e3a0;  // cell lump setter(data,size): free +0x90, +0x94=size, alloc, copy; single caller PROCESS_565730+0x1F2
+static const uintptr_t PORTAL_READ_56E5E0 = 0x56e5e0;  // portal reader: 84B header (name32/nextcell/flags/plane/winding/n_verts/bbox), alloc n_verts*12, runtime portal fields +0x24..+0x58; x19 = total portals
+static const uintptr_t LIGHT_ENTITY_SETUP_5706E0 = 0x5706e0;  // light-entity ctor from string fields (origin/color/startrange/endrange/hotspot sscanf); trace x58=n_lights via SLS+0x3FB
+static const uintptr_t SWAT_FN_CAMERA_SET_PROJECTION = 0x579030;
+static const uintptr_t SWAT_FN_RENDERER_STD_CTOR = 0x57a3e0;  // hardware renderer ctor (0x11fefc, modes 1/2)
+static const uintptr_t SWAT_FN_RENDERER_MODE3_CTOR = 0x57ab10;  // software renderer ctor (0x240ee8, color tables)
+static const uintptr_t SWAT_FN_RENDERER_SCALAR_DELETING_DTOR = 0x57ad30;  // shared slot0: body + free-if-flag
+static const uintptr_t SWAT_FN_RENDERER_DTOR_BODY = 0x57ad50;  // vptr=base, destroy 100-elem array member
+static const uintptr_t DRAW_57C360 = 0x57c360;  // fn (2805)
+static const uintptr_t DRAW_B_57C4F0 = 0x57c4f0;  // fn (1872)
+static const uintptr_t SCENE_LOAD_SOLIDS_57D760 = 0x57d760;  // validates NCSM/269 header (0x98 read), loops solids: wsolid (idx0, 0x140) / dsolid (0x168) ctor + vtable+0x30 load(stream)
+static const uintptr_t SWAT_FN_BSP_LOOKUP_57F5D0 = 0x57f5d0;  // fn (678, float*)
+static const uintptr_t BLMAP_SURF_LOOKUP_57F650 = 0x57f650;  // per-surf lookup stage in blmaps build (LOOKUP_BY_ID_560780 only); builder-only (trace-confirmed)
+static const uintptr_t SWAT_FN_TEXTURE_CONVERT = 0x57f910;  // page converter (FUN_0057f910; lightmap32 caves)
+static const uintptr_t LMAP_HEADERS_READ_5811F0 = 0x5811f0;  // reads n lMapHeader_t (28B) from stream into 84B surf records at this+0x90: pos->+0x4e, b->+0x50, offset->+0xc, cellidx/light_styles->+0x10, uv_mults->+0x14/+0x18
+static const uintptr_t CELL_BVH_BUILD_583B80 = 0x583b80;  // celldata BVH recursive build (5 top-level from CELL_LOAD + 809 recursive)
+static const uintptr_t SWAT_FN_TEXTURE_LOAD_TGA = 0x584480;  // TGA texture loader region (notes/re/renderer/16bit-color-sites.md)
+static const uintptr_t MAP_CHAR_5A3AC0 = 0x5a3ac0;  // fn (929, 3 params)
+static const uintptr_t MAP_LETTER_5A3C30 = 0x5a3c30;  // fn (415, 3 params)
+static const uintptr_t LCMAP_63686B = 0x63686b;
+static const uintptr_t SWAT_FN_DDRAW_ENUM_THUNK = 0x63927c;  // DirectDrawEnumerateA thunk
+static const uintptr_t SWAT_FN_DDRAW_CREATE_THUNK = 0x639282;  // DirectDrawCreate thunk
