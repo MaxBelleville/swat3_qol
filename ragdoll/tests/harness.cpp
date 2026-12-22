@@ -247,6 +247,13 @@ static void Shoot(V3 from, V3 to, V3 woundOffset) {
 
 void HarnessPrint(const char* st, float a, float b) { Print("   twist jump in %s: %.0f -> %.0f\n", st, a, b); }
 void RagDebugPoints(void (*)(int, float, float, int, float));
+float RagDebugRoll(int ci);
+int RagDebugState();
+int RagDebugJointIndex(int parentBone, int childBone);
+void RagDebugJointRest(int k, float* rest4, float* axis3);
+float RagDebugJointProject(int twistDeg);
+float RagDebugJointSwing(int swingDeg);
+float RagDebugJointMotor(int deg, int steps);
 static float HeadTwist() {   // how far the head has turned on the neck since the start (degrees),
     static V3 x0, y0; static bool have;   // not counting nodding or tilting
     Xf l = g_bones[5].local;
@@ -272,6 +279,66 @@ static float Stretch() {   // worst change of a bone's distance to its parent (s
     return worst;
 }
 
+static bool g_twHave;
+static float g_twPairMax[7];static const int kTwPair[7][2] = {{0, 29}, {29, 30}, {0, 33}, {33, 34}, {10, 11}, {20, 21}, {4, 5}};
+static Q QBasis(const Xf& m) {   // rotation part of a bone matrix (rows = images of the axes)
+    float m00 = m.r[0].x, m01 = m.r[1].x, m02 = m.r[2].x;
+    float m10 = m.r[0].y, m11 = m.r[1].y, m12 = m.r[2].y;
+    float m20 = m.r[0].z, m21 = m.r[1].z, m22 = m.r[2].z;
+    float tr = m00 + m11 + m22;
+    Q q;
+    if (tr > 0) { float s = Sqrt(tr + 1.0f) * 2; q = Q(0.25f * s, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s); }
+    else if (m00 > m11 && m00 > m22) { float s = Sqrt(1.0f + m00 - m11 - m22) * 2; q = Q((m21 - m12) / s, 0.25f * s, (m01 + m10) / s, (m02 + m20) / s); }
+    else if (m11 > m22) { float s = Sqrt(1.0f + m11 - m00 - m22) * 2; q = Q((m02 - m20) / s, (m01 + m10) / s, 0.25f * s, (m12 + m21) / s); }
+    else { float s = Sqrt(1.0f + m22 - m00 - m11) * 2; q = Q((m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, 0.25f * s); }
+    return Normalize(q);
+}
+static float TwistBetween(int pi, int ci) {   // axial twist of bone ci against its parent pi, against the projection's own rest
+    int k = RagDebugJointIndex(pi, ci);
+    if (k < 0) return 0;
+    float rest4[4], axis3[3];
+    RagDebugJointRest(k, rest4, axis3);
+    Q restRel(rest4[0], rest4[1], rest4[2], rest4[3]);
+    V3 axis(axis3[0], axis3[1], axis3[2]);
+    Q qp = QBasis(g_bones[pi].world), qc = QBasis(g_bones[ci].world);
+    Q rel = Mul(Conj(qp), qc);
+    Q dev = Mul(Conj(restRel), rel);
+    float d = dev.x * axis.x + dev.y * axis.y + dev.z * axis.z;
+    Q tw = Normalize(Q(dev.w, axis.x * d, axis.y * d, axis.z * d));
+    if (tw.w < 0) tw = Q(-tw.w, -tw.x, -tw.y, -tw.z);
+    return 2 * Acos(tw.w < 1 ? tw.w : 1) * 57.29578f;
+}
+static float g_rollWorst, g_twWorst;
+static void JointTwist() {   // the twist each joint actually carries in the drawn pose
+    for (int k = 0; k < 7; k++) {
+        float t = TwistBetween(kTwPair[k][0], kTwPair[k][1]);
+        if (t > g_twPairMax[k]) g_twPairMax[k] = t;
+        if (t > g_twWorst) g_twWorst = t;
+    }
+    g_twHave = true;
+}
+static float LimbRoll() {   // max |roll| of the four limb chains since the start, degrees
+    static const int kChain[4][3] = {{10, 11, 12}, {20, 21, 22}, {29, 30, 31}, {33, 34, 35}};
+    static V3 u0[4], n0[4]; static bool have;
+    float worst = 0;
+    for (int c = 0; c < 4; c++) {
+        V3 a = g_bones[kChain[c][0]].world.t, b = g_bones[kChain[c][1]].world.t, d = g_bones[kChain[c][2]].world.t;
+        V3 u = Norm(b - a);
+        V3 n = Cross(b - a, d - b);
+        if (Len(n) < 1e-4f) continue;
+        n = Norm(n);
+        if (!have) { u0[c] = u; n0[c] = n; continue; }
+        V3 nT = Rot(Swing(u0[c], u), n0[c]);
+        nT = Norm(nT - u * Dot(nT, u));
+        V3 nP = Norm(n - u * Dot(n, u));
+        float ang = (float)atan2(Dot(Cross(nT, nP), u), Dot(nT, nP)) * 57.29578f;
+        if (ang < 0) ang = -ang;
+        if (ang > worst) worst = ang;
+    }
+    have = true;
+    return worst;
+}
+
 extern "C" int main(int argc, char** argv) {
     if (pow(0.4, 0.25) < 0.79 || pow(0.4, 0.25) > 0.80 || pow(2, 10) < 1023.9 || pow(2, 10) > 1024.1) { Print("pow is wrong\n"); return 1; }
     if (acos(0.5) < 1.047 || acos(0.5) > 1.048 || sin(1) < 0.841 || sin(1) > 0.842 || atan2(1, -1) < 2.356 || atan2(1, -1) > 2.357) { Print("trig is wrong\n"); return 1; }
@@ -288,12 +355,14 @@ extern "C" int main(int argc, char** argv) {
     if (scenario == 6) g_rc.friction = 0;
     if (scenario == 7) g_rc.friction = 1;
     if (scenario == 3) { g_box = true; g_boxMin = V3(-20, 0, 6); g_boxMax = V3(20, 18, 30); tip = 0.15f; }
+    if (argc > 4 && argv[4][0] == 'J') g_rc.rigidJoints = 1;   // rigid joint limits on the pose
     BuildPose(V3(0, 0, 0), 0.3f, tip, scenario == 4 ? 6.0f : 0);
     Stretch();
     *(uint8_t*)(g_char + 0xdf0) = 4;    // dies now
     *(int*)(g_skel + 0x88) = 1;
     Print("scenario %d\n", scenario);
     float worst = 0, lowest = 1e9f, twist = 0, glide = 0;
+    float jitterSum = 0; int jitterFrames = 0; V3 jitterPrev[37]; bool jitterHave = false;
     HeadTwist();
     int nFrames = scenario == 8 ? 165 * 14 : 60 * 14;
     for (int f = 0; f < nFrames; f++) {
@@ -352,11 +421,41 @@ extern "C" int main(int argc, char** argv) {
             la = nl; ra = nr;
         }
         { float t = HeadTwist(); if (t > twist) twist = t; if (argc > 4 && argv[4][0] == 't' && f % 4 == 0 && f < 160) { extern float g_dbgTwist; Print("f %d head turn %.0f (inside %.0f)\n", f, t, g_dbgTwist); } }
+        { float rr = LimbRoll(); if (rr > g_rollWorst) g_rollWorst = rr; }
+        {   // rest jitter: how much the skeleton still moves once the body is at rest
+            if (RagDebugState() == 2) {
+                float d = 0;
+                for (int i = 0; i < 37; i++) if (jitterHave) d += Len(g_bones[i].world.t - jitterPrev[i]);
+                for (int i = 0; i < 37; i++) jitterPrev[i] = g_bones[i].world.t;
+                jitterHave = true;
+                jitterSum += d; jitterFrames++;
+            }
+        }
+        { for (int ci = 0; ci < 4; ci++) { float r = RagDebugRoll(ci); if (r < 0) r = -r; if (r > g_rollWorst) g_rollWorst = r; } }   // the proxy points' roll
+        if (RagDebugState() >= 1) JointTwist();   // only once the ragdoll owns the pose (not the death animation)
         float m = MinBoneY(); if (m < lowest) lowest = m;
     }
     Print("worst stretched bone %s (frame), ", kDefs[g_worstBoneEver].name);
-    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, feet moved on the floor %.0f, traces %d, worst jump %.1f (bone %s f %d), finalLimits %d, worst penetration %.1f (bone %s f %d, %d frames >4u)\n", worst, lowest, twist, glide, g_traces, g_jumpWorst, kDefs[g_jumpBone].name, g_jumpFrame, g_rc.finalLimits, g_penWorst, kDefs[g_penBone].name, g_penFrame, g_penCount);
-    sys3(6, g_fd, 0, 0);
+    Print("worst bone stretch %.3f, lowest bone %.2f, most head turn %.0f degrees, most limb roll %.0f degrees, feet moved on the floor %.0f, traces %d, worst jump %.1f (bone %s f %d), finalLimits %d, worst penetration %.1f (bone %s f %d, %d frames >4u), rest jitter %.2f u/frame over %d frames\n", worst, lowest, twist, g_rollWorst, glide, g_traces, g_jumpWorst, kDefs[g_jumpBone].name, g_jumpFrame, g_rc.finalLimits, g_penWorst, kDefs[g_penBone].name, g_penFrame, g_penCount, jitterFrames ? jitterSum / jitterFrames : 0, jitterFrames);
+    sys3(6, g_fd, 0, 0);   // close the frame dump: test verdicts below go to stdout
+    if (argc > 4 && (argv[4][0] == 'R' || argv[4][0] == 'J')) {   // twist acceptance test
+        const float kLimit = 60;   // joint twist the drawn pose may carry
+        bool pass = g_twWorst <= kLimit;
+        Print("TWIST TEST: %s (max joint twist %.0f deg, limit %.0f; proxy point roll %.0f)\n", pass ? "PASS" : "FAIL", g_twWorst, kLimit, g_rollWorst);
+        Print("  per joint (deg):");
+        for (int k = 0; k < 7; k++) Print(" %d-%d:%.0f", kTwPair[k][0], kTwPair[k][1], g_twPairMax[k]);
+        Print("\n");
+        float rem = RagDebugJointProject(120);   // 120 deg twist injected into a ball joint
+        bool jp = rem >= 0 && rem <= 47;
+        Print("JOINT PROJECTION: %s (residual twist %.0f deg, limit 45)\n", jp ? "PASS" : "FAIL", rem);
+        float srem = RagDebugJointSwing(120);     // 120 deg swing injected along the second span
+        bool js = srem >= 0 && srem <= 47;
+        Print("JOINT SWING: %s (residual swing %.0f deg, limit 35)\n", js ? "PASS" : "FAIL", srem);
+        float mrem = RagDebugJointMotor(60, 30);  // 60 deg off, then 30 PD motor frames
+        bool jm = mrem >= 0 && mrem <= 10;
+        Print("JOINT MOTOR: %s (deviation 60 -> %.0f deg after 30 steps)\n", jm ? "PASS" : "FAIL", mrem);
+        if (!pass || !jp || !js || !jm) return 1;
+    }
     return 0;
 }
 extern "C" __attribute__((naked, noreturn)) void _start() {

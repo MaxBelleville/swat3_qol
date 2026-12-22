@@ -1,0 +1,23 @@
+e scr.color=false
+?e == score-0 probe session ==
+?e Maps follow; the swat.exe image base is the first line (expect 0x400000).
+dm
+dbm swat.exe 0x2610
+dbc "?e ==== HIT 0x402610 ANIMATION_SECTION_LOAD; dbt"
+dbm swat.exe 0x59d0
+dbc "?e ==== HIT 0x4059d0 ENGINE_FRAME_UPDATE; dbt"
+dbm swat.exe 0x1b950
+dbc "?e ==== HIT 0x41b950 WORLD_BLOB_ATTACH; dbt"
+dbm swat.exe 0x25ac0
+dbc "?e ==== HIT 0x425ac0 PROCESS_HUGE_425AC0; dbt"
+dbm swat.exe 0x7cd30
+dbc "?e ==== HIT 0x47cd30 BIG_47CD30; dbt"
+dbm swat.exe 0x87940
+dbc "?e ==== HIT 0x487940 ACTOR_STATE_RENDER; dbt"
+dbm swat.exe 0x8c0f0
+dbc "?e ==== HIT 0x48c0f0 KEY_SWITCH; dbt"
+dbm swat.exe 0x92a80
+dbc "?e ==== HIT 0x492a80 CURSOR_UPDATE; dbt"
+?e == breakpoints armed, continuing ==
+dc
+?e == session ended ==

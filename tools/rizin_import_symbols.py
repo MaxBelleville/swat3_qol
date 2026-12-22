@@ -23,40 +23,10 @@ or inside Cutter: run the same commands from its console, then save.
 """
 import json, pathlib, re, shutil, subprocess, sys
 
+from swat_syms import load_symbols
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "shared" / "swat_symbols.h"
 OUT = ROOT / "tools" / "rizin_import_symbols.rz"
-
-
-def load_symbols():
-    text = HEADER.read_text()
-    vals, comments = {}, {}
-    for line in text.splitlines():
-        m = re.search(r"static const uintptr_t (\w+) = ([^;]+);(.*)", line)
-        if m:
-            if m.group(1) in vals:
-                raise SystemExit(
-                    f"duplicate symbol in swat_symbols.h: {m.group(1)} "
-                    f"({vals[m.group(1)]} vs {m.group(2).strip()}) - "
-                    "rename one before generating the import script"
-                )
-            vals[m.group(1)] = m.group(2).strip()
-            comments[m.group(1)] = m.group(3).strip().lstrip("/").strip()
-
-    def resolve(name, seen=()):
-        if name in seen:
-            raise ValueError(f"symbol cycle: {name}")
-        expr = vals[name]
-        m = re.fullmatch(r"(0x[0-9a-fA-F]+)", expr)
-        if m:
-            return int(expr, 16)
-        m = re.fullmatch(r"(\w+)(?:\s*\+\s*(0x[0-9a-fA-F]+|\d+))?", expr)
-        if m:
-            base = resolve(m.group(1), seen + (name,))
-            return base + (int(m.group(2), 0) if m.group(2) else 0)
-        raise ValueError(f"cannot resolve {name} = {expr!r}")
-
-    return vals, comments, {n: resolve(n) for n in vals}
 
 
 def _run(rizin, project, exe, lines):
@@ -140,7 +110,10 @@ def build_lines(vals, comments, syms):
     renamed_at = set()
     for name in vals:  # header order: primary alias first
         addr = syms[name]
-        if name.startswith("SWAT_FN_") and addr not in renamed_at:
+        # Function rename: SWAT_FN_* legacy names, plus bare descriptive
+        # names (post-2026-12-17 policy: new function names carry no prefix).
+        # Other SWAT_* symbols (SWAT_G_, SWAT_SITE, ...) are flag-only.
+        if (name.startswith("SWAT_FN_") or not name.startswith("SWAT_")) and addr not in renamed_at:
             lines.append(f"s 0x{addr:x}; afr {name}")
             renamed_at.add(addr)
             if comments.get(name):

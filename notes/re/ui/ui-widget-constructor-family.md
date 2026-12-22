@@ -2,6 +2,8 @@
 
 ## Factory evidence
 
+The follow-up destructor/callback pass for `0x537000–0x547000` is documented in [widget-continuation-537000.md](widget-continuation-537000.md), including the vptr cleanup pairs and container layout callbacks.
+
 The class factory at `0x526a50` dispatches its class-name tags to concrete widget construction paths. The named paths in this batch are:
 
 | Factory tag | Entry | Result |

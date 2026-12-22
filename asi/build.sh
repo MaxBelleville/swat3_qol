@@ -7,6 +7,7 @@ cd "$(dirname "$0")"
 W=/home/claude/deps/wcc; L=/home/claude/deps/sysroot32/lib; RT=/home/claude/deps/rt
 [ -x $W ] || sh ../tools/setup-toolchain.sh
 mkdir -p build
+python3 ../tools/gen_trace_symbols.py
 llvm-windres -O coff --target=pe-i386 asi.rc -o build/asi_res.o
 OBJS=""
 for f in src/*.cpp; do

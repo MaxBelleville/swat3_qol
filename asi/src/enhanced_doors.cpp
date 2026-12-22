@@ -2,7 +2,7 @@
 // scroll-wheel moves a single regular door in 12 steps while it is the
 // Use target. All peers must run this. MSVC naked gateways rewritten as
 // GAS stubs with plain symbols (our call sites, exact register/stack
-// states reproduced). See notes/enhanced-decomp-findings.md "Doors".
+// states reproduced). See notes/re/catalog/enhanced-decomp-findings.md "Doors".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>

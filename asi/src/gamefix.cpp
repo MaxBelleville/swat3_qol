@@ -37,11 +37,13 @@ static bool Bytes(uintptr_t addr, const void* expect, size_t n) { return Readabl
 static void PatchMenuResolution();
 
 // ---- Last Resort mount toggle -----------------------------------------------------------------
-// [LastResort] Enabled in swat3d11.ini: 1 mounts the mod, 0 unmounts it, -1 (default) leaves
-// Swat.ini exactly as the launcher left it. Mirrors the Last Resort launcher's own model
-// (see Other Projects/swat-launcher): mount only the ONE res file for the effective menu
-// tier (original->00.res, 800->01.res, 1366->02.res, 1920->03.res) right after ./, and put
-// the newest Mods\*resort*.zip (by file name, so revisions keep working) in Mods=.
+// [LastResort] Enabled in swat3d11.ini: 1 mounts the mod, 0 unmounts it. The ASI
+// always manages Swat.ini while it runs (the launcher's mount setting is only
+// authoritative when the ASI is not loaded). Mirrors the Last Resort launcher's
+// own model (see Other Projects/swat-launcher): mount only the ONE res file for
+// the effective menu tier (original->00.res, 800->01.res, 1366->02.res,
+// 1920->03.res) right after ./, and put the newest Mods\*resort*.zip (by file
+// name, so revisions keep working) in Mods=.
 // Runs in GameFixEarly, before the engine reads Swat.ini.
 static bool TokResort(const char* tok) {
     char low[MAX_PATH];
@@ -836,20 +838,8 @@ static void InstallFovPatch() {
 // still starts its movies with no ASI present. The transcoded-movie proxy itself also
 // lives in the renderer now: movieproxy.cpp.)
 
-// ---- 32-bit surfaces: bypass the game's 16-bit display-mode check ----------------------------
-// FUN_0055bc80 ends with cmp eax,0x10 / jz +0x10 (GetDisplayMode bit count vs 16) and an error
-// box ("Sorry, this program requires %d-bit color mode.") otherwise - but then returns 1
-// anyway, and the caller proceeds into a null deref. With Surface32Bit on we report 32-bit
-// modes, so always take the skip branch (JZ 0x74 -> JMP 0xeb, same rel8 offset).
-static void Patch16BitCheck() {
-    static const uint8_t orig[5] = {0x83, 0xf8, 0x10, 0x74, 0x10};    // cmp eax,0x10; jz +0x10
-    static const uint8_t patched[5] = {0x83, 0xf8, 0x10, 0xeb, 0x10}; // cmp eax,0x10; jmp +0x10
-    if (!Bytes(SWAT_SITE_16BIT_CHECK, orig, 5)) {
-        Log("16-bit check: this swat.exe build is not recognised - 32-bit surfaces may fail to start");
-        return;
-    }
-    if (Patch(SWAT_SITE_16BIT_CHECK, orig, patched, 5)) Log("16-bit check: bypassed for 32-bit surfaces (experimental)");
-}
+// (Surface32Bit was removed 2026-12-20: 32-bit display surfaces are not viable -
+// see notes/re/renderer/16bit-color-sites.md. Patch16BitCheck went with it.)
 
 // ---- lightmap32: dword page writes in FUN_0057f910's converter loop --------------------------
 // The main sample->page loop (entry SWAT_SITE_LM32_LOOP_ENTRY) packs 565 ushorts at 2-byte stride using engine
@@ -975,6 +965,322 @@ static void PatchLightmap32() {
     lmPatched = true;
     lmBuilt = true;
     Log("lightmap32: page converter loop patched to conditional 8888 dword writes (experimental)");
+}
+
+// ---- texture32: 8888 writes in the exe's CPU texture converters (entry detours) ----------------
+// The five locked-copy converters pack texels as ushorts through the engine format globals:
+// 0x584200 BMP24-A, 0x584320 BMP8-A, 0x584530 TGA32, 0x585240 BMP24-B, 0x585360 BMP8-B; the
+// class-B mip generator (slot +0x38) box-filters ushorts the same way.
+// With Texture32Bit on, the frontend creates diffuse texture surfaces as 8888 and registers
+// their bases (g_tex32Bases). Each converter entry is detoured to a replacement below: it
+// locks the surface, dword-writes 8888 texels when the lock base is registered, and otherwise
+// falls back to a trampoline holding the original prologue (byte-identical 565 behaviour).
+// Lightmap pages are never forced 8888 (the frontend skips 128x128) - the cave above handles
+// them. The game's mip generation still assumes 16-bit; the frontend does not force textures
+// in lowres/mip mode (engine+0x39c). See notes/re/renderer/16bit-color-sites.md.
+typedef void* (__thiscall *Tex32LockFn)(void*);
+typedef void (__thiscall *Tex32UnlockFn)(void*);
+typedef void (__thiscall *Tex32DimsFn)(void*, uint32_t*, uint32_t*, uint32_t*);
+typedef void (__thiscall *Tex32BmpFn)(void*, const uint8_t*, const uint8_t*);
+typedef void (__thiscall *Tex32TgaFn)(void*, const uint8_t*, int, int);
+static uint32_t g_tex32BasesAddr, g_tex32CountAddr;
+static void* g_tex32Orig[6];   // trampolines: 0 BMP24-A, 1 BMP8-A, 2 TGA32, 3 BMP24-B, 4 BMP8-B, 5 mip generation
+
+static bool Tex32Registered(const void* bits) {
+    if (!g_tex32BasesAddr || !bits) return false;
+    const uint32_t* bases = (const uint32_t*)g_tex32BasesAddr;
+    uint32_t n = *(const uint32_t*)g_tex32CountAddr;
+    uint32_t b = (uint32_t)(uintptr_t)bits;
+    for (uint32_t i = 0; i < n; i++)
+        if (bases[i] == b) return true;
+    return false;
+}
+
+static uint8_t* Tex32Lock(void* self) {
+    return (uint8_t*)((Tex32LockFn)(uintptr_t)SWAT_FN_SURFACE_LOCK_56B160)(self);
+}
+
+static void Tex32Unlock(void* self) {
+    ((Tex32UnlockFn)(uintptr_t)SWAT_FN_SURFACE_UNLOCK_56B1C0)(self);
+}
+
+static uint32_t (*g_menu32Flip)(uint32_t);   // renderer API v7: flip surface to 8888, returns new base or 0
+static void Tex32ResolveMenuFlip() {
+    if (!g_menu32Flip && g_qolApi && g_qolApi->version >= 7)
+        g_menu32Flip = (uint32_t (*)(uint32_t))(uintptr_t)g_qolApi->menu32Flip;
+}
+static bool Tex32IsSprite(const void* obj) { return obj && *(void***)obj == (void*)SWAT_VT_SPRITE; }
+// Menu art only: while a mission (or its loading world) is active the engine's
+// world/server pointers at +0x4d4/+0x4d8 are set, and sprites there are also
+// written by the font and HUD paths (which assume 565) - flipping them crashed.
+static bool Menu32Allowed() {
+    uint8_t* eng = Readable((void*)SWAT_G_ENGINE, 4) ? *(uint8_t**)SWAT_G_ENGINE : nullptr;
+    return !(eng && Readable(eng + 0x4d4, 8) && (*(uint8_t**)(eng + 0x4d4) || *(uint8_t**)(eng + 0x4d8)));
+}
+
+static void Tex32BmpConvert(void* self, const uint8_t* data, const uint8_t* hdr, bool palette, Tex32BmpFn orig) {
+    uint8_t* bits = Tex32Lock(self);
+    if (!Tex32Registered(bits)) { Tex32Unlock(self); orig(self, data, hdr); return; }
+    uint32_t sw, sh, pitch;
+    ((Tex32DimsFn)(uintptr_t)SWAT_FN_GET_DIMS_56B120)(self, &sw, &sh, &pitch);
+    {   // which converter handles which surface (once per kind+size)
+        static uint32_t seen[32]; static int nSeen;
+        uint32_t sig = (sw << 16) ^ sh ^ (palette ? 0x80000000u : 0);
+        bool dup = false;
+        for (int q = 0; q < nSeen; q++) if (seen[q] == sig) { dup = true; break; }
+        if (!dup && nSeen < 32) {
+            seen[nSeen++] = sig;
+            Log("tex32 conv: %s %ux%u", palette ? "bmp8" : "bmp24", sw, sh);
+        }
+    }
+    int width = *(const int32_t*)(hdr + 4);
+    int height = *(const int32_t*)(hdr + 8);
+    uint32_t rowBytes = (((uint32_t)*(const uint16_t*)(hdr + 14) * (uint32_t)width + 31) >> 3) & ~3u;
+    uint32_t colors = palette ? *(const uint32_t*)(hdr + 0x20) : 0;
+    if (palette && !colors) colors = 256;
+    // A palette can carry alpha in its reserved 4th byte (sprite shadows); only use
+    // it when the file actually has any, otherwise everything would turn invisible.
+    bool palAlpha = false;
+    if (palette) for (uint32_t i = 0; i < colors; i++) if (data[i * 4 + 3]) { palAlpha = true; break; }
+    for (int y = 0; y < height; y++) {
+        // BMP rows are stored bottom-up; palette (8-bit) follows the header at data+colors*4.
+        const uint8_t* src = data + (palette ? (size_t)colors * 4 : 0) + (size_t)(height - 1 - y) * rowBytes;
+        uint32_t* dst = (uint32_t*)(bits + (size_t)y * pitch);
+        for (int x = 0; x < width; x++) {
+            const uint8_t* p = palette ? data + (size_t)src[x] * 4   // palette entry: B,G,R,A
+                                       : src + (size_t)x * 3;        // BMP pixel: B,G,R
+            uint32_t a = palette ? (palAlpha ? (uint32_t)p[3] : 0xffu) : 0xffu;
+            dst[x] = (a << 24) | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0];
+        }
+    }
+    Tex32Unlock(self);
+}
+static void __thiscall Tex32ConvBmp24A(void* self, const uint8_t* d, const uint8_t* h) { Tex32BmpConvert(self, d, h, false, (Tex32BmpFn)g_tex32Orig[0]); }
+static void __thiscall Tex32ConvBmp8A(void* self, const uint8_t* d, const uint8_t* h) { Tex32BmpConvert(self, d, h, true, (Tex32BmpFn)g_tex32Orig[1]); }
+static void __thiscall Tex32ConvBmp24B(void* self, const uint8_t* d, const uint8_t* h) { Tex32BmpConvert(self, d, h, false, (Tex32BmpFn)g_tex32Orig[3]); }
+static void __thiscall Tex32ConvBmp8B(void* self, const uint8_t* d, const uint8_t* h) { Tex32BmpConvert(self, d, h, true, (Tex32BmpFn)g_tex32Orig[4]); }
+
+static void __thiscall Tex32ConvTga32(void* self, const uint8_t* src, int w, int h) {
+    uint8_t* bits = Tex32Lock(self);
+    bool flipped = false, locked = true;
+    if (!Tex32Registered(bits)) {
+        uint32_t nb = 0;
+        if (g_cfg.menu32 && g_menu32Flip && Tex32IsSprite(self) && Menu32Allowed()) {
+            Tex32Unlock(self); locked = false;
+            nb = g_menu32Flip((uint32_t)(uintptr_t)bits);
+            if (nb) { bits = Tex32Lock(self); locked = true; flipped = true; }
+        }
+        if (!locked || !Tex32Registered(bits)) {
+            if (locked) Tex32Unlock(self);
+            ((Tex32TgaFn)g_tex32Orig[2])(self, src, w, h);
+            return;
+        }
+    }
+    uint32_t sw, sh, pitch;
+    ((Tex32DimsFn)(uintptr_t)SWAT_FN_GET_DIMS_56B120)(self, &sw, &sh, &pitch);
+    {   // which converter handles which surface (once per size)
+        static uint32_t seen[32]; static int nSeen;
+        uint32_t sig = (sw << 16) ^ sh;
+        bool dup = false;
+        for (int q = 0; q < nSeen; q++) if (seen[q] == sig) { dup = true; break; }
+        if (!dup && nSeen < 32) { seen[nSeen++] = sig; Log("tex32 conv: tga %ux%u", sw, sh); }
+    }
+    if (flipped) pitch = (uint32_t)w * 4;   // wrapper pitch is stale 565 after a flip
+    for (int y = 0; y < h; y++) {
+        const uint32_t* s = (const uint32_t*)(src + (size_t)y * w * 4);   // TGA row (bottom-up): B,G,R,A
+        uint32_t* d = (uint32_t*)(bits + (size_t)(h - 1 - y) * pitch);
+        // Keep the TGA alpha: 32-bit sprites (shadows, glows) rely on it.
+        for (int x = 0; x < w; x++) d[x] = s[x];
+    }
+    Tex32Unlock(self);
+}
+
+// Mip generation (class-B slot +0x38): 2x2 box filter with ushort reads/writes through the
+// format globals. Replaced format-aware: mip levels are separate surfaces, forced
+// independently (a 256x256 level's 128x128 mip stays 16-bit while its parent is 8888), so
+// read/write formats are decided per surface from the registry. Small sources keep the
+// original Create+Blt path (the frontend's Blt converts formats).
+typedef void (__thiscall *Tex32MipFn)(void*, void*);
+static int Tex32MaskPos(uint32_t m) { int s = 0; while (m && !(m & 1)) { m >>= 1; s++; } return s; }
+static int Tex32MaskBits(uint32_t m) { while (m && !(m & 1)) m >>= 1; int s = 0; while (m & 1) { m >>= 1; s++; } return s; }
+static uint32_t Tex32Expand(uint32_t v, int bits) {
+    if (!bits) return 255;
+    if (bits >= 8) return v >> (bits - 8);
+    uint32_t r = v << (8 - bits);
+    for (int b = bits; b < 8; b += bits) r |= r >> bits;
+    return r & 255;
+}
+static void __thiscall Tex32ConvMipGen(void* self, void* srcObj) {
+    uint32_t sw, sh, spitch;
+    ((Tex32DimsFn)(uintptr_t)SWAT_FN_GET_DIMS_56B120)(srcObj, &sw, &sh, &spitch);
+    if (sw < 16) { ((Tex32MipFn)g_tex32Orig[5])(self, srcObj); return; }   // original Create+Blt path
+    uint8_t* pe = *(uint8_t**)SWAT_G_PENGINE;
+    uint32_t mr = *(uint32_t*)(pe + 0x14), mb = *(uint32_t*)(pe + 0x18), mg = *(uint32_t*)(pe + 0x1c);
+    int shR = *(int*)(pe + 0x20) & 31, shB = *(int*)(pe + 0x24) & 31, shG = *(int*)(pe + 0x28) & 31;
+    typedef void (__thiscall *Tex32SlotFn)(void*);
+    ((Tex32SlotFn)(*(void***)self)[10])(self);   // release any existing dest surface (slot +0x28)
+    int flag = (*(const uint8_t*)((const uint8_t*)srcObj + 0x16) & 8) >> 3;
+    typedef void (__thiscall *Tex32CreateFn)(void*, int, int, int);
+    ((Tex32CreateFn)(*(void***)self)[11])(self, (int)(sw / 2), (int)(sh / 2), flag);   // slot +0x2c
+    uint8_t* srcBits = Tex32Lock(srcObj);
+    uint8_t* dstBits = Tex32Lock(self);
+    bool src32 = Tex32Registered(srcBits), dst32 = Tex32Registered(dstBits);
+    // Unregistered sources keep their class format: class B is 565 (display globals),
+    // class A is ARGB4444 (texture globals). The vtable tells them apart.
+    bool src4444 = !src32 && *(void***)srcObj == (void*)SWAT_VT_TEXBITMAP_4444;
+    uint32_t dw, dh, dpitch;
+    ((Tex32DimsFn)(uintptr_t)SWAT_FN_GET_DIMS_56B120)(self, &dw, &dh, &dpitch);
+    int sbpp = src32 ? 4 : 2, dbpp = dst32 ? 4 : 2;
+    for (uint32_t y = 0; y < dh; y++) {
+        for (uint32_t x = 0; x < dw; x++) {
+            int r = 0, g = 0, b = 0;
+            for (int dy = 0; dy < 2; dy++) for (int dx = 0; dx < 2; dx++) {
+                const uint8_t* p = srcBits + (size_t)(2 * y + dy) * spitch + (size_t)(2 * x + dx) * sbpp;
+                if (src32) {
+                    uint32_t v = *(const uint32_t*)p;
+                    r += (v >> 16) & 255; g += (v >> 8) & 255; b += v & 255;
+                } else if (src4444) {
+                    uint32_t v = *(const uint16_t*)p;
+                    r += ((v >> 8) & 15) * 17; g += ((v >> 4) & 15) * 17; b += (v & 15) * 17;
+                } else {
+                    uint32_t v = *(const uint16_t*)p;
+                    r += (int)Tex32Expand((v & mr) >> Tex32MaskPos(mr), Tex32MaskBits(mr));
+                    g += (int)Tex32Expand((v & mg) >> Tex32MaskPos(mg), Tex32MaskBits(mg));
+                    b += (int)Tex32Expand((v & mb) >> Tex32MaskPos(mb), Tex32MaskBits(mb));
+                }
+            }
+            uint8_t* d = dstBits + (size_t)y * dpitch + (size_t)x * dbpp;
+            if (dst32) *(uint32_t*)d = 0xff000000u | ((uint32_t)(r >> 2) << 16) | ((uint32_t)(g >> 2) << 8) | (uint32_t)(b >> 2);
+            else *(uint16_t*)d = (uint16_t)(((r >> 2) << shR & (int)mr) | ((g >> 2) << shG & (int)mg) | ((b >> 2) >> shB & (int)mb));
+        }
+    }
+    Tex32Unlock(srcObj);
+    Tex32Unlock(self);
+}
+
+struct Tex32ConvInfo { uintptr_t addr; const char* name; uint8_t orig[8]; int len; void* repl; int slot; };
+static void PatchTexture32() {
+    if (!g_qolApi || g_qolApi->version < 6) { Log("texture32: renderer API v6 unavailable - texture converters left unchanged"); return; }
+    g_tex32BasesAddr = g_qolApi->tex32BasesAddr();
+    g_tex32CountAddr = g_qolApi->tex32CountAddr();
+    Tex32ResolveMenuFlip();   // for the TGA sprite flip below (Menu32Bit)
+    static const Tex32ConvInfo convs[] = {
+        {SWAT_SITE_TEX32_BMP24_A, "BMP 24-bit converter (class A)", {0x83, 0xec, 0x1c, 0x53, 0x8b, 0x5c, 0x24, 0x28}, 8, (void*)Tex32ConvBmp24A, 0},
+        {SWAT_SITE_TEX32_BMP8_A, "BMP 8-bit converter (class A)", {0x83, 0xec, 0x24, 0x53, 0x8b, 0x5c, 0x24, 0x30}, 8, (void*)Tex32ConvBmp8A, 1},
+        {SWAT_SITE_TEX32_TGA32, "TGA 32-bit converter", {0x6a, 0xff, 0x68, 0xc8, 0x03, 0x65, 0x00, 0x00}, 7, (void*)Tex32ConvTga32, 2},
+        {SWAT_SITE_TEX32_BMP24_B, "BMP 24-bit converter (class B)", {0x83, 0xec, 0x1c, 0x53, 0x55, 0x56, 0x57, 0x00}, 7, (void*)Tex32ConvBmp24B, 3},
+        {SWAT_SITE_TEX32_BMP8_B, "BMP 8-bit converter (class B)", {0x83, 0xec, 0x24, 0x53, 0x8b, 0x5c, 0x24, 0x30}, 8, (void*)Tex32ConvBmp8B, 4},
+        {SWAT_SITE_TEX32_MIPGEN, "mip generation (class B)", {0x83, 0xec, 0x3c, 0x53, 0x56, 0x00, 0x00, 0x00}, 5, (void*)Tex32ConvMipGen, 5},
+    };
+    int ok = 0;
+    for (const Tex32ConvInfo& c : convs) {
+        if (!Bytes(c.addr, c.orig, c.len)) { Log("texture32: %s entry bytes not recognised - left unchanged", c.name); continue; }
+        uint8_t* tramp = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+        if (!tramp) { Log("texture32: trampoline allocation failed"); continue; }
+        memcpy(tramp, c.orig, c.len);
+        tramp[c.len] = 0xe9;
+        *(int32_t*)(tramp + c.len + 1) = (int32_t)((c.addr + c.len) - (uintptr_t)(tramp + c.len + 5));
+        FlushInstructionCache(GetCurrentProcess(), tramp, c.len + 5);
+        uint8_t patch[8] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+        *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)c.repl - (c.addr + 5));
+        g_tex32Orig[c.slot] = tramp;
+        if (Patch(c.addr, c.orig, patch, c.len)) ok++;
+        else Log("texture32: %s detour failed", c.name);
+    }
+    if (ok) Log("texture32: %d of 6 texture sites patched for 8888 writes (experimental)", ok);
+}
+
+// ---- menu32: 8888 sprite surfaces via the sprite BMP loaders -----------------------------------
+// Sprite objects (SWAT_VT_SPRITE) load menu/briefing bitmaps through their own converter
+// copies (0x586440 BMP24, 0x5865d0 BMP8; dispatcher 0x586360) that pack 565 ushorts through
+// the display globals and set the magenta colour key when the first texel is magenta. With
+// Menu32Bit on, the replacements flip the surface to 8888 in the frontend first (menu32Flip
+// API), dword-write, replicate the magenta detection on the source pixel, and set the key
+// through the same vtable slot (the frontend translates 0xf800f8 to 8888 magenta). Display
+// surfaces stay 565. Fonts are untouched (their packer never goes through these loaders).
+typedef void (__thiscall *Menu32ConvFn)(void*, const uint8_t*, const uint8_t*);
+static void* g_menu32Orig[2];   // trampolines: 0 BMP24, 1 BMP8
+
+static void Menu32BmpConvert(void* self, const uint8_t* data, const uint8_t* hdr, bool palette, Menu32ConvFn orig) {
+    uint8_t* bits = Tex32Lock(self);
+    bool locked = true;
+    if (!Tex32Registered(bits) && g_cfg.menu32 && g_menu32Flip && Menu32Allowed()
+        && *(const int32_t*)(hdr + 4) >= 128 && *(const int32_t*)(hdr + 8) >= 128) {   // large art only: text strips stay 565
+        Tex32Unlock(self); locked = false;
+        uint32_t nb = g_menu32Flip((uint32_t)(uintptr_t)bits);
+        if (nb) { bits = Tex32Lock(self); locked = true; }
+    }
+    if (!Tex32Registered(bits)) {
+        if (locked) Tex32Unlock(self);
+        orig(self, data, hdr);
+        return;
+    }
+    // the wrapper's cached dims/pitch came from the 16-bit surface: keep them consistent
+    int width = *(const int32_t*)(hdr + 4);
+    int height = *(const int32_t*)(hdr + 8);
+    *(uint16_t*)((uint8_t*)self + 0x14) = (uint16_t)(width * 4);
+    *(uint16_t*)((uint8_t*)self + 0x16) &= 0xfffe;   // sprite loaders clear their colour-key flag
+    uint32_t rowBytes = (((uint32_t)*(const uint16_t*)(hdr + 14) * (uint32_t)width + 31) >> 3) & ~3u;
+    uint32_t colors = palette ? *(const uint32_t*)(hdr + 0x20) : 0;
+    if (palette && !colors) colors = 256;
+    uint8_t* pe = *(uint8_t**)SWAT_G_PENGINE;
+    uint32_t mr = *(uint32_t*)(pe + 0x14), mb = *(uint32_t*)(pe + 0x18), mg = *(uint32_t*)(pe + 0x1c);
+    int shR = *(int*)(pe + 0x20) & 31, shB = *(int*)(pe + 0x24) & 31, shG = *(int*)(pe + 0x28) & 31;
+    bool isMagenta = false;
+    if (width > 0 && height > 0) {
+        const uint8_t* fp = palette
+            ? data + (size_t)data[(size_t)colors * 4 + (size_t)(height - 1) * rowBytes] * 4
+            : data + (size_t)(height - 1) * rowBytes;
+        uint32_t firstPack = ((uint32_t)(fp[2] << shR) & mr) | ((uint32_t)(fp[1] << shG) & mg) | ((uint32_t)(fp[0] >> shB) & mb);
+        uint32_t magentaPack = ((0xf8u << shR) & mr) | ((0xf8u >> shB) & mb);
+        isMagenta = (uint16_t)firstPack == (uint16_t)magentaPack;
+    }
+    uint32_t dstPitch = (uint32_t)width * 4;   // frontend pitch for 8888 (wrapper pitch may be stale)
+    for (int y = 0; y < height; y++) {
+        const uint8_t* src = data + (palette ? (size_t)colors * 4 : 0) + (size_t)(height - 1 - y) * rowBytes;
+        uint32_t* dst = (uint32_t*)(bits + (size_t)y * dstPitch);
+        for (int x = 0; x < width; x++) {
+            const uint8_t* p = palette ? data + (size_t)src[x] * 4 : src + (size_t)x * 3;
+            dst[x] = 0xff000000u | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0];
+        }
+    }
+    Tex32Unlock(self);
+    if (isMagenta) {
+        *(uint16_t*)((uint8_t*)self + 0x16) |= 1;
+        typedef void (__thiscall *SetKeyFn)(void*, uint32_t);
+        ((SetKeyFn)(*(void***)self)[5])(self, 0xf800f8);
+    }
+}
+
+static void __thiscall Tex32ConvMenuBmp24(void* self, const uint8_t* d, const uint8_t* h) { Menu32BmpConvert(self, d, h, false, (Menu32ConvFn)g_menu32Orig[0]); }
+static void __thiscall Tex32ConvMenuBmp8(void* self, const uint8_t* d, const uint8_t* h) { Menu32BmpConvert(self, d, h, true, (Menu32ConvFn)g_menu32Orig[1]); }
+
+struct Menu32ConvInfo { uintptr_t addr; const char* name; uint8_t orig[8]; int len; void* repl; int slot; };
+static void PatchMenu32() {
+    if (!g_qolApi || g_qolApi->version < 7) { Log("menu32: renderer API v7 unavailable - sprite loaders left unchanged"); return; }
+    Tex32ResolveMenuFlip();
+    g_tex32BasesAddr = g_qolApi->tex32BasesAddr();   // Tex32Registered needs these even when Texture32Bit is off
+    g_tex32CountAddr = g_qolApi->tex32CountAddr();
+    static const Menu32ConvInfo convs[] = {
+        {SWAT_SITE_MENU32_BMP24, "sprite BMP 24-bit converter", {0x83, 0xec, 0x24, 0x53, 0x55, 0x56, 0x57, 0x00}, 7, (void*)Tex32ConvMenuBmp24, 0},
+        {SWAT_SITE_MENU32_BMP8, "sprite BMP 8-bit converter", {0x83, 0xec, 0x2c, 0x53, 0x8b, 0x5c, 0x24, 0x38}, 8, (void*)Tex32ConvMenuBmp8, 1},
+    };
+    int ok = 0;
+    for (const Menu32ConvInfo& c : convs) {
+        if (!Bytes(c.addr, c.orig, c.len)) { Log("menu32: %s entry bytes not recognised - left unchanged", c.name); continue; }
+        uint8_t* tramp = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+        if (!tramp) { Log("menu32: trampoline allocation failed"); continue; }
+        memcpy(tramp, c.orig, c.len);
+        tramp[c.len] = 0xe9;
+        *(int32_t*)(tramp + c.len + 1) = (int32_t)((c.addr + c.len) - (uintptr_t)(tramp + c.len + 5));
+        FlushInstructionCache(GetCurrentProcess(), tramp, c.len + 5);
+        uint8_t patch[8] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+        *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)c.repl - (c.addr + 5));
+        g_menu32Orig[c.slot] = tramp;
+        if (Patch(c.addr, c.orig, patch, c.len)) ok++;
+        else Log("menu32: %s detour failed", c.name);
+    }
+    if (ok) Log("menu32: %d of 2 sprite converters patched for 8888 writes (experimental)", ok);
 }
 
 void GameFixApplyDrawDistance() { PatchDrawDistance(); }
@@ -1359,8 +1665,9 @@ void GameFixInstall() {
         Log("arguments: -screensize %dx%d (native display size)", g_cfg.argSSW, g_cfg.argSSH);
     }
     InstallFovPatch();   // no-op unless Misc kept a field of view (fov is zeroed otherwise)
-    if (g_cfg.visualPatches && g_cfg.surface32) Patch16BitCheck();   // needed for 32-bit surfaces even if game fixes are off
     if (g_cfg.visualPatches && g_cfg.lightmap32) PatchLightmap32();  // page converter loop must match the flipped surfaces
+    if (g_cfg.visualPatches && g_cfg.texture32) PatchTexture32();    // diffuse texture converters (8888)
+    if (g_cfg.visualPatches && g_cfg.menu32) PatchMenu32();          // sprite/menu bitmap converters (8888)
     if (g_cfg.gameplay) {   // chord machinery (keybind labels, cfg save, capture messages)
         PatchKeybindDisplay();
         PatchBucketGuard();

@@ -24,6 +24,14 @@ swat*.exe
 ragdoll/tests/out/
 tools/soak-runs/
 
+# Generated from shared/symbols/ - rebuild with tools/export_map.py or
+# tools/rizin_import_symbols.py instead of committing them
+tools/swat.map
+tools/swat.windbg
+tools/swat_symbols.txt
+tools/rizin_import_symbols.rz
+tools/__pycache__/
+
 # Transcoded movies (regenerate with tools/transcode_movies.py; shipped as a zip)
 renderer/dist/movies/
 

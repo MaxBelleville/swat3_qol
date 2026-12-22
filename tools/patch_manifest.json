@@ -233,13 +233,6 @@
    "expect": "e884e30100"
   },
   {
-   "name": "gamefix.16bit_check",
-   "symbol": "SWAT_SITE_16BIT_CHECK",
-   "address": "0x55bd55",
-   "length": 5,
-   "expect": "83f8107410"
-  },
-  {
    "name": "gamefix.keybind_prologue",
    "symbol": "SWAT_FN_TEXT_SET",
    "address": "0x460fa0",
@@ -308,6 +301,62 @@
    "address": "0x57fc4e",
    "length": 8,
    "expect": "8d3c50a148046b00"
+  },
+  {
+   "name": "tex32.bmp24_a",
+   "symbol": "SWAT_SITE_TEX32_BMP24_A",
+   "address": "0x584200",
+   "length": 8,
+   "expect": "83ec1c538b5c2428"
+  },
+  {
+   "name": "tex32.bmp8_a",
+   "symbol": "SWAT_SITE_TEX32_BMP8_A",
+   "address": "0x584320",
+   "length": 8,
+   "expect": "83ec24538b5c2430"
+  },
+  {
+   "name": "tex32.tga32",
+   "symbol": "SWAT_SITE_TEX32_TGA32",
+   "address": "0x584530",
+   "length": 7,
+   "expect": "6aff68c8036500"
+  },
+  {
+   "name": "tex32.bmp24_b",
+   "symbol": "SWAT_SITE_TEX32_BMP24_B",
+   "address": "0x585240",
+   "length": 7,
+   "expect": "83ec1c53555657"
+  },
+  {
+   "name": "tex32.bmp8_b",
+   "symbol": "SWAT_SITE_TEX32_BMP8_B",
+   "address": "0x585360",
+   "length": 8,
+   "expect": "83ec24538b5c2430"
+  },
+  {
+   "name": "tex32.mipgen",
+   "symbol": "SWAT_SITE_TEX32_MIPGEN",
+   "address": "0x5855f0",
+   "length": 5,
+   "expect": "83ec3c5356"
+  },
+  {
+   "name": "menu32.bmp24",
+   "symbol": "SWAT_SITE_MENU32_BMP24",
+   "address": "0x586440",
+   "length": 7,
+   "expect": "83ec2453555657"
+  },
+  {
+   "name": "menu32.bmp8",
+   "symbol": "SWAT_SITE_MENU32_BMP8",
+   "address": "0x5865d0",
+   "length": 8,
+   "expect": "83ec2c538b5c2438"
   },
   {
    "name": "gamefix.setmode_slot",
@@ -462,6 +511,20 @@
    "address": "0x5591df",
    "length": 1,
    "expect": "c3"
+  },
+  {
+   "name": "teamyield.formation_layout",
+   "symbol": "PROCESS_BIG_511710",
+   "address": "0x511710",
+   "length": 5,
+   "expect": "558bec83e4"
+  },
+  {
+   "name": "teamyield.arrival_gate",
+   "symbol": "PROCESS_512230",
+   "address": "0x512230",
+   "length": 5,
+   "expect": "83ec085355"
   }
  ]
 }

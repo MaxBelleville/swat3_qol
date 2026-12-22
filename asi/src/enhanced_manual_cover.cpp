@@ -2,7 +2,7 @@
 // manual_mode_cover.cpp): OfcCoverChoice::Think reimplemented so cover
 // orders cannot write the manual mode directly (bypassing the alert
 // timer). Struct layouts/Fn addresses from the Enhanced decompile —
-// see notes/enhanced-decomp-findings.md "Team modes".
+// see notes/re/catalog/enhanced-decomp-findings.md "Team modes".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>
@@ -16,6 +16,7 @@ typedef double f64;
 
 bool PatchBlockCoverMode(int side, bool dynamic);   // enhanced_manual_mode.cpp
 bool ManualModeEnabled();
+bool QolYieldCoverOverride(void* self, const void* actor);   // qol.cpp (team yield cover override)
 
 struct OfcCoverChoiceActor {
     u8 m_pad000[0xAF4];
@@ -175,14 +176,19 @@ static bool SelectTarget(OfcCoverChoice* self, OfcCoverChoiceTarget** targetSlot
     return true;
 }
 
+int g_manualThinkCalls, g_manualThinkIdle;
+
 static void __thiscall ManualCoverThink(void* selfPtr, float now) {
     OfcCoverChoice* self = (OfcCoverChoice*)selfPtr;
+    g_manualThinkCalls++;
     s8 element = 2;
     if (self->m_actor->m_team >= 5) element = 5;
     OfcCoverChoiceElement* teamElement = &COVER_WORLD->m_elements[element];
     if (teamElement->m_count <= 0) goto idle;
     if (!ElementHasOrder(teamElement, 8)) {
 idle:
+        g_manualThinkIdle++;
+        if (QolYieldCoverOverride(self, self->m_actor)) return;   // team yield in progress: cover-move to the yield point instead of Idle
         ChoiceIdle(self, now);
         return;
     }

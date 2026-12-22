@@ -9,10 +9,11 @@ SWAT 3 QoL / Last Resort enhancement project. Install layout in the game folder:
 | `SWAT3Launcher.exe` | Settings/launcher front-end for the above |
 
 Folders: `renderer/` (ddraw.dll), `asi/` (SwatLastResortASI.asi),
-`launcher/` (SWAT3Launcher.exe), `shared/` (SWAT exe address registry —
-never hard-code a new hex address in code), `tools/` (build toolchain +
-patch-site verifier), `ragdoll/tests/` (offline physics tests),
-`notes/` (reverse-engineering notes and the ASI rework plan).
+`launcher/` (SWAT3Launcher.exe), `shared/` (SWAT exe address registry, split
+by family under `shared/symbols/` — never hard-code a new hex address in
+code), `tools/` (build toolchain, symbol exports + patch-site verifier),
+`ragdoll/tests/` (offline physics tests), `notes/` (reverse-engineering notes
+organized by purpose; see `notes/README.md`).
 
 Builds are cross-compiled in WSL with llvm-mingw (see CLAUDE.md).
 Set `SWAT_EXE=<path to swat.exe>` before building to run the patch-site

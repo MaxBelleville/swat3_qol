@@ -4,7 +4,7 @@
 // ("mIsSiOnX") carries the hidden draw through the game's own 32-byte
 // name fields. GetMaps is replaced via a GAS gateway that captures the
 // caller's registers (the picker dispatch keys on return addresses).
-// See notes/enhanced-decomp-findings.md "Map picker".
+// See notes/re/catalog/enhanced-decomp-findings.md "Map picker".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>

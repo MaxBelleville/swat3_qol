@@ -23,16 +23,36 @@ struct Fmt {
     bool operator==(const Fmt& o) const { return bpp == o.bpp && r == o.r && g == o.g && b == o.b && a == o.a; }
 };
 static const Fmt kFmt565 = {16, 0xf800, 0x07e0, 0x001f, 0};
-static const Fmt kFmt8888 = {32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0};
+// Internal 8888 format; the alpha mask is part of it so 16->32 copies (Blt,
+// menu/lightmap flips) keep the source alpha instead of dropping it.
+static const Fmt kFmt8888 = {32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000};
 extern "C" volatile uint32_t g_lm32Bases[128] = {};   // bits bases of flipped pages (registry searched by gamefix cave2)
 extern "C" volatile uint32_t g_lm32Count = 0;
 extern "C" volatile uint8_t g_lm32DstOn = 0;    // set by cave2 per conversion: 1 = dword path for this surface (cave1 tests it)
 static void* g_lmPages[128];                  // parallel to g_lm32Bases: the Surface* behind each base
 static bool g_lmSuspended = false;            // blmaps auto-suspend: no flipping while set
+extern "C" volatile uint32_t g_tex32Bases[2048] = {};  // bits bases of forced-8888 textures
+                                                       // (Texture32Bit; the ASI's converter
+                                                       // replacements test membership per lock)
+extern "C" volatile uint32_t g_tex32Count = 0;
+static bool Tex32AddBase(uint8_t* bits) {
+    if (!bits || g_tex32Count >= 2048) return false;
+    g_tex32Bases[g_tex32Count++] = (uint32_t)(uintptr_t)bits;
+    return true;
+}
+static void Tex32RemoveBase(uint8_t* bits) {
+    uint32_t b = (uint32_t)(uintptr_t)bits;
+    for (uint32_t i = 0; i < g_tex32Count; i++)
+        if (g_tex32Bases[i] == b) {
+            g_tex32Count--;
+            g_tex32Bases[i] = g_tex32Bases[g_tex32Count];
+            return;
+        }
+}
 // The format for surfaces the game creates without specifying one (and what display-mode
-// queries report). 565 unless the experimental 32-bit-surface option is on.
+// queries report): always 565 (32-bit display surfaces were not viable - see
+// notes/re/renderer/16bit-color-sites.md).
 static Fmt DefaultFmt() {
-    if (g_cfg.surface32) { LogOnce("surf32", "32-bit surfaces on (experimental Surface32Bit=1)"); return kFmt8888; }
     return kFmt565;
 }
 
@@ -91,6 +111,18 @@ struct Conv {
     }
 };
 static Vec<Conv*> g_convs;
+struct Surface; static Vec<Surface*> g_allSurfaces;   // live surfaces (Menu32Bit flip lookup)
+// The game sets its 565 magenta colour key (0xf800f8) on 16-bit surfaces; on a
+// forced/flipped 8888 surface the same key must compare as 8888 magenta.
+static uint32_t Tex32KeyFor(const Fmt& fmt, uint32_t key) {
+    if (fmt.bpp != 32) return key;
+    if (key == 0xf800f8) return 0xff00ffu;
+    if (key <= 0xffff) {   // a 565 pixel value (the game's wrapper converts via the 565 globals)
+        uint32_t r5 = (key >> 11) & 31, g6 = (key >> 5) & 63, b5 = key & 31;
+        return ((r5 << 3) | (r5 >> 2)) << 16 | ((g6 << 2) | (g6 >> 4)) << 8 | ((b5 << 3) | (b5 >> 2));
+    }
+    return key;
+}
 static const Conv& ConvFor(const Fmt& f) {
     for (Conv* c : g_convs) if (c->f == f) return *c;
     Conv* c = new Conv(); c->Init(f); g_convs.push(c);
@@ -113,9 +145,9 @@ enum Kind { K_PRIMARY, K_BACK, K_ZBUF, K_TEX, K_PLAIN };
 static const char* KindName(Kind k) { static const char* n[] = {"primary", "back buffer", "z-buffer", "texture", "plain"}; return n[k]; }
 
 static DDraw* g_dd;
-static struct { int frames, draws, uploads, getdc, locks, reads; } g_stats;
+static struct { int frames, draws, uploads, getdc, locks, reads; double drawMs, uploadMs, presentMs, asiMs; } g_stats;
 // per frame, to explain long pauses: what happened and how long the renderer itself took
-static struct { int creates, uploads, locks, draws, blts, grabs; double uploadPx, uploadMs, lockMs, bltMs; } g_fr;
+static struct { int creates, uploads, locks, draws, blts, grabs; double uploadPx, uploadMs, lockMs, bltMs, drawMs; } g_fr;
 static double NowMs() { static LARGE_INTEGER f = {}; if (!f.QuadPart) QueryPerformanceFrequency(&f); LARGE_INTEGER c; QueryPerformanceCounter(&c); return c.QuadPart * 1000.0 / f.QuadPart; }
 static const uint32_t kDcBlank = 0x010203;
 static int g_lockLogged = 0;    // "nothing drawn here" colour for GDI text on the screen
@@ -252,6 +284,9 @@ struct Surface : IDirectDrawSurface4Stub {
     uint8_t* bits = nullptr; int pitch = 0;
     bool hasKey = false; uint32_t keyLo = 0, keyHi = 0;
     bool lmFlipped = false;   // Lightmap32Bit: page flipped to 8888 at first stage-1 bind
+    bool tex32Registered = false;  // Texture32Bit: base in g_tex32Bases (removed in ~Surface)
+    int aZ = -1, aF = 0, aM = 0;   // last alpha scan of the texel data (-1 = not scanned)
+    uint8_t* menuOldBits = nullptr;  // Menu32Bit: pre-flip pixels, freed with the surface (never mid-operation)
     // GPU copies: bit 0 = colour key applied, bit 1 = the format's own alpha used
     be::Tex* gpu[4] = {}; bool dirty[4] = {true, true, true, true};
     Surface* attached = nullptr;          // primary -> back buffer, back buffer -> z-buffer
@@ -267,8 +302,11 @@ struct Surface : IDirectDrawSurface4Stub {
         f3.s = this; f7.s = this; tex.s = this;
         pitch = ((w * fmt.bpp / 8) + 3) & ~3;
         if (k == K_TEX || k == K_PLAIN || k == K_ZBUF) bits = (uint8_t*)calloc((size_t)pitch * (h > 0 ? h : 1), 1);
+        g_allSurfaces.push(this);
     }
     ~Surface() {
+        for (int i = 0; i < (int)g_allSurfaces.size(); i++)
+            if (g_allSurfaces[i] == this) { g_allSurfaces.erase(i); break; }
         for (auto& t : gpu) if (t) be::TexDestroy(t);
         if (lmFlipped && bits) {   // unregister flipped base (address may be reused later)
             uint32_t b = (uint32_t)(uintptr_t)bits;
@@ -280,6 +318,8 @@ struct Surface : IDirectDrawSurface4Stub {
                     break;
                 }
         }
+        if (tex32Registered && bits) Tex32RemoveBase(bits);   // address may be reused later
+        free(menuOldBits);
         free(bits); free(screenSnap);
         if (dc) { SelectObject(dc, dcOld); DeleteObject(dib); DeleteDC(dc); }
         if (attached && attached->owner == this) { attached->owner = nullptr; attached->Release(); }
@@ -289,10 +329,75 @@ struct Surface : IDirectDrawSurface4Stub {
     bool Screen() const { return kind == K_PRIMARY || kind == K_BACK; }
     void Changed() { for (auto& d : dirty) d = true; uniq++; }
 
+    // Menu32Bit: convert this 16-bit surface to 8888 in place and register its base
+    // for the patched converters. Already-8888 counts as success when registered.
+    bool FlipTo8888() {
+        if (!bits || w <= 0 || h <= 0 || Screen() || kind == K_ZBUF) return false;
+        if (fmt.bpp == 32) {
+            if (!tex32Registered && Tex32AddBase(bits)) tex32Registered = true;
+            return tex32Registered;
+        }
+        if (fmt.bpp != 16 || g_tex32Count >= 2048) return false;
+        int newPitch = ((w * 4) + 3) & ~3;
+        uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * (size_t)h, 1);
+        if (!nb) return false;
+        const Conv& c = ConvFor(fmt);
+        int ob = fmt.bpp / 8;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                WritePx(nb + (size_t)y * newPitch + (size_t)x * 4, 32, c.ToARGB(ReadPx(bits + (size_t)y * pitch + (size_t)x * ob, fmt.bpp)));
+        free(menuOldBits);   // the game may still hold a pointer into the pre-flip pixels: keep them alive
+        menuOldBits = bits;
+        bits = nb; pitch = newPitch; fmt = kFmt8888;
+        if (Tex32AddBase(bits)) tex32Registered = true;
+        Changed();
+        LogOnce("menuflip", "Menu32Bit: sprite surface flipped to 8888");
+        return tex32Registered;
+    }
+
     // ---- GPU copy for drawing ----
     be::Tex* Gpu(bool keyed, bool formatAlpha) {
         if (Screen() || !bits || w <= 0 || h <= 0) return nullptr;
-        if (!fmt.a) formatAlpha = false;
+        // A texture32-forced surface has no alpha mask in its format, but the
+        // data may still carry a real mask. Registered surfaces are trusted;
+        // others keep alpha only when the pixels actually have a mask (both
+        // transparent and opaque texels), so uninitialised zero-alpha data does
+        // not make a texture invisible.
+        int aZero = 0, aFull = 0, aMid = 0, keyPx = 0;
+        {
+            int bpp0 = fmt.bpp / 8;
+            for (int y = 0; y < h; y++) {
+                const uint8_t* row = bits + (size_t)y * pitch;
+                for (int x = 0; x < w; x++) {
+                    uint32_t p = ReadPx(row + (size_t)x * bpp0, fmt.bpp);
+                    uint32_t pk = fmt.bpp == 32 ? (p & 0xffffffu) : p;
+                    if (hasKey && pk >= keyLo && pk <= keyHi) keyPx++;
+                    if (fmt.bpp == 32) {
+                        uint8_t a = (uint8_t)(p >> 24);
+                        if (a == 0) aZero++; else if (a == 255) aFull++; else aMid++;
+                    }
+                }
+            }
+            static uint32_t seen[32]; static int nSeen;
+            uint32_t sig = ((uint32_t)w << 20) ^ ((uint32_t)h << 8) ^ ((uint32_t)fmt.bpp << 3) ^
+                           (tex32Registered ? 1u : 0) ^ (fmt.a ? 2u : 0) ^ (hasKey ? 4u : 0) ^ (keyed ? 8u : 0);
+            bool dup = false;
+            for (int i = 0; i < nSeen; i++) if (seen[i] == sig) { dup = true; break; }
+            // Only square, potentially-masked surfaces: sprite blobs and icons
+            // are square, font/UI sheets are wide and would flood the log.
+            bool interesting = (w == h) && (hasKey || fmt.bpp == 32 || tex32Registered);
+            if (interesting && !dup && nSeen < 32) {
+                seen[nSeen++] = sig;
+                Log("tex32 alpha: %dx%d bpp=%d reg=%d fmtA=%d key=%d keyed=%d lo=%06x hi=%06x keyPx=%d zero=%d full=%d mid=%d",
+                    w, h, fmt.bpp, tex32Registered ? 1 : 0, fmt.a ? 1 : 0, hasKey ? 1 : 0, keyed ? 1 : 0,
+                    keyLo, keyHi, keyPx, aZero, aFull, aMid);
+            }
+            aZ = aZero; aF = aFull; aM = aMid;
+            if (!fmt.a && fmt.bpp == 32)
+                formatAlpha = formatAlpha && (tex32Registered || aMid > 0 || (aZero > 0 && aFull > 0));
+            else if (!fmt.a)
+                formatAlpha = false;
+        }
         if (!hasKey) keyed = false;
         int i = (keyed ? 1 : 0) | (formatAlpha ? 2 : 0);
         if (gpu[i] && !dirty[i]) return gpu[i];
@@ -310,7 +415,8 @@ struct Surface : IDirectDrawSurface4Stub {
                 uint32_t p = ReadPx(src + x * bpp, fmt.bpp);
                 uint32_t argb = c.ToARGB(p);
                 if (!formatAlpha) argb |= 0xff000000;
-                if (keyed && p >= keyLo && p <= keyHi) argb &= 0x00ffffff;
+                uint32_t pk = fmt.bpp == 32 ? (p & 0xffffffu) : p;
+                if (keyed && pk >= keyLo && pk <= keyHi) argb &= 0x00ffffff;
                 d[x] = argb;
             }
         }
@@ -408,7 +514,7 @@ struct Surface : IDirectDrawSurface4Stub {
         if (!(f & DDCKEY_SRCBLT)) { LogOnce("destkey", "note: destination colour key blit not supported"); return DD_OK; }
         bool had = hasKey; uint32_t lo = keyLo, hi = keyHi;
         if (!k) hasKey = false;
-        else { hasKey = true; keyLo = k->dwColorSpaceLowValue; keyHi = (f & DDCKEY_COLORSPACE) ? k->dwColorSpaceHighValue : keyLo; if (keyHi < keyLo) keyHi = keyLo; }
+        else { hasKey = true; keyLo = Tex32KeyFor(fmt, k->dwColorSpaceLowValue); keyHi = (f & DDCKEY_COLORSPACE) ? Tex32KeyFor(fmt, k->dwColorSpaceHighValue) : keyLo; if (keyHi < keyLo) keyHi = keyLo; }
         if (had != hasKey || lo != keyLo || hi != keyHi) { dirty[1] = dirty[3] = true; }
         return DD_OK;
     }
@@ -485,19 +591,24 @@ static void PresentFrame() {
             "new surfaces %d, draws %d)%s", t0 - last, ours, g_fr.uploads, g_fr.uploadPx / 1e6, g_fr.uploadMs, g_fr.locks, g_fr.lockMs, g_fr.blts, g_fr.grabs, g_fr.bltMs,
             g_fr.creates, g_fr.draws, ours < (t0 - last) * 0.5 ? " - most of the time was spent in the game itself" : "");
     }
+    g_stats.drawMs += g_fr.drawMs;
+    g_stats.uploadMs += g_fr.uploadMs;
     memset(&g_fr, 0, sizeof(g_fr));
     be::SetEffectsActive(InMissionNow());
-    be::Present();
+    { double t = NowMs(); be::Present(); g_stats.presentMs += NowMs() - t; }
     last = NowMs();
     TraceFrameEnd();
     g_frames++;
     g_stats.frames++;
     DWORD now = GetTickCount();
     if (!g_statStart) g_statStart = now;
-    if (now - g_statStart >= 30000) {          // a performance line every 30 seconds
+    // a performance line every 30 s, or every 10 s in a mission (for A/B runs)
+    if (now - g_statStart >= (DWORD)(InMissionNow() ? 10000 : 30000)) {
         double s = (now - g_statStart) / 1000.0;
-        Log("perf: %.0f fps | per frame: %.0f draws, %.1f texture uploads, %.2f screen text, %.2f screen locks, %.2f screen reads",
-            g_stats.frames / s, (double)g_stats.draws / g_stats.frames, (double)g_stats.uploads / g_stats.frames,
+        Log("perf: %.0f fps | per frame: %.0f draws (%.1f ms), %.1f texture uploads (%.1f ms), present %.1f ms, asi %.1f ms, %.2f screen text, %.2f screen locks, %.2f screen reads",
+            g_stats.frames / s, (double)g_stats.draws / g_stats.frames, g_stats.drawMs / g_stats.frames,
+            (double)g_stats.uploads / g_stats.frames, g_stats.uploadMs / g_stats.frames,
+            g_stats.presentMs / g_stats.frames, g_stats.asiMs / g_stats.frames,
             (double)g_stats.getdc / g_stats.frames, (double)g_stats.locks / g_stats.frames, (double)g_stats.reads / g_stats.frames);
         memset(&g_stats, 0, sizeof(g_stats));
         g_statStart = now;
@@ -570,7 +681,8 @@ static void CpuBlit(Surface* dst, RECT d, Surface* src, RECT s, bool key) {
             int sx = xs[x];
             if (sx < 0 || sx >= src->w) continue;
             uint32_t p = ReadPx(srow + (size_t)sx * sb, src->fmt.bpp);
-            if (key && p >= src->keyLo && p <= src->keyHi) continue;
+            uint32_t pk = src->fmt.bpp == 32 ? (p & 0xffffffu) : p;
+            if (key && pk >= src->keyLo && pk <= src->keyHi) continue;
             WritePx(drow + (size_t)(d.left + x) * db, dst->fmt.bpp, same ? p : dc.FromARGB(sc.ToARGB(p)));
         }
     }
@@ -638,7 +750,7 @@ static HRESULT DoBltImpl(Surface* dst, RECT* dr, Surface* src, RECT* sr, DWORD f
     if (f & (DDBLT_KEYDEST | DDBLT_KEYDESTOVERRIDE)) LogOnce("destkey", "note: destination colour key blit not supported");
     bool key = (f & (DDBLT_KEYSRC | DDBLT_KEYSRCOVERRIDE)) != 0;
     uint32_t saveLo = src->keyLo, saveHi = src->keyHi; bool saveHas = src->hasKey;
-    if ((f & DDBLT_KEYSRCOVERRIDE) && fx) { src->hasKey = true; src->keyLo = fx->ddckSrcColorkey.dwColorSpaceLowValue; src->keyHi = fx->ddckSrcColorkey.dwColorSpaceHighValue; if (src->keyHi < src->keyLo) src->keyHi = src->keyLo; src->dirty[1] = src->dirty[3] = true; }
+    if ((f & DDBLT_KEYSRCOVERRIDE) && fx) { src->hasKey = true; src->keyLo = Tex32KeyFor(src->fmt, fx->ddckSrcColorkey.dwColorSpaceLowValue); src->keyHi = Tex32KeyFor(src->fmt, fx->ddckSrcColorkey.dwColorSpaceHighValue); if (src->keyHi < src->keyLo) src->keyHi = src->keyLo; src->dirty[1] = src->dirty[3] = true; }
     bool stretch = (d.right - d.left) != (s.right - s.left) || (d.bottom - d.top) != (s.bottom - s.top);
     // Loading screens: the game blits its load image (800x600 in Last Resort, 640x480 in the
     // original) 1:1 at the top-left corner (draw helper FUN_0056b1f0 uses dest size == image
@@ -1133,8 +1245,8 @@ struct Device : IDirect3DDevice3Stub {
             // offer 32-bit first so the game requests 8888 textures (incl. lightmap pages);
             // the display surface stays 16-bit, so the game's mode check still passes
             memset(&pf, 0, sizeof(pf));
-            pf.dwSize = sizeof(pf); pf.dwFlags = DDPF_RGB; pf.dwRGBBitCount = 32;
-            pf.dwRBitMask = 0xff0000; pf.dwGBitMask = 0xff00; pf.dwBBitMask = 0xff; pf.dwRGBAlphaBitMask = 0;
+            pf.dwSize = sizeof(pf); pf.dwFlags = DDPF_RGB | DDPF_ALPHAPIXELS; pf.dwRGBBitCount = 32;
+            pf.dwRBitMask = 0xff0000; pf.dwGBitMask = 0xff00; pf.dwBBitMask = 0xff; pf.dwRGBAlphaBitMask = 0xff000000;
             if (cb(&pf, ctx) == D3DENUMRET_CANCEL) return D3D_OK;
             LogOnce("tex32", "32-bit textures on (experimental Texture32Bit=1)");
         }
@@ -1148,7 +1260,7 @@ struct Device : IDirect3DDevice3Stub {
         if (Tracing()) { TraceLog("BeginScene"); be::TraceState(); }
         bool inMis = InMissionNow();
         be::SetEffectsActive(inMis);   // Tier1/2 effects run in missions only, not menus
-        RendererBeginScene();          // ASI per-scene work (flashlight/yield/keybind poll)
+        { double t = NowMs(); RendererBeginScene(); g_stats.asiMs += NowMs() - t; }   // ASI per-scene work (flashlight/yield/keybind poll)
         be::BeginScene(); return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE EndScene() override { if (Tracing()) TraceLog("end of 3D scene"); be::EndScene(); return D3D_OK; }
@@ -1181,31 +1293,13 @@ struct Device : IDirect3DDevice3Stub {
     HRESULT STDMETHODCALLTYPE SetTexture(DWORD stage, IDirect3DTexture2* t) override {
         if (stage >= 8) return DDERR_INVALIDPARAMS;
         Surface* s = t ? ((SurfTex*)t)->s : nullptr;
-        // Lightmap32Bit: a 128x128 texture first bound to stage 1 is a lightmap page (only
-        // pages use stage 1). Flip it to 8888 now, converting the 565 data the converter
-        // already wrote; later converter updates take the cave's dword path (the new base
-        // is registered in g_lm32Bases for cave2). Ordinary diffuse textures are stage-0
-        // only and stay 565 - flipping those garbled them (loader writes 565 rows).
-        if (g_cfg.lightmap32 && !g_lmSuspended && stage == 1 && s && s->kind == K_TEX && s->w == 128 && s->h == 128 && s->fmt.bpp == 16 && s->bits) {
-            int oldPitch = s->pitch, newPitch = ((s->w * 4) + 3) & ~3;
-            uint8_t* nb = (uint8_t*)calloc((size_t)newPitch * s->h, 1);
-            if (nb) {
-                const Conv& c = ConvFor(s->fmt);
-                int ob = s->fmt.bpp / 8;
-                for (int y = 0; y < s->h; y++)
-                    for (int x = 0; x < s->w; x++)
-                        WritePx(nb + (size_t)y * newPitch + (size_t)x * 4, 32, c.ToARGB(ReadPx(s->bits + (size_t)y * oldPitch + (size_t)x * ob, s->fmt.bpp)));
-                free(s->bits);
-                s->bits = nb; s->pitch = newPitch; s->fmt = kFmt8888; s->lmFlipped = true;
-                if (g_lm32Count < 128) {
-                    g_lm32Bases[g_lm32Count] = (uint32_t)(uintptr_t)s->bits;
-                    g_lmPages[g_lm32Count] = s;
-                    g_lm32Count++;
-                }
-                s->Changed();
-                LogOnce("lm32flip", "lightmap page flipped to 8888 at first stage-1 bind (lightmap32)");
-            }
-        }
+        // Lightmap32Bit is retired: flipping the CPU page to 8888 changed the page
+        // format under writers that still assume 565 rows (stale/black draws).
+        // Lightmap pages stay 565; the backend converts them to ARGB8888 at upload
+        // and the lightmap post options (filter/smooth/blur/tonemap/deband) do the
+        // quality work. See notes/process/backlog.md.
+        if (g_cfg.lightmap32 && stage == 1 && s && s->kind == K_TEX)
+            LogOnce("lm32retired", "lightmap32: retired - lightmap pages stay 565 (converted at upload)");
         if (s == tex[stage]) return D3D_OK;
         if (s) s->AddRef();
         if (tex[stage]) tex[stage]->Release();
@@ -1232,7 +1326,31 @@ struct Device : IDirect3DDevice3Stub {
         bool keyOn = rs[D3DRENDERSTATE_COLORKEYENABLE] != 0;
         for (int i = 0; i < 2; i++) {
             Surface* s = tex[i];
+            if (s && s->hasKey && i == 0) {   // how masked surfaces are actually drawn
+                static uint32_t seen[32]; static int nSeen;
+                uint32_t sig = ((uint32_t)s->w << 16) ^ (uint32_t)s->h ^ (keyOn ? 1u : 0);
+                bool dup = false;
+                for (int q = 0; q < nSeen; q++) if (seen[q] == sig) { dup = true; break; }
+                if (!dup && nSeen < 32) {
+                    seen[nSeen++] = sig;
+                    Log("keyed surface drawn: %dx%d keyOn=%d blend=%d", s->w, s->h,
+                        keyOn ? 1 : 0, rs[D3DRENDERSTATE_ALPHABLENDENABLE] ? 1 : 0);
+                }
+            }
             be::Tex* t = s ? s->Gpu(keyOn, true) : nullptr;
+            if (s && i == 0 && s->w == s->h && s->w <= 128 && rs[D3DRENDERSTATE_ALPHABLENDENABLE]) {
+                static uint32_t seen[32]; static int nSeen;
+                uint32_t sig = ((uint32_t)s->w << 20) ^ (s->aZ >= 0 ? (uint32_t)s->aZ : 0xffffu) ^
+                               ((uint32_t)s->aF << 4) ^ ((uint32_t)s->aM << 8) ^ (keyOn ? 1u : 0);
+                bool dup = false;
+                for (int q = 0; q < nSeen; q++) if (seen[q] == sig) { dup = true; break; }
+                if (!dup && nSeen < 32) {
+                    seen[nSeen++] = sig;
+                    Log("small alpha tex drawn: %dx%d aZero=%d aFull=%d aMid=%d keyOn=%d src=%d dst=%d",
+                        s->w, s->h, s->aZ, s->aF, s->aM, keyOn ? 1 : 0,
+                        (int)rs[D3DRENDERSTATE_SRCBLEND], (int)rs[D3DRENDERSTATE_DESTBLEND]);
+                }
+            }
             be::SetTexture(i, t, s && keyOn && s->hasKey);
         }
     }
@@ -1255,14 +1373,14 @@ struct Device : IDirect3DDevice3Stub {
         TraceDraw("DP", pt, fvf, v, n, nullptr, 0, flags);
         BindTextures();
         g_stats.draws++; g_fr.draws++;
-        be::DrawPrimitiveTL(pt, fvf, v, n);
+        { double t = NowMs(); be::DrawPrimitiveTL(pt, fvf, v, n); g_fr.drawMs += NowMs() - t; }
         return D3D_OK;
     }
     HRESULT STDMETHODCALLTYPE DrawIndexedPrimitive(D3DPRIMITIVETYPE pt, DWORD fvf, void* v, DWORD n, WORD* idx, DWORD ni, DWORD flags) override {
         TraceDraw("DIP", pt, fvf, v, n, idx, ni, flags);
         BindTextures();
         g_stats.draws++; g_fr.draws++;
-        be::DrawIndexedPrimitiveTL(pt, fvf, v, n, idx, ni);
+        { double t = NowMs(); be::DrawIndexedPrimitiveTL(pt, fvf, v, n, idx, ni); g_fr.drawMs += NowMs() - t; }
         return D3D_OK;
     }
 };
@@ -1414,6 +1532,14 @@ struct DDraw : IDirectDraw4Stub {
     }
 };
 
+uint32_t FrontMenu32Flip(uint32_t bitsAddr) {
+    for (int i = 0; i < (int)g_allSurfaces.size(); i++) {
+        Surface* s = g_allSurfaces[i];
+        if ((uint32_t)(uintptr_t)s->bits == bitsAddr) return s->FlipTo8888() ? (uint32_t)(uintptr_t)s->bits : 0;
+    }
+    return 0;
+}
+
 HRESULT Surface::GetDDInterface(void** dd) { if (!dd) return DDERR_INVALIDPARAMS; *dd = g_dd; g_dd->AddRef(); return DD_OK; }
 HRESULT D3D::QueryInterface(REFIID r, void** o) { return dd->QueryInterface(r, o); }
 ULONG D3D::AddRef() { return dd->AddRef(); }
@@ -1499,19 +1625,59 @@ Surface* DDraw::Create(DDSURFACEDESC2* d) {
         Kind k = (caps & DDSCAPS_TEXTURE) ? K_TEX : K_PLAIN;
         if (w <= 0 || h <= 0) { Log("CreateSurface: %s without size (caps %08lx) refused", KindName(k), caps); return nullptr; }
         if (g_cfg.texture32 && k == K_TEX && fmt.bpp == 16) {
-            // game asked for a 16-bit texture anyway (ignored the 8888 enum): force 8888 so
-            // its loader writes through the reported 8888 desc/pitch (FillDesc uses fmt)
-            fmt = kFmt8888;
-            LogOnce("tex32f", "note: texture surface forced to 8888 (game asked for 16-bit)");
+            // Force 8888 so the patched converters (gamefix PatchTexture32) dword-write the
+            // texels; the base is registered below and tested per lock by the replacements.
+            // Exclusions (writers stay 16-bit; see notes/re/renderer/16bit-color-sites.md):
+            // 128x128 surfaces are lightmap pages (Lightmap32Bit's job; mono pages under the
+            // engine's -monolmaps switch must never be forced), mipmapped surfaces (the mip
+            // builder averages ushorts), and lowres/mip mode (engine+0x39c). A miss is safe:
+            // unregistered surfaces take the original converter path.
+            bool mipChain = ((d->dwFlags & DDSD_MIPMAPCOUNT) && d->dwMipMapCount > 1) || (caps & DDSCAPS_MIPMAP);
+            bool lowRes = false;
+            if (uint8_t* pe = Readable((void*)SWAT_G_PENGINE, 4) ? *(uint8_t**)SWAT_G_PENGINE : nullptr)
+                if (Readable(pe + 0x39c, 4)) lowRes = *(int*)(pe + 0x39c) != 0;
+            bool excluded = false;
+            if (g_cfg.tex32Exclude[0]) {   // user bisect list, e.g. "64x64,128x128"
+                char want[24];
+                _snprintf(want, sizeof(want), "%dx%d", w, h);
+                const char* p = g_cfg.tex32Exclude;
+                while (*p && !excluded) {
+                    while (*p == ' ' || *p == ',' || *p == ';') p++;
+                    const char* q = p;
+                    while (*q && *q != ',' && *q != ';') q++;
+                    size_t n = (size_t)(q - p);
+                    while (n && p[n - 1] == ' ') n--;
+                    if (n == strlen(want) && !_strnicmp(p, want, n)) excluded = true;
+                    p = q;
+                }
+            }
+            if (excluded) {
+                LogOnce("tex32excl", "note: excluded texture size kept 16-bit (Texture32Exclude)");
+            } else if (w == 128 && h == 128) {
+                // lightmap page candidate: leave to Lightmap32Bit
+            } else if (mipChain) {
+                LogOnce("tex32mip", "note: mipmapped texture kept 16-bit (Texture32Bit)");
+            } else if (lowRes) {
+                LogOnce("tex32low", "note: textures kept 16-bit in lowres/mip mode (Texture32Bit)");
+            } else if (g_tex32Count >= 2048) {
+                LogOnce("tex32full", "note: texture32 registry full - further textures kept 16-bit");
+            } else {
+                fmt = kFmt8888;
+                LogOnce("tex32f", "note: texture surface forced to 8888 (Texture32Bit)");
+            }
         }
         if (g_cfg.logLevel >= 2) Log("CreateSurface: %s %dx%d %d-bit", KindName(k), w, h, fmt.bpp);
         s = new Surface(k, w, h, fmt);
         s->caps.dwCaps = caps | ((caps & DDSCAPS_SYSTEMMEMORY) ? 0 : DDSCAPS_VIDEOMEMORY);
+        if (g_cfg.texture32 && k == K_TEX && fmt.bpp == 32 && s->bits && Tex32AddBase(s->bits)) {
+            s->tex32Registered = true;
+            LogOnce("tex32reg", "Texture32Bit: 8888 texture surfaces registered for the patched converters");
+        }
         if ((d->dwFlags & DDSD_MIPMAPCOUNT) && d->dwMipMapCount > 1) LogOnce("mipchain", "note: mipmapped texture chain requested (only the top level is kept)");
     }
     s->caps.dwCaps2 = d->ddsCaps.dwCaps2;
     if (d->dwFlags & DDSD_CKSRCBLT) {
-        s->hasKey = true; s->keyLo = d->ddckCKSrcBlt.dwColorSpaceLowValue; s->keyHi = d->ddckCKSrcBlt.dwColorSpaceHighValue;
+        s->hasKey = true; s->keyLo = Tex32KeyFor(s->fmt, d->ddckCKSrcBlt.dwColorSpaceLowValue); s->keyHi = Tex32KeyFor(s->fmt, d->ddckCKSrcBlt.dwColorSpaceHighValue);
         if (s->keyHi < s->keyLo) s->keyHi = s->keyLo;
     }
     return s;

@@ -14,8 +14,9 @@ instruction bytes).
 """
 import argparse, json, pathlib, re, struct, sys
 
+from swat_syms import load_symbols
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "shared" / "swat_symbols.h"
 MANIFEST = ROOT / "tools" / "patch_manifest.json"
 SRC_DIRS = [ROOT / "asi" / "src", ROOT / "renderer" / "src"]
 
@@ -67,24 +68,9 @@ def main():
         failures += bad
 
     # Symbol audit: every SWAT_* name used in sources must be defined.
-    header_text = HEADER.read_text()
-    defined = set(re.findall(r"static const uintptr_t (\w+)", header_text))
-    # Literal values that are registered symbols (comments / asm strings may use them)
-    _vals = {}
-    for m in re.finditer(r"static const uintptr_t (\w+) = ([^;]+);", header_text):
-        _vals[m.group(1)] = m.group(2).strip()
-    def _resolve(nm, seen=()):
-        if nm in seen: return None
-        expr = _vals.get(nm)
-        if expr is None: return None
-        m = re.fullmatch(r"(0x[0-9a-fA-F]+)", expr)
-        if m: return int(expr, 16)
-        m = re.fullmatch(r"(\w+)(?:\s*\+\s*(0x[0-9a-fA-F]+|\d+))?", expr)
-        if m:
-            b = _resolve(m.group(1), seen + (nm,))
-            return b + (int(m.group(2), 0) if m.group(2) else 0) if b is not None else None
-        return None
-    defined_values = {v for v in (_resolve(n) for n in defined) if v is not None}
+    _vals, _comments, _resolved = load_symbols()
+    defined = set(_vals)
+    defined_values = set(_resolved.values())
     used = set()
     literal_hits = []
     tok = re.compile(r"(?<![0-9a-fA-Fx])0x[0-9a-fA-F]{6,8}(?![0-9a-fA-F])")

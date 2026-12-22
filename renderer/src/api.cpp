@@ -50,8 +50,14 @@ static uint32_t ApiLm32BasesAddr() { return (uint32_t)(uintptr_t)&g_lm32Bases; }
 static uint32_t ApiLm32CountAddr() { return (uint32_t)(uintptr_t)&g_lm32Count; }
 static uint32_t ApiLm32DstOnAddr() { return (uint32_t)(uintptr_t)&g_lm32DstOn; }
 
+extern "C" volatile uint32_t g_tex32Bases[2048];   // frontend.cpp
+extern "C" volatile uint32_t g_tex32Count;
+static uint32_t ApiTex32BasesAddr() { return (uint32_t)(uintptr_t)&g_tex32Bases; }
+static uint32_t ApiTex32CountAddr() { return (uint32_t)(uintptr_t)&g_tex32Count; }
+static uint32_t ApiMenu32Flip(uint32_t bitsAddr) { return FrontMenu32Flip(bitsAddr); }
+
 static const QolRendererApi g_api = {
-    5,
+    7,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -76,6 +82,9 @@ static const QolRendererApi g_api = {
     ApiLm32CountAddr,
     ApiLm32DstOnAddr,
     ApiSetBeginSceneCallback,
+    ApiTex32BasesAddr,
+    ApiTex32CountAddr,
+    ApiMenu32Flip,
 };
 
 extern "C" {

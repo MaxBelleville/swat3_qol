@@ -5,6 +5,7 @@
 // ctx's OnFatalError (vtable slot +0x10) exactly as the original does.
 // Before the engine exists (head0 null) it silently returns, like Enhanced.
 #include "enhanced.h"
+#include "crashdump.h"
 #include <stdarg.h>
 #include <string.h>
 
@@ -45,6 +46,7 @@ extern "C" void __cdecl EnhancedFatalError(void* ctx, const char* fmt, ...) {
     ((VsprintfFn)(uintptr_t)SWAT_FN_VSPRINTF)(buf, fmt, args);
     va_end(args);
     Log("FATAL: %s", buf);
+    CrashDumpWrite(nullptr, "FATAL");   // engine fatals also leave a minidump (stack of the fatal caller)
     if (ctx && Readable(ctx, 0x10)) ((PatchErrorContext*)ctx)->CallOnFatalError(buf);
 }
 

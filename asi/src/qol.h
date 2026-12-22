@@ -19,7 +19,7 @@ struct QolConfig {
     int qcOn = 1, qcReach = 80;
     int teamYield = 0;   // officers step aside when the player walks toward them
     int teamYieldDoorways = 1; // [TeamYield] Doorways: also clear officers out of doorways
-    int teamYieldNpcs = 1;     // [TeamYield] Npcs: officers also step aside for each other (near-stationary bystanders only)
+    int teamYieldNative = 1;   // [TeamYield] Native: step aside via native move-to-position orders
 };
 extern QolConfig g_qol;
 
@@ -34,6 +34,9 @@ void ConsoleExecCmd(const char* line);              // run a command through the
 bool HudSeenRecently();                             // in a mission, HUD drawn in the last half second
 void QolFlashlightFrame();                          // per-frame: feed the live flashlight light to the backend
 void QolTeamYieldFrame();                           // per-frame: officers step aside from the player's path
+bool QolYieldCoverOverride(void* self, const void* actor);   // from ManualCoverThink idle branch: drive a pending yield as cover
+extern int g_manualThinkCalls;                              // probe counters (enhanced_manual_cover.cpp)
+extern int g_manualThinkIdle;
 uint8_t* QolEngine();                               // the game's engine object (or nullptr)
 uint8_t* QolRenderer();                             // the game's 3D view (camera, projection)
 bool InMissionSession();                            // single-player/host or client session active
@@ -112,7 +115,12 @@ void OverlaySetAll(bool on);              // true = every portal, false = curren
 bool OverlayAll();
 void Frame();                            // per frame: project + draw the overlay
 void NoteScene(const char* name);        // mission loader opened this scene (recorded for no-arg loading)
-void RequestAuto();                      // start the per-frame scan for the running mission's scene
+void RequestAuto();                      // start the per-frame scan for the running mission's scene (enables overlay)
+void RequestAutoSilent();                // start the per-frame scan without enabling the portal overlay
+int CellAt(const float p[3]);            // BSP cell index for world pos (bounds fallback), -1 if unloaded/none
+bool IsSolid(int cell);                  // true if cell index is invalid or marked solid
+bool InCellBounds(int cell, const float p[3]);   // true if world pos lies inside the cell root bbox
+bool PortalAdjacent(int a, int b);       // true if a == b or a portal links cell a and cell b
 }
 
 // ---- quick restrain (quickcuff.cpp) -------------------------------------------------------

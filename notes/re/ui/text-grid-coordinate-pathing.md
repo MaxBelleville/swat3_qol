@@ -7,7 +7,7 @@ systems; the range boundary alone does not imply one subsystem.
 ## Explicit clean-room reference takeaways
 
 The reviewed clean-room port is documented separately in
-[`swat3-port-reference-takeaways.md`](swat3-port-reference-takeaways.md). Its
+[`swat3-port-reference-takeaways.md`](../../design/swat3-port-reference-takeaways.md). Its
 useful process lessons here are to record confidence and unknowns, keep data
 layout observations separate from semantic claims, and use controlled probes
 to validate hypotheses. The port is not an address map or behavioral oracle
@@ -108,7 +108,7 @@ The construction relationship is:
   outer record at `map + 0x370 + index*0x18`; an inner occupancy area is
   `0x30` bytes. Do not merge this layout with the `0x68` grid record.
 - The path node established at `0x503d20` in
-  [`spatial-hubs.md`](spatial-hubs.md) is a third layout: `0x20` bytes, with
+  [`spatial-hubs.md`](../runtime/spatial-hubs.md) is a third layout: `0x20` bytes, with
   XYZ at `+0/+4/+8`, short tag at `+0x10`, and links at `+0x14/+0x18`.
 
 `9999999` is used as an invalid coordinate in multiple functions here, but
@@ -116,7 +116,7 @@ that alone does not prove the routines share a structure or semantic role.
 The surrounding dimension arithmetic, caller graph, and record strides are
 the stronger anchors. This subsystem also references `DAT_006c976c`; other
 spatial clusters use different invalid-value globals (see
-[`spatial-hubs.md`](spatial-hubs.md)).
+[`spatial-hubs.md`](../runtime/spatial-hubs.md)).
 
 ## Path callers and conservative labels
 

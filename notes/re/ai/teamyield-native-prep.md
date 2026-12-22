@@ -623,6 +623,134 @@ sets the per-frame navigation goal), ELEMENT_UPDATE_4BB570/4BB8A0,
 STATE_DISPATCH_501EA0, PROCESS_BIG_4F9720/4FA170. The corrected probe
 (real OfcCoverChoice fields) is deployed and should run first.
 
+## Yield rework v4 plan (2026-12-21, after 4F39D0 case map)
+
+Native facts the plan rests on (officer-ai-cover-choice.md 2026-12-21
+recheck + our traces):
+- Per-frame driver is UPDATE_OFFICER_AI_STATE; every path ends in
+  `4BB570(time, 0)`. Idle runs only when 42E340==0.
+- The engine's own per-frame cover move is case 5: manager cover
+  record present (`+0x46E` flag, `+0x470` record ptr) ->
+  `4BBF00(record+0xC, time, record, +0x12A, 1)` "Covering_Shooter".
+- Case 11: record lifetime `+0x46C + +0x474 < time` clears
+  +0x46E/+0x470 (so a fabricated record needs a lifetime).
+- Idle's cover pick is gated by `4EF0C0` = sum of bytes
+  +0x440/+0x441 (0 for our officers in normal play).
+- Element records are empty in normal play; cover-brain fields
+  (+0x608 etc.) are never set. Position is engine-owned.
+
+Design (use the engine's cover-record path, choose points with the
+cell parser):
+
+1. Point selection via `cells::` (.scn BSP): resolve the officer's and
+   player's cells; candidate ring 30-70u around the officer, require
+   valid cell, same or portal-adjacent cell, inside the cell bbox, not
+   solid, >=45u from the door centre (doorway trigger) / >=35u from the
+   player path, and maximal clearance from other officers.
+2. Apply: fabricate an OfcCoverChoiceTarget (copy of a real record,
+   triple = chosen point, cell word), snapshot manager +0x46E/+0x470,
+   set +0x46E=1 +0x470=&record with lifetime (+0x46C/+0x474) while
+   the player stays near. The engine then runs case 5 every frame -
+   no state posts, no element writes.
+3. Restore: player >200u from the door / 70u from the officer, or 20s
+   cap -> restore +0x46E/+0x470 and clear. Idle/Follow resume from
+   position as before (Follow needs the 512ED0(4) repost if it was 4).
+4. Eligibility: element state 0/15/4 only; skip if a teammate has an
+   active action state (team-busy rule); skip active element orders.
+5. Instrumentation: counters for case-5 hits (our record vs engine's),
+   distance officer->yield point per second, and restore reason. One
+   run per verdict.
+6. Keep Sliding pushes as a separate toggle; default off once case 5
+   proves it moves officers.
+
+v4 implemented 2026-12-21 in `asi/src/qol.cpp` (`YieldFrame`): hold
+table (8), record fabricated from `TRY_GRID_A(co)`, triple/cell
+overwritten, install sets `+0x46C=now`, `+0x474=30` (units TBD from the
+log), `+0x46E=1`, `+0x470=&rec`; restore on player >200u / 20 s puts the
+saved fields back. The 1 s field probe is kept. `QolYieldCoverOverride`
+is now a no-op false and the TRY_GRID_A callsite hook is retired.
+First test pending: look for `teamyield v4: element N record installed
+(was 46E=.. 470=..)` and whether the officer walks to the point.
+
+v4 install now works (184130): `element 1 record installed ... (was
+46E=0 470=00000000 46C=0 474=0)` - the fabricated record is accepted
+and the officer is pushable, but he returns to his base position.
+Officer<->element mapping is position-only (identity has no pointer
+bridge: global entry `+4` is neither the Char nor its `+0x34` content;
+`content` is the same constant for every entry). Install gate: position
+within 3 grid units, element state 0/4/15, lowest index wins ties, skip
+on ambiguous co-located states.
+
+Hold probe added 2026-12-21 (1 s per active hold): `teamyield hold:
+elem N at gx,gy,gz point px,py,pz d=D | 46E= owns= 46C= 474= t= exp=
+st= rec=`. `owns` = manager `+0x470` still equals our record, `st` =
+officer `+0x14`, `t`/`exp` = game time vs `46C+474` lifetime, `rec` =
+record triple read back.
+
+184659 verdict (probe works): the fabricated record MOVES the officer -
+d 40 -> 29 -> 22 with owns=1 over 4 s - then the engine cleared it
+(46E=0 470=0) and he walked back. No restore line (player stayed near,
+hold expired by world reset or log end).
+
+Decompiled 4F39D0 case 11 (Rizin project swat-named200.rzdb, asm
+0x4F44F4):
+- `[0x6a76cc]` = 4.0f. Clear if `4.0 + (float)+0x474 < time`
+  (`fld/fadd [this+0x474]/fcomp [var_ch]`).
+- Also clears if `+0x470 == 0`, `rec+4 == 0`, or actor inactive
+  (`actor+0x278 == 0` or `actor+0xDF0 != 0`).
+- `+0x46C` is a BYTE flag, not a timestamp: 4F39D0 reads it as char
+  (`in_ECX + 0x11b`), and line 414 gates on it. Our 32-bit write at
+  0x46C overlapped 46E: the probe readback `65536 = 0x10000` was exactly
+  bytes `46C..46F = 00 00 01 00`. Never write 46C.
+- The t≈4 s clear matches 474=30 if the case-11 clock is ~10 units/s
+  (4.0+30=34). Hence v4 now sets `+0x474 = 100000` (engine expiry off;
+  our 20 s/leave restore tears down) and leaves 46C untouched. The probe
+  now logs `raw46C` (hex), `t` (float @0x278f4), `t27910` (int @0x27910)
+  and actor activity `a278`/`adf0` to confirm the clock and which clear
+  branch fires next run.
+
+Verdict from one push run:
+- officer reaches the point (d small) and returns with owns=1 -> he
+  arrived and his own Think/Idle re-took him; hold point or gate him.
+- owns=0 soon after install -> engine cleared the record; `raw46C`,
+  `474`, `t`, `t27910`, `a278`, `adf0` at the clear tick say which branch.
+- d never shrinks with owns=1 -> case 5 runs but `4BBF00` refuses; log
+  `+0x558` and the 4BBF00 gates next.
+Restore line prints `near=` and `owned=` values.
+
+185435: 474=100000 still cleared at t~4 s, with a278=1 adf0=0 and
+rec+4 non-null at every 1 s sample. EBP = this for the whole function
+(start `mov ebp, ecx`; the fadd is `d8 85 74 04 00 00` = [ebp+0x474]),
+so the lifetime operand really is co+0x474 - the clear is either a
+one-frame actor-inactive transient or another code path. Byte-pattern
+search for disp 0x46E/0x470 writers across .text: the cover-related
+functions are 4C2EC0 (no field refs), 4F39D0, 4F9720 (reads 46E only),
+4F94C0/507A20/507DB0 (false positives). Unresolved.
+
+v4 now self-heals: while held, near and <20 s, if `+0x470` no longer
+equals our record it rewrites `46E=1 470=&rec 474=100000` every frame
+and logs `teamyield reassert: elem N t=.. a278=.. adf0=..` (first 3) +
+`ra=` count in the 1 s probe. If the officer then reaches the point the
+clear was the only problem; if he stalls at the same d with owns=1 it
+is the point/path choice (use cells:: BSP clearance next).
+
+192617 (reassert run): the clear repeats EVERY frame (ra ~15/s), yet
+owns=1 at each sample because we rewrite it. The officer walked 40->20
+by t=3.2 then stalled at d~30 and never reached the point; a278=1
+adf0=0 throughout. [esp+0x2c] (the lifetime compare operand) has no
+write anywhere in 4F39D0 - it is an input/spill we cannot pin
+statically. Next run tests `474=INT_MAX` (0x7FFFFFFF): if the clear
+stops it was the lifetime branch with a large int-cast time; if it
+persists it is another writer (possibly a wide zero store at +0x460,
+which the disp32 byte search would not catch). The first 3 reasserts
+also log the full cover state (f558/f55C/t560/rec5BC/f3C0/c608/c61C/
+cell672/cell674).
+
+Risks: record layout must be exact (0x488 copy of a live record
+mitigates); lifetime fields unknown in units (probe +0x46C/+0x474);
+cover-record consumers beyond case 5 (AI_UPDATE_COVER_STATE reads
++0x46E/+0x470 too) may react - log and gate.
+
 ## Risks
 
 - Overriding the player's orders (an officer sent to clear a room should not
@@ -912,3 +1040,551 @@ Symbols/project (2026-12-21): registry updated (37 entries renamed or
 commented across ai.h/generic.h/misc.h/ui.h), trace_symbols.gen.h regenerated
 (6876 symbols), known_hashes.json re-recorded (6859 total), delta applied to a
 copy of swat-named197 and saved as swat-named198.rzdb in the game folder.
+
+## Rework prep: move-order path verification (2026-12-21, Rizin swat-named200.rzdb)
+
+Verified directly from disassembly in `swat-named200.rzdb` (scoop `rizin` has no
+`rz-ghidra` plugin loaded; raw `pdf` used with `asm.sub.var=false`):
+
+- **v4 verdict confirmed** (`SwatLastResortASI-194508.log`): cover-record path is
+  dead. `idx1` held `46E=1 owns=1 474=2147483647` for 19 s with `d=33` constant
+  and `ra` ~15/s (`f558=0`, `t560` sentinel, `rec5BC=0`). Also note the mapping
+  observation in that log: `idx0` (`st=0`) and `idx2` (`st=16` -> `15`) shared
+  Bronsky's position (`606,-171,738`), while `idx1` (`st=0`) was at Horton's
+  (`633,-171,738`).
+- **Correction — `CMD_SET_50D900` (0x50D900) arg4 -> `elem+0xF9`**:
+  `thiscall`, `ret 0x10`: `(elem, cellArg, dest4*, timeFloat, flag)`. After
+  `push esi; push edi; push edi` (+12), `mov al, [esp+0x1c]` reads original
+  `arg4` (`flag`), **not** the low byte of `dest4*`. Passing `flag=1` sets
+  `elem+0xF9 = 1`, matching `PROCESS_50BD70` case 28 (`0x50c1c0`).
+- **Correction — `PROCESS_50DD80` (0x50DD80) `elem+0x24` is float time**:
+  `0x50dee3` stores `timeFloat` (`[esp+0x50]`) into `[esi+0x24]`; no pointer
+  quirk. `thiscall`, `ret 0x0C`: `(elem, cellArg, dest4*, timeFloat)`.
+  - Branch A (early-out returning `AL=0` -> `50D900` posts 15) requires
+    `elem+0xF8 != 0`, `elem+0x24 + 2.0 <= timeFloat`, valid `elem+0x28`,
+    matching `(uint16_t)cellArg == elem+0x38`, weighted dist^2 <=
+    `(2*[0x6C9924])^2`, and `512230(elem) != 0`.
+  - Main path skips `511090`/`511710` when `elem+0x28` and `elem+0x3C` are valid
+    and `distSq(elem+0x28, dest4) <= (2*[0x6C9924])^2`. (`4E2950` avoids this
+    by calling `RESET_5124F0` and resetting `elem+0x28..0x30` to `9999999`
+    before calling `50D900`.)
+  - Drives linked officers `k = 0..byte[elem+0x1d]-1` via
+    `co = world + 0x770 + byte[elem+0x19+k] * 0x688`, calling
+    `SET_CMD_STATE_4FAE70` (sets `co+0x594=9`, `co+0x590=elem[0]`, copies
+    target to `co+0x5c4`, slot at `elem+0x68+k*0x14`) or falling back to
+    `MODE_CMP_4FD510(5, elem[0])`.
+- **Correction — `4BB8A0` does not read element state `+0x14`**:
+  All three `+0x14` reads (`0x4bb9cb`, `0x4bbad2`, `0x4bbbf3`) are Z components
+  of position triples (`rec+0xC..0x14` and `OfcCoverChoice+0xC..0x14`).
+- **Verified `SWAT_FN_GRID_FN_4D1040`**: `thiscall`, `ret 0x0C`:
+  `(cells, float x, float y, float z)`. Returns cell index in `ax` (`0xFFFF` if
+  invalid; mask `& 0xFFFF`).
+- **Verified `SWAT_FN_SENTINEL_CHECK_4E6F80`**: divides float world XYZ by
+  `[0x662e2c]` (`1.5f`) and rounds to int grid XYZ (matching `YieldScale()`).
+- **Verified `PROCESS_511090` (0x511090)**: when `startCell == destCell`, first
+  substitutes `OFC_SLOT_PTR_A(team)` (leader position/cell) before deciding
+  whether to skip `4F2090` and leave `elem+0x64 = 0`. `PROCESS_BIG_511710`
+  still runs afterward in `50DD80`.
+- **Verified `PROCESS_512ED0` (0x512ED0)**: `thiscall`, `ret 8`: `(state,
+  timeFloat)`. Always writes `elem+0x24 = timeFloat`; early-outs if
+  `elem+0x14 == state`. On change, updates linked officers via `4FD510`, clears
+  actor bytes `+0x4AB`/`+0x478` (for state != `0x19`), and calls `5161E0`.
+- **Verified constants (from `.rdata`/`.data` on disk)**:
+  `0x661a78 = 2.0` (double, `50DD80` branch-A delay),
+  `0x661a48 = 3.0` (double, `50CBC0` Follow re-setup timer),
+  `0x662228 = 30.0` (double, `50CBC0` `FALL_IN_REMIND` cooldown),
+  `0x6a76f0 = 200` (int, `512230` arrival radius in grid units),
+  `0x662e2c = 1.5f` (world-to-grid scale). `0x6c9924`, `0x6c9f10`, `0x6c9914`,
+  `0x6c9f14` are runtime-initialized (0 on disk).
+- **Element<->officer linkage gap to trace**: `idx0..idx5` must be inspected
+  for `elem[0x00]`, `elem[0x1d]` (linked count), `elem[0x19..0x1c]` (officer
+  indices), and `elem+0xF8` so we pick the element that actually drives the
+  officer we want to move (and avoid yanking the whole team via a shared
+  leader element).
+- **`cells::` readiness**: `cells.cpp` already has internal `CurrentCell`,
+  `CellByBounds`, `g_cells` (`solid`, `bb`), and `g_portals` (`cell`,
+  `nextCell`), but does not yet export `CellAt`/`PortalAdjacent` in `qol.h`,
+  and `cells::RequestAuto()` is currently only called from `qol_cells`.
+- **Manual-mode safety**: `enhanced_manual_cover.cpp:191` calls
+  `QolYieldCoverOverride`; keep it as a `return false` stub.
+
+## Trace ASITrace-200315 + rebuild on `CMD_SET_50D900` (2026-12-21)
+
+Trace `ASITrace-200315.log` (3,015 hits across 6 targets; matching run
+`SwatLastResortASI-200311.log`):
+
+- Hit 0: `50D900` called from `4E2A86` on `CX=1EF64344` (**element 2**, `id=2`)
+  at `606,-171`, `cell=2`, `t=0.01f`, `flag=1`.
+- Hit 1: `512ED0(16, 0.01f)` on element 2; Hit 3: `511090(cell=2, dest4*)`.
+- Hits 5-6: `BIG_4E3A10` posts state `0` on elements 0 (`1EF640D4`) and 1
+  (`1EF6420C`).
+- `50BD70` runs every frame on all 6 elements (3-5 are inactive `id=0xFF`
+  dummies). After 26 calls to `512230` (`50BED4`), hit 209 posts state `15`
+  (`0x0F`, `t=2.041f`) on element 2 — officer moved 26 grid units (`606,-171`
+  -> `582,-161`).
+- Hits 217..3007: `50BD70` case 15 calls `50DD80` (`50BF4F`) x244, of which
+  x236 call `512230` (`50DEC6`), keeping element 2 in state `15` for the rest
+  of the run while elements 0 and 1 stay at `0`. `50C6C0`/`50CBC0` never fired
+  (no Follow order).
+- **Bug caught for element selection**: old `YieldFrame` set `ambiguous=true`
+  when Bronsky matched both `idx0` (`st=0`) and `idx2` (`st=15`), skipping him.
+
+Implementation rebuilt in `asi/src/qol.cpp` (with `cells::` helpers in
+`asi/src/qol.h` and `asi/src/cells.cpp`):
+
+- **Deleted v4 cover-record code outright** (no `rec[0x488]`, no
+  `+0x46E/+0x470/+0x474` writes, no reassert/cover probes). `QolYieldCoverOverride`
+  kept as a `return false` stub for `enhanced_manual_cover.cpp`.
+- **Exported `cells::` helpers**: `RequestAutoSilent()`, `CellAt(pos)`,
+  `IsSolid(cell)`, `InCellBounds(cell, pos)`, `PortalAdjacent(a, b)` —
+  silent auto-load does not enable the portal wireframe overlay.
+- **Rebuilt native yield on `CMD_SET_50D900`**:
+  - `YieldSelectElem`: position match <=3 grid units, requires `e[0x1d] > 0`,
+    prefers smallest `e[0x1d]` then lowest index, gates on state `{0,4,15}` and
+    team-busy rule (same half `0..2` / `3..5`).
+  - `YieldPickPoint`: `{40,55,70}` x 8 directions from push vector; requires
+    valid `4D1040` cell; when `cells::Loaded()` also requires valid non-solid
+    portal-adjacent cell inside root bbox; clears door (`>=45u`) / player
+    (`>=35u`, `>=30u` perp) / other officers (`>=24u` preferred).
+  - `YieldPostMove`: snapshots order + Follow fields, follows `4E2950` template
+    (`RESET_5124F0` + sentinel `elem+0x28..0x30 = 9999999` +
+    `CMD_SET_50D900(elem, cell, dest4, worldNow+0.01f, 1)`).
+  - `YieldPump`: arrival on `st==15` or <=10 grid units from `yieldDest` or
+    `elem+0x3C`; holds while near (20 s cap); stuck (>2.5 s without >=3 grid
+    unit progress) flips side once then restores; unrelated active order cancels
+    silently; drop to `0/4` before arrival re-posts once.
+  - `YieldRestore`: saved `4` restores Follow fields and calls `512ED0(4, now)`;
+    saved `0/15` stops cleanly if still `16`, or stays at `15` if arrived;
+    1.5 s cooldown.
+  - `YieldMapDump` now logs `id`, `n` (`+0x1d`), `[+0x19..+0x1c]`, `fF8`, `fF9`.
+- Kept `Enabled/Doorways/Npcs/Native/Sliding`, all console commands, and
+  NPC-vs-NPC + Sliding fallback unchanged.
+
+## Log review 201829/201925 + same-cell retarget fix (2026-12-21)
+
+Two runs, `SwatLastResortASI-201829.log` and `-201925.log`, showed the yield
+"arriving" 17-90 ms after the post with `moved=0`, then the officer walking
+back toward the team position:
+
+- Push elem 1 (Horton) -> 646,-171,731 cell 3: `arrived st=16 dDest=47 dRoute=0`.
+  `dRoute=0` = route endpoint equals own position: the 511090 same-cell branch.
+- Push elem 0 (Bronsky) -> 569,-161,696 cell 2: `arrived st=15 dDest=46 dRoute=44`,
+  then the 2 s map shows idx0 `dest=536,-147,714` (the value idx2, the red
+  leader element, carried from mission start) and the officer walking toward it
+  over the next 30 s (565,-148 -> 550,-145).
+- idx2 is the leader element (`n=4 [1,2,3,4]`); `OFC_SLOT_PTR_A` (0x4e5a60)
+  returns the team slot triple at `world+0x770+idx*0x688+0x0C`.
+
+Decompilation of `PROCESS_511090` (swat-named200.rzdb) shows the exact branch.
+After writing dest -> elem+0x28 and start cell -> elem+0x4C:
+
+- `0x5111a9 cmp bp, [esp+0xc0]` (start cell vs destination cell): if different,
+  normal route scoring (`4F2090`).
+- If equal: `OFC_SLOT_PTR_A(elem[0] > 2)`, and if the slot is valid:
+  - slot cell == destination cell -> `elem+0x3C` = own position, return (no move);
+  - slot cell != destination cell -> route to the SLOT position and return -
+    this is the walk-back.
+
+So any move order whose destination lands in the officer's current cell is
+silently converted into "return to your team slot". That is why the officer
+went back immediately.
+
+Fix (asi/src/qol.cpp):
+
+- `YieldPickPoint` now computes the start cell exactly as 511090 does (element
+  position int grid * `SWAT_G_WORLD_TO_GRID_SCALE`, `GRID_FN_4D1040`) and
+  rejects any candidate whose destination cell matches, on top of the existing
+  BSP checks.
+- `YieldPostMove` reads back `elem+0x28`; if 511090 retargeted it (> 20 grid
+  units from the requested point) the post counts as failed and the officer is
+  left Idle with a cooldown, so the sliding fallback can take over.
+- On arrival (`dDest <= 10`, or state 15 with our destination intact) the
+  officer is now PARKED: state 0 (Idle) is posted at the yield spot. Holding in
+  state 15 was what let 50DD80 re-run the same-cell branch every frame.
+- While parked the hold only waits; if the engine gives the element a real
+  order (`st != 0`) the hold is released without fighting it. When the player
+  leaves, saved state 15/4 is restored so the officer returns to his post.
+- The map probe now also logs player grid position, dest/start cells, route,
+  ready byte, element time and the team slot triple.
+- Registered `SWAT_G_WORLD_TO_GRID_SCALE` (0x662e2c) in
+  `shared/symbols/enhanced.h`.
+
+Expected next-run evidence: `teamyield move ... cell=X` where X differs from
+the start cell (`sC=`) in the map line, no `post-retarget`/`pulled-to-slot`
+right after, one `teamyield parked` once `dDest <= 10`, and the officer staying
+near the yield point while the player is near.
+
+## Log review 211417/211619: formation re-homing -> team-level yield (2026-12-21)
+
+Finding: in both runs only elements 0/1/2 are live (3-5 are `id=255` dummies).
+Element 2 (`n=4 [1,2,3,4]`) tracks the pushed officer (Bronsky) and carries the
+persistent order `dest=536,-147,714 dC=2 sC=3 route=538,-151,741`, state 15/16,
+re-pathed every tick (`t` keeps increasing). The "return to start" is the red
+formation executing its stack order (the user heard "Red team stacked"), not
+the officer's spawn point.
+
+- The `slot=` probe equals the player position at dump times (OFC_SLOT_PTR_A(0)
+  tracks the player), but the point the officer is pulled to is the leader
+  element's order destination, re-applied through `PROCESS_50DD80` ->
+  `PROCESS_511090` / `PROCESS_BIG_511710` (the formation layout snaps the
+  requested destination back onto the formation).
+- Individual posts confirmed the cycle: `move` -> `refight: dropped to st=15`
+  -> `restore`; or `post-retarget: wanted=... got=536,-147,714`.
+- `cells=0` in every pick-fail: the BSP was not loaded, only the engine grid
+  check ran.
+
+Design (user chose team-level yield): when the leader element (2 red / 5 blue)
+is executing a formation order (state 15/16 with valid dest + route), redirect
+the leader's order to the yield point instead of posting on the subordinate
+element. Snapshot its dest/cell, re-assert when the engine re-homes the
+destination (> 20 grid units off, throttled 400 ms, max 10), and on release
+re-post the original order via `50D900(savedDest, savedCell)`. Falls back to
+the individual move path when the leader has no active formation order. If the
+element takes a different order, the redirect is dropped without a fight.
+`YieldSelectElem` now also accepts state 16 and does not treat a teammate's
+move state as "busy" (the redirect handles it).
+
+Expected next-run evidence: `teamyield team-move: elem 2 ...`, optional
+`teamyield re-assert: ...`, and `teamyield restore: elem 2 team order
+resumed/not-resumed` when the player leaves. If `re-assert` hits `n=10` or
+`stuck`, the formation cannot be redirected this way and the redirect should be
+reconsidered.
+
+### Run 213711: redirect re-homed, switch to pausing the formation
+
+`SwatLastResortASI-213711.log` showed every team-level move order re-homed within
+the same call: `team-move: elem 2 -> 545,-158,708` then the map still shows
+`dest=536,-147,714 dC=2 sC=3 route=538,-151,741`. The user also reported
+"element stacked"/"good to go" callouts every 1-2 s while pushing - the repeated
+16 -> 15 posts on the leader element re-trigger the stack confirmations. The
+redirect was restored after ~3 s by the stuck check each time.
+
+Decompilation of `PROCESS_BIG_511710` (0x511710, formation layout) confirms the
+team-correlation hypothesis:
+
+- It copies the requested destination into a formation candidate, loops the
+  linked officers (`[ebx+0x19+k]`, count `[ebx+0x1d]`), validates each officer's
+  slot-A triple at `+0x0C` and runs mode/leader checks (`MODE_LEADER_LIVE_TEAM1`,
+  `ELEMENT_MODE_CHECK`).
+- It allocates/uses ARRAY30 slot lists, inserts scored candidates
+  (`4E66E0`), applies them (`ARRAY30_APPLY` at 0x511c2e / 0x511c66 - the latter
+  writes into `officer+0x77C`, the slot-A fallback), and scores route
+  candidates with `4F2090`.
+- On a successful score it copies the chosen route triple into the destination
+  struct (`[esp+0x30..0x38]` at 0x5118fb), which is why our requested point is
+  replaced by the formation's point.
+
+So the officers are linked through a shared formation: the leader element's
+order is distributed as slots to every linked officer, and the element
+destination is snapped onto that formation.
+
+New approach (deployed): **pause** the formation instead of redirecting it.
+When the leader element has an active formation order, snapshot the element
+(state, time, dest, cell, route, start cell, ready, fF8/fF9) and post state 0
+via `512ED0`. The hold keeps it at 0 (re-posting 0 up to 6 times, 500 ms apart,
+if the team logic restores 15/16) and releases without fighting if something
+else takes the element. Sliding is allowed to run for the pushed officer while
+the formation is paused. On player-left/timeout the snapshot fields and state
+are restored directly (no new `50D900` post, which is what re-triggered the
+stack callouts). The individual move path is unchanged for elements with no
+active formation order.
+
+### Run 215503: pause holds, but the formation re-homes independently
+
+- `team-pause: elem 2 st=16 -> 0` and the map shows `idx2 st=0` while paused;
+  the stack callouts stopped.
+- Posts on elem 0 were still retargeted to the formation point even with elem 2
+  at 0: `post-retarget ... got=536,-147,714`, later `got=487,-147,548` with
+  `idx0 dC=0 sC=2 route=520,-147,546`. The formation anchor is global state, not
+  elem 2's executor.
+- Decision (user): suppress `PROCESS_BIG_511710` while elements are stationary
+  (state 0/4/15) or owned by a yield, keep it for moving/active elements, so the
+  cover/idle spot system can place stationary officers. Implemented as an entry
+  trampoline (`teamyield.formation_layout` manifest site, expect
+  `55 8b ec 83 e4`): replay the prologue, call `QolFormationSkip(elem)` and
+  either return (`ret 8`) or re-enter just past the patched bytes. The hook is
+  inert unless TeamYield+Native are enabled.
+- Next: verify in the log that the retarget disappears while yielding and that
+  normal movement/stacking still works while moving.
+
+### Run 220836: hook fires, but retargets persisted
+
+- `formation layout suppressed while stationary/held (511710)` installed and
+  the team pause held (`idx2 st=0`), yet `post-retarget: elem 0 ... got=536,-147,714`
+  kept appearing and the stack callouts repeated.
+- Two holes: (1) our own individual post sets the element to state 16, so the
+  "moving" exception let 511710 run for exactly the element we were yielding;
+  (2) pausing the leader made `teamOrder` false on later frames, so the
+  individual move path kept running for the next pushes.
+- Change: the team pause was removed entirely. While a formation order is
+  active, YieldTryStart posts no individual move order and lets the sliding
+  push move the officer. `QolFormationSkip` suppresses 511710 for held elements
+  (checked via `YieldIdxHeld`) and for states 0/4/15, and now logs
+  `formation layout skipped xN` / `ran xN (elem i st s)` every 1000 calls so the
+  next run shows whether the hook is actually intercepting the AI ticks.
+
+### Run 221401: the layout is not the mover
+
+- The hook was hit only once in the whole run: `formation layout ran x1 (elem 2
+  st 16)`. After that, elem 2 stayed at `st=15` (later `st=12`, Cover Exits)
+  with `dest=536,-147,714 route=538,-151,741`, and Bronsky drifted back to that
+  point. So the pull is an actor-level command that was already issued, not a
+  per-frame layout pass; suppressing 511710 cannot cancel it.
+- Decompiled `SET_CMD_STATE_4FAE70` (0x4FAE70): thiscall on the actor record,
+  7 stack args, `ret 0x20`. It sets `actor+0x594 = 9`, `actor+0x590 = team`, and
+  when `MODE_CHECK_4F4580` is true copies `actor+0x0C` into `actor+0x5C4` (the
+  officer command target). `0x0C` is the same triple `OFC_SLOT_PTR_A` returns.
+- Change: pin `actor+0x0C` to the yield point while the player is near
+  (re-pinned every frame, restored on release). For an active formation order
+  the hold is `pinOnly` (no move order is posted; sliding still runs); the
+  individual move path pins the slot too. `QolFormationSkip` keeps the layout
+  from refreshing the slot while the element is stationary.
+- Expected log: `slot-pin: elem ... saved=... -> ...`, then
+  `slot-restore: elem ... -> ...` when the player leaves.
+
+### Run 222138: slot pin holds, command target does not follow
+
+- `slot-pin: elem 2 arg=0 actor=0 saved=616,-171,755 -> 558,-161,701` and every
+  map afterwards shows `slot=558,-161,701` - the pin sticks (511710
+  suppression keeps it from being refreshed).
+- Bronsky still walked to `536,-147,714` (`elem=543,-145,736` by the end).
+  Cause: `SET_CMD_STATE_4FAE70` early-outs when `actor+0x594 == 9` and
+  `actor+0x590` already matches the team, so it never re-copies the pinned slot
+  into `actor+0x5C4`; the old command target keeps running.
+- Change: pin `actor+0x5C4` (command target) alongside `actor+0x0C`, saved and
+  restored with the slot. Log now prints `slot=` and `cmd=` saved and the new
+  point.
+
+### Run 222508: target pin alone does not redirect the path
+
+- `slot-pin: ... slot=615,-171,759 cmd=660,-171,743 -> 571,-162,696`, and the
+  slot stayed pinned in every map, but Bronsky still converged on
+  `536,-147,714` (`elem=542,-145,736`). The actor already had a path built to
+  the old target; rewriting `+0x5C4` does not rebuild it.
+- Change: while held, also save `actor+0x594` (active command id, 9 = moving)
+  and `actor+0x590` (team byte) and force `+0x594 = 0` every frame, restoring
+  both on release. If the command re-issues it will copy the pinned slot into
+  the target and rebuild toward the yield point; if it does not, the command is
+  cancelled and the sliding push owns the officer.
+- The 2 s map probe now also logs `teamyield slot: argN actor=.. pos=..
+  cmdSt=.. team=.. tgt=..` for both team slots, so the next run shows whether
+  the command state and target pins stick.
+
+### Run 222922 (the 222923 renderer log): command target is not the mover
+
+The renderer log has nothing yield-related; the matching ASI log is
+`SwatLastResortASI-222922.log`.
+
+- The slot probe showed `cmdSt=0 team=255` even before the pin, and after the
+  pin `pos=558,-161,701 tgt=558,-161,701` stayed put for the rest of the run.
+- Bronsky still walked to `536,-147,714` (`idx2 elem=541,-145,736`): the
+  element executor follows `elem+0x28/+0x3C`, not the actor command target
+  `+0x5C4`. `SET_CMD_STATE` is not the mover here.
+- Change: while a pin-only hold is active, `elem+0x28..0x30` and `elem+0x38`
+  are rewritten to the yield point every frame (the layout pass that would
+  re-home them is suppressed), and the snapshot destination/cell is restored
+  on release.
+
+### Run 223317: destination pinned, route still drives
+
+- `elem+0x28` held at `554,-161,704` (our write) and the slot/target stayed
+  pinned, but the officer still converged on `536,-147,714`
+  (`idx2 elem=543,-145,736`). `elem+0x3C` (route start) was never changed and
+  stayed `538,-151,741` - exactly where he went.
+- Change: the hold now also pins `elem+0x3C..0x44` (route start), `elem+0x4C`
+  (start cell) and clears `elem+0x64` (ready), restoring all of them on release.
+- Added an `anchor-probe` on pin creation: scans the slot actor record (0x688)
+  and the leader element record (0x138) for exact copies of the saved
+  destination and route triples and logs their offsets. This is the
+  "waypoint" check - if the engine keeps path copies in those records we will
+  see them.
+
+### Run 223934: only the leader returns; invalid destination freezes him
+
+- The officer that keeps returning is the team leader: `idx2` tracks Bronsky
+  and carries the active order. Horton (`idx1`) has no active order and stays
+  where he was moved - matching the user's observation that other AI yield.
+- With `elem+0x28` and `elem+0x3C` pinned to `578,-158,697` he still walked to
+  `536,-147,714` (`idx2 elem=540,-145,736`). Once the path is built, neither
+  field is what the mover reads.
+- After a restore wrote `0,0,0` (bug: the team path never called
+  `YieldSnapshot`), elem 2's destination became `0,0,0` and Bronsky stopped
+  moving for the rest of the run. So an **invalid destination stops the path**.
+- Fixes: `YieldSnapshot` is now taken in the team path (restore returns the
+  real order), and while pinned the destination/route are set to the sentinel,
+  cells to `0xFFFF` and ready to 0 - the path stops and the sliding push moves
+  the officer. On release the snapshot is restored.
+- The anchor probe now skips zero triples, matches int grid and float world
+  copies, and also scans the Char struct (0x1000) besides the actor (0x688)
+  and element (0x138) records.
+
+### Run 224609: it holds, then leash + time limit
+
+- User confirms the push now sticks: with the destination invalidated, Bronsky
+  stayed at `529,-145,743` for the whole hold and resumed after the restore.
+- The anchor probe found the saved route/dest as ints in the element record
+  itself (`elem+0x3C`, `elem+0x28`) and one unrelated float copy at
+  `char+0x60C` - no inline waypoint copy of the path.
+- The move is a slide (position writes) rather than a walk animation, which is
+  expected while the element path is invalidated.
+- Added a leash: `maxDist = 2x` the initial step-aside distance (min 60 grid
+  units). Beyond it the hold restores and the formation takes the officer back.
+- Added time limits: 10 s for a move/pin hold, 15 s parked, with a 4 s cooldown
+  after a timeout/leash release so an officer cannot be herded indefinitely.
+- Trigger ranges widened (user: had to be too close to push): path yield
+  56 -> 72 world units from the player; doorway officer radius 50 -> 60
+  (the 130-unit door approach range is unchanged).
+
+## Plan: native walk to the yield point (2026-12-21)
+
+Goal: let the engine path the officer to the yield point (so the walk animation
+plays), then hold him there without the formation pulling him back.
+
+### Confirmed by decompilation (swat-named200.rzdb)
+
+`PROCESS_512230` (0x512230, the arrival predicate) loops the element's linked
+officers and, for each, compares the formation position at
+`actor+0x77C/+0x780/+0x784` against `elem+0x3C` with the threshold
+`[0x6A76F0] = 200` grid units. 200 is huge, so arrival is almost always true on
+the first call - that is why `50D900` posts 16 and the executor flips to 15
+within a frame, ending the walk.
+
+`PROCESS_50BD70` case 16 (0x50BEF7): `512230` true -> `512ED0(15)` and done;
+false -> straight to the case end with no state change. So forcing `512230`
+false is enough to keep the element in state 16 while the actor walks.
+
+`PROCESS_BIG_511710` is what writes `actor+0x77C` (the formation position) via
+`ARRAY30_APPLY` - i.e. the "waypoint" the arrival check reads.
+
+### Proposed pipeline
+
+1. On a push with an active formation order:
+   - hold the leader element (2 red / 5 blue), snapshot its order;
+   - also mark the pushed officer's own element in the hold;
+   - post `50D900(officerElement, yieldCell, yieldDest, time, 1)`;
+   - `QolFormationSkip` suppresses 511710 for both elements;
+   - `QolArrivalSkip` (new hook on 512230) forces false for the held element
+     while `dDest > 10`, so 16 does not collapse to 15.
+2. Pump while walking: keep `elem+0x28/+0x38` at the yield point; on
+   `dDest <= 10`, timeout or leash, fall back to the current working behavior
+   (invalidate the destination, park, restore later).
+3. Release: restore the leader snapshot, slot, command target/state.
+
+### Unknowns
+
+1. Does the actor follow the 511090-built route with animation when 511710 is
+   skipped? The path executor is not identified yet; movement is clearly
+   independent of the element state, but who animates it is unknown.
+2. We currently force `actor+0x594 = 0` every frame. That may cancel the walk
+   itself - the walk phase should probably leave the command state alone.
+3. `50DD80` branch A also calls 512230; forcing false just skips the shortcut
+   and takes the main path (acceptable, but verify).
+4. `50D900`'s `50DD80` may early-out (branch A) when `fF8 != 0` and the time is
+   old; a re-post while the element is already 16 may not rebuild the route.
+5. Skipping 511710 for held elements leaves `actor+0x77C` stale - only matters
+   for 512230, which we override for those elements.
+
+### Next decompile / trace targets
+
+- `PROCESS_4E7780` (path apply after 511090/511710) and `50DD80` branch A.
+- The actor path follower / animation driver - trace `50BD70`, `512230`,
+  `4FAE70` and the officer AI tick with `qol_trace` during a walk.
+
+### Decompilation round (2026-12-21): planner/executor, not the mover
+
+- `PLAN_FN_4D6680` (0x4D6680): "route planner between two points". Computes
+  squared distance between two triples, divides by the distance, compares
+  against doubles at `0x662A40/A48/A50/A58/A60` and writes a plan byte
+  (`0x08`, `0x01`, `0x00`) through its output args. It reads
+  `MODE_WORLD_POS`/`GRID_APPLY_ALL`/`SENTINEL_GUARD_4D2E00` but has no writes
+  to the actor position fields. It is a helper, not the walk driver.
+- `PROCESS_50F760` (0x50F760): per-state executor loop. Calls
+  `PROCESS_4FC2E0`, `MODE_WORLD_POS`, `SENTINEL_GUARD_4D2E00(officer+0x28)`,
+  `MODE_LEADER_LIVE_TEAM1`/`ELEMENT_MODE_CHECK`, and walks the linked officer
+  list.
+- `PROCESS_4FC2E0` (0x4FC2E0): actor command/AI update on the 0x688 officer
+  record. Branches on `[officer+0x594]` (command state; value 4 has its own
+  path), writes target sentinels at `+0x5D8..+0x5F0`, a mode byte at `+0x5C0`,
+  calls `PROCESS_4EA4E0(officer+0x3EC, ...)` and finally a vtable dispatch
+  `[edx+0x64]` with a formatted "DYNAMIC_ENTRY" string. The actual locomotion
+  is behind that vtable/AI dispatch, not a single function we can cheaply
+  reimplement.
+- Conclusion: the walk animation lives in the actor command AI. The cheapest
+  way to answer whether a native path animates is to implement step 1
+  (post `50D900`, suppress 511710, force 512230 false until arrival, leave
+  `+0x594` alone) and watch the officer in the next run.
+
+### Step 1 implemented (2026-12-21)
+
+- New hook `teamyield.arrival_gate` on `PROCESS_512230` (expect
+  `83 ec 08 53 55`), trampoline `QolArrivalStub` -> `QolArrivalSkip`: returns 1
+  (force false) for a held element that is walking and still > 10 grid units
+  from the yield point.
+- Team path now posts `50D900` on the leader element (`walk: elem 2 -> ...`)
+  and sets `walking`; `511710` is suppressed for it via the held check.
+- `actor+0x594` is no longer forced to 0 (it did not stop the path and may
+  cancel the walk).
+- Pump keeps `elem+0x28/+0x38` at the yield point while walking; on
+  `dDest <= 10` or state 15 it stops walking and falls back to the working
+  invalidate/park behavior; release restores the leader snapshot, slot and
+  command target.
+- Expected log: `arrival gate guarded while walking (512230)`,
+  `walk: elem 2 -> ...`, then `walk-arrived` (or a leash/timeout restore).
+  Watch whether the officer's feet animate or he still slides.
+
+### Step 1 result: no walk - reverted (runs 231910/231953)
+
+- The 512230 guard worked: while walking, elem 2 stayed at `st=16` and its
+  timestamp froze.
+- But the route was never rebuilt: `dest` became our point while `route`
+  stayed `538,-151,741`, the officer stayed around `577,-158,743` instead of
+  walking to the pin, and after the 10 s/player-left restore he returned to the
+  anchor. The hold also ended early on `player-left` because the officer moving
+  away from the player failed the proximity test.
+- The walk post was reverted; pin + invalidate (the working behavior) is back.
+  The 512230 hook stays installed but is inert (`QolArrivalSkip` requires
+  `hd.walking`, which is never set now).
+- Conclusion: `50D900` on the leader element does not rebuild the route while
+  511710 is suppressed. A real walk needs the actor path follower, not the
+  element-order path - that is a separate RE effort.
+- Slide speed raised from 42 u/s (cap 2.5/frame) to 90 u/s (cap 5/frame):
+  with the formation frozen the slide is the only thing that clears the
+  officer, and the old rate felt slow.
+
+### Renderer optimization pass (2026-12-22)
+
+- The perf line now breaks a frame down: draws and draw-submission ms,
+  texture uploads and ms, present ms (`frontend.cpp`).
+- Added `DrawStateCache` (`backend_d3d11.cpp`): consecutive draws with the same
+  blend/depth/raster state, samplers or texture resources no longer re-issue
+  the D3D11 set calls. It is reset at `BeginScene` because the AO/present
+  passes bind some states directly at the end of a frame.
+- Constant-buffer updates were already de-duplicated (`g_cbValid`/`g_lastCB`).
+- Next: run the perf line with the same camera spot to see whether draw
+  submission or present dominates, then batch draws that share texture/state.
+
+### Sliding removed (2026-12-21)
+
+- `[Gameplay.TeamYield] Sliding` and `Npcs` are gone from `swat3d11.ini`, along
+  with `teamYieldSlides`/`teamYieldNpcs`, the `qol_yieldslides`/`qol_yieldnpcs`
+  console commands, the position-push fallbacks in the player/doorway loops and
+  the NPC-vs-NPC push block (it was position-push only).
+- Native is now the only yield implementation; `Enabled`, `Doorways` and
+  `Native` remain.
+- NPC-vs-NPC make-way would have to be reimplemented on the native path if it
+  is wanted back.
+
+Movement-control inventory (what has been ruled out for the walk-back):
+
+| mechanism | evidence |
+| --- | --- |
+| element move order 50D900 / executor 50BD70 | officer returns in state 15 with no order posted (222922/223317) |
+| formation layout 511710 | hook suppressed, it ran once in the whole run (222508/223317) |
+| team slot actor+0x0C (OFC_SLOT_PTR_A) | pinned for the whole hold, officer still returned |
+| command target actor+0x5C4 / SET_CMD_STATE 4FAE70 | pinned, cmdSt forced 0, officer still returned |
+| element destination +0x28 | pinned to the yield point, officer still returned |
+| Follow setup/executor 50C6C0/50CBC0 | never active (state 4 never observed) |
+| Idle cover command 4BBF00 / TRY_GRID_A | v4 cover-record path never moved anyone; Idle picks cover near position |
+| sliding position writes | ours; moves him but the engine pulls him back |
+| physics/collision | not involved - he walks, not pushed |
+| element route +0x3C and any actor path/waypoint copy | still open - now pinned and probed |

@@ -3,7 +3,7 @@
 // choice; automatic switches to Dynamic (alert event, alert timer, cover
 // orders) are blocked while the leader selected Stealth. Struct layouts
 // and logic from the Enhanced decompile — see
-// notes/enhanced-decomp-findings.md "Team modes".
+// notes/re/catalog/enhanced-decomp-findings.md "Team modes".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>

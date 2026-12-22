@@ -9,10 +9,11 @@ in immediates we patch rather than check).
 
 Usage: python3 tools/gen_patch_manifest.py <path-to-swat_original.exe>
 """
-import json, pathlib, re, struct, sys
+import json, pathlib, struct, sys
+
+from swat_syms import load_symbols
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADER = ROOT / "shared" / "swat_symbols.h"
 OUT = ROOT / "tools" / "patch_manifest.json"
 
 # (display name, symbol-or-address in swat_symbols.h, byte length to capture)
@@ -52,7 +53,6 @@ SITES = [
     ("gamefix.drawdistance_lea", "SWAT_SITE_DRAWDIST_LEA", 1),
     ("gamefix.mode_filter", "SWAT_SITE_MODE_FILTER", 8),
     ("gamefix.fov_call", "SWAT_SITE_FOV_CALL", 5),
-    ("gamefix.16bit_check", "SWAT_SITE_16BIT_CHECK", 5),
     ("gamefix.keybind_prologue", "SWAT_FN_TEXT_SET", 5),
     ("gamefix.cfg_save_prologue", "SWAT_FN_CFG_SAVE", 5),
     ("gamefix.prompt_msg_prologue", "SWAT_FN_PROMPT_MSG", 5),
@@ -63,6 +63,15 @@ SITES = [
     ("gamefix.scene_name", "SWAT_FN_OPEN_SCENE", 6),
     ("gamefix.lm32_entry", "SWAT_SITE_LM32_PATCH1", 5),
     ("gamefix.lm32_dst_lea", "SWAT_SITE_LM32_DST_LEA", 8),
+    # texture32 converter detours
+    ("tex32.bmp24_a", "SWAT_SITE_TEX32_BMP24_A", 8),
+    ("tex32.bmp8_a", "SWAT_SITE_TEX32_BMP8_A", 8),
+    ("tex32.tga32", "SWAT_SITE_TEX32_TGA32", 7),
+    ("tex32.bmp24_b", "SWAT_SITE_TEX32_BMP24_B", 7),
+    ("tex32.bmp8_b", "SWAT_SITE_TEX32_BMP8_B", 8),
+    ("tex32.mipgen", "SWAT_SITE_TEX32_MIPGEN", 5),
+    ("menu32.bmp24", "SWAT_SITE_MENU32_BMP24", 7),
+    ("menu32.bmp8", "SWAT_SITE_MENU32_BMP8", 8),
     ("gamefix.setmode_slot", "SWAT_SITE_SETMODE_SLOT", 4),
     ("gamefix.tex_create_cmp_w", "SWAT_SITE_TEX_CREATE_CMP_W", 2),
     ("gamefix.tex_create_cmp_h", "SWAT_SITE_TEX_CREATE_CMP_H", 2),
@@ -92,26 +101,6 @@ SITES = [
     ("movie.dx_error_ret", "SWAT_SITE_DX_ERROR_RET", 1),
 ]
 
-def load_symbols():
-    text = HEADER.read_text()
-    vals = {}
-    for m in re.finditer(r"static const uintptr_t (\w+) = ([^;]+);", text):
-        name, expr = m.group(1), m.group(2).strip()
-        vals[name] = expr
-    def resolve(name, seen=()):
-        if name in seen:
-            raise ValueError(f"symbol cycle: {name}")
-        expr = vals[name]
-        m = re.fullmatch(r"(0x[0-9a-fA-F]+)", expr)
-        if m:
-            return int(expr, 16)
-        m = re.fullmatch(r"(\w+)(?:\s*\+\s*(0x[0-9a-fA-F]+|\d+))?", expr)
-        if m:
-            base = resolve(m.group(1), seen + (name,))
-            return base + (int(m.group(2), 0) if m.group(2) else 0)
-        raise ValueError(f"cannot resolve {name} = {expr!r}")
-    return {n: resolve(n) for n in vals}
-
 def va_to_off(b, va):
     pe = struct.unpack_from("<I", b, 0x3C)[0]
     nsec = struct.unpack_from("<H", b, pe + 6)[0]
@@ -128,7 +117,7 @@ def main():
     exe = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
                        r"C:\Games\Steam\steamapps\common\SWAT 3 Tactical Game of the Year Edition\swat_original.exe")
     data = exe.read_bytes()
-    syms = load_symbols()
+    syms = load_symbols()[2]
     entries = []
     for name, sym, length in SITES:
         addr = syms[sym]

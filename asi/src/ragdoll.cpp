@@ -24,17 +24,23 @@ extern "C" void* g_skinBack;   // copy of the replaced instructions + jump back
 extern "C" void* g_hitBack;
 void* g_skinBack;
 void* g_hitBack;
+uintptr_t g_ragCaller;   // return address of the current SKIN_UPDATE call (diagnostics)
 extern "C" void RagSkinStub();
 extern "C" void RagHitStub();
 asm(".text\n"
     ".globl _RagSkinStub\n"
     "_RagSkinStub:\n"            // ecx = skin instance
+    "  mov 0(%esp), %eax\n"
+    "  mov %eax, _g_ragCaller\n"
     "  push %ecx\n"
     "  push %ecx\n"
     "  call _RagOnSkin\n"
     "  add $4, %esp\n"
     "  pop %ecx\n"
+    "  test %eax, %eax\n"
+    "  jz 1f\n"
     "  jmp *_g_skinBack\n"
+    "1: ret $4\n"               // SKIN_UPDATE is `ret 4`: skip the body, pop its argument
     ".globl _RagHitStub\n"
     "_RagHitStub:\n"             // ecx = bullet record, stack: character, flag, wound x, y, z
     "  push %ecx\n"
@@ -90,6 +96,10 @@ void RagdollInit() {
     g_rc.stumble = IniFloat(path, "Stumble", "1.0", 0, 3);
     g_rc.finalLimits = GetPrivateProfileIntA("Ragdoll", "FinalLimits", 1, path);
     g_rc.interBody = GetPrivateProfileIntA("Ragdoll", "InterBody", 1, path);
+    g_rc.extraBones = GetPrivateProfileIntA("Ragdoll", "ExtraBones", 1, path);
+    g_rc.sampledLimits = GetPrivateProfileIntA("Ragdoll", "SampledLimits", 1, path);
+    g_rc.twistClamp = GetPrivateProfileIntA("Ragdoll", "TwistClamp", 1, path);
+    g_rc.rigidJoints = GetPrivateProfileIntA("Ragdoll", "RigidJoints", 0, path);
     Log("ragdoll: %s (ASI build)", RAGDOLL_VERSION);
     if (!g_rc.enabled) { Log("ragdoll: disabled in swat3ragdoll.ini"); return; }
 
@@ -113,6 +123,7 @@ void RagdollInit() {
     g_ragActive = true;
     Log("ragdoll: hook installed: delay %.2f s, gravity %.2f, friction %.2f, stumble %.1f%s", g_rc.delay, g_rc.gravity, g_rc.friction, g_rc.stumble,
         g_rc.includeDowned ? ", downed characters too" : "");
+    Log("ragdoll: stages extraBones=%d sampledLimits=%d twistClamp=%d finalLimits=%d interBody=%d rigidJoints=%d", g_rc.extraBones, g_rc.sampledLimits, g_rc.twistClamp, g_rc.finalLimits, g_rc.interBody, g_rc.rigidJoints);
     if (g_rc.bulletPush <= 0) Log("ragdoll: bullet push off (BulletPush=0) - bodies will not react to being shot");
     // (the bullet-hit hook itself is installed by PatchHitHooks in gamefix.cpp)
 }

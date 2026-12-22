@@ -26,9 +26,18 @@ EXC_RE = re.compile(r"(UNHANDLED:|=== CRASH:)")
 FATAL_RE = re.compile(r"(FATAL: .*)")
 
 
+def newest_log(path):
+    """The fixed-name log if present, else the newest <name>-HHMMSS.log variant."""
+    if path.exists():
+        return path
+    cands = sorted(path.parent.glob(path.stem + "-*" + path.suffix),
+                   key=lambda q: q.stat().st_mtime) if path.parent.exists() else []
+    return cands[-1] if cands else path
+
+
 def log_lines(path):
     try:
-        return path.read_text(errors="replace").splitlines()
+        return newest_log(path).read_text(errors="replace").splitlines()
     except OSError:
         return []
 
@@ -193,8 +202,9 @@ def main():
         for i in range(1, args.runs + 1):
             for lf in ("plugins/SwatLastResortASI.log", "swat3d11.log", "WINMM.log"):
                 p = game / lf
-                if p.exists():
-                    p.unlink()
+                if p.parent.exists():
+                    for q in ([p] if p.exists() else []) + list(p.parent.glob(p.stem + "-*" + p.suffix)):
+                        q.unlink()
             dumps_before = {str(d) for d in (game / "CrashDumps").glob("*.log")} if (game / "CrashDumps").exists() else set()
             proc = subprocess.Popen([str(exe)], cwd=str(game))
             started = time.time()
@@ -231,9 +241,9 @@ def main():
                 out = ROOT / "tools" / "soak-runs" / f"{stamp}-run{i}"
                 out.mkdir(parents=True, exist_ok=True)
                 for lf in ("plugins/SwatLastResortASI.log", "swat3d11.log", "WINMM.log"):
-                    src = game / lf
+                    src = newest_log(game / lf)
                     if src.exists():
-                        shutil.copy2(src, out / Path(lf).name)
+                        shutil.copy2(src, out / src.name)
                 if (game / "CrashDumps").exists():
                     for d in (game / "CrashDumps").glob("*"):
                         if str(d) not in dumps_before:

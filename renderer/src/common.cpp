@@ -30,12 +30,16 @@ void LogInit() {
     char* sl = strrchr(g_dir, '\\'); if (sl) sl[1] = 0; else g_dir[0] = 0;
     _snprintf(g_iniPath, MAX_PATH, "%s%s.ini", g_dir, g_baseName);
     int level = GetPrivateProfileIntA("Debug", "LogLevel", 1, g_iniPath);
+    SYSTEMTIME t; GetLocalTime(&t);
     if (level > 0) {
+        // One log per launch: <name>-HHMMSS.log (a _N suffix keeps a same-second
+        // name from a previous day/run from being overwritten).
         char path[MAX_PATH];
-        _snprintf(path, MAX_PATH, "%s%s%s.log", g_dir, QOL_LOG_SUBDIR, QOL_LOG_NAME);
+        _snprintf(path, MAX_PATH, "%s%s%s-%02d%02d%02d.log", g_dir, QOL_LOG_SUBDIR, QOL_LOG_NAME, t.wHour, t.wMinute, t.wSecond);
+        for (int i = 1; i < 10 && GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES; i++)
+            _snprintf(path, MAX_PATH, "%s%s%s-%02d%02d%02d_%d.log", g_dir, QOL_LOG_SUBDIR, QOL_LOG_NAME, t.wHour, t.wMinute, t.wSecond, i);
         g_log = fopen(path, "w");
     }
-    SYSTEMTIME t; GetLocalTime(&t);
     Log("%s %s - %04d-%02d-%02d %02d:%02d - %s", QOL_LOG_TITLE, SWAT3D11_VERSION, t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, exe);
 }
 
@@ -188,6 +192,7 @@ void ConfigLoad() {
     c.mipmaps = IniIntL("PostEffects", "Mipmaps", c.mipmaps, "Display");
     c.upscaleKernel = IniIntL("PostEffects", "UpscaleKernel", c.upscaleKernel, "Display");
     { char tb[32]; IniStrL("PostEffects", "MipBias", "0.0", tb, sizeof(tb), "Display"); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
+    c.forceMip0 = IniIntL("PostEffects", "ForceMip0", c.forceMip0, "Display");
     c.fov = IniIntL("Misc", "FieldOfView", c.fov, "Display");
     c.smoothUI = IniIntL("PostEffects", "SmoothUI", c.smoothUI, "Display");
     c.sharpBilinear = IniIntL("PostEffects", "SharpBilinear", c.sharpBilinear, "Display");
@@ -205,16 +210,19 @@ void ConfigLoad() {
     c.aoRadius = IniIntL("PostEffects", "AORadius", c.aoRadius, "Display", "AORadius", "Audio");
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniIntL("PostEffects", "AOViewOnly", 0, "Display", "AOViewOnly", "Audio");
-    c.aoTranslucentSkip = IniIntL("PostEffects", "AOTranslucentSkip", c.aoTranslucentSkip, "Display", "AOTranslucentSkip", "Audio");
+    c.aoTransparentDepth = IniIntL("PostEffects", "AOTransparentDepth", c.aoTransparentDepth, "Display");
     c.flashlightFix = IniIntL("PostEffects", "FlashlightFix", c.flashlightFix, "Display");
     c.flashlightView = IniIntL("PostEffects", "FlashlightView", c.flashlightView, "Display");
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
     c.loadingScreens = IniIntL("VisualPatches", "LoadingScreens", c.loadingScreens, "Display");
-    c.surface32 = IniIntL("VisualPatches", "Surface32Bit", c.surface32, "Display");
     c.borderlessWork = IniIntL("VisualPatches", "BorderlessWorkArea", c.borderlessWork, "Display");
     c.texture32 = IniIntL("VisualPatches", "Texture32Bit", c.texture32, "Display");
+    IniStrL("VisualPatches", "Texture32Exclude", "", c.tex32Exclude, sizeof(c.tex32Exclude), "Display");
+    c.menu32 = IniIntL("VisualPatches", "Menu32Bit", c.menu32, "Display");
     c.lightmap32 = IniIntL("VisualPatches", "Lightmap32Bit", c.lightmap32, "Display");
     c.dither = IniIntL("PostEffects", "Dither", c.dither, "Display");
+    c.chromaticAberration = IniIntL("PostEffects", "ChromaticAberration", c.chromaticAberration, "Display");
+    c.filmGrain = IniIntL("PostEffects", "FilmGrain", c.filmGrain, "Display");
     c.sharpen = IniIntL("PostEffects", "Sharpen", c.sharpen, "Display");
     c.sharpenStrength = IniIntL("PostEffects", "SharpenStrength", c.sharpenStrength, "Display");
     {
@@ -238,9 +246,10 @@ void ConfigLoad() {
     c.visualPatches = IniIntL("VisualPatches", "Enabled", c.visualPatches, "Game", "VisualPatches");
     c.misc = IniIntL("Misc", "Enabled", c.misc, "Game", "Misc");
     c.debug = IniIntL("Debug", "Enabled", c.debug, "Game", "Debug");
-    c.lastResort = IniInt("LastResort", "Enabled", -1);
-    if (c.lastResort == -1) { int a = IniInt("LastResort", "Enable", -1); if (a != -1) c.lastResort = a; }   // singular alias
-    if (c.lastResort > 1) c.lastResort = 1; if (c.lastResort < -1) c.lastResort = -1;
+    c.lastResort = IniInt("LastResort", "Enabled", 1);
+    if (c.lastResort != 0) { int a = IniInt("LastResort", "Enable", 1); if (a == 0) c.lastResort = 0; }   // singular alias
+    if (c.lastResort < 0) c.lastResort = 1;   // legacy tri-state -1 (leave alone) now means mount
+    if (c.lastResort > 1) c.lastResort = 1;
     if (IniInt("QoL", "Enabled", 1) == 0) c.gameFixes = 0;   // legacy master alias ([QoL] Enabled predates [Game] Enabled as master)
     c.movieFix = IniInt("Game", "MovieFix", c.movieFix);
     c.allResolutions = IniIntL("VisualPatches", "InGameResolutions", c.allResolutions, "Game");
@@ -290,15 +299,15 @@ void ConfigLoad() {
     // it stays as configured (default on) because modern Windows cannot decode
     // the original movies and movie screens fail without it.
     auto vanillaPost = [&]() {
-        c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f;
+        c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f; c.forceMip0 = 0;
         c.smoothUI = 0; c.sharpBilinear = 0; c.sharpTexture = 0;
         c.lightmapFilter = 0; c.lightmapSmooth = 0; c.lightmapBlur = 0.f; c.lightmapTonemap = 0.f; c.lightmapDeband = 0;
-        c.ambientOcclusion = 0; c.aoView = 0; c.aoTranslucentSkip = 0; c.flashlightFix = 0; c.flashlightView = 0;
-        c.dither = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
+        c.ambientOcclusion = 0; c.aoView = 0; c.aoTransparentDepth = 0; c.flashlightFix = 0; c.flashlightView = 0;
+        c.dither = 0; c.chromaticAberration = 0; c.filmGrain = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
         c.toneMap = 0; c.colorGrade = 0; c.vignette = 0; c.fxaa = 0; c.smaa = 0; c.bloom = 0; c.bloomView = 0;
     };
     auto vanillaVisual = [&]() {
-        c.loadingScreens = 0; c.surface32 = 0; c.borderlessWork = 0; c.texture32 = 0; c.lightmap32 = 0;
+        c.loadingScreens = 0; c.borderlessWork = 0; c.texture32 = 0; c.menu32 = 0; c.lightmap32 = 0;
         c.allResolutions = 0; c.extraResolutions = 0;
         strcpy(c.missionRes, "game");   // menuRes is Last Resort-owned ([LastResort] MenuResolution), not VisualPatches
     };
@@ -327,6 +336,10 @@ void ConfigLoad() {
         if (sscanf(c.argResolution, "%dx%d", &rw, &rh) == 2 && rw >= 640 && rh >= 480 && rw <= 2048 && rh <= 2048)
             strncpy(c.missionRes, c.argResolution, sizeof(c.missionRes) - 1), c.missionRes[sizeof(c.missionRes) - 1] = 0;
     }
+    // Unset ScreenSize means "game": one knob, the game decides (the legacy
+    // Resolution/MissionResolution/[LastResort] MenuResolution knobs no longer
+    // get a say when the user did not pick a size).
+    if (!c.argScreenSize[0]) strcpy(c.argScreenSize, "game");
     if (c.argScreenSize[0]) {   // -screensize <w> <h> (two ints natively; WxH/game/desktop here) - wins over Resolution/MissionResolution
         // Menu art tier by width (nearest of the three Last Resort menu sizes), unless
         // [LastResort] MenuResolution was explicitly set to a size.

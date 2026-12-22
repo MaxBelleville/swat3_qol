@@ -13,6 +13,7 @@
 #include "gameconsole.h"
 #include "gamefix.h"
 #include "qol.h"
+#include "trace.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -273,7 +274,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_flashlight     %s", g_cfg.flashlightFix ? "on" : "off");
     Say(self, "  qol_teamyield      %s", g_qol.teamYield ? "on" : "off");
     Say(self, "  qol_yielddoors     %s", g_qol.teamYieldDoorways ? "on" : "off");
-    Say(self, "  qol_yieldnpcs      %s", g_qol.teamYieldNpcs ? "on" : "off");
+    Say(self, "  qol_yieldnative    %s", g_qol.teamYieldNative ? "on" : "off");
     Say(self, "  qol_tagstates      %s", g_qol.tagsStates ? "on" : "off");
     Say(self, "  qol_tagnonofficers %s", g_qol.tagsNonOfficers ? "on" : "off");
     Say(self, "  qol_flview         %d (0 normal, 1 sharp only, 2 subtracted only, 3 difference, 4 scale only, 5 game diffuse only, 6 game specular only, 7 lightmap texture only)", g_cfg.flashlightView);
@@ -309,7 +310,7 @@ TOGGLE_CMD(CmdAO, g_cfg.ambientOcclusion, "qol_ao")
 TOGGLE_CMD(CmdFlashlight, g_cfg.flashlightFix, "qol_flashlight")
 TOGGLE_CMD(CmdTeamYield, g_qol.teamYield, "qol_teamyield")
 TOGGLE_CMD(CmdYieldDoors, g_qol.teamYieldDoorways, "qol_yielddoors")
-TOGGLE_CMD(CmdYieldNpcs, g_qol.teamYieldNpcs, "qol_yieldnpcs")
+TOGGLE_CMD(CmdYieldNative, g_qol.teamYieldNative, "qol_yieldnative")
 TOGGLE_CMD(CmdTagStates, g_qol.tagsStates, "qol_tagstates")
 TOGGLE_CMD(CmdTagNonOfficers, g_qol.tagsNonOfficers, "qol_tagnonofficers")
 TOGGLE_CMD(CmdMovie, g_cfg.movieFix, "qol_movie")
@@ -698,6 +699,7 @@ static int __fastcall CmdHelp(void* self, void*, const char*) {
 typedef int(__fastcall* CmdFn)(void*, void*, const char*);
 static CmdFn g_blmapsOrig;
 static int __fastcall WrapBlmaps(void* self, void* edx, const char* args) {
+    DWORD t0 = GetTickCount();
     bool was = g_cfg.lightmap32 != 0;
     if (was) {
         GameFixLightmap32Set(false);
@@ -705,6 +707,7 @@ static int __fastcall WrapBlmaps(void* self, void* edx, const char* args) {
         Say(self, "lightmap32: temporarily disabled for blmaps rebuild");
     }
     int r = g_blmapsOrig ? g_blmapsOrig(self, edx, args) : 1;
+    Log("blmaps: rebuild took %lu ms", (unsigned long)(GetTickCount() - t0));
     if (was) {
         GameFixLightmap32Set(true);
         if (g_qolApi) g_qolApi->lightmap32SetEnabled(1);
@@ -713,8 +716,186 @@ static int __fastcall WrapBlmaps(void* self, void* edx, const char* args) {
     return r;
 }
 
+static int __fastcall CmdTrace(void* self, void*, const char* args) {
+    if (args && *args) {
+        while (*args == ' ') args++;
+        if (!_stricmp(args, "off")) { TraceDisarmAll(); Say(self, "trace: all targets disarmed"); return 1; }
+        const char* p = args;
+        bool del = false;
+        if (!_strnicmp(p, "del ", 4)) { del = true; p += 4; while (*p == ' ') p++; }
+        // Address list: comma/space/semicolon separated, e.g.
+        // qol_trace 0x4C8C20,0x4C9930  (same syntax for `del`).
+        int parsed = 0, ok = 0;
+        while (*p) {
+            while (*p == ' ' || *p == ',' || *p == ';' || *p == '\t') p++;
+            if (!*p) break;
+            char* end = nullptr;
+            unsigned long v = strtoul(p, &end, 16);
+            if (end == p) break;
+            parsed++;
+            bool done = del ? TraceDisarm(v) : TraceArm(v);
+            if (done) ok++;
+            if (del) Say(self, done ? "trace: disarmed %08lX" : "trace: %08lX was not armed", v);
+            else Say(self, done ? "trace: armed %08lX" : "trace: could not arm %08lX", v);
+            p = end;
+        }
+        if (parsed > 0) {
+            if (parsed > 1) Say(self, "trace: %s %d of %d addresses", del ? "disarmed" : "armed", ok, parsed);
+            return 1;
+        }
+        Say(self, "trace: use qol_trace | qol_trace <addr>[,<addr>...] | qol_trace del <addr>[,<addr>...] | qol_trace off");
+        return 1;
+    }
+    uintptr_t addrs[64];
+    LONG hits[64];
+    int n = TraceList(addrs, hits, 64);
+    Say(self, "trace: %d targets armed", n);
+    for (int i = 0; i < n; i++) Say(self, "  %08lX  hits %ld", (unsigned long)addrs[i], (long)hits[i]);
+    return 1;
+}
+
+static bool FnHas(const char* name, const char* kw) {
+    if (!name || !kw) return false;
+    for (const char* p = name; *p; p++) {
+        const char* a = p;
+        const char* b = kw;
+        while (*a && *b) {
+            char ca = *a, cb = *b;
+            if (ca >= 'a' && ca <= 'z') ca = (char)(ca - 32);
+            if (cb >= 'a' && cb <= 'z') cb = (char)(cb - 32);
+            if (ca != cb) break;
+            a++;
+            b++;
+        }
+        if (!*b) return true;
+    }
+    return false;
+}
+static bool FnStarts(const char* name, const char* kw) {
+    while (*kw) {
+        char ca = *name++, cb = *kw++;
+        if (ca >= 'a' && ca <= 'z') ca = (char)(ca - 32);
+        if (cb >= 'a' && cb <= 'z') cb = (char)(cb - 32);
+        if (ca != cb) return false;
+    }
+    return true;
+}
+
+// Family of a symbol name, for `qol_fn_dump <family>` filtering. The
+// families are the PLAN.md drivers plus the hub/input systems. Any other
+// word is treated as a case-insensitive substring filter instead.
+static const char* FnCategoryOf(const char* name) {
+    if (FnStarts(name, "AI_") || FnStarts(name, "OFC_") || FnStarts(name, "ROSTER_") ||
+        FnHas(name, "OFFICER") || FnStarts(name, "ACTOR") || FnHas(name, "_ACTOR") ||
+        FnHas(name, "COVER") || FnHas(name, "SUSPECT") || FnHas(name, "CIVILIAN"))
+        return "ai";
+    if (FnHas(name, "BROADCAST") || FnHas(name, "FRAMEWORK") ||
+        FnHas(name, "FRAME_UPDATE") || FnHas(name, "VT4C") || FnHas(name, "_HUB"))
+        return "hub";
+    if (FnStarts(name, "KEY_") || FnHas(name, "_KEY") || FnHas(name, "INPUT"))
+        return "input";
+    if (FnHas(name, "MENU") || FnHas(name, "WIDGET") || FnStarts(name, "CONSOLE_"))
+        return "menu";
+    if (FnStarts(name, "ENTITY_") || FnStarts(name, "WORLD_") || FnStarts(name, "MODEL_") ||
+        FnHas(name, "DATATABLE") || FnHas(name, "SCN") || FnHas(name, "PORTAL") ||
+        FnHas(name, "LIGHTMAP") || FnHas(name, "MESH"))
+        return "map";
+    if (FnHas(name, "RENDER") || FnHas(name, "TEXTURE") || FnHas(name, "SURFACE") ||
+        FnStarts(name, "DRAW_"))
+        return "render";
+    return nullptr;
+}
+static const char* kFnCategories[] = {"ai", "hub", "input", "menu", "map", "render"};
+
+static bool FnMatches(const char* name, const char* filter) {
+    if (!filter || !*filter) return true;
+    for (size_t i = 0; i < sizeof(kFnCategories) / sizeof(kFnCategories[0]); i++) {
+        if (!_stricmp(filter, kFnCategories[i])) {
+            const char* c = FnCategoryOf(name);
+            return c && !_stricmp(c, filter);
+        }
+    }
+    return FnHas(name, filter);   // arbitrary substring, e.g. "cover"
+}
+
+static void FnDumpSay(void* self, int i, const char* filter, int* shown) {
+    char buf[80];
+    uintptr_t a = FnDumpAt(i);
+    const char* nm = TraceSymName(a, buf, sizeof(buf));
+    if (!FnMatches(nm, filter)) return;
+    (*shown)++;
+    Say(self, "  %2d %08lX %s", i, (unsigned long)a, nm);
+}
+
+// qol_fn_dump [family|<substring>] [recent|all|<n>] (either order): unique
+// functions seen this run (stack-scan sampler, first-seen order). `recent`
+// lists entries since the last `recent` call and advances the cursor;
+// `all`/`<n>` are read-only views. No argument prints per-family counts.
+static int __fastcall CmdFnDump(void* self, void*, const char* args) {
+    FnDumpRecord();   // fold the current stack in before reporting
+    int count = FnDumpCount();
+    char tok1[48] = "", tok2[48] = "";
+    int ntok = args ? sscanf(args, "%47s %47s", tok1, tok2) : 0;
+    if (ntok <= 0) {
+        Say(self, "fn_dump: %d functions this run (%d since last recent)",
+            count, count - FnDumpCursor());
+        for (size_t c = 0; c < sizeof(kFnCategories) / sizeof(kFnCategories[0]); c++) {
+            int n = 0;
+            for (int i = 0; i < count; i++) {
+                char buf[80];
+                if (FnMatches(TraceSymName(FnDumpAt(i), buf, sizeof(buf)), kFnCategories[c])) n++;
+            }
+            Say(self, "  %-6s %d", kFnCategories[c], n);
+        }
+        Say(self, "use: qol_fn_dump [ai|hub|input|menu|map|render|<substring>] [recent|all|<n>]");
+        return 1;
+    }
+    char filter[48] = "", mode[48] = "all";
+    long latest = 0;
+    const char* toks[2] = {tok1, tok2};
+    for (int t = 0; t < ntok; t++) {
+        const char* tok = toks[t];
+        if (!_stricmp(tok, "recent") || !_stricmp(tok, "all")) {
+            strncpy(mode, tok, sizeof(mode) - 1);
+        } else {
+            char* e = nullptr;
+            long v = strtol(tok, &e, 10);
+            if (e && *e == 0 && e != tok && v > 0) latest = v;
+            else if (!*filter) strncpy(filter, tok, sizeof(filter) - 1);
+        }
+    }
+    int from = 0;
+    bool recent = !_stricmp(mode, "recent");
+    if (recent) from = FnDumpCursor();
+    else if (latest > 0) from = count - (int)latest < 0 ? 0 : count - (int)latest;
+    int shown = 0;
+    for (int i = from; i < count; i++) {
+        char buf[80];
+        if (FnMatches(TraceSymName(FnDumpAt(i), buf, sizeof(buf)), filter)) shown++;
+    }
+    Say(self, "fn_dump %s%s%s: %d shown (of %d total)",
+        *filter ? filter : "", *filter ? " " : "", mode, shown, count);
+    shown = 0;
+    if (latest > 0 && *filter) {
+        // Latest <n> *matching* entries: walk backwards to the cut point.
+        from = count;
+        int taken = 0;
+        for (int i = count - 1; i >= 0; i--) {
+            char buf[80];
+            if (!FnMatches(TraceSymName(FnDumpAt(i), buf, sizeof(buf)), filter)) continue;
+            from = i;
+            if (++taken >= latest) break;
+        }
+    }
+    for (int i = from; i < count; i++) FnDumpSay(self, i, filter, &shown);
+    if (recent) FnDumpSetCursor(count);
+    return 1;
+}
+
 static CmdEntry kOurs[] = {
     {"qol_config", (void*)CmdConfig, "show QoL toggle states"},
+    {"qol_trace", (void*)CmdTrace, "arm/disarm live trace targets: qol_trace [<addr>[,<addr>...]|del <addr>[,<addr>...]|off]"},
+    {"qol_fn_dump", (void*)CmdFnDump, "list unique functions seen this run: qol_fn_dump [ai|hub|input|menu|map|render|<substring>] [recent|all|<n>]"},
     {"qol_nametags", (void*)CmdNametags, "toggle nametags (on|off)"},
     {"qol_quickrestrain", (void*)CmdQuickRestrain, "toggle quick restrain (on|off)"},
     {"qol_reports", (void*)CmdReports, "toggle context reports in the command menu (on|off)"},
@@ -725,7 +906,7 @@ static CmdEntry kOurs[] = {
     {"qol_flashlight", (void*)CmdFlashlight, "toggle per-pixel flashlight fix (on|off)"},
     {"qol_teamyield", (void*)CmdTeamYield, "toggle officers stepping aside for the player (on|off)"},
     {"qol_yielddoors", (void*)CmdYieldDoors, "toggle doorway clearing for team yield (on|off)"},
-    {"qol_yieldnpcs", (void*)CmdYieldNpcs, "toggle officers stepping aside for each other (on|off)"},
+    {"qol_yieldnative", (void*)CmdYieldNative, "toggle native move orders for team yield (on|off)"},
     {"qolmenu", (void*)CmdQolMenu, "open/close the native .con command menu (mission only)"},
     {"qol_tagstates", (void*)CmdTagStates, "toggle nametag condition suffixes (on|off)"},
     {"qol_tagnonofficers", (void*)CmdTagNonOfficers, "toggle nametags on non-officers (on|off)"},

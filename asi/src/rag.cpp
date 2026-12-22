@@ -26,12 +26,6 @@ namespace {
 // ---- skeleton layout (3ds Max Biped, as SWAT 3 uses it) -----------------------------------
 enum Bn { B_PELVIS, B_SPINE, B_SPINE1, B_SPINE2, B_NECK, B_HEAD, B_LCLAV, B_LUARM, B_LFARM, B_LHAND, B_RCLAV, B_RUARM,
           B_RFARM, B_RHAND, B_LTHIGH, B_LCALF, B_LFOOT, B_LTOE, B_RTHIGH, B_RCALF, B_RFOOT, B_RTOE, B_COUNT };
-const char* const kBoneNames[B_COUNT] = {
-    "Biped Pelvis", "Biped Spine", "Biped Spine1", "Biped Spine2", "Biped Neck", "Biped Head",
-    "Biped L Clavicle", "Biped L UpperArm", "Biped L Forearm", "Biped L Hand",
-    "Biped R Clavicle", "Biped R UpperArm", "Biped R Forearm", "Biped R Hand",
-    "Biped L Thigh", "Biped L Calf", "Biped L Foot", "Biped L Toe0",
-    "Biped R Thigh", "Biped R Calf", "Biped R Foot", "Biped R Toe0"};
 const int kTorsoBones[] = {B_PELVIS, B_SPINE, B_SPINE1, B_SPINE2, B_NECK, B_LCLAV, B_RCLAV};
 const int kLowerBones[] = {B_PELVIS, B_SPINE};                                   // move with the hips
 const int kUpperBones[] = {B_SPINE1, B_SPINE2, B_NECK, B_LCLAV, B_RCLAV};          // move with the chest
@@ -40,6 +34,26 @@ const int kUpperBones[] = {B_SPINE1, B_SPINE2, B_NECK, B_LCLAV, B_RCLAV};       
 enum Pt { P_PELVIS, P_SPINE1, P_CHEST, P_NECK, P_HEAD, P_HTOP, P_HSIDE,
           P_LSH, P_LEL, P_LWR, P_LTIP, P_RSH, P_REL, P_RWR, P_RTIP,
           P_LHIP, P_LKN, P_LAN, P_LTOE, P_RHIP, P_RKN, P_RAN, P_RTOE, NP };
+const int kMaxPts = 48;   // solver arrays are sized for this; b->np is the live count
+const int kMaxAtt = 16;   // extra-bone attachments (clavicles, ponytails, ...)
+// PD motors (milestone 5): stiffness, damping and the hard per-step cap, in the pose layer
+const float kMotorKp = 0.5f, kMotorKd = 0.1f, kMotorMaxStep = 0.12f;
+// v2 solver model (RigidJoints=1): one rigid body per simulated bone and a joint
+// to its nearest simulated ancestor. See notes/re/runtime/ragdoll-rigid-joints-plan.md.
+const int kMaxRigid = 32, kMaxJoints = 32;
+struct BoneBody { int bone; float invMass; float invInertia; Q q; V3 pos; };
+struct RigidJoint {
+    int parent, child;       // body indices (-1 = the root has no joint)
+    int kind;                // 0 = ball (swing + twist), 1 = hinge
+    int tag;                 // 0 other, 1 arm root, 2 arm hinge, 3 arm end, 4 leg root, 5 leg hinge, 6 leg end, 7 neck
+    Q restRel;               // parent^-1 * child at the rest pose
+    V3 axis;                 // joint axis in the parent's frame (from the rest pose)
+    V3 e1;                   // first swing axis in the parent's frame (body front, from the rest pose)
+    float swingCone, swingCone2;   // elliptical swing spans (radians) about e1 / e2
+    float twistMin, twistMax;
+    float hingeMin, hingeMax;
+    V3 errPrev;              // last frame's angular error, for the motor's D term
+};
 const float kMass[NP] = {12, 8, 10, 3, 4, 1.5f, 1.5f, 3, 2, 1.2f, 0.5f, 3, 2, 1.2f, 0.5f, 4, 5, 2.5f, 0.8f, 4, 5, 2.5f, 0.8f};
 const float kSelfR[NP] = {6, 6, 6.5f, 3.5f, 4.5f, 3.5f, 3, 3.5f, 2.5f, 2, 1.8f, 3.5f, 2.5f, 2, 1.8f, 4, 3.5f, 2.5f, 2, 4, 3.5f, 2.5f, 2};
 const float kWorldR[NP] = {5, 4.5f, 5, 3, 4.5f, 2.5f, 1, 3, 2, 1.8f, 1.2f, 3, 2, 1.8f, 1.2f, 4, 2.5f, 2, 1.2f, 4, 2.5f, 2, 1.2f};
@@ -87,9 +101,24 @@ struct Body {
     int role[64];                  // 0 = left to the game, 1 = hips, 2 = head, 3 = limb segment, 4 = chest
     Xf world0[64], local0[64];
     // points
-    V3 p[NP], v[NP], p0[NP];
-    V3 lastP[NP]; bool lastValid; double lastT;
-    float invM[NP];
+    int np;                        // points in use (kMaxPts sized arrays below)
+    V3 p[kMaxPts], v[kMaxPts], p0[kMaxPts];
+    V3 lastP[kMaxPts]; bool lastValid; double lastT;
+    float invM[kMaxPts];
+    float mass[kMaxPts], selfR[kMaxPts], worldR[kMaxPts];
+    int group[kMaxPts];
+    // extra non-finger bones (clavicles, ponytails, ...) as points tied to their
+    // nearest mapped ancestor by a fixed distance
+    int nAtt;
+    int attParent[kMaxAtt], attPoint[kMaxAtt], attBone[kMaxAtt];
+    float attLen[kMaxAtt];
+    int bonePt[64];                // native bone -> point index (extras; -1 otherwise)
+    // v2 solver model (built from the same skeleton; unused until RigidJoints=1)
+    int nRigid, nJoints;
+    BoneBody rigid[kMaxRigid];
+    RigidJoint joints[kMaxJoints];
+    int rigidOf[64];               // native bone -> rigid body index (-1 none)
+    bool rigidStarted;
     float segLen[4][3];
     Cluster torso, upper, head;    // torso = the hips piece, upper = the chest piece
     Q qBone[B_COUNT];              // rotation of each moved bone since the start
@@ -98,19 +127,26 @@ struct Body {
     float limbExtra[4];            // hip / shoulder range widened when the start pose is outside it
     V3 bend0[4];                   // knee / elbow bend direction at the start
     float neckExtra;
-    float minDist[NP][NP];         // self collision: how close two points may get (less if they started closer)
-    bool contact[NP];
-    V3 planeN[NP]; float planeD[NP];   // surface a point rests against: n.p >= d
-    float planeFull[NP];               // where d is heading (surface + the point's radius)
+    // effective joint maxima: the anatomical constants, widened (bounded) by the
+    // ranges the game's own animation was seen to reach on this skeleton
+    float kneeMax, elbowMax, ankleCone, wristCone, neckCone;
+    float minDist[kMaxPts][kMaxPts];         // self collision: how close two points may get (less if they started closer)
+    bool contact[kMaxPts];
+    V3 planeN[kMaxPts]; float planeD[kMaxPts];   // surface a point rests against: n.p >= d
+    float planeFull[kMaxPts];               // where d is heading (surface + the point's radius)
     float simTime, stillTime;
     // dying stumble: for a moment the body tries to stay up and steps to catch itself
     float muscleTime;              // how long the muscles last (0 = none)
     float legLen0[2];              // hip to ankle at the start (standing legs)
     int stepFoot; float stepT, stepDur, stepLift; V3 stepFrom, stepTo; int steps;
     bool planted[2]; V3 plantAnkle[2], plantToe[2];   // a foot standing on the floor stays where it is
-    V3 snap[NP]; float snapTime; int stillCount;   // resting test: compare with a quarter second ago
+    V3 snap[kMaxPts]; float snapTime; int stillCount;   // resting test: compare with a quarter second ago
+    float jointBudget[kMaxPts];   // per step: how far joint-limit corrections may still move each point
+    int probeT;                   // round-robin index for the inside-solid probe
     float finWorst; int finPt;   // [RAGDBG] worst final-pass point move this body (log at rest)
     V3 startPelvis; float startHips;
+    float spineLen;               // pelvis-to-chest distance at the start (the torso cannot come apart)
+    float lastTwistLog;            // TEMP: twist diagnostics cadence
 };
 
 const int kMaxBodies = 48;
@@ -138,6 +174,12 @@ uint8_t* Engine() {
     return Readable((void*)SWAT_G_ENGINE, 4) ? *(uint8_t**)SWAT_G_ENGINE : nullptr;
 }
 bool IsChar(uint8_t* c) {
+#ifndef RAG_HARNESS
+    // A half-built object during mission load can have a garbage vtable that is still
+    // mapped memory - calling through it jumps anywhere. Game vtables live in the exe.
+    uint32_t vt = *(uint32_t*)c;
+    if (vt < SWAT_EXE_BASE || vt >= SWAT_EXE_IMAGE_END) return false;
+#endif
     typedef int(__thiscall * Fn)(void*, const char*);
     return ((Fn)g_fnIsClass)(c, "Char") != 0;
 }
@@ -179,7 +221,103 @@ Xf RootB(Body* b) {   // what the pelvis hangs from: a mirror in x, then the cha
     return m;
 }
 
+// ---- bone classification ---------------------------------------------------------------------
+// The native skeleton is a 3ds Max Biped tree. We find the parts by walking it:
+//   - the root is the pelvis
+//   - the spine chain is the ancestor path of the head
+//   - the arms start at the two children of the neck (clavicles), the legs at the
+//     two non-spine children of the pelvis (thighs)
+//   - each limb is then followed by its longest child (clavicle -> upper arm ->
+//     forearm -> hand, thigh -> calf -> foot -> toe)
+// Bone names are only anchors ("Head") and a left/right hint; anything else the
+// hierarchy decides. Bones we do not use (fingers, ponytails, ...) keep role 0 and
+// simply follow their parent in WritePose, so fingers stay attached to the hand.
+static const char* BoneName(Body* b, int i, char* buf) {
+    memcpy(buf, BoneRec(b, i), 20); buf[20] = 0;
+    return buf;
+}
+static bool NameHas(const char* nm, const char* word) {   // case-insensitive substring
+    size_t n = strlen(word);
+    for (const char* p = nm; *p; p++) {
+        size_t k = 0;
+        while (k < n && p[k] && (p[k] | 32) == (word[k] | 32)) k++;
+        if (k == n) return true;
+    }
+    return false;
+}
+static float BoneLen(Body* b, int i) {
+    const float* t = (const float*)(BoneRec(b, i) + 0x48 + 0x24);
+    return Sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
+}
+static int LongestChild(Body* b, int bone) {
+    int best = -1; float bl = -1;
+    for (int i = 0; i < b->nb; i++) {
+        if (b->parent[i] != bone) continue;
+        float l = BoneLen(b, i);
+        if (l > bl) { bl = l; best = i; }
+    }
+    return best;
+}
+static bool IsLeft(Body* b, int bone) {
+    char nm[21]; BoneName(b, bone, nm);
+    if (NameHas(nm, " L ") || NameHas(nm, "left")) return true;
+    if (NameHas(nm, " R ") || NameHas(nm, "right")) return false;
+    // no side in the name: the lateral component of the parent-relative offset
+    return ((const float*)(BoneRec(b, bone) + 0x48 + 0x24))[2] >= 0;
+}
+static bool Classify(Body* b) {
+    const char* why = nullptr;
+    int head = -1;
+    char nm[21];
+    for (int i = 0; i < b->nb; i++) { BoneName(b, i, nm); if (NameHas(nm, "head")) { head = i; break; } }
+    if (head < 0) why = "no head bone";
+    int chain[8], nc = 0;
+    if (head >= 0) for (int i = head; i >= 0 && nc < 8; i = b->parent[i]) chain[nc++] = i;
+    if (head >= 0 && nc < 5) why = "spine chain too short";
+    if (why) { Log("'%s': %s - left to the game", b->name, why); return false; }
+    b->bi[B_HEAD] = chain[0];
+    b->bi[B_NECK] = chain[1];
+    b->bi[B_PELVIS] = chain[nc - 1];
+    b->bi[B_SPINE2] = chain[2];
+    b->bi[B_SPINE1] = chain[nc - 3];
+    b->bi[B_SPINE] = chain[nc - 2];
+    // arms: the neck's children other than the head
+    int arm[2], na = 0;
+    for (int i = 0; i < b->nb && na < 2; i++)
+        if (b->parent[i] == b->bi[B_NECK] && i != b->bi[B_HEAD]) arm[na++] = i;
+    // legs: the pelvis's children other than the spine
+    int leg[2], nl = 0;
+    for (int i = 0; i < b->nb && nl < 2; i++)
+        if (b->parent[i] == b->bi[B_PELVIS] && i != b->bi[B_SPINE]) leg[nl++] = i;
+    if (na != 2 || nl != 2) {
+        Log("'%s': expected 2 arms and 2 legs at the neck/pelvis (got %d/%d) - left to the game", b->name, na, nl);
+        return false;
+    }
+    bool leftArm = IsLeft(b, arm[0]), leftLeg = IsLeft(b, leg[0]);
+    int clav[2] = {arm[leftArm ? 0 : 1], arm[leftArm ? 1 : 0]};      // [0] = left
+    int thigh[2] = {leg[leftLeg ? 0 : 1], leg[leftLeg ? 1 : 0]};
+    b->bi[B_LCLAV] = clav[0]; b->bi[B_RCLAV] = clav[1];
+    b->bi[B_LTHIGH] = thigh[0]; b->bi[B_RTHIGH] = thigh[1];
+    for (int side = 0; side < 2; side++) {
+        int ua = LongestChild(b, clav[side]);
+        int fa = ua >= 0 ? LongestChild(b, ua) : -1;
+        int hd = fa >= 0 ? LongestChild(b, fa) : -1;
+        int cf = thigh[side] >= 0 ? LongestChild(b, thigh[side]) : -1;
+        int ft = cf >= 0 ? LongestChild(b, cf) : -1;
+        int to = ft >= 0 ? LongestChild(b, ft) : -1;
+        if (ua < 0 || fa < 0 || hd < 0 || cf < 0 || ft < 0 || to < 0) {
+            Log("'%s': incomplete %s limb chain - left to the game", b->name, side ? "right" : "left");
+            return false;
+        }
+        b->bi[side ? B_RUARM : B_LUARM] = ua; b->bi[side ? B_RFARM : B_LFARM] = fa; b->bi[side ? B_RHAND : B_LHAND] = hd;
+        b->bi[side ? B_RCALF : B_LCALF] = cf; b->bi[side ? B_RFOOT : B_LFOOT] = ft; b->bi[side ? B_RTOE : B_LTOE] = to;
+    }
+    return true;
+}
+
 // ---- body setup ---------------------------------------------------------------------------
+static void BuildRigid(Body* b);   // v2 model builder (defined below)
+static void RigidStart(Body* b);   // v2 joint state from the activation pose (defined below)
 bool Prepare(Body* b) {
     int nb = *(int*)(b->skel + 0x54);
     uint8_t* bones = *(uint8_t**)(b->skel + 0x50);
@@ -188,27 +326,290 @@ bool Prepare(Body* b) {
         return false;
     }
     b->nb = nb; b->bones = bones;
-    for (int k = 0; k < B_COUNT; k++) {
-        b->bi[k] = -1;
-        for (int i = 0; i < nb; i++) {
-            char nm[21]; memcpy(nm, BoneRec(b, i), 20); nm[20] = 0;
-            if (!_stricmp(nm, kBoneNames[k])) { b->bi[k] = i; break; }
-        }
-        if (b->bi[k] < 0) { Log("'%s': no bone '%s' - left to the game", b->name, kBoneNames[k]); return false; }
-    }
+    for (int k = 0; k < B_COUNT; k++) b->bi[k] = -1;
     for (int i = 0; i < nb; i++) {
         int par = *(uint16_t*)(BoneRec(b, i) + 0x14);
         b->parent[i] = par == 0xffff ? -1 : par;
         if (par != 0xffff && par >= i) { Log("'%s': unexpected bone order - left to the game", b->name); return false; }
         b->role[i] = 0;
     }
+    if (!Classify(b)) return false;
     if (b->parent[b->bi[B_PELVIS]] != -1) { Log("'%s': unexpected bone order - left to the game", b->name); return false; }
     for (int k : kLowerBones) b->role[b->bi[k]] = 1;
     for (int k : kUpperBones) b->role[b->bi[k]] = 4;
     b->role[b->bi[B_HEAD]] = 2;
     for (auto& c : kChains) for (int k = 0; k < 3; k++) b->role[b->bi[c.bone[k]]] = 3;
-    if (!g_loggedSkeleton) { g_loggedSkeleton = true; Log("skeleton: %d bones", nb); }
+    b->np = NP;
+    for (int i = 0; i < NP; i++) { b->mass[i] = kMass[i]; b->selfR[i] = kSelfR[i]; b->worldR[i] = kWorldR[i]; b->group[i] = kGroup[i]; }
+    // Every bone the semantic points already cover keeps its point; other non-finger
+    // bones (clavicles, ponytails, ...) get a point of their own, tied by a fixed
+    // distance to the nearest mapped ancestor. Fingers stay rigidly on the hand.
+    for (int i = 0; i < 64; i++) b->bonePt[i] = -1;
+    static const int kPtBone[NP] = {
+        B_PELVIS, B_SPINE1, B_SPINE2, B_NECK, B_HEAD, -1, -1, B_LUARM, B_LFARM, B_LHAND, B_RUARM, B_RFARM,
+        B_RHAND, -1, B_LTHIGH, B_LCALF, B_LFOOT, B_LTOE, B_RTHIGH, B_RCALF, B_RFOOT, B_RTOE, -1};
+    for (int k = 0; k < NP; k++) if (kPtBone[k] >= 0) b->bonePt[b->bi[kPtBone[k]]] = k;
+    b->nAtt = 0;
+    char nm[21];
+    for (int i = 0; i < nb && g_rc.extraBones && b->np < kMaxPts && b->nAtt < kMaxAtt; i++) {
+        if (b->bonePt[i] >= 0) continue;
+        BoneName(b, i, nm);
+        if (NameHas(nm, "finger")) continue;   // fingers follow the hand
+        int anc = b->parent[i];
+        while (anc >= 0 && b->bonePt[anc] < 0) anc = b->parent[anc];
+        if (anc < 0) continue;
+        int idx = b->np++;
+        float L = BoneLen(b, i);
+        b->mass[idx] = Fmin(Fmax(L * 0.35f, 0.3f), 2.5f);
+        b->selfR[idx] = Fmin(Fmax(L * 0.25f, 1.0f), 3.5f);
+        b->worldR[idx] = Fmin(Fmax(L * 0.15f, 0.5f), 2.0f);
+        b->group[idx] = 0;   // no self-collision for extras
+        b->bonePt[i] = idx;
+        b->role[i] = 5;
+        b->attParent[b->nAtt] = b->bonePt[anc];
+        b->attPoint[b->nAtt] = idx;
+        b->attBone[b->nAtt] = i;
+        b->attLen[b->nAtt] = L;   // refined at activation from the real pose
+        b->nAtt++;
+    }
+    b->kneeMax = kKneeMax; b->elbowMax = kElbowMax; b->ankleCone = kAnkleCone;
+    b->wristCone = kWristCone; b->neckCone = kNeckCone;
+    BuildRigid(b);
+    if (!g_loggedSkeleton) { g_loggedSkeleton = true; Log("skeleton: %d bones, %d points, %d extra attachments", nb, b->np, b->nAtt); }
     return true;
+}
+
+// ---- rigid-joint model (v2) -----------------------------------------------------------------
+// Built from the same native skeleton: one body per bone that has a point, one joint to
+// the nearest body ancestor. Limits reuse the anatomical constants of the point model,
+// keyed by what the bone is in the chains. No simulation yet (RigidJoints=1 milestone 2).
+static Q QFromBasis(const Xf& m) {   // rotation part of a bone matrix (rows = images of the axes)
+    float m00 = m.r[0].x, m01 = m.r[1].x, m02 = m.r[2].x;
+    float m10 = m.r[0].y, m11 = m.r[1].y, m12 = m.r[2].y;
+    float m20 = m.r[0].z, m21 = m.r[1].z, m22 = m.r[2].z;
+    float tr = m00 + m11 + m22;
+    Q q;
+    if (tr > 0) {
+        float s = Sqrt(tr + 1.0f) * 2;
+        q = Q(0.25f * s, (m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s);
+    } else if (m00 > m11 && m00 > m22) {
+        float s = Sqrt(1.0f + m00 - m11 - m22) * 2;
+        q = Q((m21 - m12) / s, 0.25f * s, (m01 + m10) / s, (m02 + m20) / s);
+    } else if (m11 > m22) {
+        float s = Sqrt(1.0f + m11 - m00 - m22) * 2;
+        q = Q((m02 - m20) / s, (m01 + m10) / s, 0.25f * s, (m12 + m21) / s);
+    } else {
+        float s = Sqrt(1.0f + m22 - m00 - m11) * 2;
+        q = Q((m10 - m01) / s, (m02 + m20) / s, (m12 + m21) / s, 0.25f * s);
+    }
+    return Normalize(q);
+}
+
+static void BuildRigid(Body* b) {
+    b->nRigid = b->nJoints = 0;
+    for (int i = 0; i < 64; i++) b->rigidOf[i] = -1;
+    for (int i = 0; i < b->nb && b->nRigid < kMaxRigid; i++) {
+        if (b->bonePt[i] < 0) continue;          // only bones the point model simulates
+        BoneBody& bb = b->rigid[b->nRigid];
+        bb.bone = i;
+        float L = BoneLen(b, i);
+        if (L < 0.01f) L = 0.01f;
+        float m = Fmax(b->mass[b->bonePt[i]], 0.1f);
+        bb.invMass = 1.0f / m;
+        bb.invInertia = 1.0f / (m * L * L * 0.1f + 0.01f);   // rod about the joint
+        b->rigidOf[i] = b->nRigid++;
+    }
+    for (int k = 0; k < b->nRigid && b->nJoints < kMaxJoints; k++) {
+        int bone = b->rigid[k].bone;
+        int anc = b->parent[bone];
+        while (anc >= 0 && b->rigidOf[anc] < 0) anc = b->parent[anc];
+        if (anc < 0) continue;                   // the root body has no joint
+        RigidJoint& j = b->joints[b->nJoints++];
+        j.parent = b->rigidOf[anc];
+        j.child = k;
+        j.kind = 0;
+        j.tag = 0;
+        j.restRel = QFromBasis(ReadXf(BoneRec(b, bone) + 0x48));
+        float cone = 60 * kDeg, twist = 30 * kDeg;
+        for (int ci = 0; ci < 4; ci++) {
+            const Chain& c = kChains[ci];
+            int rootB = b->bi[c.bone[0]], midB = b->bi[c.bone[1]], endB = b->bi[c.bone[2]];
+            if (rootB == bone) { cone = (c.arm ? kShoulderRange[0] : kHipRange[0]) * kDeg; twist = 45 * kDeg; j.tag = ci < 2 ? 1 : 4; j.swingCone2 = Fmax(c.arm ? kShoulderRange[1] : kHipRange[1], c.arm ? kShoulderRange[3] : kHipRange[3]) * kDeg; }
+            else if (midB == bone) { j.kind = 1; cone = (c.arm ? kElbowMax : kKneeMax) * kDeg; twist = 0; j.tag = ci < 2 ? 2 : 5; }
+            else if (endB == bone) { cone = (c.arm ? kWristCone : kAnkleCone) * kDeg; twist = 20 * kDeg; j.tag = ci < 2 ? 3 : 6; }
+        }
+        for (int s = 0; s < 3; s++) if (bone == b->bi[B_SPINE + s]) { cone = 35 * kDeg; twist = 25 * kDeg; }
+        if (bone == b->bi[B_NECK]) { cone = kNeckCone * kDeg; twist = kNeckTwist * kDeg; j.tag = 7; }
+        if (bone == b->bi[B_HEAD]) { cone = 30 * kDeg; twist = kNeckTwist * kDeg; }
+        j.swingCone = cone;
+        j.swingCone2 = j.swingCone2 > 0 ? j.swingCone2 : cone;   // circular unless set above
+        j.twistMin = -twist; j.twistMax = twist;
+        j.hingeMin = 0; j.hingeMax = cone;
+    }
+}
+
+// Rest-relative joint state from the activation pose: orientations of every bone body,
+    // the joint axes (in each parent's frame) and the rest-relative rotations.
+static void RigidStart(Body* b) {
+    for (int k = 0; k < b->nRigid; k++) {
+        const Xf& w = b->world0[b->rigid[k].bone];
+        b->rigid[k].q = QFromBasis(w);
+        b->rigid[k].pos = w.t;
+    }
+    for (int j = 0; j < b->nJoints; j++) {
+        RigidJoint& rj = b->joints[j];
+        rj.restRel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
+        // the joint's twist axis is the child bone's own long axis (the limb direction),
+        // not the vector between the two body origins
+        V3 ax = Norm(b->world0[b->rigid[rj.child].bone].r[0],
+                     Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
+        rj.axis = Rot(Conj(b->rigid[rj.parent].q), ax);
+        V3 f = b->front0;   // the swing ellipse is aligned with the body: front vs side
+        rj.e1 = Norm(f - rj.axis * Dot(f, rj.axis), Norm(Cross(rj.axis, V3(0, 1, 0))));
+    }
+    b->rigidStarted = true;
+}
+
+// The point solver's effective limits (anatomical + animation-sampled widening) must
+// mean the same thing to the rigid joints, or SampledLimits would silently do nothing
+// in RigidJoints mode.
+static void SyncJointLimits(Body* b) {
+    for (int j = 0; j < b->nJoints; j++) {
+        RigidJoint& rj = b->joints[j];
+        switch (rj.tag) {
+        case 1: rj.swingCone = kShoulderRange[0] * kDeg + b->limbExtra[0];
+                rj.swingCone2 = Fmax(kShoulderRange[1], kShoulderRange[3]) * kDeg + b->limbExtra[0]; break;
+        case 4: rj.swingCone = kHipRange[0] * kDeg + b->limbExtra[2];
+                rj.swingCone2 = Fmax(kHipRange[1], kHipRange[3]) * kDeg + b->limbExtra[2]; break;
+        case 2: rj.hingeMax = b->elbowMax * kDeg; break;
+        case 5: rj.hingeMax = b->kneeMax * kDeg; break;
+        case 3: rj.swingCone = b->wristCone * kDeg; break;
+        case 6: rj.swingCone = b->ankleCone * kDeg; break;
+        case 7: rj.swingCone = b->neckCone * kDeg + b->neckExtra; break;
+        }
+    }
+}
+
+static float QAngleDeg(const Q& q) { float w = q.w < 0 ? -q.w : q.w; if (w > 1) w = 1; return 2 * Acos(w) / kDeg; }
+
+// Project one joint inside its swing/twist (or hinge) limits. The correction is shared
+// between parent and child by inverse inertia. Returns the over-limit angle before the
+// correction (degrees), so a test can see that there was something to fix.
+// twistOnly: clamp only the roll about the bone axis. Used by the pose write path: there
+// the bone's position is fixed by the ragdoll points, so rotating its direction (swing)
+// would tear the bone away from its child point and stretch the mesh. The point solver
+// already enforces the swing ranges.
+static float ProjectJoint(RigidJoint& rj, BoneBody& pb, BoneBody& cb, bool twistOnly = false) {
+    Q rel = Mul(Conj(pb.q), cb.q);
+    Q dev = Mul(Conj(rj.restRel), rel);          // deviation from the rest pose: limits act on this
+    float d = dev.x * rj.axis.x + dev.y * rj.axis.y + dev.z * rj.axis.z;
+    Q tw = Normalize(Q(dev.w, rj.axis.x * d, rj.axis.y * d, rj.axis.z * d));
+    if (tw.w < 0) tw = Q(-tw.w, -tw.x, -tw.y, -tw.z);
+    Q sw = Normalize(Mul(dev, Conj(tw)));
+    float swDeg = QAngleDeg(sw), twDeg = QAngleDeg(tw);
+    float twSigned = (tw.x * rj.axis.x + tw.y * rj.axis.y + tw.z * rj.axis.z) < 0 ? -twDeg : twDeg;
+    float coneDeg = rj.swingCone / kDeg, twMinDeg = rj.twistMin / kDeg, twMaxDeg = rj.twistMax / kDeg;
+    float twClamp = rj.kind == 1 ? 0 : (twSigned < twMinDeg ? twMinDeg : twSigned > twMaxDeg ? twMaxDeg : twSigned);
+    // elliptical swing cone: the limit depends on which way the swing points (Bullet's
+    // swingSpan1/2), in the body-aligned basis captured at the start
+    V3 swAx = Norm(V3(sw.x, sw.y, sw.z), rj.e1), e2 = Cross(rj.axis, rj.e1);
+    float c1 = Dot(swAx, rj.e1), c2 = Dot(swAx, e2);
+    float sp1 = rj.swingCone / kDeg, sp2 = rj.swingCone2 / kDeg;
+    if (sp1 < 1e-3f) sp1 = 1e-3f;
+    if (sp2 < 1e-3f) sp2 = 1e-3f;
+    float coneEff = 1.0f / Sqrt((c1 * c1) / (sp1 * sp1) + (c2 * c2) / (sp2 * sp2) + 1e-9f);
+    float swClamp = twistOnly ? swDeg : (swDeg > coneEff ? coneEff : swDeg);
+    float excess = Fabs(twSigned - twClamp) + (swDeg - swClamp);
+    if (excess < 1e-3f) return 0;
+    V3 swAxis = Norm(V3(sw.x, sw.y, sw.z), V3(1, 0, 0));
+    Q want = Mul(AxisAngle(swAxis, swClamp * kDeg), AxisAngle(rj.axis, twClamp * kDeg));
+    cb.q = Normalize(Mul(pb.q, Mul(rj.restRel, want)));   // clamp the relative pose, keep the parent (4b: share it)
+    return excess;
+}
+
+static void ProjectJointLimits(Body* b) {
+    if (!b->rigidStarted) RigidStart(b);
+    for (int j = 0; j < b->nJoints; j++)
+        ProjectJoint(b->joints[j], b->rigid[b->joints[j].parent], b->rigid[b->joints[j].child]);
+}
+
+// ---- animation-sampled joint ranges (stage 3) ------------------------------------------------
+// While a character is still animated by the game, SKIN_UPDATE runs every frame with its
+// skeleton in hand. We measure the joint angles reached there (throttled to 20 Hz) and keep
+// the maximum per skeleton. At death the ragdoll reads them: a joint the game's own
+// animation reaches beyond our anatomical constant gets a wider effective limit. Bounded on
+// purpose - a ragdoll may be looser than the animation, but never much different.
+struct AnimRange {
+    uint8_t* skel;
+    DWORD last;
+    int frames;
+    int nb;
+    uint8_t* bones;
+    int bi[B_COUNT];
+    float ball[4];    // max flexion, degrees: hip L/R, shoulder L/R
+    float hinge[4];   // knee L/R, elbow L/R
+    float cone[4];    // ankle L/R, wrist L/R
+    float neck;
+};
+static AnimRange g_ranges[16];
+
+static float AngleDeg(const V3& a, const V3& b) {
+    float l = Len(a) * Len(b);
+    if (l < 1e-6f) return 0;
+    float c = Dot(a, b) / l;
+    c = c > 1 ? 1 : c < -1 ? -1 : c;
+    return Acos(c) * (180.0f / kPi);
+}
+static float BendDeg(const V3& a, const V3& b, const V3& c) { return AngleDeg(b - a, c - b); }
+
+static AnimRange* RangeFor(uint8_t* skel, bool create) {
+    AnimRange* oldest = &g_ranges[0];
+    for (auto& r : g_ranges) {
+        if (r.skel == skel) return &r;
+        if (r.last < oldest->last) oldest = &r;
+    }
+    if (!create) return nullptr;
+    memset(oldest, 0, sizeof(*oldest));
+    oldest->skel = skel;
+    return oldest;
+}
+
+static void SampleAnim(uint8_t* skel) {
+    for (int i = 0; i < g_nBodies; i++)
+        if (g_bodies[i]->skel == skel && (g_bodies[i]->state == S_SIM || g_bodies[i]->state == S_REST)) return;   // our own pose
+    DWORD tick = GetTickCount();
+    AnimRange* r = RangeFor(skel, false);
+    if (r && tick - r->last < 50) return;
+    if (!r) {
+        r = RangeFor(skel, true);
+        static Body tmp;
+        memset(&tmp, 0, sizeof(tmp));
+        tmp.skel = skel;
+        if (!Prepare(&tmp)) { r->last = tick; return; }   // not a usable character skeleton
+        for (int k = 0; k < B_COUNT; k++) r->bi[k] = tmp.bi[k];
+        r->nb = tmp.nb;
+        r->bones = tmp.bones;
+    }
+    r->last = tick;
+    if (!r->bones) return;
+    Xf w[64];
+    for (int i = 0; i < r->nb; i++) w[i] = ReadXf(r->bones + i * 0x94 + 0x18);
+    auto T = [&](int k) { return w[r->bi[k]].t; };
+    V3 up = Norm(T(B_SPINE2) - T(B_PELVIS), V3(0, 1, 0)), down = -up;
+    for (int side = 0; side < 2; side++) {
+        int ar = side ? B_RUARM : B_LUARM, am = side ? B_RFARM : B_LFARM, ae = side ? B_RHAND : B_LHAND;
+        int lr = side ? B_RTHIGH : B_LTHIGH, lm = side ? B_RCALF : B_LCALF, le = side ? B_RFOOT : B_LFOOT, lt = side ? B_RTOE : B_LTOE;
+        float v;
+        v = AngleDeg(T(am) - T(ar), down); if (v > r->ball[2 + side]) r->ball[2 + side] = v;
+        v = AngleDeg(T(lm) - T(lr), down); if (v > r->ball[side]) r->ball[side] = v;
+        v = BendDeg(T(lr), T(lm), T(le)); if (v > r->hinge[side]) r->hinge[side] = v;
+        v = BendDeg(T(ar), T(am), T(ae)); if (v > r->hinge[2 + side]) r->hinge[2 + side] = v;
+        v = BendDeg(T(lm), T(le), T(lt)); if (v > r->cone[side]) r->cone[side] = v;
+        v = AngleDeg(T(ae) - T(am), w[r->bi[ae]].r[0]); if (v > r->cone[2 + side]) r->cone[2 + side] = v;
+    }
+    float nv = BendDeg(T(B_SPINE2), T(B_NECK), T(B_HEAD));
+    if (nv > r->neck) r->neck = nv;
+    r->frames++;
 }
 
 void PointsFromWorld(Body* b, const Xf* w, V3* p) {
@@ -223,6 +624,7 @@ void PointsFromWorld(Body* b, const Xf* w, V3* p) {
         if (c.arm) p[c.pt[3]] = W(c.bone[2]).t + Norm(W(c.bone[2]).r[0]) * 6;
         else p[c.pt[3]] = W(c.left ? B_LTOE : B_RTOE).t;
     }
+    for (int k = 0; k < b->nAtt; k++) p[b->attPoint[k]] = w[b->attBone[k]].t;
 }
 
 void ReadWorld(Body* b, Xf* w) {
@@ -232,7 +634,7 @@ void ReadWorld(Body* b, Xf* w) {
 void InitCluster(Body* b, Cluster& c, const int* idx, int n) {
     c.n = n; c.idx = idx;
     V3 com; float m = 0;
-    for (int i = 0; i < n; i++) { com += b->p[idx[i]] * kMass[idx[i]]; m += kMass[idx[i]]; }
+    for (int i = 0; i < n; i++) { com += b->p[idx[i]] * b->mass[idx[i]]; m += b->mass[idx[i]]; }
     com *= 1.0f / m;
     c.com0 = c.com = com;
     for (int i = 0; i < n; i++) c.rest[i] = b->p[idx[i]] - com;
@@ -242,11 +644,11 @@ void InitCluster(Body* b, Cluster& c, const int* idx, int n) {
 // Best rotation of the starting shape onto the points now, then put the points on that shape.
 void ShapeMatch(Body* b, Cluster& c) {
     V3 com; float m = 0;
-    for (int i = 0; i < c.n; i++) { com += b->p[c.idx[i]] * kMass[c.idx[i]]; m += kMass[c.idx[i]]; }
+    for (int i = 0; i < c.n; i++) { com += b->p[c.idx[i]] * b->mass[c.idx[i]]; m += b->mass[c.idx[i]]; }
     com *= 1.0f / m;
     V3 a[3];   // columns of A = sum m (p - com) rest^T
     for (int i = 0; i < c.n; i++) {
-        V3 d = (b->p[c.idx[i]] - com) * kMass[c.idx[i]];
+        V3 d = (b->p[c.idx[i]] - com) * b->mass[c.idx[i]];
         const V3& r = c.rest[i];
         a[0] += d * r.x; a[1] += d * r.y; a[2] += d * r.z;
     }
@@ -269,6 +671,18 @@ void ShapeMatch(Body* b, Cluster& c) {
 }
 
 // Rotation of each moved bone since the start, from the points now
+// Clamp the twist (roll about the bone's own axis) of a rotation: swing-twist
+// decomposition, keeping the swing and bounding the twist.
+static Q ClampTwist(const Q& q, const V3& axis, float maxRad) {
+    float d = q.x * axis.x + q.y * axis.y + q.z * axis.z;
+    Q tw = Normalize(Q(q.w, axis.x * d, axis.y * d, axis.z * d));
+    if (tw.w < 0) tw = Q(-tw.w, -tw.x, -tw.y, -tw.z);
+    float ang = 2 * Acos(tw.w < 1 ? tw.w : 1);
+    if (ang <= maxRad) return q;
+    Q swing = Mul(q, Conj(tw));
+    float s = Sin(maxRad * 0.5f), c = Cos(maxRad * 0.5f);
+    return Normalize(Mul(swing, Q(c, axis.x * s, axis.y * s, axis.z * s)));
+}
 void UpdateBoneRotations(Body* b) {
     for (int k : kLowerBones) b->qBone[k] = b->torso.q;
     for (int k : kUpperBones) b->qBone[k] = b->upper.q;
@@ -298,7 +712,7 @@ void UpdateBoneRotations(Body* b) {
                 V3 pred2 = Rot(ref, d0);
                 par = Normalize(Mul(Swing(pred2, act), ref));
             }
-            b->qBone[c.bone[k]] = par;
+            b->qBone[c.bone[k]] = (g_rc.twistClamp && !g_rc.rigidJoints) ? ClampTwist(par, d0, (k == 0 ? 45.f : 30.f) * kDeg) : par;
         }
     }
 }
@@ -328,6 +742,59 @@ void LimbAngles(Body* b, const Chain& c, const V3& d, float* phi, float* ca, flo
     if (l < 1e-5f) { *ca = 1; *sa = 0; } else { *ca = fx / l; *sa = ox / l; }
 }
 
+// Axial roll of a limb: how far its bend plane has turned around the limb since the
+// start (degrees, signed). 0 = the rest pose's roll.
+static float RollDeg(Body* b, int ci) {    const Chain& c = kChains[ci];
+    V3 u0 = Norm(b->p0[c.pt[1]] - b->p0[c.pt[0]]);
+    V3 v0 = Norm(b->p0[c.pt[2]] - b->p0[c.pt[1]]);
+    V3 n0 = Norm(Cross(u0, v0), V3(0, 1, 0));
+    V3 u = Norm(b->p[c.pt[1]] - b->p[c.pt[0]]);
+    V3 v = Norm(b->p[c.pt[2]] - b->p[c.pt[1]]);
+    V3 n = Norm(Cross(u, v), n0);
+    V3 nT0 = Rot(Swing(u0, u), n0);
+    V3 nT = Norm(nT0 - u * Dot(nT0, u), n0);
+    V3 nP = Norm(n - u * Dot(n, u), nT);
+    return Atan2(Dot(Cross(nT, nP), u), Dot(nT, nP)) / kDeg;
+}
+
+// Part of a joint correction, capped by the remaining per-step joint budget of every
+// point it moves, so the corrections of one step can never teleport a limb (a full limit
+// snap moved a toe 15-50 units in one frame before). k is the usual per-pass share.
+const float kJointMaxMove = 8.f;   // units a point may travel per step due to joint limits
+
+// One point about a pivot, within its budget.
+static void TurnPointCapped(Body* b, int pt, const V3& pivot, const Q& q, float k) {
+    Q n = q.w < 0 ? Q(-q.w, -q.x, -q.y, -q.z) : q;
+    float s = Sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+    if (s < 1e-7f) return;
+    V3 axis(n.x / s, n.y / s, n.z / s);
+    float use = 2 * Atan2(s, n.w) * k, r = Len(b->p[pt] - pivot);
+    if (r > 1e-3f && b->jointBudget[pt] / r < use) use = b->jointBudget[pt] / r;
+    if (use <= 1e-5f) return;
+    b->p[pt] = pivot + Rot(AxisAngle(axis, use), b->p[pt] - pivot);
+    b->jointBudget[pt] = Fmax(0.f, b->jointBudget[pt] - use * r);
+}
+
+// Turn points [from..3] of chain c about pivot, within the per-point budget.
+static void TurnChainCapped(Body* b, const Chain& c, int from, const V3& pivot, const Q& q, float k) {
+    Q n = q.w < 0 ? Q(-q.w, -q.x, -q.y, -q.z) : q;
+    float s = Sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+    if (s < 1e-7f) return;
+    V3 axis(n.x / s, n.y / s, n.z / s);
+    float use = 2 * Atan2(s, n.w) * k;
+    for (int i = from; i < 4; i++) {
+        float r = Len(b->p[c.pt[i]] - pivot);
+        if (r > 1e-3f && b->jointBudget[c.pt[i]] / r < use) use = b->jointBudget[c.pt[i]] / r;
+    }
+    if (use <= 1e-5f) return;
+    Q turn = AxisAngle(axis, use);
+    for (int i = from; i < 4; i++) {
+        float r = Len(b->p[c.pt[i]] - pivot);
+        b->p[c.pt[i]] = pivot + Rot(turn, b->p[c.pt[i]] - pivot);
+        b->jointBudget[c.pt[i]] = Fmax(0.f, b->jointBudget[c.pt[i]] - use * r);
+    }
+}
+
 void JointLimits(Body* b) {
     UpdateBoneRotations(b);
     // spine: the chest bends against the hips only so far, and twists only a little
@@ -355,7 +822,7 @@ void JointLimits(Body* b) {
     {
         V3 U = Rot(b->upper.q, b->up0);
         V3 hu = Norm(b->p[P_HTOP] - b->p[P_HEAD], U);
-        float lim = kNeckCone * kDeg + b->neckExtra;
+        float lim = b->neckCone * kDeg + b->neckExtra;
         float ang = Acos(Fmax(-1.f, Fmin(1.f, Dot(hu, U))));
         if (ang > lim) {
             V3 axis = Norm(Cross(U, hu), Norm(Cross(U, V3(1, 0, 0))));
@@ -397,7 +864,7 @@ void JointLimits(Body* b) {
         float lim = RangeAt(c.arm ? kShoulderRange : kHipRange, ca, sa) + b->limbExtra[ci];
         if (lim < kPi && phi > lim) {
             V3 want = -U * Cos(lim) + (F * ca + O * sa) * Sin(lim);
-            TurnChain(b, c, 1, root, Partial(Swing(d, Norm(want, d)), kLimitK));
+            TurnChainCapped(b, c, 1, root, Swing(d, Norm(want, d)), kLimitK);
         }
         UpdateBoneRotations(b);
         // knee / elbow: bends one way only, and not past its limit
@@ -409,10 +876,10 @@ void JointLimits(Body* b) {
             V3 e = Norm(b->p[c.pt[2]] - mid, x);
             float ex = Dot(e, x), eb = Dot(e, bend);
             if (eb < 0) eb = 0;
-            float th = Atan2(eb, ex), maxB = (c.arm ? kElbowMax : kKneeMax) * kDeg;
+            float th = Atan2(eb, ex), maxB = (c.arm ? b->elbowMax : b->kneeMax) * kDeg;
             if (th > maxB) th = maxB;
             V3 want = x * Cos(th) + bend * Sin(th);
-            if (Dot(want, e) < 0.99999f) TurnChain(b, c, 2, mid, Partial(Swing(e, want), kLimitK));
+            if (Dot(want, e) < 0.99999f) TurnChainCapped(b, c, 2, mid, Swing(e, want), kLimitK);
         }
         UpdateBoneRotations(b);
         // ankle / wrist: within a cone of where it pointed at the start (relative to the lower leg / arm)
@@ -421,13 +888,23 @@ void JointLimits(Body* b) {
             V3 d0 = Norm(b->p0[c.pt[3]] - b->p0[c.pt[2]]);
             V3 ref = Rot(b->qBone[c.bone[1]], d0);
             V3 e = Norm(b->p[c.pt[3]] - j, ref);
-            float lim2 = (c.arm ? kWristCone : kAnkleCone) * kDeg;
+            float lim2 = (c.arm ? b->wristCone : b->ankleCone) * kDeg;
             float ang = Acos(Fmax(-1.f, Fmin(1.f, Dot(e, ref))));
             if (ang > lim2) {
                 V3 axis = Norm(Cross(ref, e), Norm(Cross(ref, V3(0, 1, 0)), V3(1, 0, 0)));
                 V3 want = Rot(AxisAngle(axis, lim2), ref);
-                b->p[c.pt[3]] = j + Rot(Partial(Swing(e, want), kLimitK), b->p[c.pt[3]] - j);
+                TurnPointCapped(b, c.pt[3], j, Swing(e, want), kLimitK);
             }
+        }
+        // axial roll: the femur / humerus cannot spin freely around its own axis. This
+        // is the roll the rigid projection bounds in the pose; limiting it in the solve
+        // keeps the proxy points (and the mip/extra-bone frames) from drifting too. The
+        // per-point budget bounds the correction, so it cannot teleport the limb.
+        if (g_rc.twistClamp) {
+            V3 u = Norm(b->p[c.pt[1]] - b->p[c.pt[0]]);
+            float roll = RollDeg(b, ci), rlim = c.arm ? 40.f : 30.f;
+            float corr = roll > rlim ? rlim - roll : roll < -rlim ? -rlim - roll : 0;
+            if (corr != 0) TurnChainCapped(b, c, 1, b->p[c.pt[0]], AxisAngle(u, corr * kDeg), 1.0f);
         }
     }
 }
@@ -446,19 +923,46 @@ void Lengths(Body* b) {
             b->p[j] -= d * (corr * wj);
         }
     }
+    for (int k = 0; k < b->nAtt; k++) {   // extra bones stay at their rest distance from the ancestor
+        int i = b->attParent[k], j = b->attPoint[k];
+        V3 d = b->p[j] - b->p[i];
+        float l = Len(d);
+        if (l < 1e-5f) continue;
+        float wi = b->invM[i], wj = b->invM[j];
+        float wsum = wi + wj;
+        if (wsum <= 0) continue;
+        float corr = (l - b->attLen[k]) / (l * wsum);
+        b->p[i] += d * (corr * wi);
+        b->p[j] -= d * (corr * wj);
+    }
+    {   // the spine cannot come apart: the hips and chest clusters share only P_SPINE1,
+        // so without this the torso can fold or shear in the middle. Max distance only:
+        // bending the spine shortens the chord, separating is what looks broken.
+        int i = P_PELVIS, j = P_CHEST;
+        V3 d = b->p[j] - b->p[i];
+        float l = Len(d);
+        if (l > b->spineLen && l > 1e-5f) {
+            float wi = b->invM[i], wj = b->invM[j], wsum = wi + wj;
+            if (wsum > 0) {
+                float corr = (l - b->spineLen) / (l * wsum);
+                b->p[i] += d * (corr * wi);
+                b->p[j] -= d * (corr * wj);
+            }
+        }
+    }
 }
 
 void SelfCollide(Body* b) {
     bool strongMuscle = b->muscleTime > 0 && b->simTime < 0.6f * b->muscleTime;   // still stumbling: arms/legs may tag each other
-    for (int i = 0; i < NP; i++) {
-        if (kGroup[i] == 0) continue;
-        for (int j = 0; j < NP; j++) {
-            if (kGroup[j] == kGroup[i] || (kGroup[j] != 0 && j < i)) continue;
+    for (int i = 0; i < b->np; i++) {
+        if (b->group[i] == 0) continue;
+        for (int j = 0; j < b->np; j++) {
+            if (b->group[j] == b->group[i] || (b->group[j] != 0 && j < i)) continue;
             // arms against legs: a sagging knee would shovel a hanging hand upwards at full
             // radius, so these pairs keep a reduced radius instead of being skipped outright
             // (the old blanket skip let arms pass straight through thighs)
-            bool armLeg = ((kGroup[i] == 1 || kGroup[i] == 2) && (kGroup[j] == 3 || kGroup[j] == 4)) ||
-                          ((kGroup[j] == 1 || kGroup[j] == 2) && (kGroup[i] == 3 || kGroup[i] == 4));
+            bool armLeg = ((b->group[i] == 1 || b->group[i] == 2) && (b->group[j] == 3 || b->group[j] == 4)) ||
+                          ((b->group[j] == 1 || b->group[j] == 2) && (b->group[i] == 3 || b->group[i] == 4));
             if (armLeg && strongMuscle) continue;
             // same for hands against the hips (hands hang right beside them)
             bool hand = i == P_LWR || i == P_LTIP || i == P_RWR || i == P_RTIP;
@@ -509,7 +1013,7 @@ static void SelfSegCollide(Body* b) {
         V3 c1, c2;
         float s, t;
         ClosestSegSeg(b->p[fg[0]], b->p[fg[1]], b->p[tg[0]], b->p[tg[1]], c1, c2, s, t);
-        float r = (Fmax(kSelfR[fg[0]], kSelfR[fg[1]]) * 0.8f + Fmax(kSelfR[tg[0]], kSelfR[tg[1]]) * 0.8f) * 0.5f;
+        float r = (Fmax(b->selfR[fg[0]], b->selfR[fg[1]]) * 0.8f + Fmax(b->selfR[tg[0]], b->selfR[tg[1]]) * 0.8f) * 0.5f;
         V3 d = c1 - c2;
         float l2 = Dot(d, d);
         if (l2 >= r * r || l2 < 1e-8f) continue;
@@ -532,10 +1036,10 @@ static void SelfSegCollide(Body* b) {
 void FixStartPenetration(Body* b) {
     V3 h, n;
     V3 c = b->p[P_CHEST];
-    if (Trace(b, c + V3(0, 12, 0), c, &h, &n)) c = h + n * kWorldR[P_CHEST];
-    for (int i = 0; i < NP; i++) {
+    if (Trace(b, c + V3(0, 12, 0), c, &h, &n)) c = h + n * b->worldR[P_CHEST];
+    for (int i = 0; i < b->np; i++) {
         if (i == P_CHEST) continue;
-        if (Trace(b, c, b->p[i], &h, &n)) b->p[i] = h + n * kWorldR[i];
+        if (Trace(b, c, b->p[i], &h, &n)) b->p[i] = h + n * b->worldR[i];
     }
     b->p[P_CHEST] = c;
 }
@@ -550,8 +1054,8 @@ float Muscle(Body* b) {   // 1 at the start, fading to 0
 }
 void ApplyHit(Body* b, const Hit& h) {
     float best = 0;
-    float w[NP];
-    for (int i = 0; i < NP; i++) {
+    float w[kMaxPts];
+    for (int i = 0; i < b->np; i++) {
         V3 r = b->p[i] - h.from;
         float t = Dot(r, h.dir);
         float d = t < 0 ? Len(r) : Len(r - h.dir * t);
@@ -559,13 +1063,13 @@ void ApplyHit(Body* b, const Hit& h) {
         if (w[i] > best) best = w[i];
     }
     if (best <= 0) {   // the bullet line misses the moved body: use the wound position
-        for (int i = 0; i < NP; i++) { float d = Len(b->p[i] - h.pos); w[i] = d < 16 ? 1 - d / 16 : 0; }
+        for (int i = 0; i < b->np; i++) { float d = Len(b->p[i] - h.pos); w[i] = d < 16 ? 1 - d / 16 : 0; }
     }
     float push = 60 * g_rc.bulletPush;
-    for (int i = 0; i < NP; i++) if (w[i] > 0) b->v[i] += h.dir * (push * w[i]);
+    for (int i = 0; i < b->np; i++) if (w[i] > 0) b->v[i] += h.dir * (push * w[i]);
     // while still on its feet, a hit makes the whole body stagger
     float m = Muscle(b);
-    if (m > 0) { V3 st = h.dir; st.y = 0; for (int i = 0; i < NP; i++) b->v[i] += st * (55 * g_rc.bulletPush * m); }
+    if (m > 0) { V3 st = h.dir; st.y = 0; for (int i = 0; i < b->np; i++) b->v[i] += st * (55 * g_rc.bulletPush * m); }
 }
 
 inline bool Collides(int i);   // defined below at FindContacts
@@ -590,15 +1094,17 @@ bool Activate(Body* b, bool byHit) {
         return false;
     }
     PointsFromWorld(b, b->world0, b->p);
+    b->spineLen = Len(b->p[P_CHEST] - b->p[P_PELVIS]);
+    for (int k = 0; k < b->nAtt; k++) b->attLen[k] = Len(b->p[b->attPoint[k]] - b->p[b->attParent[k]]);
     double now = Now();
-    for (int i = 0; i < NP; i++) {
+    for (int i = 0; i < b->np; i++) {
         b->v[i] = V3();
         if (!byHit && b->lastValid && now - b->lastT > 0.004 && now - b->lastT < 0.25) {
             V3 v = (b->p[i] - b->lastP[i]) * (float)(1.0 / (now - b->lastT));
             float s = Len(v);
             b->v[i] = s > 150 ? v * (150 / s) : v;
         }
-        b->invM[i] = 1.0f / kMass[i];
+        b->invM[i] = 1.0f / b->mass[i];
     }
     float hips = FloorBelow(b, b->p[P_PELVIS]);
     if (!byHit && !g_rc.alreadyLying && hips < 12) {
@@ -607,12 +1113,12 @@ bool Activate(Body* b, bool byHit) {
         return true;
     }
     FixStartPenetration(b);
-    for (int i = 0; i < NP; i++) b->p0[i] = b->p[i];
+    for (int i = 0; i < b->np; i++) b->p0[i] = b->p[i];
     for (int ci = 0; ci < 4; ci++)
         for (int k = 0; k < 3; k++) b->segLen[ci][k] = Len(b->p[kChains[ci].pt[k + 1]] - b->p[kChains[ci].pt[k]]);
-    for (int i = 0; i < NP; i++)
-        for (int j = 0; j < NP; j++) {
-            float r = kSelfR[i] + kSelfR[j], d0 = Len(b->p[i] - b->p[j]);
+    for (int i = 0; i < b->np; i++)
+        for (int j = 0; j < b->np; j++) {
+            float r = b->selfR[i] + b->selfR[j], d0 = Len(b->p[i] - b->p[j]);
             b->minDist[i][j] = d0 < r ? d0 * 0.9f : r;
         }
     InitCluster(b, b->torso, kLowerPts, 4);
@@ -661,13 +1167,36 @@ bool Activate(Body* b, bool byHit) {
         float a0 = Acos(Fmax(-1.f, Fmin(1.f, Dot(hu, U))));
         b->neckExtra = a0 > kNeckCone * kDeg ? a0 - kNeckCone * kDeg + 5 * kDeg : 0;
     }
+    // Joint maxima from the game's own animation, where it was seen to go beyond the
+    // anatomical constants: widen (bounded), never tighten.
+    {
+        AnimRange* r = g_rc.sampledLimits ? RangeFor(b->skel, false) : nullptr;
+        if (r && r->frames > 10) {
+            float hipObs = Fmax(r->ball[0], r->ball[1]), shObs = Fmax(r->ball[2], r->ball[3]);
+            float hipLim = Fmax(Fmax(kHipRange[0], kHipRange[1]), Fmax(kHipRange[2], kHipRange[3]));
+            float shLim = Fmax(Fmax(kShoulderRange[0], kShoulderRange[1]), Fmax(kShoulderRange[2], kShoulderRange[3]));
+            if (hipObs > hipLim) b->limbExtra[2] = b->limbExtra[3] = Fmax(b->limbExtra[2], Fmin((hipObs - hipLim) * kDeg + 5 * kDeg, hipLim * kDeg * 0.5f));
+            if (shObs > shLim) b->limbExtra[0] = b->limbExtra[1] = Fmax(b->limbExtra[0], Fmin((shObs - shLim) * kDeg + 5 * kDeg, shLim * kDeg * 0.5f));
+            b->kneeMax = Fmin(Fmax(kKneeMax, Fmax(r->hinge[0], r->hinge[1]) + 10), kKneeMax * 1.3f);
+            b->elbowMax = Fmin(Fmax(kElbowMax, Fmax(r->hinge[2], r->hinge[3]) + 10), kElbowMax * 1.3f);
+            b->ankleCone = Fmin(Fmax(kAnkleCone, Fmax(r->cone[0], r->cone[1]) + 5), kAnkleCone * 1.3f);
+            b->wristCone = Fmin(Fmax(kWristCone, Fmax(r->cone[2], r->cone[3]) + 5), kWristCone * 1.3f);
+            b->neckCone = Fmin(Fmax(kNeckCone, r->neck + 5), kNeckCone * 1.3f);
+            Log("'%s': animation ranges (deg) hip %.0f shoulder %.0f knee %.0f elbow %.0f ankle %.0f wrist %.0f neck %.0f -> limits knee %.0f ankle %.0f wrist %.0f neck %.0f (%d frames)",
+                b->name, hipObs, shObs, Fmax(r->hinge[0], r->hinge[1]), Fmax(r->hinge[2], r->hinge[3]),
+                Fmax(r->cone[0], r->cone[1]), Fmax(r->cone[2], r->cone[3]), r->neck,
+                b->kneeMax, b->ankleCone, b->wristCone, b->neckCone, r->frames);
+        }
+    }
     UpdateBoneRotations(b);
+    SyncJointLimits(b);   // the joint table follows the effective (sampled) limits
+    if (g_rc.rigidJoints) RigidStart(b);
     // Points captured inside geometry (the death-anim pose overlapping furniture):
     // trace-based KeepOut cannot see a point that starts inside a solid, so pull each
     // trapped point toward the pelvis until the segment between them is clear.
     for (int iter = 0; iter < 8; iter++) {
         bool any = false;
-        for (int i = 0; i < NP; i++) {
+        for (int i = 0; i < b->np; i++) {
             if (i == P_PELVIS || !Collides(i)) continue;
             V3 toP = b->p[P_PELVIS] - b->p[i];
             if (Len(toP) < 2.f) continue;
@@ -677,9 +1206,9 @@ bool Activate(Body* b, bool byHit) {
         if (!any) break;
     }
     Lengths(b);
-    for (int i = 0; i < NP; i++) b->contact[i] = false;
+    for (int i = 0; i < b->np; i++) b->contact[i] = false;
     b->simTime = 0; b->stillTime = 0; b->stillCount = 0; b->snapTime = 0; b->finWorst = 0; b->finPt = -1;
-    for (int i = 0; i < NP; i++) b->snap[i] = b->p[i];
+    for (int i = 0; i < b->np; i++) b->snap[i] = b->p[i];
     b->startPelvis = b->p[P_PELVIS]; b->startHips = hips;
     // standing when it died: the muscles try to keep it up for a moment
     b->muscleTime = 0; b->stepFoot = -1; b->steps = 0; b->planted[0] = b->planted[1] = false;
@@ -701,7 +1230,7 @@ bool Activate(Body* b, bool byHit) {
 inline bool Collides(int i) { return i != P_HSIDE && i != P_HTOP; }
 
 void FindContacts(Body* b, const V3* old) {
-    for (int i = 0; i < NP; i++) {
+    for (int i = 0; i < b->np; i++) {
         if (!Collides(i)) { b->contact[i] = false; continue; }
         if (b->contact[i]) {
             if (Dot(b->planeN[i], old[i]) - b->planeFull[i] > 1.5f) b->contact[i] = false;   // moved away
@@ -712,11 +1241,11 @@ void FindContacts(Body* b, const V3* old) {
         float l = Len(d);
         V3 dir = l > 1e-4f ? d * (1.0f / l) : V3(0, -1, 0);
         V3 hit, n;
-        bool got = Trace(b, old[i], b->p[i] + dir * kWorldR[i], &hit, &n);
+        bool got = Trace(b, old[i], b->p[i] + dir * b->worldR[i], &hit, &n);
         // also look straight down by the point's radius: catches resting and sliding on a floor
-        if (!got && dir.y > -0.7f && !b->contact[i]) got = Trace(b, old[i], b->p[i] - V3(0, kWorldR[i], 0), &hit, &n);
+        if (!got && dir.y > -0.7f && !b->contact[i]) got = Trace(b, old[i], b->p[i] - V3(0, b->worldR[i], 0), &hit, &n);
         if (got) {
-            float full = Dot(n, hit) + kWorldR[i], cur = Dot(n, old[i]);
+            float full = Dot(n, hit) + b->worldR[i], cur = Dot(n, old[i]);
             b->contact[i] = true; b->planeN[i] = n; b->planeFull[i] = full;
             // a point already closer than its radius is eased out, not thrown out
             b->planeD[i] = cur < full ? Fmin(full, cur + 0.25f) : full;
@@ -724,21 +1253,52 @@ void FindContacts(Body* b, const V3* old) {
     }
 }
 void KeepOut(Body* b) {
-    for (int i = 0; i < NP; i++) {
+    for (int i = 0; i < b->np; i++) {
         if (!b->contact[i]) continue;
         float pen = b->planeD[i] - Dot(b->planeN[i], b->p[i]);
         if (pen > 0) b->p[i] += b->planeN[i] * pen;
     }
 }
 
+// A point that starts inside a solid has no contact plane (a trace cannot see the
+// inside), so it would stay embedded forever - the "stuck in a wall" case. Probe from the
+// outside towards the point: if the hit's face has the point BEHIND it, the point is
+// embedded and the exit distance is known. Push along the exit that leads back towards
+// where the point came from (never deeper through the world), shortest first. One point
+// per step (round robin), skipped for resting bodies, keeps the trace cost bounded.
+static void PushOutOfSolids(Body* b, const V3* old) {
+    if (b->np <= 0 || b->state == S_REST) return;
+    int i = b->probeT++ % b->np;
+    if (b->contact[i]) return;   // the normal trace path already manages it
+    static const V3 dirs[6] = {V3(1, 0, 0), V3(-1, 0, 0), V3(0, 1, 0), V3(0, -1, 0), V3(0, 0, 1), V3(0, 0, -1)};
+    V3 back = Norm(old[i] - b->p[i]);
+    float best = 1e9f, bestAny = 1e9f; V3 bestN, bestAnyN;
+    for (const V3& d : dirs) {
+        V3 hit, n;
+        if (!Trace(b, b->p[i] + d * 40.f, b->p[i], &hit, &n)) continue;
+        float side = Dot(b->p[i] - hit, n);
+        if (side >= -0.5f) continue;   // the point is on the free side of that face
+        float exit = -side;
+        if (exit < bestAny) { bestAny = exit; bestAnyN = n; }
+        if (Dot(n, back) < 0.2f && exit > 4.f) continue;   // would push deeper into the world
+        if (exit < best) { best = exit; bestN = n; }
+    }
+    if (best > 1e8f) { best = bestAny; bestN = bestAnyN; }   // nothing better: as before
+    if (best < 1e8f && best < 30.f) {
+        b->p[i] += bestN * (best + b->worldR[i]);
+        static int logged;
+        if (best > 8.f && logged < 20) { logged++; Log("[RAGDBG] depenetration pushed pt %d %.0f units along %.1f %.1f %.1f", i, best, bestN.x, bestN.y, bestN.z); }
+    }
+}
+
 V3 CentreOfMass(Body* b) {
     V3 c; float m = 0;
-    for (int i = 0; i < NP; i++) { c += b->p[i] * kMass[i]; m += kMass[i]; }
+    for (int i = 0; i < b->np; i++) { c += b->p[i] * b->mass[i]; m += b->mass[i]; }
     return c * (1.0f / m);
 }
 V3 ComVelocity(Body* b) {
     V3 c; float m = 0;
-    for (int i = 0; i < NP; i++) { c += b->v[i] * kMass[i]; m += kMass[i]; }
+    for (int i = 0; i < b->np; i++) { c += b->v[i] * b->mass[i]; m += b->mass[i]; }
     return c * (1.0f / m);
 }
 
@@ -770,7 +1330,7 @@ void PlanStep(Body* b, float h) {
     float sl = Len(shift); if (sl > 18) shift = shift * (18 / sl);
     // only onto floor at the same height (never up onto furniture or down a step)
     V3 to = from + shift, hit, n;
-    if (!Trace(b, to + V3(0, 20, 0), to - V3(0, 30, 0), &hit, &n) || n.y < 0.7f || Fabs(hit.y + kWorldR[P_LAN] - from.y) > 4) return;
+    if (!Trace(b, to + V3(0, 20, 0), to - V3(0, 30, 0), &hit, &n) || n.y < 0.7f || Fabs(hit.y + b->worldR[P_LAN] - from.y) > 4) return;
     if (Trace(b, from + V3(0, 4, 0), to + V3(0, 4, 0), &hit, &n)) return;   // something in the way
     b->stepFoot = foot; b->stepT = 0; b->stepFrom = from; b->stepTo = to;
     b->stepDur = 0.22f + 0.14f * r3; b->stepLift = 1.5f + 2.5f * r1;
@@ -830,8 +1390,8 @@ void Muscles(Body* b) {
             float ang = Atan2(sa, U.y) * 0.015f * s * carry;
             Q q = AxisAngle(axis * (1.0f / sa), ang);
             V3 piv = (b->p[P_LHIP] + b->p[P_RHIP]) * 0.5f;
-            for (int i = 0; i < NP; i++) {
-                if (kGroup[i] != 0) continue;   // the trunk and head only: arms just hang from the shoulders
+            for (int i = 0; i < b->np; i++) {
+                if (b->group[i] != 0) continue;   // the trunk and head only: arms just hang from the shoulders
                 b->p[i] = piv + Rot(q, b->p[i] - piv);
             }
         }
@@ -848,7 +1408,8 @@ void Muscles(Body* b) {
     }
 }
 
-#ifdef RAG_HARNESS
+// Twist of the head against the upper body (shared by the harness tracer and the
+// temporary in-game twist log).
 float TwistNow(Body* b) {
     V3 U = Rot(b->upper.q, b->up0);
     V3 hu2 = Norm(b->p[P_HTOP] - b->p[P_HEAD], U);
@@ -858,6 +1419,8 @@ float TwistNow(Body* b) {
     V3 sp = Norm(side - hu2 * Dot(side, hu2), ref), rp = Norm(ref - hu2 * Dot(ref, hu2), sp);
     return Atan2(Dot(Cross(rp, sp), hu2), Dot(rp, sp)) / kDeg;
 }
+
+#ifdef RAG_HARNESS
 float g_tw; const char* g_twStage;
 void TW(Body* b, const char* st) {
     float t = TwistNow(b), d = t - g_tw;
@@ -869,6 +1432,20 @@ void TW(Body* b, const char* st) {
 #else
 #define TWS(x)
 #endif
+
+// TEMP twist diagnostics (remove after the twist investigation): axial roll of each
+// limb and the head twist, once per simulated second. TAGGED [RAGTWIST] for easy removal.
+static void TwistLog(Body* b) {
+    if (b->simTime - b->lastTwistLog < 1.0f) return;
+    b->lastTwistLog = b->simTime;
+    // torso twist: shoulders' line against hips' line, around the spine (as JointLimits measures it)
+    V3 u = Norm(b->p[P_NECK] - b->p[P_SPINE1], V3(0, 1, 0));
+    V3 sl = b->p[P_LSH] - b->p[P_RSH], hl = b->p[P_LHIP] - b->p[P_RHIP];
+    V3 sp = Norm(sl - u * Dot(sl, u)), hp = Norm(hl - u * Dot(hl, u));
+    float torso = Atan2(Dot(Cross(hp, sp), u), Dot(hp, sp)) / kDeg;
+    Log("[RAGTWIST] '%s' t=%.1f hips=%.0f roll armL=%.0f armR=%.0f legL=%.0f legR=%.0f head=%.0f torso=%.0f",
+        b->name, b->simTime, b->p[P_PELVIS].y, RollDeg(b, 0), RollDeg(b, 1), RollDeg(b, 2), RollDeg(b, 3), TwistNow(b), torso);
+}
 
 // Planted feet: ankle and toe keep their place on the floor (they may still lift and turn)
 void PinFeet(Body* b) {
@@ -894,16 +1471,17 @@ void UpdatePlants(Body* b) {
 
 void Step(Body* b, float h) {
     V3 g(0, -386.0f * g_rc.gravity, 0);
+    for (int i = 0; i < b->np; i++) b->jointBudget[i] = kJointMaxMove;   // shared by every limit pass of this step
     float damp = 0.4f + (b->simTime > 3 ? (b->simTime - 3) * 1.5f : 0);
     float keep = 1 - h * damp; if (keep < 0) keep = 0;
-    V3 old[NP];
-    for (int i = 0; i < NP; i++) {
+    V3 old[kMaxPts];
+    for (int i = 0; i < b->np; i++) {
         old[i] = b->p[i];
         b->v[i] = (b->v[i] + g * h) * keep;
         b->p[i] += b->v[i] * h;
     }
     float kePre = 0;
-    for (int i = 0; i < NP; i++) kePre += kMass[i] * Dot(b->v[i], b->v[i]);
+    for (int i = 0; i < b->np; i++) kePre += b->mass[i] * Dot(b->v[i], b->v[i]);
     TWS("integrate");
     PlanStep(b, h);
     FindContacts(b, old);
@@ -912,6 +1490,7 @@ void Step(Body* b, float h) {
         b->contact[c.pt[2]] = b->contact[c.pt[3]] = b->stepT > 0.85f;
     }
     UpdatePlants(b);
+    PushOutOfSolids(b, old);   // points that start inside geometry have no contact plane to push them out
     for (int it = 0; it < 6; it++) {
         Lengths(b); TWS("lengths");
         if (!DBG_OFF(8)) { ShapeMatch(b, b->torso); ShapeMatch(b, b->upper); TWS("torso"); ShapeMatch(b, b->head); TWS("head"); }
@@ -930,13 +1509,13 @@ void Step(Body* b, float h) {
     Lengths(b);   // limbs caught on an edge: a little into the surface beats a stretched arm
     // safety: a point the other parts dragged through a surface goes back to its near side
     if (!DBG_OFF(4)) {
-        for (int i = 0; i < NP; i++) {
+        for (int i = 0; i < b->np; i++) {
             if (!Collides(i)) continue;
             V3 hit, n;
             if (Trace(b, old[i], b->p[i], &hit, &n)) {
-                b->p[i] = hit + n * Fmin(kWorldR[i], 0.5f + Len(hit - old[i]));
+                b->p[i] = hit + n * Fmin(b->worldR[i], 0.5f + Len(hit - old[i]));
                 b->contact[i] = true; b->planeN[i] = n; b->planeD[i] = Dot(n, b->p[i]);
-                b->planeFull[i] = Dot(n, hit) + kWorldR[i];
+                b->planeFull[i] = Dot(n, hit) + b->worldR[i];
             }
         }
     }
@@ -945,15 +1524,15 @@ void Step(Body* b, float h) {
     // Finish on the joint limits: the pull-backs above (safety trace, shape match) can
     // re-break a hinge after the loop checked it - re-check once more before velocities.
     {
-        V3 pre[NP]; bool havePre = false;
-        if (g_rc.finalLimits && !DBG_OFF(1)) { for (int i = 0; i < NP; i++) pre[i] = b->p[i]; havePre = true; JointLimits(b); }
+        V3 pre[kMaxPts]; bool havePre = false;
+        if (g_rc.finalLimits && !DBG_OFF(1)) { for (int i = 0; i < b->np; i++) pre[i] = b->p[i]; havePre = true; JointLimits(b); }
         if (havePre) {
             // Cap the final pass: no point may be moved more than 8u by it in one step.
             // A full hinge snap (15-40u measured) reads as a teleport and can rotate a
             // point straight into geometry; blending back keeps most of the correction
             // (the in-loop passes already did the bulk) without the pop. finWorst still
             // records the uncapped pressure for the rest-line diagnostic.
-            for (int i = 0; i < NP; i++) {
+            for (int i = 0; i < b->np; i++) {
                 V3 d = b->p[i] - pre[i];
                 float m = Len(d);
                 if (m > b->finWorst) { b->finWorst = m; b->finPt = i; }
@@ -966,7 +1545,7 @@ void Step(Body* b, float h) {
     }
     // speeds from the motion; points on a surface lose the push into it and slide with friction
     float slide = Pow(1 - g_rc.friction, h * 30);
-    for (int i = 0; i < NP; i++) {
+    for (int i = 0; i < b->np; i++) {
         V3 v = (b->p[i] - old[i]) * (1.0f / h);
         if (b->contact[i]) {
             float vn = Dot(v, b->planeN[i]);
@@ -981,18 +1560,18 @@ void Step(Body* b, float h) {
     }
     // the constraints may push points around, but never make the body faster than it was
     float kePost = 0;
-    for (int i = 0; i < NP; i++) kePost += kMass[i] * Dot(b->v[i], b->v[i]);
+    for (int i = 0; i < b->np; i++) kePost += b->mass[i] * Dot(b->v[i], b->v[i]);
     if (Muscle(b) > 0) kePre += 6000 * h;     // muscles may do a little work (no more than a person could)
     if (kePost > kePre && kePost > 1e-6f) {
         float sc = Sqrt(kePre / kePost);
-        for (int i = 0; i < NP; i++) b->v[i] *= sc;
+        for (int i = 0; i < b->np; i++) b->v[i] *= sc;
     }
     // the body's parts calm down relative to each other (joints and muscles are not springs)
     V3 mean; float m = 0;
-    for (int i = 0; i < NP; i++) { mean += b->v[i] * kMass[i]; m += kMass[i]; }
+    for (int i = 0; i < b->np; i++) { mean += b->v[i] * b->mass[i]; m += b->mass[i]; }
     mean *= 1.0f / m;
     float k = 1 - 3.0f * h; if (k < 0) k = 0;
-    for (int i = 0; i < NP; i++) b->v[i] = mean + (b->v[i] - mean) * k;
+    for (int i = 0; i < b->np; i++) b->v[i] = mean + (b->v[i] - mean) * k;
     // limp arms are heavy and slow: their swing against the shoulder dies away quickly
     float ka = 1 - 3.0f * h; if (ka < 0) ka = 0;
     for (int ci = 0; ci < 2; ci++) {
@@ -1028,15 +1607,15 @@ static void CollideSegPoints(Body* S, Body* P) {   // segments of S against poin
         V3 ab = b - a;
         float len2 = Dot(ab, ab);
         if (len2 < 1e-8f) continue;
-        float segR = Fmax(kSelfR[sg[0]], kSelfR[sg[1]]) * 0.8f;
+        float segR = Fmax(S->selfR[sg[0]], S->selfR[sg[1]]) * 0.8f;
         float wa0 = BodyInvM(S, sg[0]), wa1 = BodyInvM(S, sg[1]);
-        for (int j = 0; j < NP; j++) {
+        for (int j = 0; j < P->np; j++) {
             float wp = BodyInvM(P, j);
             float t = Dot(P->p[j] - a, ab) / len2;
             if (t < 0) t = 0; else if (t > 1) t = 1;
             V3 closest = a + ab * t;
             V3 d = P->p[j] - closest;
-            float r = segR + kSelfR[j] * 0.85f;
+            float r = segR + P->selfR[j] * 0.85f;
             float l2 = Dot(d, d);
             if (l2 >= r * r || l2 < 1e-8f) continue;
             float l = Sqrt(l2);
@@ -1070,14 +1649,14 @@ static void InterBodyCollide() {
             if (Dot(dc, dc) > 90.0f * 90.0f) continue;   // broadphase: whole bodies apart
             Body* A = bs[a];
             Body* B = bs[c];
-            for (int i = 0; i < NP; i++) {
+            for (int i = 0; i < A->np; i++) {
                 float wi = BodyInvM(A, i);
-                for (int j = 0; j < NP; j++) {
+                for (int j = 0; j < B->np; j++) {
                     float wj = BodyInvM(B, j);
                     float wsum = wi + wj;
                     if (wsum <= 0) continue;
                     V3 d = A->p[i] - B->p[j];
-                    float r = (kSelfR[i] + kSelfR[j]) * 0.85f;
+                    float r = (A->selfR[i] + B->selfR[j]) * 0.85f;
                     float l2 = Dot(d, d);
                     if (l2 >= r * r || l2 < 1e-8f) continue;
                     float l = Sqrt(l2);
@@ -1095,14 +1674,104 @@ static void InterBodyCollide() {
 }
 
 bool Sane(Body* b) {
-    for (int i = 0; i < NP; i++)
+    for (int i = 0; i < b->np; i++)
         if (!Finite(b->p[i]) || Len(b->p[i] - b->p[P_PELVIS]) > 400 || !Finite(b->v[i])) return false;
     return true;
 }
 
 // New bone matrices from the points, written as the game's local (parent-relative) matrices
+static int SlotOfBone(Body* b, int bone) { for (int k = 0; k < B_COUNT; k++) if (b->bi[k] == bone) return k; return -1; }
+
+// Apply the rigid joint limits to the pose rotations before they are written. This is
+// where the swing/twist limits act on the drawn skeleton: they clamp the relative
+// rotation between parent and child (bounded by each joint's own table entry), which the
+// point solver cannot express.
+static Xf XfFromQ(const Q& q, const V3& t) {   // bone matrix from an orientation and a position
+    Xf m;
+    m.r[0] = Rot(q, V3(1, 0, 0)); m.r[1] = Rot(q, V3(0, 1, 0)); m.r[2] = Rot(q, V3(0, 0, 1));
+    m.t = t;
+    return m;
+}
+// PD motor on every joint towards its rest pose, with the target clipped to the joint
+// limits (the limits are re-projected right after) and a hard cap on the correction per
+// step. `strength` comes from the muscle timer: 1 just after death, 0 when it is over.
+static void MotorPass(Body* b, float dt, float strength) {
+    if (strength <= 0) return;
+    for (int j = 0; j < b->nJoints; j++) {
+        RigidJoint& rj = b->joints[j];
+        BoneBody& pb = b->rigid[rj.parent];
+        BoneBody& cb = b->rigid[rj.child];
+        Q rel = Mul(Conj(pb.q), cb.q);
+        Q dev = Mul(Conj(rj.restRel), rel);
+        if (dev.w < 0) dev = Q(-dev.w, -dev.x, -dev.y, -dev.z);
+        float ang = 2 * Acos(dev.w > 1 ? 1 : dev.w);
+        V3 err = Norm(V3(dev.x, dev.y, dev.z), V3(1, 0, 0)) * ang;
+        V3 vel = err - rj.errPrev;   // per-frame change (a discrete D term)
+        rj.errPrev = err;
+        V3 cmd = err * (-kMotorKp * strength) - vel * kMotorKd;   // dev points rest -> current
+        float step = kMotorMaxStep * strength;
+        float cl = Len(cmd);
+        if (cl > step) cmd = cmd * (step / cl);
+        if (Len(cmd) > 1e-6f) {
+            Q corr = AxisAngle(Norm(cmd), Len(cmd));
+            cb.q = Normalize(Mul(pb.q, Mul(rj.restRel, Mul(corr, dev))));
+        }
+    }
+}
+
+static void RigidProjectPose(Body* b) {
+    if (!b->rigidStarted) return;
+    for (int k = 0; k < b->nRigid; k++) {   // qBone is "since start": the joint math wants world orientations
+        int bone = b->rigid[k].bone;
+        int slot = SlotOfBone(b, bone);
+        if (slot >= 0) b->rigid[k].q = Mul(b->qBone[slot], QFromBasis(b->world0[bone]));   // XRotate applies q after the bone
+        else {   // extra bone: the same swing its role-5 pose uses
+            int j = b->bonePt[bone], parPt = -1;
+            for (int k2 = 0; k2 < b->nAtt; k2++) if (b->attPoint[k2] == j) parPt = b->attParent[k2];
+            if (parPt >= 0)
+                b->rigid[k].q = Swing(Norm(b->p0[j] - b->p0[parPt]), Norm(b->p[j] - b->p[parPt], Norm(b->world0[bone].r[0])));
+        }
+    }
+    int fixed = 0; float worstEx = 0; int worstJ = -1;
+    for (int it = 0; it < 4; it++) {   // iterate to convergence: one pass leaves residual twist
+        worstEx = 0;
+        for (int j = 0; j < b->nJoints; j++) {
+            float ex = ProjectJoint(b->joints[j], b->rigid[b->joints[j].parent], b->rigid[b->joints[j].child], true);
+            if (ex > 0) { fixed++; if (ex > worstEx) { worstEx = ex; worstJ = j; } }
+        }
+        if (worstEx < 1.0f) break;
+    }
+#ifdef RAG_HARNESS
+    {   // 5b: what the projection is doing, per frame (first frames only)
+        static int logged;
+        if (logged < 12) {
+            logged++;
+            Log("rigid pose: %d/%d joints over limit, worst %.0f deg (joint %d: bone %d -> %d)", fixed, b->nJoints, worstEx, worstJ, worstJ >= 0 ? b->rigid[b->joints[worstJ].parent].bone : -1, worstJ >= 0 ? b->rigid[b->joints[worstJ].child].bone : -1);
+            for (int j = 0; j < b->nJoints; j++) {   // the deviation the rigid layer sees AFTER projection
+                RigidJoint& rj = b->joints[j];
+                Q rel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
+                Q dev = Mul(Conj(rj.restRel), rel);
+                float dd = dev.x * rj.axis.x + dev.y * rj.axis.y + dev.z * rj.axis.z;
+                float ang = QAngleDeg(Normalize(Q(dev.w, rj.axis.x * dd, rj.axis.y * dd, rj.axis.z * dd)));
+                if (ang > 20) Log("  joint %d (%d -> %d) dev twist after %.0f", j, b->rigid[rj.parent].bone, b->rigid[rj.child].bone, ang);
+            }
+        }
+    }
+#endif
+    // motors: PD towards the rest pose while the dying muscles last, with the target
+    // clipped to the joint limits (re-projected below) and a hard cap per step. The
+    // rigid-layer version of Muscles(): pose only, it adds no energy to the simulation.
+    MotorPass(b, 1.0f / 60, Muscle(b));
+    for (int j = 0; j < b->nJoints; j++)   // clip the motor's target to the limits (Bullet does this too)
+        ProjectJoint(b->joints[j], b->rigid[b->joints[j].parent], b->rigid[b->joints[j].child], true);
+    for (int k = 0; k < b->nRigid; k++) {
+        int slot = SlotOfBone(b, b->rigid[k].bone);
+        if (slot >= 0) b->qBone[slot] = Normalize(Mul(b->rigid[k].q, Conj(QFromBasis(b->world0[b->rigid[k].bone]))));
+    }
+}
 void WritePose(Body* b) {
     UpdateBoneRotations(b);
+    if (g_rc.rigidJoints) RigidProjectPose(b);
     Xf w[64];
     Xf rb = RootB(b);
     for (int i = 0; i < b->nb; i++) {
@@ -1114,11 +1783,26 @@ void WritePose(Body* b) {
         for (; k < B_COUNT; k++) if (b->bi[k] == i) break;
         if (r == 1 || r == 4) {
             const Cluster& cl = r == 1 ? b->torso : b->upper;
-            w[i] = XRotate(b->world0[i], cl.q);
-            w[i].t = cl.com + Rot(cl.q, b->world0[i].t - cl.com0);
+            Q q = g_rc.rigidJoints ? b->qBone[k] : cl.q;   // rotation and offset must agree
+            w[i] = XRotate(b->world0[i], q);
+            w[i].t = cl.com + Rot(q, b->world0[i].t - cl.com0);
         } else if (r == 2) {
-            w[i] = XRotate(b->world0[i], b->head.q);
-            w[i].t = b->head.com + Rot(b->head.q, b->world0[i].t - b->head.com0);
+            Q q = g_rc.rigidJoints ? b->qBone[k] : b->head.q;
+            w[i] = XRotate(b->world0[i], q);
+            w[i].t = b->head.com + Rot(q, b->world0[i].t - b->head.com0);
+        } else if (r == 5) {
+            // extra bone: swing from its rest direction to the simulated one
+            int j = b->bonePt[i], parPt = -1;
+            for (int k2 = 0; k2 < b->nAtt; k2++) if (b->attPoint[k2] == j) parPt = b->attParent[k2];
+            if (parPt >= 0) {
+                if (g_rc.rigidJoints && b->rigidOf[i] >= 0) {
+                    w[i] = XfFromQ(b->rigid[b->rigidOf[i]].q, b->p[j]);   // the projected orientation
+                } else {
+                    V3 d0 = Norm(b->p0[j] - b->p0[parPt]), d1 = Norm(b->p[j] - b->p[parPt], Norm(b->world0[i].r[0]));
+                    w[i] = XRotate(b->world0[i], Swing(d0, d1));
+                    w[i].t = b->p[j];
+                }
+            } else w[i] = b->world0[i];
         } else {
             w[i] = XRotate(b->world0[i], b->qBone[k]);
             int pt = -1;
@@ -1206,7 +1890,97 @@ void Scan() {
 void RagDebugPoints(void (*print)(int i, float y, float vy, int contact, float d)) {
     if (!g_nBodies) return;
     Body* b = g_bodies[0];
-    for (int i = 0; i < NP; i++) print(i, b->p[i].y, Len(b->v[i]), b->contact[i] ? (int)(b->planeN[i].y * 100) : -999, b->p[i].z);
+    for (int i = 0; i < b->np; i++) print(i, b->p[i].y, Len(b->v[i]), b->contact[i] ? (int)(b->planeN[i].y * 100) : -999, b->p[i].z);
+}
+float RagDebugRoll(int ci) {   // axial roll of limb ci since the start, degrees (the joint limit's target)
+    return g_nBodies ? RollDeg(g_bodies[0], ci) : 0;
+}
+int RagDebugState() {   // 0 wait, 1 sim, 2 rest, 3 lying, 4 off; -1 no body
+    return g_nBodies ? g_bodies[0]->state : -1;
+}
+// 5b: the projection's rest state for a joint, so tests measure against the same rest.
+int RagDebugJointIndex(int parentBone, int childBone) {
+    if (!g_nBodies) return -1;
+    Body* b = g_bodies[0];
+    if (!b->rigidStarted) RigidStart(b);   // the rest state exists in both modes for measuring
+    for (int j = 0; j < b->nJoints; j++)
+        if (b->rigid[b->joints[j].parent].bone == parentBone && b->rigid[b->joints[j].child].bone == childBone) return j;
+    return -1;
+}
+void RagDebugJointRest(int k, float* rest4, float* axis3) {
+    Q id;
+    memcpy(rest4, &id, 16);
+    axis3[0] = axis3[1] = axis3[2] = 0;
+    if (!g_nBodies || k < 0 || k >= g_bodies[0]->nJoints) return;
+    RigidJoint& rj = g_bodies[0]->joints[k];
+    rest4[0] = rj.restRel.w; rest4[1] = rj.restRel.x; rest4[2] = rj.restRel.y; rest4[3] = rj.restRel.z;
+    axis3[0] = rj.axis.x; axis3[1] = rj.axis.y; axis3[2] = rj.axis.z;
+}
+// Unit test for the rigid joint projection: twist a ball joint past its limit, project,
+// return the residual twist (degrees). -1 when there is nothing to test.
+float RagDebugJointProject(int twistDeg) {
+    if (!g_nBodies) return -1;
+    Body* b = g_bodies[0];
+    int j = 0;
+    for (; j < b->nJoints; j++) if (b->joints[j].kind == 0) break;
+    if (j >= b->nJoints) return -1;
+    RigidStart(b);
+    ProjectJointLimits(b);
+    RigidJoint& rj = b->joints[j];
+    BoneBody& pb = b->rigid[rj.parent];
+    BoneBody& cb = b->rigid[rj.child];
+    cb.q = Normalize(Mul(pb.q, AxisAngle(rj.axis, twistDeg * kDeg)));   // pure twist about the joint axis
+    ProjectJoint(rj, pb, cb);
+    Q rel = Mul(Conj(pb.q), cb.q);
+    Q dev = Mul(Conj(rj.restRel), rel);
+    float d = dev.x * rj.axis.x + dev.y * rj.axis.y + dev.z * rj.axis.z;
+    return QAngleDeg(Normalize(Q(dev.w, rj.axis.x * d, rj.axis.y * d, rj.axis.z * d)));
+}
+// Unit test for the motor: put a ball joint `deg` off its rest pose, run the PD motor for
+// `steps` frames, return the remaining deviation (degrees).
+float RagDebugJointMotor(int deg, int steps) {
+    if (!g_nBodies) return -1;
+    Body* b = g_bodies[0];
+    int j = 0;
+    for (; j < b->nJoints; j++) if (b->joints[j].kind == 0) break;
+    if (j >= b->nJoints) return -1;
+    RigidStart(b);
+    ProjectJointLimits(b);
+    RigidJoint& rj = b->joints[j];
+    BoneBody& pb = b->rigid[rj.parent];
+    BoneBody& cb = b->rigid[rj.child];
+    rj.errPrev = V3();
+    cb.q = Normalize(Mul(pb.q, Mul(rj.restRel, AxisAngle(rj.axis, deg * kDeg))));
+    for (int i = 0; i < steps; i++) {
+        MotorPass(b, 1.0f / 60, 1.0f);
+        ProjectJoint(rj, pb, cb);
+    }
+    Q rel = Mul(Conj(pb.q), cb.q);
+    Q dev = Mul(Conj(rj.restRel), rel);
+    if (dev.w < 0) dev = Q(-dev.w, -dev.x, -dev.y, -dev.z);
+    return 2 * Acos(dev.w > 1 ? 1 : dev.w) / kDeg;
+}
+
+// Same unit test along the second swing span (the elliptical cone's other axis).
+float RagDebugJointSwing(int swingDeg) {
+    if (!g_nBodies) return -1;
+    Body* b = g_bodies[0];
+    int j = 0;
+    for (; j < b->nJoints; j++) if (b->joints[j].kind == 0) break;
+    if (j >= b->nJoints) return -1;
+    RigidStart(b);
+    ProjectJointLimits(b);
+    RigidJoint& rj = b->joints[j];
+    BoneBody& pb = b->rigid[rj.parent];
+    BoneBody& cb = b->rigid[rj.child];
+    V3 e2 = Cross(rj.axis, rj.e1);
+    cb.q = Normalize(Mul(pb.q, AxisAngle(e2, swingDeg * kDeg)));
+    ProjectJoint(rj, pb, cb);
+    Q rel = Mul(Conj(pb.q), cb.q);
+    Q dev = Mul(Conj(rj.restRel), rel);
+    float d = dev.x * rj.axis.x + dev.y * rj.axis.y + dev.z * rj.axis.z;
+    Q tw = Normalize(Q(dev.w, rj.axis.x * d, rj.axis.y * d, rj.axis.z * d));
+    return QAngleDeg(Normalize(Mul(dev, Conj(tw))));
 }
 #endif
 
@@ -1232,20 +2006,89 @@ extern "C" void __cdecl RagOnHit(const float* bullet, const uint32_t* args) {
     if (g_hitLogs < 3) { g_hitLogs++; Log("bullet hit seen at %.0f, %.0f, %.0f", pos.x, pos.y, pos.z); }
 }
 
-extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
-    if (!g_rc.enabled || !skin || !Readable(skin, 0xb8)) return;
+// Debug aid (env RAG_DUMP_SKEL=1): dump the native bone hierarchy we build on.
+// One line per bone: index, name, parent, world and local translation.
+static int g_skelDumps;
+static void DumpSkeleton(uint8_t* skel, const char* who) {
+    if (g_skelDumps >= 3 || !Readable(skel, 0xa0)) return;
+    int nb = *(int*)(skel + 0x54);
+    uint8_t* bones = *(uint8_t**)(skel + 0x50);
+    if (nb < 1 || nb > 64 || !Readable(bones, nb * 0x94)) return;
+    if (nb < 20) return;   // only character skeletons are interesting here
+    g_skelDumps++;
+    Log("skel dump %s: %d bones", who, nb);
+    {   // classify it the way Prepare would, to check against real data
+        static Body tmp;
+        memset(&tmp, 0, sizeof(tmp));
+        tmp.skel = skel;
+        memcpy(tmp.name, who, 4);
+        bool ok = Prepare(&tmp);
+        Log("  classify: %s", ok ? "ok" : "FAILED");
+        if (ok)
+            for (int k = 0; k < B_COUNT; k++) {
+                char bnm[21];
+                Log("  slot %2d -> bone %2d (%s)", k, tmp.bi[k], BoneName(&tmp, tmp.bi[k], bnm));
+            }
+        if (ok) {
+            Log("  rigid model: %d bodies, %d joints", tmp.nRigid, tmp.nJoints);
+            for (int j = 0; j < tmp.nJoints; j++) {
+                const RigidJoint& rj = tmp.joints[j];
+                char n1[21], n2[21];
+                Log("    joint %2d %-18s -> %-18s kind %d cone %3.0f twist %+3.0f..%+3.0f hinge %.0f",
+                    j, BoneName(&tmp, tmp.rigid[rj.parent].bone, n1), BoneName(&tmp, tmp.rigid[rj.child].bone, n2),
+                    rj.kind, rj.swingCone / kDeg, rj.twistMin / kDeg, rj.twistMax / kDeg, rj.hingeMax / kDeg);
+            }
+        }
+    }
+    for (int i = 0; i < nb; i++) {
+        uint8_t* rec = bones + i * 0x94;
+        char nm[21]; memcpy(nm, rec, 20); nm[20] = 0;
+        int par = *(uint16_t*)(rec + 0x14);
+        if (par == 0xffff) par = -1;
+        const float* wt = (const float*)(rec + 0x18 + 0x24);
+        const float* lt = (const float*)(rec + 0x48 + 0x24);
+        Log("  %2d %-20s par %2d world %.1f %.1f %.1f local %.1f %.1f %.1f", i, nm, par, wt[0], wt[1], wt[2], lt[0], lt[1], lt[2]);
+        if (i < 3) {   // unknown fields: would hold joint limits if the skeleton carried any
+            const uint32_t* u = (const uint32_t*)rec;
+            Log("       par %04x at16 %04x | tail: %08x %08x %08x %08x %08x %08x %08x",
+                u[5] & 0xffff, u[5] >> 16, u[30], u[31], u[32], u[33], u[34], u[35], u[36]);
+        }
+    }
+}
+
+extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
+    if (!g_rc.enabled || !skin || !Readable(skin, 0xb8)) return 1;
+#ifndef RAG_HARNESS
+    {   // a freed/half-built object has a garbage vtable: running the original would jump through it
+        uint32_t svt = *(uint32_t*)skin;
+        if (svt < SWAT_EXE_BASE || svt >= SWAT_EXE_IMAGE_END) {
+            static int logged;
+            if (logged < 5) { logged++; Log("[DEBUG-rag] bad skin vtable %08x: caller %08x - skipping", svt, (unsigned)g_ragCaller); }
+            return 0;
+        }
+    }
+#endif
     DWORD tick = GetTickCount();
     if (tick - g_lastScan >= 100) { g_lastScan = tick; Scan(); }
     if (tick != g_lastInterTick) { g_lastInterTick = tick; InterBodyCollide(); }
     uint8_t* skel = *(uint8_t**)(skin + 0x78);
-    if (!skel) return;
+    if (!skel) {
+#ifndef RAG_HARNESS
+        Log("[DEBUG-rag] null skeleton: caller %08x", (unsigned)g_ragCaller);
+#endif
+        return 0;   // teardown call: the original body would deref the null skeleton
+    }
+#ifndef RAG_HARNESS
+    if (getenv("RAG_DUMP_SKEL")) DumpSkeleton(skel, "skin");
+#endif
+    if (*(int*)(skel + 0x54) >= 20) SampleAnim(skel);   // learn the animation's joint ranges while alive
     Body* b = nullptr;
     for (int i = 0; i < g_nBodies; i++) if (g_bodies[i]->skel == skel) { b = g_bodies[i]; break; }
-    if (!b || b->state == S_OFF || !Readable(skel, 0xa0)) return;
+    if (!b || b->state == S_OFF || !Readable(skel, 0xa0)) return 1;
     if (b->nb == 0) {
-        if (!Prepare(b)) { b->state = S_OFF; return; }
+        if (!Prepare(b)) { b->state = S_OFF; return 1; }
     } else if (*(int*)(skel + 0x54) != b->nb || *(uint8_t**)(skel + 0x50) != b->bones) {
-        b->state = S_OFF; return;
+        b->state = S_OFF; return 1;
     }
     switch (b->state) {
     case S_WAIT: {
@@ -1253,25 +2096,25 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
         Xf w[64];
         ReadWorld(b, w);
         if (tick - b->t0 >= (DWORD)(g_rc.delay * 1000)) {
-            if (!Activate(b, false)) { b->state = S_OFF; return; }
+            if (!Activate(b, false)) { b->state = S_OFF; return 1; }
             TakeHits(b, b->state == S_SIM);
             if (b->state == S_SIM) { WritePose(b); *(int*)(skin + 0xb4) = 0; }
-            return;
+            return 1;
         }
         PointsFromWorld(b, w, b->lastP);
         b->lastT = Now(); b->lastValid = true;
-        return;
+        return 1;
     }
     case S_LYING:
         if (NewHit(b, b->tLying)) {
-            if (!Activate(b, true)) { b->state = S_OFF; return; }
+            if (!Activate(b, true)) { b->state = S_OFF; return 1; }
             TakeHits(b, true);
             WritePose(b); *(int*)(skin + 0xb4) = 0;
         }
-        return;
+        return 1;
     case S_REST:
         if (NewHit(b, 0)) { b->state = S_SIM; b->stillTime = 0; b->stillCount = 0; if (b->simTime > 2) b->simTime = 2; QueryPerformanceCounter(&b->lastQpc); }
-        else { WritePose(b); return; }
+        else { WritePose(b); return 1; }
         // fall through: simulate again
     case S_SIM: {
         LARGE_INTEGER now, f; QueryPerformanceCounter(&now); QueryPerformanceFrequency(&f);
@@ -1282,27 +2125,28 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
             TakeHits(b, true);
             int n = (int)ceil(dt * 120); if (n < 1) n = 1; if (n > 6) n = 6;
             for (int s = 0; s < n; s++) Step(b, dt / n);
+            TwistLog(b);   // TEMP twist diagnostics
             if (!Sane(b)) {
                 int bad = -1; float bd = 0; bool bn = false;
-                for (int i = 0; i < NP; i++) {
+                for (int i = 0; i < b->np; i++) {
                     if (!Finite(b->p[i]) || !Finite(b->v[i])) { bad = i; bn = true; break; }
                     float d = Len(b->p[i] - b->p[P_PELVIS]);
                     if (d > bd) { bd = d; bad = i; }
                 }
                 bool snapOk = true;
-                for (int i = 0; i < NP; i++) if (!Finite(b->snap[i])) { snapOk = false; break; }
+                for (int i = 0; i < b->np; i++) if (!Finite(b->snap[i])) { snapOk = false; break; }
                 if (snapOk) {   // snap[] only ever holds sane poses: freeze there instead of abandoning the body (S_OFF leaves it to the game's finished death anim, where it can vanish into the terrain)
-                    for (int i = 0; i < NP; i++) { b->p[i] = b->snap[i]; b->v[i] = V3(); }
+                    for (int i = 0; i < b->np; i++) { b->p[i] = b->snap[i]; b->v[i] = V3(); }
                     b->state = S_REST; b->stillCount = 0; b->stillTime = 0;
                     Log("[RAGDBG] '%s': simulation went wrong (pt %d %s dist %.0f) - restored last sane pose and resting", b->name, bad, bn ? "non-finite" : "too far from pelvis", bd);
-                    WritePose(b); *(int*)(skin + 0xb4) = 0; return;
+                    WritePose(b); *(int*)(skin + 0xb4) = 0; return 1;
                 }
                 Log("'%s': simulation went wrong - body left to the game", b->name);
-                b->state = S_OFF; return;
+                b->state = S_OFF; return 1;
             }
             if (b->simTime - b->snapTime >= 0.25f) {
                 float moved = 0;
-                for (int i = 0; i < NP; i++) { float m = Len(b->p[i] - b->snap[i]); if (m > moved) moved = m; b->snap[i] = b->p[i]; }
+                for (int i = 0; i < b->np; i++) { float m = Len(b->p[i] - b->snap[i]); if (m > moved) moved = m; b->snap[i] = b->p[i]; }
                 b->stillCount = moved < 1.0f ? b->stillCount + 1 : 0;
                 b->snapTime = b->simTime;
             }
@@ -1315,7 +2159,7 @@ extern "C" void __cdecl RagOnSkin(uint8_t* skin) {
         }
         WritePose(b);
         *(int*)(skin + 0xb4) = 0;
-        return;
+        return 1;
     }
     }
 }

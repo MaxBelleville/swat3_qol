@@ -17,7 +17,7 @@ struct Config {
     int visualPatches = 1; // presentation patches (loading-screen stretch, 32-bit modes, resolution forcing/lists, borderless work area)
     int misc = 1;          // small tweaks (skip intro, field of view, texture limit, draw distance)
     int debug = 1;         // QoL console + commands, console editing fixes, debug views, F11 trace
-    int lastResort = -1;   // [LastResort] Enabled: -1 = leave Swat.ini mounts alone, 1 = mount Last Resort, 0 = unmount it
+    int lastResort = 1;    // [LastResort] Enabled: 1 = mount Last Resort, 0 = unmount it (the ASI always owns Swat.ini while it runs; the launcher's setting only matters without the ASI)
     // [Display]
     int fullscreen = 1;
     int outputW = 0, outputH = 0;          // 0 = monitor size
@@ -29,6 +29,7 @@ struct Config {
     int mipmaps = 1;
     int upscaleKernel = 0;                // spatial upscale (RenderScale < 100): 0 = Catmull-Rom, 1 = Lanczos-2 (sharper)
     float mipBias = 0.f;                   // sampler LOD bias: negative = sharper textures at distance (can shimmer)
+    int forceMip0 = 0;                     // clamp MaxLOD to 0: always the full-resolution mip (sharp at distance, shimmers)
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;
     int sharpBilinear = 0;                // sharp-bilinear magnification of 3D textures (crisp texels, no halo)
@@ -44,15 +45,18 @@ struct Config {
     int aoStrength = 100;                  // percent
     int aoRadius = 14;                     // game units (about inches; small radius keeps distant translucent quads out of reach)
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
-    int aoTranslucentSkip = 1;             // attenuate AO behind translucent surfaces (off = standard SSAO)
+    int aoTransparentDepth = 1;            // let transparent 3D surfaces (doors, glass, models) write the AO distance buffer too
     int flashlightFix = 0;                 // per-pixel player flashlight (sharper pool)
     int flashlightView = 0;                // debug view: 0 normal, 1 sharp term only, 2 subtracted term only, 3 difference (red/blue), 4 texture scale only, 5 game diffuse only, 6 game specular only, 7 stage-1 lightmap texture only
     int loadingScreens = 1;                // stretch top-left 1:1 loading-screen blits to the full virtual screen
-    int surface32 = 0;                     // experimental: default surfaces 32-bit 8888 instead of 16-bit 565
     int borderlessWork = 0;                // fullscreen window fills the work area instead of covering the taskbar
     int texture32 = 0;                     // experimental: textures (incl. lightmap pages) 32-bit 8888, display stays 16-bit
+    char tex32Exclude[160] = "";            // comma list of WxH sizes kept 16-bit (bisect Texture32Bit artefacts)
+    int menu32 = 0;                        // experimental: sprite/menu bitmaps 32-bit 8888 (display stays 16-bit)
     int lightmap32 = 0;                    // experimental: lightmap page texels written as 8888 (patched converter loop)
     int dither = 1;                        // ordered dither on the final present (breaks up 565 banding)
+    int chromaticAberration = 0;           // radial R/B split on the final present
+    int filmGrain = 0;                     // animated luma noise on the final present
     int sharpen = 0;                       // CAS-lite sharpen on the final present at native scale (RenderScale=100)
     int sharpenStrength = 35;             // sharpen strength in percent (low-res textures need more)
     float gradeGamma = 1.f;               // present grade: gamma (1 = off)

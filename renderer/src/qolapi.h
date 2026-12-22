@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 5 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback)
+    uint32_t version;   // 7 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -49,6 +49,14 @@ struct QolRendererApi {
     // only, never menus) before the scene draws: restores the ddraw-era
     // timing for flashlight/team-yield/keybind polling.
     void  (__cdecl *setBeginSceneCallback)(void (*fn)());
+    // --- appended in v6 --- texture32 bases registry addresses (defined in
+    // the renderer's frontend.cpp; tested by the ASI's texture converter
+    // replacements to decide dword vs ushort writes per surface).
+    uint32_t (__cdecl *tex32BasesAddr)();
+    uint32_t (__cdecl *tex32CountAddr)();
+    // --- appended in v7 --- flip a 16-bit surface to 8888 in place (frontend.cpp;
+    // used by the ASI sprite loaders for Menu32Bit). Returns the new bits base or 0.
+    uint32_t (__cdecl *menu32Flip)(uint32_t bitsAddr);
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's

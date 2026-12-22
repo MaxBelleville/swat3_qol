@@ -123,6 +123,7 @@ static const uintptr_t SWAT_FN_M71_BULLET_PROJ_PENETRATE = 0x61b170;  // ?Penetr
 static const uintptr_t SWAT_FN_VSPRINTF_0062_BB60 = 0x62bb60;  // _vsprintf_0062BB60
 static const uintptr_t SWAT_G_OFC_COVER_CHOICE_INTERVAL = 0x661258;  // ?g_ofcCoverChoiceInterval@@3NB
 static const uintptr_t SWAT_G_OFC_COVER_CHOICE_DELAY = 0x661260;  // ?g_ofcCoverChoiceDelay@@3NB
+static const uintptr_t SWAT_G_WORLD_TO_GRID_SCALE = 0x662e2c;  // float 1.5: world units -> grid ints
 static const uintptr_t SWAT_G_M71_CHAR_CLASS = 0x697a30;  // _g_m71CharClass
 static const uintptr_t SWAT_G_M71_KID_CLASS = 0x699614;  // _g_m71KidClass
 static const uintptr_t SWAT_G_OFC_COVER_TUNE_C = 0x69ff00;  // ?g_ofcCoverTuneC@@3QBDB

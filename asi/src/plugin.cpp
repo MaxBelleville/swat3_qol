@@ -15,6 +15,8 @@
 #include "hooks.h"
 #include "qol.h"
 #include "rag.h"
+#include "trace.h"
+#include "crashdump.h"
 #include "enhanced.h"
 #include "qolapi.h"
 #include <stdio.h>
@@ -89,6 +91,7 @@ static LONG WINAPI CrashFilter(EXCEPTION_POINTERS* e) {
         if (_stricmp(m, "ddraw.dll") && _stricmp(m, "SwatLastResortASI.asi") && _stricmp(m, en)) { InterlockedExchange(&busy, 0); return EXCEPTION_CONTINUE_SEARCH; }
     }
     DumpException(e, "CRASH");
+    CrashDumpWrite(e, "CRASH");   // the first-chance context is the most useful one
     InterlockedExchange(&busy, 0);
     return EXCEPTION_CONTINUE_SEARCH;
 }
@@ -96,6 +99,7 @@ static LONG WINAPI LastChanceFilter(EXCEPTION_POINTERS* e) {
     static volatile LONG busy;
     if (InterlockedExchange(&busy, 1)) return EXCEPTION_CONTINUE_SEARCH;
     DumpException(e, "UNHANDLED");
+    CrashDumpWrite(e, "UNHANDLED");
     return EXCEPTION_CONTINUE_SEARCH;
 }
 static void InstallCrashFilters() {
@@ -115,11 +119,14 @@ static void EarlyInit() {
     QolMarker("dllmain: log ready");
     ConfigLoad();
     QolMarker("dllmain: config loaded");
+    CrashDumpInit();
     InstallCrashFilters();
     QolMarker("dllmain: handlers installed");
-    {   // Last Resort mounting is global: the master switch off always unmounts it
-        int lrMode = !g_cfg.gameFixes ? 0 : (g_cfg.visualPatches ? g_cfg.lastResort : -1);
-        if (lrMode >= 0) { ApplyLastResortMount(lrMode); QolMarker("dllmain: lastresort mount done"); }
+    {   // Last Resort mounting is global: [LastResort] Enabled 1 mounts, 0 unmounts;
+        // the [Game] master switch off always unmounts it
+        int lrMode = (g_cfg.gameFixes && g_cfg.lastResort) ? 1 : 0;
+        ApplyLastResortMount(lrMode);
+        QolMarker("dllmain: lastresort mount done");
     }
     if (g_cfg.gameFixes) {
         GameFixEarly();
@@ -153,6 +160,7 @@ extern "C" void __cdecl InitializeASI() {
     else Log("renderer API not found (system ddraw.dll?) - overlays/AO/flashlight-post disabled, game patches still active");
     RagdollInit();   // ragdoll config + skin hook (hit hook: GameFixInstall's PatchHitHooks)
     GameFixInstall();
+    TraceInstall();  // opt-in [Trace] function-entry tracer (no-op unless enabled)
     // Phase-4 feature hooks install lazily at the first present frame
     // (QolPresentFrame): installing them here (CRT startup, before the
     // engine objects exist) caused intermittent heap-exec crashes in

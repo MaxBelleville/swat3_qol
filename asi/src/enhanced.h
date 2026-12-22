@@ -6,7 +6,7 @@
 // asi/src/enhanced_*.cpp implements one feature behind its INI flag, using
 // EnhancedHookEntry (5-byte jmp with expected-bytes check, like gamefix's
 // Patch) and the SWAT_* address registry. Originals kept: struct layouts
-// and logic from the Enhanced decompile (see notes/enhanced-decomp-findings.md).
+// and logic from the Enhanced decompile (see notes/re/catalog/enhanced-decomp-findings.md).
 
 // Patch a 5-byte E9 jump to `repl` at `at` iff the first 5 bytes equal
 // `expect5` (extracted from swat_original.exe; prologues are identical on

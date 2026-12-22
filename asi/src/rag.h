@@ -19,6 +19,11 @@ struct RagConfig {
     float stumble = 1.0f;        // dying stumble: how long the body fights to stay up (x 1.2 s), 0 = off
     int finalLimits = 1;         // re-check joint limits after the safety pull-back (Step tail)
     int interBody = 1;           // bodies collide with each other (point spheres + segments)
+    // rework stages (native-bone integration), each A/B-able in game
+    int extraBones = 1;         // unmapped non-finger bones (clavicles, ponytails) as attached points
+    int sampledLimits = 1;      // widen joint limits where the game's animation exceeded them
+    int twistClamp = 1;         // clamp the axial twist of the drawn bones
+    int rigidJoints = 0;       // v2 solver: rigid bone bodies with swing/twist joint limits
 };
 extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];
@@ -32,8 +37,12 @@ uintptr_t TestAddr(const char* env, uintptr_t def);   // ragdoll's 2-arg overloa
 // game routines (addresses checked at start-up)
 extern uintptr_t g_fnIsClass, g_fnFk, g_fnTrace;
 
-// called from the hooks
-extern "C" void __cdecl RagOnSkin(uint8_t* skin);
+// called from the hooks; returns 0 when the original body must be skipped
+// (it would dereference a null skeleton during teardown)
+extern "C" int __cdecl RagOnSkin(uint8_t* skin);
+#ifndef RAG_HARNESS
+extern uintptr_t g_ragCaller;   // ragdoll.cpp: return address of the current SKIN_UPDATE call
+#endif
 extern "C" void __cdecl RagOnHit(const float* bullet, const uint32_t* args);
 
 #ifndef RAG_HARNESS

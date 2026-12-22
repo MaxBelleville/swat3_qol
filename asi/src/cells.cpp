@@ -363,6 +363,7 @@ void NoteScene(const char* name) {
 // dynamic subset). One open per member either way - the file manager does not survive rapid
 // reopens of the same member.
 static bool g_auto;
+static bool g_autoOverlay = true;
 static int g_autoIdx, g_autoCount;
 static char g_autoCand[64][64];
 static char g_voteName[16];
@@ -427,21 +428,22 @@ static bool VoteMissionFromMemory(int* bestCount) {
     return true;
 }
 
-void RequestAuto() {
+static void RequestAutoImpl(bool enableOverlay) {
     if (g_auto) return;
     if (!InMissionSession() || !HudSeenRecently()) {
-        Log("cells: not in an active mission - run qol_cells inside a mission");
+        if (enableOverlay) Log("cells: not in an active mission - run qol_cells inside a mission");
         return;
     }
+    g_autoOverlay = enableOverlay;
     int voteBest = 0;
     if (VoteMissionFromMemory(&voteBest)) {
         char member[MAX_PATH];
         _snprintf(member, sizeof(member), "%s.scn", g_voteName);
         Log("cells: memory strings point at %s - loading it", g_voteName);
-        if (LoadFromManager(member)) { OverlaySet(true); return; }
+        if (LoadFromManager(member)) { if (enableOverlay) OverlaySet(true); return; }
     }
     if (voteBest == 0) {
-        Log("cells: no mission asset names in memory - nothing to scan (run qol_cells inside a mission)");
+        if (enableOverlay) Log("cells: no mission asset names in memory - nothing to scan (run qol_cells inside a mission)");
         return;
     }
     g_autoIdx = 0; g_autoCount = 0;
@@ -454,12 +456,14 @@ void RequestAuto() {
     g_auto = g_autoCount > 0;
     Log("cells: scanning %d candidate scenes for the running mission", g_autoCount);
 }
+void RequestAuto() { RequestAutoImpl(true); }
+void RequestAutoSilent() { RequestAutoImpl(false); }
 
 static void AutoStep() {
     if (!g_auto) return;
     void* ses = CurrentSession();
     if (g_session && ses && ses != g_session) { g_auto = false; Log("cells: mission changed - scan stopped"); return; }
-    if (g_autoIdx >= g_autoCount) { g_auto = false; Log("cells: no candidate scene matched the running mission"); return; }
+    if (g_autoIdx >= g_autoCount) { g_auto = false; ClearAll(); Log("cells: no candidate scene matched the running mission"); return; }
     const char* nm = g_autoCand[g_autoIdx++];
     char member[MAX_PATH];
     _snprintf(member, sizeof(member), "%s.scn", nm);
@@ -483,7 +487,7 @@ static void AutoStep() {
     Log("cells: candidate %s: %d entity origins, %d doors matched", nm, originMatches, doorMatches);
     if (originMatches >= 3) {
         g_auto = false;
-        OverlaySet(true);
+        if (g_autoOverlay) OverlaySet(true);
         Log("cells: using scene %s (%d entity origins, %d doors matched)", nm, originMatches, doorMatches);
     }
 }
@@ -645,6 +649,44 @@ static int CellByBounds(const float* cam, bool* inside) {
     }
     *inside = best >= 0;
     return best >= 0 ? best : nearIdx;
+}
+
+int CellAt(const float p[3]) {
+    if (!g_loaded || !p) return -1;
+    void* ses = CurrentSession();
+    if (g_session && ses && ses != g_session) return -1;
+    float np[3] = {p[0], p[1] + 1.0f, p[2]};
+    int c = CurrentCell(np);
+    if (c < 0) {
+        bool inside = false;
+        c = CellByBounds(np, &inside);
+        if (!inside) return -1;
+    }
+    return c;
+}
+
+bool IsSolid(int cell) {
+    const CellInfo* ci = GetCell(cell);
+    return !ci || ci->solid != 0;
+}
+
+bool InCellBounds(int cell, const float p[3]) {
+    const CellInfo* ci = GetCell(cell);
+    if (!ci || !p) return false;
+    if (!(ci->bb[3] > ci->bb[0] && ci->bb[4] > ci->bb[1] && ci->bb[5] > ci->bb[2])) return false;
+    return p[0] >= ci->bb[0] && p[0] <= ci->bb[3] &&
+           p[1] >= ci->bb[1] && p[1] <= ci->bb[4] &&
+           p[2] >= ci->bb[2] && p[2] <= ci->bb[5];
+}
+
+bool PortalAdjacent(int a, int b) {
+    if (a < 0 || b < 0) return false;
+    if (a == b) return true;
+    for (int i = 0; i < g_portals.size(); i++) {
+        const PortalInfo& pt = g_portals[i];
+        if ((pt.cell == a && pt.nextCell == b) || (pt.cell == b && pt.nextCell == a)) return true;
+    }
+    return false;
 }
 
 void Frame() {

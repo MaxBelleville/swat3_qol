@@ -115,3 +115,56 @@ dead under our frontend) and E (key values in assets) are the long tail Dege war
 about. Texture *assets* in .wad/.res/.scn-adjacent files are stored 565 anyway, so
 even a perfect converter patch gains only smoother game-written gradients
 (dynamic lightmaps, fades) - which our output dithering already fakes cheaply.
+
+## Texture32Bit implementation (2026-12-20)
+
+`Texture32Bit=1` (default off) forces diffuse texture surfaces to 8888 in the
+frontend and registers their bases (`g_tex32Bases`). The five CPU converters
+(0x584200 BMP24-A, 0x584320 BMP8-A, 0x584530 TGA32, 0x585240 BMP24-B, 0x585360
+BMP8-B) are entry-detoured to C replacements (gamefix `PatchTexture32`) that
+dword-write when the locked surface is registered, else fall back to the
+original code via a prologue trampoline. Class-B mip generation (0x5855f0,
+slot +0x38) is replaced format-aware (8888/565/4444 per surface, decided by
+registry + source vtable). Lightmap pages (128x128) are never forced - they
+stay with `Lightmap32Bit`; mipmapped surfaces and lowres/mip mode
+(engine+0x39c) also stay 16-bit.
+
+Format classes (live globals, dumped 2026-12-20): class B (vtable 0x665D48)
+is 565 via the display globals (+0x14 masks f800/001f/07e0); class A (vtable
+0x665CD0) is ARGB4444 via the texture globals (+0x2c masks f000/0f00/00f0/000f,
+shifts 8/4/4/0). engine+0x388 is the `-monolmaps` mono-lightmap switch (gray =
+avg of two samples), NOT a 32-bit switch - there is no native 32-bit texture
+path in the exe. Verified working in missione and the main menu
+(screenshot + soak, 2026-12-20).
+
+## Menu32Bit (2026-12-20)
+
+`Menu32Bit=1` (default off) targets the menu/briefing art, which loads as
+sprites (vtable 0x665D88) through their own BMP converter copies (0x586440
+24-bit, 0x5865D0 8-bit; dispatcher 0x586360). `PatchMenu32` detours both to
+replacements that ask the frontend to flip the sprite surface to 8888
+(API v7 menu32Flip), dword-write, replicate the magenta key detection on the
+source pixel, and set the key through the wrapper (the frontend translates
+the 565 key 0xF81F/0xF800F8 to 8888 magenta). The 565->8888 key translation
+in CpuBlit/Gpu applies where the game stored a 565 key. Menu result verified
+by screenshot (background art, emblem, text; transparency intact).
+
+Limit found by testing: sprite surfaces are also written by the font/HUD
+paths in missions (a crash in the font metrics code 0x432294 and an OOM), so
+flips are gated to non-mission contexts (engine+0x4d4/+0x4d8 clear). In a
+mission Menu32Bit is a no-op. Sprite wrappers cache the 16-bit pitch at +0x14;
+the replacement updates it to the 8888 pitch after a flip.
+
+Second limit (2026-12-20): flipping thin text strips (e.g. a 1717x24 string
+bitmap) deadlocked the game on the Missions -> Standard screen (main thread
+idle, waiting on a CRT heap lock; lock refcount was 0 at converter entry, so
+not a nested-lock issue, and keeping the pre-flip buffer alive did not help).
+Only art >= 128x128 is flipped now; text strips stay 565, which is where they
+lose nothing. The Standard screen then loads and renders correctly.
+
+Surface32Bit verdict: still not viable. ~20 SURFACE_LOCK callers write ushorts
+(font glyphs 0x431fa0, colour-key test 0x5685a0, sprite helpers, square/mip
+helpers), colour keys in assets are raw 565 values, and the display-mode chain
+(0x55BC80 -> primary/back creation) assumes 16-bit throughout. The present
+dither already hides the banding. The option and Patch16BitCheck were removed
+2026-12-20; the experiment is documented here.

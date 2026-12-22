@@ -4,6 +4,7 @@
 #include "qol.h"
 #include "hooks.h"
 #include "enhanced.h"
+#include "trace.h"
 #include <stdio.h>
 #include <math.h>
 
@@ -184,18 +185,878 @@ void QolFlashlightFrame() {
     if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
 }
 
+// Native team yield: issue real move-to-position orders via CMD_SET_50D900
+// (element state 16 -> 15 on arrival) using position-based element selection
+// and cells:: BSP clearance. Replaces the dead v4 cover-record path.
+// See notes/re/ai/teamyield-native-prep.md.
+extern "C" void QolFormationStub();
+extern "C" void QolArrivalStub();
+namespace {
+struct YieldSnap {
+    int state = 0;
+    float time = 0;
+    int dest[3] = {};
+    uint16_t cell = 0xffff;
+    int route[3] = {};
+    uint16_t startCell = 0xffff;
+    uint8_t ready = 0;
+    uint8_t fF8 = 0, fF9 = 0;
+    // Follow (state 4) fields:
+    float f104 = 0;
+    uint8_t f108 = 0;
+    int f110[3] = {};
+    uint8_t f120[4] = {};
+    int f124[3] = {};
+    int f130 = 0;
+    uint8_t f134 = 0;
+};
+struct YieldHold {
+    bool active = false;
+    uint8_t* actor = nullptr;
+    int idx = -1;
+    YieldSnap snap;
+    int startPos[3] = {};
+    int yieldDest[3] = {};
+    uint16_t yieldCell = 0xffff;
+    float pushX = 0, pushZ = 0;
+    bool isDoor = false;
+    float doorX = 0, doorZ = 0;
+    DWORD startTick = 0;
+    DWORD lastMoveTick = 0;
+    int lastDist = 0;
+    bool parked = false;      // arrived: element handed back to Idle at the yield spot
+    DWORD parkedTick = 0;
+    bool flipped = false;
+    int refights = 0;
+    int maxDist = 0;          // leash: 2x the initial step-aside distance
+    bool walking = false;     // native walk posted; keep state 16 until arrival
+    // Team slot pin: actor+0x0C is the anchor 511090/50DD80 re-home to.
+    bool pinOnly = false;     // no move order posted; only the slot is pinned
+    uint8_t* slotPtr = nullptr;
+    int slotSaved[3] = {};
+    bool slotPinned = false;
+    uint8_t* cmdPtr = nullptr;    // actor+0x5C4: command target (SET_CMD_STATE copies the slot here)
+    int cmdSaved[3] = {};
+    bool cmdPinned = false;
+    uint8_t* cmdStatePtr = nullptr;   // actor+0x594: active command id (9 = moving)
+    int cmdStateSaved = 0;
+    uint8_t teamByteSaved = 0;
+    bool statePinned = false;
+};
+struct YieldCooldown {
+    uint8_t* actor = nullptr;
+    DWORD until = 0;
+};
+YieldHold g_hold[8];
+YieldCooldown g_cool[8];
+uint8_t* g_holdWorld = nullptr;
+
+static const int kSentinel = 0x98967f;   // 9999999
+
+// Grid-int space = world units / scale (engine constant SWAT_G_WORLD_TO_GRID_SCALE = 1.5f).
+float YieldScale() {
+    float s = Readable((void*)(uintptr_t)SWAT_G_WORLD_TO_GRID_SCALE, 4)
+                  ? *(float*)(uintptr_t)SWAT_G_WORLD_TO_GRID_SCALE : 1.5f;
+    return (s > 0.01f && s < 100.f) ? s : 1.5f;
+}
+uint8_t* YieldWorld() {
+    uint8_t* w = *(uint8_t**)(uintptr_t)SWAT_G_OFC_COVER_CHOICE_WORLD;
+    return (w && Readable(w, 0x278F8)) ? w : nullptr;
+}
+bool YieldValidTriple(const int t[3]) {
+    return t[0] != kSentinel && t[1] != kSentinel && t[2] != kSentinel;
+}
+int YieldDistGrid(const int a[3], const int b[3]) {
+    long long dx = (long long)a[0] - b[0], dy = (long long)a[1] - b[1], dz = (long long)a[2] - b[2];
+    return (int)sqrt((double)(dx * dx + dy * dy + dz * dz));
+}
+void YieldActorGrid(uint8_t* c, float scale, int out[3]) {
+    out[0] = (int)lrintf(*(float*)(c + 0x1c) / scale);
+    out[1] = (int)lrintf(*(float*)(c + 0x20) / scale);
+    out[2] = (int)lrintf(*(float*)(c + 0x24) / scale);
+}
+// OFC_SLOT_PTR_A: the team slot position PROCESS_511090 retargets a same-cell
+// destination to (world+0x770 + idx*0x688 + 0x0C, or +0x77C when unassigned).
+void YieldSlotPtr(uint8_t* w, int id, int out[3], int* outIdx) {
+    int arg = (id > 2) ? 1 : 0;
+    uint8_t idx = 0xff;
+    if (Readable((void*)(w + 0x278fa + arg), 1)) idx = *(uint8_t*)(w + 0x278fa + arg);
+    uint8_t* p = (idx == 0xff) ? (w + 0x77c) : (w + 0x770 + (size_t)idx * 0x688 + 0x0c);
+    if (Readable(p, 12)) memcpy(out, p, 12);
+    else { out[0] = out[1] = out[2] = kSentinel; }
+    if (outIdx) *outIdx = (idx == 0xff) ? -1 : (int)idx;
+}
+// Pin the team slot (actor+0x0C - the anchor PROCESS_511090 re-homes to and
+// SET_CMD_STATE copies into the officer's command target) to dest while the
+// player passes. YieldRestore puts the saved triple back.
+bool YieldPinSlot(uint8_t* w, YieldHold& hd, const int dest[3]) {
+    if (!hd.slotPtr) {
+        int arg = (hd.idx < 3) ? 0 : 1;
+        uint8_t sidx = Readable((void*)(w + 0x278fa + arg), 1) ? *(uint8_t*)(w + 0x278fa + arg) : 0xff;
+        uint8_t* sp = (sidx == 0xff) ? (w + 0x77c) : (w + 0x770 + (size_t)sidx * 0x688 + 0x0c);
+        if (!Readable(sp, 12)) return false;
+        memcpy(hd.slotSaved, sp, 12);
+        hd.slotPtr = sp;
+        hd.slotPinned = true;
+        // SET_CMD_STATE early-outs once the command is active, so the target it
+        // copied earlier has to be rewritten as well.
+        uint8_t* cp = sp - 0x0c + 0x5c4;
+        if (Readable(cp, 12)) {
+            memcpy(hd.cmdSaved, cp, 12);
+            hd.cmdPtr = cp;
+            hd.cmdPinned = true;
+        }
+        uint8_t* cst = sp - 0x0c + 0x594;
+        if (Readable(cst - 4, 8)) {
+            hd.cmdStatePtr = cst;
+            hd.cmdStateSaved = *(int*)cst;
+            hd.teamByteSaved = cst[-4];
+            hd.statePinned = true;
+        }
+        Log("teamyield slot-pin: elem %d arg=%d actor=%d slot=%d,%d,%d cmd=%d,%d,%d st=%d team=%d -> %d,%d,%d",
+            hd.idx, arg, (int)sidx,
+            hd.slotSaved[0], hd.slotSaved[1], hd.slotSaved[2],
+            hd.cmdSaved[0], hd.cmdSaved[1], hd.cmdSaved[2],
+            hd.cmdStateSaved, (int)hd.teamByteSaved, dest[0], dest[1], dest[2]);
+    }
+    memcpy(hd.slotPtr, dest, 12);
+    if (hd.cmdPinned && Readable(hd.cmdPtr, 12)) memcpy(hd.cmdPtr, dest, 12);
+    return true;
+}
+// One-shot probe: locate a grid triple (as ints or as float world units)
+// inside a record, to see where the engine keeps its copies of the formation
+// anchor / route.
+void YieldProbeTriple(const char* tag, uint8_t* base, int len, const int t[3], float scale) {
+    if (!base || !Readable(base, len) || !YieldValidTriple(t)) return;
+    if (t[0] == 0 && t[1] == 0 && t[2] == 0) return;
+    int n = 0;
+    for (int off = 0; off + 12 <= len; off += 4) {
+        int a[3]; memcpy(a, base + off, 12);
+        if (a[0] == t[0] && a[1] == t[1] && a[2] == t[2]) {
+            Log("teamyield anchor-probe: %s +0x%x = %d,%d,%d (int)", tag, off, a[0], a[1], a[2]);
+            if (++n >= 8) return;
+            continue;
+        }
+        float f[3]; memcpy(f, base + off, 12);
+        if (fabsf(f[0] - t[0] * scale) < 0.6f && fabsf(f[1] - t[1] * scale) < 0.6f &&
+            fabsf(f[2] - t[2] * scale) < 0.6f) {
+            Log("teamyield anchor-probe: %s +0x%x = %.1f,%.1f,%.1f (float)", tag, off, f[0], f[1], f[2]);
+            if (++n >= 8) return;
+        }
+    }
+}
+bool YieldHeld(uint8_t* actor) {
+    for (int h = 0; h < 8; h++) if (g_hold[h].active && g_hold[h].actor == actor) return true;
+    return false;
+}
+bool YieldIdxHeld(int idx) {
+    for (int h = 0; h < 8; h++) if (g_hold[h].active && g_hold[h].idx == idx) return true;
+    return false;
+}
+bool YieldOnCooldown(uint8_t* actor, DWORD nowTick) {
+    for (int i = 0; i < 8; i++)
+        if (g_cool[i].actor == actor && (int)(g_cool[i].until - nowTick) > 0) return true;
+    return false;
+}
+void YieldSetCooldown(uint8_t* actor, DWORD until) {
+    for (int i = 0; i < 8; i++) if (g_cool[i].actor == actor) { g_cool[i].until = until; return; }
+    for (int i = 0; i < 8; i++) if (!g_cool[i].actor || (int)(g_cool[i].until - GetTickCount()) <= 0) {
+        g_cool[i].actor = actor; g_cool[i].until = until; return;
+    }
+}
+void YieldSnapshot(uint8_t* e, YieldSnap& s) {
+    s.state = *(int*)(e + 0x14);
+    s.time = *(float*)(e + 0x24);
+    memcpy(s.dest, e + 0x28, 12);
+    s.cell = *(uint16_t*)(e + 0x38);
+    memcpy(s.route, e + 0x3c, 12);
+    s.startCell = *(uint16_t*)(e + 0x4c);
+    s.ready = e[0x64];
+    s.fF8 = e[0xf8];
+    s.fF9 = e[0xf9];
+    s.f104 = *(float*)(e + 0x104);
+    s.f108 = e[0x108];
+    memcpy(s.f110, e + 0x110, 12);
+    memcpy(s.f120, e + 0x120, 4);
+    memcpy(s.f124, e + 0x124, 12);
+    s.f130 = *(int*)(e + 0x130);
+    s.f134 = e[0x134];
+}
+bool YieldPostMove(uint8_t* w, uint8_t* e, uint16_t cell, const int dest[3]) {
+    typedef void(__thiscall * ResetFn)(void*);
+    typedef void(__thiscall * CmdSet50D900Fn)(void*, int, int*, float, int);
+    ResetFn resetFn = (ResetFn)(uintptr_t)RESET_5124F0;
+    CmdSet50D900Fn cmdSet = (CmdSet50D900Fn)(uintptr_t)SWAT_FN_CMD_SET_50D900;
+    // Match 4E2950 template: reset flags + clear +0x28 to sentinel so 50DD80 does
+    // not skip 511090/511710 when the new destination is close to a prior one.
+    resetFn(e);
+    *(int*)(e + 0x28) = kSentinel;
+    *(int*)(e + 0x2c) = kSentinel;
+    *(int*)(e + 0x30) = kSentinel;
+    int dest4[4] = {dest[0], dest[1], dest[2], 0};
+    float t = *(float*)(w + 0x278f4) + 0.01f;
+    cmdSet(e, (int)cell, dest4, t, 1);
+    // 511090 replaces a same-cell destination with the team slot; if that
+    // happened the order is already aimed at the start position - report it.
+    int got[3] = {*(int*)(e + 0x28), *(int*)(e + 0x2c), *(int*)(e + 0x30)};
+    return YieldValidTriple(got) && YieldDistGrid(got, dest) <= 20;
+}
+void YieldRestore(uint8_t* w, YieldHold& hd, const char* reason, bool isNear) {
+    uint8_t* e = w + 0x20 + hd.idx * 0x138;
+    if (Readable(e, 0x138)) {
+        typedef void(__thiscall * SetStateFn)(void*, int, float);
+        SetStateFn setState = (SetStateFn)(uintptr_t)SET_OFFICER_ACTION_STATE_512ED0;
+        float now = *(float*)(w + 0x278f4);
+        int curSt = *(int*)(e + 0x14);
+        if (hd.pinOnly) {
+            memcpy(e + 0x28, hd.snap.dest, 12);
+            *(uint16_t*)(e + 0x38) = hd.snap.cell;
+            memcpy(e + 0x3c, hd.snap.route, 12);
+            *(uint16_t*)(e + 0x4c) = hd.snap.startCell;
+            e[0x64] = hd.snap.ready;
+            Log("teamyield restore: elem %d element dest %d,%d,%d cell %d route %d,%d,%d restored (reason=%s near=%d)",
+                hd.idx, hd.snap.dest[0], hd.snap.dest[1], hd.snap.dest[2], (int)hd.snap.cell,
+                hd.snap.route[0], hd.snap.route[1], hd.snap.route[2],
+                reason, isNear ? 1 : 0);
+        }
+        else if (hd.snap.state == 4) {
+            *(float*)(e + 0x104) = hd.snap.f104;
+            e[0x108] = hd.snap.f108;
+            memcpy(e + 0x110, hd.snap.f110, 12);
+            memcpy(e + 0x120, hd.snap.f120, 4);
+            memcpy(e + 0x124, hd.snap.f124, 12);
+            *(int*)(e + 0x130) = hd.snap.f130;
+            e[0x134] = hd.snap.f134;
+            setState(e, 4, now);
+            Log("teamyield restore: elem %d resumed Follow (was=%d now=%d reason=%s near=%d)",
+                hd.idx, curSt, *(int*)(e + 0x14), reason, isNear ? 1 : 0);
+        } else if (hd.parked && !isNear) {
+            // Player has passed: hand the officer back to his original order so
+            // he returns to his post. While the player was near he stayed Idle.
+            if (hd.snap.state != 0 && curSt != hd.snap.state) setState(e, hd.snap.state, now);
+            Log("teamyield restore: elem %d released (saved=%d was=%d now=%d reason=%s near=%d)",
+                hd.idx, hd.snap.state, curSt, *(int*)(e + 0x14), reason, isNear ? 1 : 0);
+        } else {
+            // Still near the player (or the order failed): leave him Idle so the
+            // team formation cannot drag him back in front of the player.
+            if (curSt == 15 || curSt == 16) setState(e, 0, now);
+            Log("teamyield restore: elem %d done (saved=%d was=%d now=%d reason=%s near=%d)",
+                hd.idx, hd.snap.state, curSt, *(int*)(e + 0x14), reason, isNear ? 1 : 0);
+        }
+    }
+    if (hd.slotPtr && hd.slotPinned && Readable(hd.slotPtr, 12)) {
+        memcpy(hd.slotPtr, hd.slotSaved, 12);
+        Log("teamyield slot-restore: elem %d slot=%d,%d,%d cmd=%d,%d,%d",
+            hd.idx, hd.slotSaved[0], hd.slotSaved[1], hd.slotSaved[2],
+            hd.cmdSaved[0], hd.cmdSaved[1], hd.cmdSaved[2]);
+    }
+    if (hd.cmdPtr && hd.cmdPinned && Readable(hd.cmdPtr, 12)) memcpy(hd.cmdPtr, hd.cmdSaved, 12);
+    if (hd.cmdStatePtr && hd.statePinned && Readable(hd.cmdStatePtr, 4)) {
+        hd.cmdStatePtr[-4] = hd.teamByteSaved;
+        *(int*)hd.cmdStatePtr = hd.cmdStateSaved;
+    }
+    hd.slotPtr = nullptr;
+    hd.slotPinned = false;
+    hd.cmdPtr = nullptr;
+    hd.cmdPinned = false;
+    hd.cmdStatePtr = nullptr;
+    hd.statePinned = false;
+    if (hd.actor) YieldSetCooldown(hd.actor, GetTickCount() + 1500);
+    hd.active = false;
+    hd.parked = false;
+}
+
+// Arrived at the yield spot: drop the move order and hand the element to Idle.
+// Keeping state 15 would let 50DD80 -> 511090 run its same-cell branch, which
+// retargets the destination to the team slot (the officer's starting spot).
+void YieldPark(uint8_t* w, YieldHold& hd, const int cur[3]) {
+    uint8_t* e = w + 0x20 + hd.idx * 0x138;
+    typedef void(__thiscall * SetStateFn)(void*, int, float);
+    SetStateFn setState = (SetStateFn)(uintptr_t)SET_OFFICER_ACTION_STATE_512ED0;
+    int was = *(int*)(e + 0x14);
+    setState(e, 0, *(float*)(w + 0x278f4));
+    hd.parked = true;
+    hd.parkedTick = GetTickCount();
+    Log("teamyield parked: elem %d at %d,%d,%d st=%d->%d saved=%d",
+        hd.idx, cur[0], cur[1], cur[2], was, *(int*)(e + 0x14), hd.snap.state);
+}
+
+// Mapping probe (2 s): element position, state, linked officer count/indices,
+// destination/start cells, route, ready byte, fF8/fF9 and the team slot.
+void YieldMapDump(const Vec<tags::CharView>& cs, float px, float pz) {
+    uint8_t* w = YieldWorld();
+    if (!w) return;
+    float scale = YieldScale();
+    Log("teamyield map: player=%d,%d", (int)lrintf(px / scale), (int)lrintf(pz / scale));
+    for (int a = 0; a < 2; a++) {
+        uint8_t sidx = Readable((void*)(w + 0x278fa + a), 1) ? *(uint8_t*)(w + 0x278fa + a) : 0xff;
+        if (sidx == 0xff || !Readable(w + 0x770 + (size_t)sidx * 0x688, 0x5d8)) {
+            Log("teamyield slot: arg%d actor=%d -", a, (int)sidx);
+            continue;
+        }
+        uint8_t* rec = w + 0x770 + (size_t)sidx * 0x688;
+        int pos[3]; memcpy(pos, rec + 0x0c, 12);
+        int tgt[3]; memcpy(tgt, rec + 0x5c4, 12);
+        Log("teamyield slot: arg%d actor=%d pos=%d,%d,%d cmdSt=%d team=%d tgt=%d,%d,%d",
+            a, (int)sidx, pos[0], pos[1], pos[2],
+            *(int*)(rec + 0x594), (int)rec[0x590], tgt[0], tgt[1], tgt[2]);
+    }
+    for (int i = 0; i < 6; i++) {
+        uint8_t* e = w + 0x20 + i * 0x138;
+        if (!Readable(e, 0x100)) continue;
+        int ex = *(int*)(e + 4), ey = *(int*)(e + 8), ez = *(int*)(e + 0xc);
+        const char* nm = "?";
+        long long bd = 100;
+        for (auto& v : cs) {
+            if (v.kind != 1 || !v.active || !Readable(v.c, 0x28)) continue;
+            int g[3]; YieldActorGrid(v.c, scale, g);
+            long long dx = (long long)ex - g[0], dy = (long long)ey - g[1], dz = (long long)ez - g[2];
+            long long d = dx * dx + dy * dy + dz * dz;
+            if (d < bd) { bd = d; nm = v.name; }
+        }
+        int slot[3]; int sIdx = -1;
+        YieldSlotPtr(w, (int)e[0], slot, &sIdx);
+        Log("teamyield map: idx%d id=%d n=%d [%d,%d,%d,%d] elem=%d,%d,%d dest=%d,%d,%d dC=%d sC=%d route=%d,%d,%d rd=%d t=%.2f st=%d fF8=%d fF9=%d slot=%d,%d,%d(s%d) | nearest=%s d=%d",
+            i, (int)e[0], (int)e[0x1d],
+            (int)(signed char)e[0x19], (int)(signed char)e[0x1a],
+            (int)(signed char)e[0x1b], (int)(signed char)e[0x1c],
+            ex, ey, ez, *(int*)(e + 0x28), *(int*)(e + 0x2c), *(int*)(e + 0x30),
+            (int)*(uint16_t*)(e + 0x38), (int)*(uint16_t*)(e + 0x4c),
+            *(int*)(e + 0x3c), *(int*)(e + 0x40), *(int*)(e + 0x44),
+            (int)e[0x64], (double)*(float*)(e + 0x24), *(int*)(e + 0x14),
+            (int)e[0xf8], (int)e[0xf9],
+            slot[0], slot[1], slot[2], sIdx, nm, (int)bd);
+    }
+}
+
+// Select the live element driving this officer by position (<= 3 grid units),
+// requiring linked officers (e[0x1d] > 0), preferring smallest linked count
+// then lowest index, and applying the 0/4/15 state + team-busy gates.
+int YieldSelectElem(uint8_t* w, uint8_t* officer, float scale, int* outSt) {
+    int og[3]; YieldActorGrid(officer, scale, og);
+    int idx = -1; long long bestD = 10; int bestN = 999; int stBest = -1; bool ambiguous = false;
+    for (int i = 0; i < 6; i++) {
+        uint8_t* e = w + 0x20 + i * 0x138;
+        if (!Readable(e, 0x138) || *(int*)(e + 4) == kSentinel) continue;
+        int n = (int)e[0x1d];
+        if (n <= 0) continue;   // empty element: 50D900 drives nobody
+        long long mx = (long long)*(int*)(e + 4) - og[0];
+        long long my = (long long)*(int*)(e + 8) - og[1];
+        long long mz = (long long)*(int*)(e + 0xc) - og[2];
+        long long d = mx * mx + my * my + mz * mz;
+        if (d > 9) continue;
+        int st0 = *(int*)(e + 0x14);
+        bool better = (idx < 0) || (d < bestD) || (d == bestD && n < bestN);
+        if (better) {
+            idx = i; bestD = d; bestN = n; stBest = st0; ambiguous = false;
+        } else if (d == bestD && n == bestN && st0 != stBest) {
+            ambiguous = true;
+        }
+    }
+    if (idx < 0 || ambiguous) return -1;
+    if (stBest != 0 && stBest != 4 && stBest != 15 && stBest != 16) return -1;   // active order: leave them
+    if (YieldIdxHeld(idx)) return -1;
+    // Team-busy gate: if any live teammate element (0..2 red / 3..5 blue) has an
+    // active action state (not 0/4/15 and not held by us), skip yielding.
+    int base = (idx < 3) ? 0 : 3;
+    for (int i = base; i < base + 3; i++) {
+        if (i == idx || YieldIdxHeld(i)) continue;
+        uint8_t* te = w + 0x20 + i * 0x138;
+        if (!Readable(te, 0x20) || *(int*)(te + 4) == kSentinel || te[0x1d] == 0) continue;
+        int tst = *(int*)(te + 0x14);
+        if (tst != 0 && tst != 4 && tst != 15 && tst != 16) return -1;
+    }
+    if (outSt) *outSt = stBest;
+    return idx;
+}
+
+bool YieldPickPoint(const Vec<tags::CharView>& cs, uint8_t* me, uint8_t* officer, uint8_t* e,
+                    float pushX, float pushZ, bool isDoor, float doorX, float doorZ,
+                    float mvX, float mvZ, bool moving, float scale,
+                    int outDest[3], uint16_t* outCell) {
+    uint8_t* cellsPtr = *(uint8_t**)(uintptr_t)SWAT_G_OFC_COVER_CHOICE_CELLS;
+    if (!cellsPtr || !Readable(cellsPtr, 8)) return false;
+    typedef int(__thiscall * GridCellFn)(void*, float, float, float);
+    GridCellFn gridCell = (GridCellFn)(uintptr_t)SWAT_FN_GRID_FN_4D1040;
+    float ox = *(float*)(officer + 0x1c), oy = *(float*)(officer + 0x20), oz = *(float*)(officer + 0x24);
+    float px = *(float*)(me + 0x1c), pz = *(float*)(me + 0x24);
+    float offWorld[3] = {ox, oy, oz};
+    bool useCells = cells::Loaded();
+    int offCell = useCells ? cells::CellAt(offWorld) : -1;
+    // PROCESS_511090 compares the start cell (element position, int grid) with
+    // the destination cell. On a match it swaps the destination for the team
+    // slot - the officer walks back to where he started. Mirror that cell here.
+    int ex = *(int*)(e + 4), ey = *(int*)(e + 8), ez = *(int*)(e + 0xc);
+    int offEngineCell = gridCell(cellsPtr, ex * scale, ey * scale, ez * scale) & 0xffff;
+    static const float kDirs[8][2] = {
+        { 1.f,        0.f       },
+        { 0.7071068f, 0.7071068f}, { 0.7071068f,-0.7071068f},
+        { 0.f,        1.f       }, { 0.f,       -1.f       },
+        {-0.7071068f, 0.7071068f}, {-0.7071068f,-0.7071068f},
+        {-1.f,        0.f       },
+    };
+    static const float kDists[3] = {40.f, 55.f, 70.f};
+    float bestScore = -1e9f;
+    bool found = false;
+    for (float dist : kDists) {
+        for (int ai = 0; ai < 8; ai++) {
+            float ca = kDirs[ai][0], sa = kDirs[ai][1];
+            float dx = pushX * ca - pushZ * sa, dz = pushX * sa + pushZ * ca;
+            float wx = ox + dx * dist, wz = oz + dz * dist;
+            // Destination as the engine sees it: int grid triple, then *1.5.
+            int cd[3] = { (int)lrintf(wx / scale), (int)lrintf(oy / scale), (int)lrintf(wz / scale) };
+            float candW[3] = { cd[0] * scale, cd[1] * scale, cd[2] * scale };
+            // Doorway/player clearance checks.
+            if (isDoor) {
+                float ddx = wx - doorX, ddz = wz - doorZ;
+                if (ddx * ddx + ddz * ddz < 45.f * 45.f) continue;
+            } else {
+                float pdx = wx - px, pdz = wz - pz;
+                if (pdx * pdx + pdz * pdz < 35.f * 35.f) continue;
+                if (moving) {
+                    float along = pdx * mvX + pdz * mvZ;
+                    if (along >= 0) {
+                        float sx = pdx - mvX * along, sz = pdz - mvZ * along;
+                        if (sx * sx + sz * sz < 30.f * 30.f) continue;
+                    }
+                }
+            }
+            // Engine grid cell check (required) and same-cell guard: a
+            // destination in the officer's current cell is retargeted to the
+            // team slot by PROCESS_511090 instead of being walked to.
+            int ec = gridCell(cellsPtr, candW[0], candW[1], candW[2]) & 0xffff;
+            if (ec == 0xffff || ec == offEngineCell) continue;
+            // BSP cells:: check when loaded: valid, non-solid, same/portal-adjacent, in bbox.
+            if (useCells) {
+                int cc = cells::CellAt(candW);
+                if (cc < 0 || cells::IsSolid(cc)) continue;
+                if (offCell >= 0 && !cells::PortalAdjacent(offCell, cc)) continue;
+                if (!cells::InCellBounds(cc, candW)) continue;
+            }
+            // Clearance from other active officers.
+            float minOther = 120.f;
+            for (auto& v : cs) {
+                if (v.kind != 1 || v.c == me || v.c == officer || !v.active || !Readable(v.c, 0x28)) continue;
+                float bx = wx - *(float*)(v.c + 0x1c), bz = wz - *(float*)(v.c + 0x24);
+                float d = sqrtf(bx * bx + bz * bz);
+                if (d < minOther) minOther = d;
+            }
+            float dot = dx * pushX + dz * pushZ;
+            float penalty = (minOther < 24.f) ? -60.f : 0.f;
+            float score = dot * 40.f + minOther + penalty - (dist - 40.f) * 0.25f;
+            if (score > bestScore) {
+                bestScore = score;
+                outDest[0] = cd[0];
+                outDest[1] = cd[1];
+                outDest[2] = cd[2];
+                *outCell = (uint16_t)ec;
+                found = true;
+            }
+        }
+    }
+    return found;
+}
+
+void YieldPump(const Vec<tags::CharView>& cs, const tags::CharView* me) {
+    uint8_t* w = YieldWorld();
+    if (!w) return;
+    if (w != g_holdWorld) {
+        memset(g_hold, 0, sizeof(g_hold));
+        memset(g_cool, 0, sizeof(g_cool));
+        g_holdWorld = w;
+    }
+    float scale = YieldScale();
+    float px = *(float*)(me->c + 0x1c), pz = *(float*)(me->c + 0x24);
+    DWORD nowTick = GetTickCount();
+    for (int h = 0; h < 8; h++) {
+        YieldHold& hd = g_hold[h];
+        if (!hd.active) continue;
+        uint8_t* e = w + 0x20 + hd.idx * 0x138;
+        if (!Readable(e, 0x138) || !Readable(hd.actor, 0x28)) { hd.active = false; continue; }
+        if (hd.slotPinned && Readable(hd.slotPtr, 12)) memcpy(hd.slotPtr, hd.yieldDest, 12);
+        if (hd.cmdPinned && Readable(hd.cmdPtr, 12)) memcpy(hd.cmdPtr, hd.yieldDest, 12);
+        if (hd.pinOnly && !hd.walking) {
+            // Redirecting elem+0x28/+0x3C does not move him (223317/223934: he
+            // still walks to the old point), but an invalid destination does
+            // stop the path. Invalidate it while pinned; sliding moves him.
+            int sent3[3] = { kSentinel, kSentinel, kSentinel };
+            memcpy(e + 0x28, sent3, 12);
+            memcpy(e + 0x3c, sent3, 12);
+            *(uint16_t*)(e + 0x38) = 0xffff;
+            *(uint16_t*)(e + 0x4c) = 0xffff;
+            e[0x64] = 0;
+        }
+        int st = *(int*)(e + 0x14);
+        int cur[3]; YieldActorGrid(hd.actor, scale, cur);
+        float ox = *(float*)(hd.actor + 0x1c), oz = *(float*)(hd.actor + 0x24);
+        bool isNear;
+        if (hd.isDoor) {
+            float dx = px - hd.doorX, dz = pz - hd.doorZ;
+            isNear = dx * dx + dz * dz < 200.f * 200.f;
+        } else {
+            float dx = px - ox, dz = pz - oz;
+            float sx = px - hd.startPos[0] * scale, sz = pz - hd.startPos[2] * scale;
+            isNear = (dx * dx + dz * dz < 90.f * 90.f) || (sx * sx + sz * sz < 70.f * 70.f);
+        }
+        // Leash: never let the yield drag an officer further than 2x the
+        // initial step-aside distance from where he started.
+        int movedNow = YieldDistGrid(cur, hd.startPos);
+        if (hd.maxDist > 0 && movedNow > hd.maxDist) {
+            YieldRestore(w, hd, "leash", isNear);
+            YieldSetCooldown(hd.actor, nowTick + 4000);
+            continue;
+        }
+        // Slot-pin only: the team slot is pointed at the yield spot; no move
+        // order was posted and the sliding push does the actual displacement.
+        if (hd.pinOnly) {
+            if (!isNear) { YieldRestore(w, hd, "player-left", false); continue; }
+            if (nowTick - hd.startTick > 10000) {
+                YieldRestore(w, hd, "timeout", true);
+                YieldSetCooldown(hd.actor, nowTick + 4000);
+                continue;
+            }
+            if (st != 0 && st != 4 && st != 15 && st != 16) {
+                Log("teamyield release: elem %d took order st=%d", hd.idx, st);
+                YieldRestore(w, hd, "taken", true);
+                continue;
+            }
+            int dNow = YieldDistGrid(cur, hd.yieldDest);
+            if (hd.walking) {
+                if (dNow <= 10 || st == 15) {
+                    hd.walking = false;
+                    Log("teamyield walk-arrived: elem %d at %d,%d,%d dDest=%d st=%d",
+                        hd.idx, cur[0], cur[1], cur[2], dNow, st);
+                } else {
+                    // Keep the walk destination alive at the yield point.
+                    *(int*)(e + 0x28) = hd.yieldDest[0];
+                    *(int*)(e + 0x2c) = hd.yieldDest[1];
+                    *(int*)(e + 0x30) = hd.yieldDest[2];
+                    *(uint16_t*)(e + 0x38) = hd.yieldCell;
+                }
+            }
+            continue;
+        }
+        // Parked: the element is Idle at the yield spot. It no longer runs the
+        // same-cell branch, so just wait for the player to leave.
+        if (hd.parked) {
+            if (!isNear) { YieldRestore(w, hd, "player-left", false); continue; }
+            if (nowTick - hd.parkedTick > 15000) {
+                YieldRestore(w, hd, "park-timeout", true);
+                YieldSetCooldown(hd.actor, nowTick + 4000);
+                continue;
+            }
+            if (st != 0) {
+                // Team order or player command took the element back: let it.
+                Log("teamyield release: elem %d taken by order st=%d", hd.idx, st);
+                hd.active = false;
+            }
+            continue;
+        }
+        // Leave / 10 s cap -> restore (with a longer cooldown after the cap).
+        if (!isNear) { YieldRestore(w, hd, "player-left", false); continue; }
+        if (nowTick - hd.startTick > 10000) {
+            YieldRestore(w, hd, "timeout", true);
+            YieldSetCooldown(hd.actor, nowTick + 4000);
+            continue;
+        }
+        // Player/AI issued an unrelated active order: cancel silently, never fight it.
+        if (st != 0 && st != 4 && st != 15 && st != 16) {
+            Log("teamyield cancel: elem %d taken by order st=%d", hd.idx, st);
+            hd.active = false;
+            continue;
+        }
+        int dDest = YieldDistGrid(cur, hd.yieldDest);
+        int destField[3] = { *(int*)(e + 0x28), *(int*)(e + 0x2c), *(int*)(e + 0x30) };
+        int dField = YieldValidTriple(destField) ? YieldDistGrid(destField, hd.yieldDest) : 99999;
+        int route[3]; memcpy(route, e + 0x3c, 12);
+        int dRoute = YieldValidTriple(route) ? YieldDistGrid(cur, route) : 99999;
+        int moved = YieldDistGrid(cur, hd.startPos);
+        // The engine rewrote the destination to the team slot (511090 same-cell
+        // branch): stop before he walks back to where he started.
+        if (st == 15 && dField > 20) {
+            YieldRestore(w, hd, "pulled-to-slot", true);
+            continue;
+        }
+        // Arrived: at the yield point, or the executor posted 15 while our
+        // destination is still in place and he actually moved. Park him in
+        // Idle right here.
+        if (dDest <= 10 || (st == 15 && dField <= 12 && moved >= 6)) {
+            Log("teamyield arrived: elem %d st=%d dDest=%d dRoute=%d moved=%d",
+                hd.idx, st, dDest, dRoute, moved);
+            YieldPark(w, hd, cur);
+            continue;
+        }
+        // Re-post once if the element silently dropped back to 0/4 before arrival.
+        if (st != 16) {
+            if (hd.refights < 1) {
+                hd.refights++;
+                if (YieldPostMove(w, e, hd.yieldCell, hd.yieldDest))
+                    Log("teamyield refight: elem %d dropped to st=%d, re-posted", hd.idx, st);
+                else
+                    YieldRestore(w, hd, "repost-retarget", true);
+            } else {
+                YieldRestore(w, hd, "dropped", isNear);
+            }
+            continue;
+        }
+        // Progress / stuck detection (moved < 6 grid units over 2.5 s).
+        if (hd.lastDist - dDest >= 3) {
+            hd.lastDist = dDest;
+            hd.lastMoveTick = nowTick;
+        } else if (nowTick - hd.lastMoveTick > 2500) {
+            if (!hd.flipped) {
+                hd.flipped = true;
+                hd.pushX = -hd.pushX; hd.pushZ = -hd.pushZ;
+                int newDest[3]; uint16_t newCell = 0xffff;
+                if (YieldPickPoint(cs, me->c, hd.actor, e, hd.pushX, hd.pushZ,
+                                   hd.isDoor, hd.doorX, hd.doorZ, 0, 0, false, scale,
+                                   newDest, &newCell)) {
+                    memcpy(hd.yieldDest, newDest, 12);
+                    hd.yieldCell = newCell;
+                    hd.lastDist = YieldDistGrid(cur, newDest);
+                    hd.lastMoveTick = nowTick;
+                    if (YieldPostMove(w, e, newCell, newDest))
+                        Log("teamyield stuck: elem %d flipping side -> %d,%d,%d cell=%d (moved=%d)",
+                            hd.idx, newDest[0], newDest[1], newDest[2], newCell, moved);
+                    else
+                        YieldRestore(w, hd, "flip-retarget", isNear);
+                } else {
+                    YieldRestore(w, hd, "stuck-no-alt", isNear);
+                }
+            } else {
+                YieldRestore(w, hd, "stuck", isNear);
+            }
+        }
+    }
+}
+
+// Returns true if this officer is now owned by the native yield path (skip push).
+bool YieldTryStart(const Vec<tags::CharView>& cs, const tags::CharView* me, const tags::CharView& v,
+                   float pushX, float pushZ, bool isDoor, float doorX, float doorZ,
+                   float mvX, float mvZ, bool moving) {
+    bool pinnedHold = false;
+    for (int h = 0; h < 8; h++) if (g_hold[h].active && g_hold[h].actor == v.c) {
+        if (g_hold[h].pinOnly) pinnedHold = true; else return true;
+    }
+    if (pinnedHold) return false;   // slot already pinned: sliding continues
+    DWORD nowTick = GetTickCount();
+    if (YieldOnCooldown(v.c, nowTick)) return true;
+    uint8_t* w = YieldWorld();
+    if (!w) return false;
+    float scale = YieldScale();
+    int st = -1;
+    int idx = YieldSelectElem(w, v.c, scale, &st);
+    if (idx < 0) return false;
+    // If the team leader element is executing a formation order (stack, clear,
+    // move), redirect that order instead of the officer's own element: the
+    // formation would otherwise re-home every individual move order.
+    int lidx = (idx < 3) ? 2 : 5;
+    uint8_t* le = w + 0x20 + lidx * 0x138;
+    bool teamOrder = Readable(le, 0x138) && (int)le[0] != 255 && le[0x1d] > 0 &&
+                     (*(int*)(le + 0x14) == 15 || *(int*)(le + 0x14) == 16) &&
+                     YieldValidTriple((int*)(le + 0x28)) && YieldValidTriple((int*)(le + 0x3c));
+    int slot = -1;
+    for (int h = 0; h < 8; h++) if (!g_hold[h].active) { slot = h; break; }
+    if (slot < 0) return false;
+    if (teamOrder) {
+        // A formation order is active. QolFormationSkip suppresses the layout
+        // while the element is stationary; pin the team slot to the yield spot
+        // so the actor command target goes there instead of the old anchor.
+        int dest[3]; uint16_t cell = 0xffff;
+        if (!YieldPickPoint(cs, me->c, v.c, le, pushX, pushZ, isDoor, doorX, doorZ, mvX, mvZ, moving, scale, dest, &cell))
+            return false;
+        YieldHold& hd = g_hold[slot];
+        memset(&hd, 0, sizeof(hd));
+        hd.active = true; hd.actor = v.c; hd.idx = lidx; hd.pinOnly = true;
+        YieldSnapshot(le, hd.snap);
+        YieldActorGrid(v.c, scale, hd.startPos);
+        memcpy(hd.yieldDest, dest, 12);
+        hd.yieldCell = cell;
+        hd.startTick = nowTick; hd.lastMoveTick = nowTick;
+        hd.lastDist = YieldDistGrid(hd.startPos, dest);
+        hd.maxDist = hd.lastDist * 2;
+        if (hd.maxDist < 60) hd.maxDist = 60;
+        Log("teamyield team-pin: elem %d (%s) st=%d order=%d,%d,%d route=%d,%d,%d -> %d,%d,%d cell=%d leash=%d",
+            lidx, v.name, *(int*)(le + 0x14),
+            hd.snap.dest[0], hd.snap.dest[1], hd.snap.dest[2],
+            hd.snap.route[0], hd.snap.route[1], hd.snap.route[2],
+            dest[0], dest[1], dest[2], cell, hd.maxDist);
+        if (!YieldPinSlot(w, hd, dest)) { hd.active = false; return false; }
+        // Native walk was tried here (50D900 + 512230 forced false): the route
+        // rebuild did not take, the officer stayed near his start in state 16
+        // and returned on restore. Back to pin + invalidate, which works.
+        if (hd.slotPtr) {
+            YieldProbeTriple("actor", hd.slotPtr - 0x0c, 0x688, hd.snap.route, scale);
+            YieldProbeTriple("actor", hd.slotPtr - 0x0c, 0x688, hd.snap.dest, scale);
+        }
+        YieldProbeTriple("elem", le, 0x138, hd.snap.route, scale);
+        YieldProbeTriple("elem", le, 0x138, hd.snap.dest, scale);
+        YieldProbeTriple("char", v.c, 0x1000, hd.snap.route, scale);
+        YieldProbeTriple("char", v.c, 0x1000, hd.snap.dest, scale);
+        return false;   // sliding also moves the officer
+    }
+    uint8_t* e = w + 0x20 + idx * 0x138;
+    int dest[3]; uint16_t cell = 0xffff;
+    if (!YieldPickPoint(cs, me->c, v.c, e, pushX, pushZ, isDoor, doorX, doorZ, mvX, mvZ, moving, scale, dest, &cell)) {
+        static DWORD lastFail;
+        if (nowTick - lastFail > 2000) {
+            lastFail = nowTick;
+            Log("teamyield pick-fail: elem %d (%s) isDoor=%d cells=%d push=%.2f,%.2f",
+                idx, v.name, isDoor ? 1 : 0, cells::Loaded() ? 1 : 0, pushX, pushZ);
+        }
+        return false;
+    }
+    YieldHold& hd = g_hold[slot];
+    memset(&hd, 0, sizeof(hd));
+    hd.active = true; hd.actor = v.c; hd.idx = idx;
+    YieldSnapshot(e, hd.snap);
+    YieldActorGrid(v.c, scale, hd.startPos);
+    memcpy(hd.yieldDest, dest, 12);
+    hd.yieldCell = cell;
+    hd.pushX = pushX; hd.pushZ = pushZ;
+    hd.isDoor = isDoor; hd.doorX = doorX; hd.doorZ = doorZ;
+    hd.startTick = nowTick; hd.lastMoveTick = nowTick;
+    hd.lastDist = YieldDistGrid(hd.startPos, dest);
+    hd.maxDist = hd.lastDist * 2;
+    if (hd.maxDist < 60) hd.maxDist = 60;
+    if (!YieldPostMove(w, e, cell, dest)) {
+        int got[3] = { *(int*)(e + 0x28), *(int*)(e + 0x2c), *(int*)(e + 0x30) };
+        Log("teamyield post-retarget: elem %d wanted=%d,%d,%d got=%d,%d,%d - back to idle",
+            idx, dest[0], dest[1], dest[2], got[0], got[1], got[2]);
+        YieldRestore(w, hd, "post-retarget", true);
+        return false;
+    }
+    YieldPinSlot(w, hd, dest);
+    Log("teamyield move: elem %d (%s) st=%d n=%d [%d,%d,%d,%d] -> %d,%d,%d cell=%d (%s%s)",
+        idx, v.name, *(int*)(e + 0x14), (int)e[0x1d],
+        (int)(signed char)e[0x19], (int)(signed char)e[0x1a],
+        (int)(signed char)e[0x1b], (int)(signed char)e[0x1c],
+        dest[0], dest[1], dest[2], cell, isDoor ? "door" : "path",
+        cells::Loaded() ? "+bsp" : "");
+    return true;
+}
+
+void InstallYieldCoverHook() {
+    Log("teamyield native: CMD_SET_50D900 move-order path");
+    // PROCESS_BIG_511710 is the formation layout: it distributes slots to the
+    // linked officers and snaps the element destination onto the formation.
+    // Suppress it for stationary/held elements (see QolFormationSkip).
+    static const uint8_t expect[5] = {0x55, 0x8b, 0xec, 0x83, 0xe4};   // swat_original @0x511710
+    if (EnhancedHookEntry(PROCESS_BIG_511710, expect, (void*)&QolFormationStub))
+        Log("teamyield: formation layout suppressed while stationary/held (511710)");
+    else
+        Log("teamyield: formation layout hook skipped");
+    // PROCESS_512230 is the arrival gate that collapses 16 -> 15 on the first
+    // call (200-unit formation threshold). Keep it false for a held element
+    // that is still walking to the yield point.
+    static const uint8_t expectArr[5] = {0x83, 0xec, 0x08, 0x53, 0x55};   // swat_original @0x512230
+    if (EnhancedHookEntry(PROCESS_512230, expectArr, (void*)&QolArrivalStub))
+        Log("teamyield: arrival gate guarded while walking (512230)");
+    else
+        Log("teamyield: arrival gate hook skipped");
+}
+}   // namespace
+
+// Called from the 511710 entry stub with the element in the pushed arg.
+// Skip the layout while the element is stationary (Idle/Follow/In Position)
+// or owned by a yield: that pass is what correlates the officers and re-homes
+// move destinations onto the formation. Moving elements keep the original.
+extern "C" int QolFormationSkip(void* elemPtr) {
+    if (!g_qol.teamYield || !g_qol.teamYieldNative) return 0;
+    uint8_t* w = YieldWorld();
+    uint8_t* e = (uint8_t*)elemPtr;
+    if (!w || !e || !Readable(e, 0x138)) return 0;
+    int idx = (int)((e - (w + 0x20)) / 0x138);
+    int st = *(int*)(e + 0x14);
+    int skip = (idx >= 0 && idx < 6 && YieldIdxHeld(idx))
+               || st == 0 || st == 4 || st == 15;
+    static int nSkip, nRun;
+    if (skip) { if (++nSkip == 1 || nSkip % 1000 == 0) Log("teamyield: formation layout skipped x%d", nSkip); }
+    else if (++nRun == 1 || nRun % 1000 == 0) Log("teamyield: formation layout ran x%d (elem %d st %d)", nRun, idx, st);
+    return skip;
+}
+// Entry trampoline: replays the overwritten prologue (push ebp; mov ebp,esp;
+// and esp,-8), then either returns (skip) or re-enters the body just past it.
+asm(".text\n"
+    ".globl _QolFormationStub\n"
+    "_QolFormationStub:\n"
+    "  push %ebp\n"
+    "  mov %esp, %ebp\n"
+    "  and $-8, %esp\n"
+    "  push %ecx\n"
+    "  call _QolFormationSkip\n"
+    "  pop %ecx\n"
+    "  test %al, %al\n"
+    "  jnz 1f\n"
+    "  mov $0x511716, %eax\n"
+    "  jmp *%eax\n"
+    "1:\n"
+    "  mov %ebp, %esp\n"
+    "  pop %ebp\n"
+    "  ret $8\n");
+
+// Called from the 512230 entry stub. Returns 1 to force the arrival predicate
+// false while a held element is still walking to its yield point, so the
+// executor keeps state 16 (and the actor keeps following the path).
+extern "C" int QolArrivalSkip(void* elemPtr) {
+    if (!g_qol.teamYield || !g_qol.teamYieldNative) return 0;
+    uint8_t* w = YieldWorld();
+    uint8_t* e = (uint8_t*)elemPtr;
+    if (!w || !e || !Readable(e, 0x138)) return 0;
+    int idx = (int)((e - (w + 0x20)) / 0x138);
+    if (idx < 0 || idx >= 6) return 0;
+    float scale = YieldScale();
+    for (int h = 0; h < 8; h++) {
+        YieldHold& hd = g_hold[h];
+        if (!hd.active || !hd.walking || hd.idx != idx || !Readable(hd.actor, 0x28)) continue;
+        int cur[3]; YieldActorGrid(hd.actor, scale, cur);
+        if (YieldDistGrid(cur, hd.yieldDest) > 10) return 1;
+    }
+    return 0;
+}
+asm(".text\n"
+    ".globl _QolArrivalStub\n"
+    "_QolArrivalStub:\n"
+    "  sub $8, %esp\n"                 // replay the overwritten prologue
+    "  push %ebx\n"
+    "  push %ebp\n"
+    "  push %ecx\n"
+    "  call _QolArrivalSkip\n"
+    "  pop %ecx\n"
+    "  test %al, %al\n"
+    "  jnz 1f\n"
+    "  mov $0x512235, %eax\n"          // re-enter just past the patched bytes
+    "  jmp *%eax\n"
+    "1:\n"
+    "  pop %ebp\n"
+    "  pop %ebx\n"
+    "  add $8, %esp\n"
+    "  xor %al, %al\n"
+    "  ret\n");
+
+// Kept for the manual-mode idle branch (enhanced_manual_cover.cpp): native yield
+// uses CMD_SET_50D900 move orders, so Idle is left to run normally.
+bool QolYieldCoverOverride(void* self, const void* actorPtr) {
+    (void)self; (void)actorPtr;
+    return false;
+}
+
 // Team yield: officers in the player's path step sideways out of the way (hallways).
-// Direct position nudges (pos at Char+0x1c/0x20/0x24): the engine collision-resolves them
-// next frame, so small per-frame steps slide them along instead of teleporting. Only XZ.
+// With Native on (default), eligible officers receive a native CMD_SET_50D900
+// move-to-position order; ineligible ones (active orders, busy team) keep the
+// direct position-push fallback while Sliding is on.
 void QolTeamYieldFrame() {
-    if (!g_qol.teamYield) return;
     if (!InMissionSession()) return;   // was BeginScene-only in the ddraw era; at the menu the entity lists are still being built - scanning/writing them corrupts startup (intermittent heap-exec crashes, found in phase-4 bisect)
     const Vec<tags::CharView>* cs = tags::Chars(nullptr);
     if (!cs || cs->empty()) return;
     const tags::CharView* me = nullptr; float best = 1e9f;
     for (auto& v : *cs) if (v.kind == 1 && v.dist < best) { best = v.dist; me = &v; }
+    if (!g_qol.teamYield) return;
     if (!me || best > 150 || !Readable(me->c, 0x28)) return;
+    if (g_qol.teamYieldNative) YieldPump(*cs, me);
     float px = *(float*)(me->c + 0x1c), pz = *(float*)(me->c + 0x24);
+    static DWORD lastMap;   // mapping probe (2 s): all 6 elements, cells, slot + player
+    if (g_qol.teamYieldNative && GetTickCount() - lastMap > 2000) { lastMap = GetTickCount(); YieldMapDump(*cs, px, pz); }
     static float lx = 0, lz = 0; static DWORD ltick = 0; static bool have = false;
     DWORD now = GetTickCount();
     float dt = have ? (now - ltick) / 1000.f : 0.016f;
@@ -207,14 +1068,12 @@ void QolTeamYieldFrame() {
     bool moving = have && mlen >= 1e-4f && mlen / dt >= 8.f;
     if (mlen >= 1e-4f) { mx /= mlen; mz /= mlen; }
     have = true;
-    float step = 42.f * dt;
-    if (step > 2.5f) step = 2.5f;
     if (moving) for (auto& v : *cs) {
         if (v.kind != 1 || v.c == me->c || !v.active || !Readable(v.c, 0x28)) continue;
         float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
         float dx = ox - px, dz = oz - pz;
         float d2 = dx * dx + dz * dz;
-        if (d2 > 56.f * 56.f || d2 < 1.f) continue;
+        if (d2 > 72.f * 72.f || d2 < 1.f) continue;   // start yielding a bit further out
         float along = dx * mx + dz * mz;
         if (along < 0) continue;   // behind the player: leave them be
         float sx = dx - mx * along, sz = dz - mz * along;
@@ -226,8 +1085,7 @@ void QolTeamYieldFrame() {
             float s = side >= 0 ? 1.f : -1.f;
             pushx = -mz * s; pushz = mx * s;
         }
-        *(float*)(v.c + 0x1c) += pushx * step;
-        *(float*)(v.c + 0x24) += pushz * step;
+        if (g_qol.teamYieldNative) YieldTryStart(*cs, me, v, pushx, pushz, false, 0, 0, mx, mz, moving);
     }
     if (g_qol.teamYieldDoorways) {   // clear officers out of doorways the player is approaching
         const Vec<tags::DoorPoint>* doors = tags::Doors();
@@ -239,7 +1097,7 @@ void QolTeamYieldFrame() {
                 float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
                 float dx = ox - d.x, dz = oz - d.z;
                 float d2 = dx * dx + dz * dz;
-                if (d2 > 30.f * 30.f) continue;   // not in the doorway opening
+                if (d2 > 60.f * 60.f) continue;   // not in/around the doorway opening (officers beside the door count too)
                 float pushx, pushz;
                 if (d2 >= 16.f) { float ol = sqrtf(d2); pushx = dx / ol; pushz = dz / ol; }   // radially out of the doorway
                 else if (moving) {   // centred: sidestep like the dead-ahead path case
@@ -251,96 +1109,7 @@ void QolTeamYieldFrame() {
                     if (al < 1.f) continue;
                     pushx = ax / al; pushz = az / al;
                 }
-                *(float*)(v.c + 0x1c) += pushx * step;
-                *(float*)(v.c + 0x24) += pushz * step;
-            }
-        }
-    }
-    if (!g_qol.teamYieldNpcs) return;
-    // NPC-vs-NPC yield: a moving officer's path (and approached doorways) clear out of
-    // near-stationary officers (holding, waiting at a door) the same way the player's
-    // does. Bystanders must be slow (< 20 u/s) so columns/followers never shove a moving
-    // leader, and the player is never a bystander. One push per bystander per frame.
-    {
-        struct PrevPos { uint8_t* c; float x, z; };
-        static PrevPos prev[32]; static int nPrev = 0; static DWORD prevTick = 0;
-        float dtRaw = nPrev ? (now - prevTick) / 1000.f : 0.f;
-        bool fresh = dtRaw > 0.001f && dtRaw <= 0.05f;
-        uint8_t* offC[32]; float offX[32], offZ[32], offVx[32], offVz[32], offSp[32];
-        int nOff = 0;
-        for (auto& v : *cs) {
-            if (v.kind != 1 || !v.active || !Readable(v.c, 0x28) || nOff >= 32) continue;
-            float ox = *(float*)(v.c + 0x1c), oz = *(float*)(v.c + 0x24);
-            float vx = 0, vz = 0;
-            if (fresh) for (int i = 0; i < nPrev; i++) if (prev[i].c == v.c) {
-                vx = (ox - prev[i].x) / dtRaw; vz = (oz - prev[i].z) / dtRaw;
-                break;
-            }
-            float sp = sqrtf(vx * vx + vz * vz);
-            if (sp > 400.f) { vx = vz = sp = 0; }   // teleport/load spike: not motion
-            offC[nOff] = v.c; offX[nOff] = ox; offZ[nOff] = oz;
-            offVx[nOff] = vx; offVz[nOff] = vz; offSp[nOff] = sp;
-            nOff++;
-        }
-        nPrev = 0;
-        for (int i = 0; i < nOff; i++) { prev[nPrev].c = offC[i]; prev[nPrev].x = offX[i]; prev[nPrev].z = offZ[i]; nPrev++; }
-        prevTick = now;
-        bool pushedOff[32] = {};
-        auto npcPush = [&](int bi, float pushx, float pushz) {
-            *(float*)(offC[bi] + 0x1c) += pushx * step;
-            *(float*)(offC[bi] + 0x24) += pushz * step;
-            pushedOff[bi] = true;
-        };
-        // path clearing: movers with real velocity, bystanders ahead of them
-        for (int mi = 0; mi < nOff; mi++) {
-            if (offC[mi] == me->c || offSp[mi] < 8.f) continue;
-            float mdx = offVx[mi] / offSp[mi], mdz = offVz[mi] / offSp[mi];
-            float mpx = offX[mi], mpz = offZ[mi];
-            for (int bi = 0; bi < nOff; bi++) {
-                if (bi == mi || offC[bi] == me->c || pushedOff[bi] || offSp[bi] >= 20.f) continue;
-                float dx = offX[bi] - mpx, dz = offZ[bi] - mpz;
-                float d2 = dx * dx + dz * dz;
-                if (d2 > 56.f * 56.f || d2 < 1.f) continue;
-                float along = dx * mdx + dz * mdz;
-                if (along < 0) continue;   // behind the mover: leave them be
-                float sx = dx - mdx * along, sz = dz - mdz * along;
-                float sl = sqrtf(sx * sx + sz * sz);
-                float pushx, pushz;
-                if (sl > 2.f) { pushx = sx / sl; pushz = sz / sl; }
-                else {   // dead ahead: sidestep toward the bystander's own side
-                    float side = mdz * dx - mdx * dz;
-                    float s = side >= 0 ? 1.f : -1.f;
-                    pushx = -mdz * s; pushz = mdx * s;
-                }
-                npcPush(bi, pushx, pushz);
-            }
-        }
-        // doorway clearing: officers approaching a doorway clear the bystanders in it
-        if (g_qol.teamYieldDoorways) {
-            const Vec<tags::DoorPoint>* doors = tags::Doors();
-            if (doors) for (auto& d : *doors) {
-                for (int mi = 0; mi < nOff; mi++) {
-                    if (offC[mi] == me->c || offSp[mi] < 8.f) continue;
-                    float tdx = d.x - offX[mi], tdz = d.z - offZ[mi];
-                    float tdl = sqrtf(tdx * tdx + tdz * tdz);
-                    if (tdl > 130.f || tdl < 1.f) continue;
-                    float mdx = offVx[mi] / offSp[mi], mdz = offVz[mi] / offSp[mi];
-                    if ((tdx * mdx + tdz * mdz) / tdl < 0.2f) continue;   // not heading for this door
-                    for (int bi = 0; bi < nOff; bi++) {
-                        if (bi == mi || offC[bi] == me->c || pushedOff[bi] || offSp[bi] >= 20.f) continue;
-                        float dx = offX[bi] - d.x, dz = offZ[bi] - d.z;
-                        float d2 = dx * dx + dz * dz;
-                        if (d2 > 30.f * 30.f) continue;   // not in the doorway opening
-                        float pushx, pushz;
-                        if (d2 >= 16.f) { float ol = sqrtf(d2); pushx = dx / ol; pushz = dz / ol; }   // radially out
-                        else {   // centred: sidestep like the dead-ahead path case
-                            float side = mdz * (offX[bi] - offX[mi]) - mdx * (offZ[bi] - offZ[mi]);
-                            float s = side >= 0 ? 1.f : -1.f;
-                            pushx = -mdz * s; pushz = mdx * s;
-                        }
-                        npcPush(bi, pushx, pushz);
-                    }
-                }
+                if (g_qol.teamYieldNative) YieldTryStart(*cs, me, v, pushx, pushz, true, d.x, d.z, mx, mz, moving);
             }
         }
     }
@@ -733,6 +1502,9 @@ void QolPresentFrame() {
     if (!s_enhancedDeferred) { s_enhancedDeferred = true; EnhancedInstallDeferred(); }
     if (g_qolInstalled) OnPresent();
     QolArgsFrame();
+    TracePumpNotices();   // trace hits queued by the exception handler
+    TraceDrawOverlay();   // on-screen list of hit breakpoints
+    FnDumpRecord();       // stack-scan sampler for qol_fn_dump (10 Hz cap)
     // Flashlight/team-yield/keybind poll run from QolBeginSceneFrame instead:
     // at the menu (no BeginScene) the entity/keymap lists are still being
     // built, and touching them from present corrupts startup intermittently.
@@ -785,7 +1557,7 @@ void QolInstall() {
     q.qcOn = IniIntL("Gameplay.QuickRestrain", "Enabled", 1, "QuickRestrain");
     q.teamYield = IniIntL("Gameplay.TeamYield", "Enabled", 0, "TeamYield");
     q.teamYieldDoorways = IniIntL("Gameplay.TeamYield", "Doorways", 1, "TeamYield");
-    q.teamYieldNpcs = IniIntL("Gameplay.TeamYield", "Npcs", 1, "TeamYield");
+    q.teamYieldNative = IniIntL("Gameplay.TeamYield", "Native", 1, "TeamYield");
     q.qcReach = IniIntL("Gameplay.QuickRestrain", "Reach", 80, "QuickRestrain");
     if (!g_cfg.overlays) q.tagsOn = 0;                                  // category gates (runtime settings above stay as configured)
     if (!g_cfg.gameplay) { q.qcOn = 0; q.teamYield = 0; }
@@ -793,6 +1565,7 @@ void QolInstall() {
     if (g_cfg.gameplay) InstallSpeechMute();
     if (g_cfg.overlays) ctx::Init();
     if (g_cfg.gameplay) qc::Init();
+    if (g_cfg.gameplay) InstallYieldCoverHook();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;
     cb.freezeCursor = FreezeCursor;

@@ -4,7 +4,7 @@
 // compliance calls from a speaker already waiting/playing
 // (LimitCompliance). Original conversation array, clock and speaker
 // routing kept; logic/structs from the Enhanced decompile — see
-// notes/enhanced-decomp-findings.md "Radio dialogues / M68".
+// notes/re/catalog/enhanced-decomp-findings.md "Radio dialogues / M68".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>

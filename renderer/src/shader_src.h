@@ -32,7 +32,7 @@ struct VSIn  { float4 pos : POSITION; float4 dif : COLOR0; float4 spec : COLOR1;
 struct VSOut { float4 pos : SV_Position; float4 dif : COLOR0; float4 spec : COLOR1; float2 uv0 : TEXCOORD0; float2 uv1 : TEXCOORD1; float lin : TEXCOORD2; float3 world : TEXCOORD3; float3 ft : TEXCOORD4; };
 // second output: distance from the camera (for ambient occlusion); written only by solid 3D drawing
 // third output: distance of a large blended (translucent) surface, only when its target is bound
-struct PSOut { float4 c : SV_Target0; float lin : SV_Target1; float lin2 : SV_Target2; };
+struct PSOut { float4 c : SV_Target0; float lin : SV_Target1; };
 
 // Vertices arrive in DirectX 6 screen space: x, y in pixels (pixel centres on integers), z the
 // depth value, w the reciprocal of the homogeneous w.
@@ -527,6 +527,18 @@ PSOut PSMain(VSOut i) {
         }
     }
 
+    // chromatic aberration (misc.z bit 2048): radial R/B split on the present quad
+    if (g_misc.z & 2048) {
+        float2 d = c0 - 0.5;
+        float2 off = d * dot(d, d) * 0.06;
+        cur.r = g_t0.Sample(g_smp0, c0 + off).r;
+        cur.b = g_t0.Sample(g_smp0, c0 - off).b;
+    }
+    // film grain (misc.z bit 4096): animated luma noise, seeded per frame
+    if (g_misc.z & 4096) {
+        float n = frac(sin(dot(i.pos.xy + g_lm.w, float2(12.9898, 78.233))) * 43758.5453);
+        cur.rgb = saturate(cur.rgb + (n - 0.5) * (3.0 / 255.0));
+    }
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
     if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.15);   // bloom add (scene only, before grade/UI composite)
@@ -582,7 +594,6 @@ PSOut PSMain(VSOut i) {
     PSOut o;
     o.c = cur;
     o.lin = i.lin;
-    o.lin2 = g_lm.z > 0.5 ? i.lin : 0.0;   // large blended surface: its distance goes to the second buffer
     return o;
 }
 )HLSL";
@@ -597,7 +608,6 @@ cbuffer AO : register(b0) {
 };
 Texture2D<float> g_t0 : register(t0);
 Texture2D<float> g_t1 : register(t1);
-Texture2D<float> g_t2 : register(t2);
 
 float4 VSFull(uint id : SV_VertexID) : SV_Position {
     float2 uv = float2((id << 1) & 2, id & 2);
@@ -673,13 +683,9 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
 float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
-    if (g_par.y < 0) {   // debug view 2: distances - red = opaque, green = EFFECTIVE AO suppression
-        float l2v = g_t2.Load(int3(ip, 0));
-        float fade = (l2v > 0.5) ? saturate((d - l2v) / max(d * 0.3, 1.0)) : 0.0;
-        return float4(saturate(d / 1000.0), fade, 0, 1);
-    }
+    if (g_par.y < 0)   // debug view 2: distances (red = nearer surface)
+        return float4(saturate(d / 1000.0), 0, 0, 1);
     if (d <= 0.5) return 1;
-    float l2 = g_t2.Load(int3(ip, 0));
     float sum = 0, wsum = 0;
     [unroll] for (int y = -2; y <= 2; y++)
         [unroll] for (int x = -2; x <= 2; x++) {
@@ -692,10 +698,6 @@ float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
             wsum += w;
         }
     float ao = wsum > 0 ? sum / wsum : 1;
-    // Fade AO out under a translucent front layer (glass, curtains), driven by the RELATIVE
-    // depth difference: no effect when it is (near-)coplanar with the opaque surface (decals,
-    // frames - that caused visible quads while moving), fully gone once it is 30% nearer.
-    if (l2 > 0.5) ao = lerp(ao, 1.0, saturate((d - l2) / max(d * 0.3, 1.0)));
     return float4(ao, ao, ao, 1);
 }
 )HLSL";

@@ -25,6 +25,7 @@ Exit code 0 on success. The plan is printed as JSON to stdout.
 import hashlib
 import json
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -124,6 +125,14 @@ def _classify(addr, data, size):
     return ("rea", "")
 
 
+def _ours(name):
+    # Legacy SWAT_FN_* names, plus bare descriptive uppercase names
+    # (new naming policy: no SWAT_FN_ prefix on new function names).
+    if name.startswith("SWAT_FN_"):
+        return True
+    return bool(re.fullmatch(r"[A-Z][A-Z0-9_]*", name))
+
+
 def _hash_db():
     if HASHDB.exists():
         return json.loads(HASHDB.read_text())
@@ -133,7 +142,7 @@ def _hash_db():
 def plan(project, exe, start, end):
     rizin = find_rizin()
     rows = _load_functions(rizin, project, exe, start, end)
-    named = [f for f in rows if f["name"].startswith("SWAT_FN_")]
+    named = [f for f in rows if _ours(f["name"])]
     library = [f for f in rows if f["name"].startswith(("flirt.", "sym.imp.", "imp."))]
     unnamed = [f for f in rows if f not in named and f not in library]
     data = _load_bytes(rizin, project, exe, unnamed) if unnamed else {}
@@ -165,7 +174,7 @@ def plan(project, exe, start, end):
 def record(project, exe, start, end):
     rizin = find_rizin()
     rows = _load_functions(rizin, project, exe, start, end)
-    named = [f for f in rows if f["name"].startswith("SWAT_FN_")]
+    named = [f for f in rows if _ours(f["name"])]
     data = _load_bytes(rizin, project, exe, named) if named else {}
     db = _hash_db()
     added = 0
@@ -194,7 +203,7 @@ def record_names(project, exe, names_path):
         for f in json.loads(pathlib.Path(names_path).read_text(encoding="utf-8-sig"))["functions"]
     }
     rows = _load_functions(rizin, project, exe, 0, 0x80000000)
-    rows = [f for f in rows if f["offset"] in wanted and f["name"].startswith("SWAT_FN_")]
+    rows = [f for f in rows if f["offset"] in wanted and _ours(f["name"])]
     data = _load_bytes(rizin, project, exe, rows) if rows else {}
     db = _hash_db()
     added = 0

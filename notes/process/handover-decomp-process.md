@@ -1,7 +1,7 @@
 # Handover: swat.exe reverse-engineering / symbol sweep
 
 Document for the next agent picking this work up. Companion reference:
-`notes/swat-gaps.md` (what is left), `notes/swat-exe-functions.md` (the full
+`notes/process/swat-gaps.md` (what is left), `notes/re/catalog/swat-exe-functions.md` (the full
 per-batch findings log - long; search it by address).
 
 ## Objective
@@ -15,7 +15,7 @@ script applied to named copies of the Cutter project.
 
 - Address-order sweep of the whole `.text` (`0x401000-0x65d000`, 2.36 MB) is
   **complete**: batches 1-110, plus a catch-up batch (101) and a repair batch
-  (111). Every function rizin knows is named - see `notes/swat-gaps.md`.
+  (111). Every function rizin knows is named - see `notes/process/swat-gaps.md`.
 - Latest named project: `swat-named113.rzdb` in the game folder.
 - Registry: ~5834 symbols, ~5675 of them `SWAT_FN_*` definitions.
 - Hash DB (`tools/known_hashes.json`): ~5600 function byte-hashes, used to skip
@@ -34,7 +34,7 @@ script applied to named copies of the Cutter project.
 | Bundled rizin | `C:\Users\maxbe\Tools\Cutter-2.4.1\rizin.exe` (Rizin 0.8.1) |
 | REA | MCP server in `execute` (`tools.rea.*`): Ghidra-backed decompiler |
 | Temp work dir | `C:\Users\maxbe\AppData\Local\Temp\opencode\rztest` |
-| Notebook | `notes/swat-exe-functions.md` |
+| Notebook | `notes/re/catalog/swat-exe-functions.md` |
 | Registry | `shared/swat_symbols.h` |
 
 ## The per-sweep loop
@@ -91,7 +91,7 @@ script applied to named copies of the Cutter project.
 
 ## Next steps
 
-1. **Pass 2** - see `notes/swat-gaps.md`: 12 fragments, 23 merged blobs. No
+1. **Pass 2** - see `notes/process/swat-gaps.md`: 12 fragments, 23 merged blobs. No
    true gaps remain.
 2. **Pass 3 (naming)** - replace placeholder names. Suggestion from the
    discussion: prioritise by call-graph centrality (functions with the highest

@@ -3,7 +3,7 @@
 // ShootDistance units instead of the stock ~3600 cutoff (the trace
 // itself spans 7200). Only the first segment is extended; AI perception
 // is unchanged. Full TraceAndFire reimplementation from the Enhanced
-// decompile — see notes/enhanced-decomp-findings.md "Ballistics".
+// decompile — see notes/re/catalog/enhanced-decomp-findings.md "Ballistics".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>

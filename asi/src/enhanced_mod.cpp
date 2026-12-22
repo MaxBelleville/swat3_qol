@@ -4,7 +4,7 @@
 // ASI file) and hosts/clients reject peers without a matching tag. No ZIP,
 // registry changes or replacement of real mods. The three MSVC naked
 // gateways (host Forward, join-result Applies) are GAS stubs here.
-// See notes/enhanced-decomp-findings.md "Multiplayer join protocol".
+// See notes/re/catalog/enhanced-decomp-findings.md "Multiplayer join protocol".
 #include "enhanced.h"
 #include <stddef.h>
 #include <string.h>
