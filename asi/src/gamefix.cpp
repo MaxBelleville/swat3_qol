@@ -1488,25 +1488,115 @@ extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float
     if (!g_cfg.bloodWall || !g_cfg.bloodOfficers) return;
     if (!InMissionSession()) return;   // attract-mode fire during menu scene loads hits half-built actors
     if (!bullet || !Readable(bullet, 0x18) || !chr || !Readable(chr, 0xb31)) return;
-    if (*(uint8_t*)(chr + 0xb30) != 1) return;   // officers only (kind 1); the engine handles everyone else
+    if (*(uint8_t*)(chr + 0xb30) != 1) return;   // officers only (kind 1); suspects get the engine splat + anchored extras (enhanced_shoot)
     float dir[3] = {bullet[3] - bullet[0], bullet[4] - bullet[1], bullet[5] - bullet[2]};
     float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
     if (!(dl > 1e-4f) || dl > 1e7f) return;
     dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
     float pos[3] = {*(float*)(chr + 0x1c) + wx, *(float*)(chr + 0x20) + wy, *(float*)(chr + 0x24) + wz};
     if (!Bytes(SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) return;   // world trace signature (as in qol.cpp)
-    float res[16];
-    for (int i = 0; i < 16; i++) res[i] = 0;
-    res[4] = 1e8f;
-    float to[3] = {pos[0] + dir[0] * 90, pos[1] + dir[1] * 90, pos[2] + dir[2] * 90};
     typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
-    ((TraceFn)SWAT_FN_WORLD_TRACE)(res, pos, to, chr, 0x21009a, 1);
-    if (!(res[4] < 1e8f)) return;   // no wall within reach along the shot
-    float hit[3] = {res[0], res[1], res[2]};
-    float into[3] = {-res[7], -res[8], -res[9]};
     typedef void(__cdecl * DecalFn)(const char*, float*, float*, const char*);
-    ((DecalFn)SWAT_FN_DECAL_SPAWN)("decal", hit, into, "sprite=splatter_sm, depth=24");
-    LogOnce("bloodwall", "blood: wall splatter spawned for a shot officer");
+    {
+        float res[16];
+        for (int i = 0; i < 16; i++) res[i] = 0;
+        res[4] = 1e8f;
+        float to[3] = {pos[0] + dir[0] * 220, pos[1] + dir[1] * 220, pos[2] + dir[2] * 220};
+        ((TraceFn)SWAT_FN_WORLD_TRACE)(res, pos, to, chr, 0x21009a, 1);
+        if (res[4] < 1e8f) {   // wall within reach along the shot
+            float hit[3] = {res[0] - 2 * dir[0], res[1] - 2 * dir[1], res[2] - 2 * dir[2]};
+            float into[3] = {-res[7], -res[8], -res[9]};
+            ((DecalFn)SWAT_FN_DECAL_SPAWN)("decal", hit, into, "sprite=splatter_sm, depth=8");
+            LogOnce("bloodwall", "blood: wall splatter spawned for a shot officer");
+        }
+    }
+    // (Extra splats are anchored at the bullet's wall hit in enhanced_shoot.cpp, after the
+    // loop, where the post-victim segment is known - blind re-traces from here missed
+    // doorways and landed embedded/on floors next to walls.)
+}
+
+// ---- decal correction --------------------------------------------------------------------------
+// Under the ShootDistance TraceAndFire replacement, wall decals and impact effects land about
+// 25 degrees off the true hit (the downstream event handler rebuilds the flight direction from
+// gun-forward state instead of the bullet ray; stock TraceAndFire is unaffected - verified by
+// A/B with ShootDistance=0). This detour rewrites bullet-path DECAL_SPAWN args to the stock
+// formula (pos = hit - 2*dir, into = dir) using the first-segment hit recorded by
+// enhanced_shoot.cpp; penetration (exit) spawns are reprojected along the true ray at the same
+// depth along the shot normal. Victim blood wall-splatter has its own trace and is left alone.
+extern "C" float g_decalShotHit[3], g_decalShotDir[3], g_decalShotNormal[3], g_decalShotStart[3];
+extern "C" int g_decalShotValid, g_decalShotSerial;
+extern "C" float g_decalShotWallHit[3], g_decalShotWallNormal[3];
+extern "C" int g_decalShotWallValid, g_decalShotHits;
+
+static bool DecalParamsContain(const char* params, const char* needle) {
+    if (!params || !Readable(params, 1)) return false;
+    char buf[160]; int n = 0;
+    while (n < 159 && Readable(params + n, 1)) { char c = params[n]; if (!c) break; buf[n++] = c; }
+    buf[n] = 0;
+    return strstr(buf, needle) != nullptr;
+}
+extern "C" void __cdecl QoLDecalLog(void* retAddr, const char* name, float* pos, float* into, const char* params) {
+    uintptr_t r = (uintptr_t)retAddr;
+    uintptr_t h = (uintptr_t)SWAT_FN_BULLET_HIT_HANDLER;
+    if (r + 0x1000 < h || r >= h + 0x1000) return;   // bullet-path callers only (wall-decal + impact spawns near the handler)
+    if (!g_decalShotValid || !pos || !Readable(pos, 12) || !into || !Readable(into, 12)) return;
+    if (DecalParamsContain(params, "splatter")) return;   // victim blood splatter: own trace, leave it
+    float dir[3] = {g_decalShotDir[0], g_decalShotDir[1], g_decalShotDir[2]};
+    float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    if (!(dl > 1e-4f)) return;
+    dir[0] /= dl; dir[1] /= dl; dir[2] /= dl;
+    // Anchor by spawn order (decal+effect pairs per surface): first pair = entry surface,
+    // later pairs = exit surface. Through a victim, the entry WALL decal (first 'decal'
+    // spawn) belongs at the post-victim wall hit, not the victim surface.
+    static int seenSerial = -1;
+    static int spawnIdx = 0;
+    if (seenSerial != g_decalShotSerial) { seenSerial = g_decalShotSerial; spawnIdx = 0; }
+    int myIdx = spawnIdx++;
+    const float* anchorHit = g_decalShotHit;
+    if (g_decalShotWallValid && (myIdx >= 2 || (myIdx == 0 && name && !strcmp(name, "decal") && g_decalShotHits > 0)))
+        anchorHit = g_decalShotWallHit;
+    float corr[3] = {anchorHit[0] - 2 * dir[0], anchorHit[1] - 2 * dir[1], anchorHit[2] - 2 * dir[2]};
+    if (myIdx >= 2 && !g_decalShotWallValid) {
+        // Penetration (exit) spawn with no recorded exit hit: reproject onto the true ray at
+        // the same depth along the entry normal (back surface assumed parallel to the entry).
+        float n[3] = {g_decalShotNormal[0], g_decalShotNormal[1], g_decalShotNormal[2]};
+        float nl = sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if (!(nl > 1e-4f)) return;
+        n[0] /= nl; n[1] /= nl; n[2] /= nl;
+        float denom = dir[0] * n[0] + dir[1] * n[1] + dir[2] * n[2];
+        if (fabsf(denom) < 1e-4f) return;
+        float off = (pos[0] - g_decalShotHit[0]) * n[0] + (pos[1] - g_decalShotHit[1]) * n[1] + (pos[2] - g_decalShotHit[2]) * n[2];
+        float s = off / denom;
+        for (int i = 0; i < 3; i++) { pos[i] = g_decalShotHit[i] + dir[i] * s; into[i] = -dir[i]; }
+        return;
+    }
+    bool exitSpawn = myIdx >= 2;
+    for (int i = 0; i < 3; i++) { pos[i] = corr[i]; into[i] = exitSpawn ? -dir[i] : dir[i]; }
+}
+// Entry detour at SWAT_FN_DECAL_SPAWN: steals mov ecx,[esp+4] + lea eax,[esp+4] (8 bytes),
+// runs the correction with the entry stack, replicates both instructions, jumps back to push eax.
+static void PatchDecalLog() {
+    static const uint8_t expect[8] = {0x8b, 0x4c, 0x24, 0x04, 0x8d, 0x44, 0x24, 0x04};
+    if (!Bytes(SWAT_FN_DECAL_SPAWN, (const char*)expect, 8)) { Log("decalfix: DECAL_SPAWN entry not recognised - decal correction skipped"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("decalfix: code cave allocation failed"); return; }
+    uint8_t* at = (uint8_t*)SWAT_FN_DECAL_SPAWN;
+    uint8_t code[64];
+    int n = 0;
+    code[n++] = 0x83; code[n++] = 0xec; code[n++] = 0x04;          // sub esp,4 (alignment)
+    for (int k = 0; k < 5; k++) { code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x14; }   // push [esp+20]: params, into, pos, name, ret (sliding)
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QoLDecalLog - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x14;          // add esp,20 (logger args)
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;          // add esp,4 (alignment)
+    code[n++] = 0x8b; code[n++] = 0x4c; code[n++] = 0x24; code[n++] = 0x04;   // mov ecx,[esp+4] (replicated)
+    code[n++] = 0x8d; code[n++] = 0x44; code[n++] = 0x24; code[n++] = 0x04;   // lea eax,[esp+4] (replicated)
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 8) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[8] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(SWAT_FN_DECAL_SPAWN, (const char*)expect, patch, 8)) { Log("decalfix: entry patch failed"); return; }
+    Log("decalfix: bullet-path DECAL_SPAWN correction installed (ShootDistance decal offset)");
 }
 // One entry hook at the bullet-hit handler (SWAT_FN_BULLET_HIT_HANDLER) serving both the
 // blood-wall splatter (QoLBloodHit) and the ragdoll bullet push (RagOnHit):
@@ -1677,6 +1767,7 @@ void GameFixInstall() {
     }
     if (g_cfg.debug) PatchSceneName();   // mission scene name for qol_cells
     PatchHitHooks();   // blood-wall + ragdoll bullet push (merged; gates inside)
+    PatchDecalLog();   // bullet-path DECAL_SPAWN correction for the ShootDistance replacement
     if (g_cfg.misc) {
         PatchTextureLimit();
         PatchDrawDistance();

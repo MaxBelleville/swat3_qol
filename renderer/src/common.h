@@ -88,6 +88,11 @@ struct Config {
     int drawDistance = 2800;
     int bloodWall = 1;          // [Misc.Blood] WallSplatter: wall blood behind shot people (engine does suspects; QoL adds officers)
     int bloodOfficers = 1;      // [Misc.Blood] IncludeOfficers
+    int bloodExtra = 3;         // [Misc.Blood] ExtraSplats: extra jittered wall splats per blood hit (suspects + officers)
+    int fogScale = 100;         // [PostEffects] FogScale percent: 100 = the game's fog, 0 = none, >100 = denser
+    int forcePoint = 0;         // [Debug] ForcePointFilter: nearest sampling, no aniso (sampling A/B test)
+    // [PostEffects] TextureMode preset applied over the filter knobs: retro = point + mips,
+    // classic = plain filtering, smooth = aniso-16 + trilinear, custom = the knobs as-is.
     // [Arguments] - equivalents of the classic swat.exe command-line switches
     // (furrycat commandline.html), applied from the ini instead of a shortcut.
     // Load-time ones override the matching ini keys above when set.

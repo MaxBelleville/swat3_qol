@@ -62,6 +62,6 @@ void SetDrawTrace(bool on);            // record one frame of draw-state runs to
 // player flashlight, re-evaluated per pixel (pos/colour/range from the game's own light
 // object; camPos + basis9 = columns of the inverse view matrix + camera world position,
 // so world = camPos + basis0*camX + basis1*camY + basis2*camZ for game camera-space coords)
-void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9);
+void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9, bool muzzle);
 
 }  // namespace be

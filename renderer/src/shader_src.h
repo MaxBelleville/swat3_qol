@@ -156,7 +156,9 @@ float4 SharpSample(Texture2D t, SamplerState s, float2 uv, float cap) {
     float2 fl = floor(texel);
     float2 cd = (texel - fl) - 0.5;
     float2 pp = 1.0 / max(fwidth(texel), 1e-4);   // pixels per texel, per axis
-    float2 k = clamp(pp, 1.0, cap);               // 1 = leave bilinear, cap = nearly a block
+    // 1 = leave bilinear, cap = nearly a block; eased in over 1x..4x magnification so
+    // backing away does not visibly snap the crispness off right at the 1:1 boundary
+    float2 k = 1.0 + (cap - 1.0) * saturate((pp - 1.0) / 3.0);
     float2 range = 0.5 - 0.5 / k;
     float2 f = (cd - clamp(cd, -range, range)) * k + 0.5;
     return t.Sample(s, (fl + f) / size);
@@ -173,7 +175,7 @@ float4 TexSharpen(Texture2D t, SamplerState s, float2 uv, float strength) {
     float2 pp = 1.0 / max(fwidth(texel), 1e-4);   // pixels per texel, per axis
     float mag = max(pp.x, pp.y);
     float4 ctr = t.Sample(s, uv);
-    float k = strength * saturate(mag - 1.0);     // fades in as magnification grows
+    float k = strength * saturate((mag - 1.0) / 3.0);   // fades in over 1x..4x magnification (no step at 1:1)
     if (k <= 0.001) return ctr;
     float2 d = 1.0 / size;
     float3 sum = t.Sample(s, uv + float2(d.x, 0)).rgb + t.Sample(s, uv - float2(d.x, 0)).rgb +
@@ -485,6 +487,9 @@ PSOut PSMain(VSOut i) {
             //    the bilinear interpolation of FlashAt at the texel centres. Recompute that grid
             //    term (FsGrid) and replace it with the per-pixel Fs inside the lightmap.
             bool lmPath = g_flR.w > 0.5;
+            if (g_flCol.w > 1.5) {   // muzzle-only light: lightmap surfaces only, purely additive (actors/props untouched, game term kept)
+                if (lmPath) cur.rgb = saturate(cur.rgb + FlashAtLM(i.world) * t0.rgb * dif.rgb);
+            } else {
             float3 FsGrid = FsLM;
             if (lmPath) {
                 float tw, th;
@@ -524,6 +529,7 @@ PSOut PSMain(VSOut i) {
                 cur.rgb = saturate(lerp(cur.rgb + add, cur.rgb * ratio, wgt));
             }
             else cur.rgb = saturate(cur.rgb + (Fs - i.ft) * (cur.rgb / difLum));
+            }
         }
     }
 
@@ -589,6 +595,7 @@ PSOut PSMain(VSOut i) {
         if (fm == 2) f = exp(-g_fogParams.z * d);
         else if (fm == 3) f = exp(-(g_fogParams.z * d) * (g_fogParams.z * d));
         else if (fm == 4) f = (g_fogParams.y - d) / max(g_fogParams.y - g_fogParams.x, 0.000001);
+        f = 1.0 - (1.0 - saturate(f)) * g_lm.z;   // [PostEffects] FogScale (1 = the game's fog, 0 = none)
         cur.rgb = lerp(g_fogColor.rgb, cur.rgb, saturate(f));
     }
     PSOut o;

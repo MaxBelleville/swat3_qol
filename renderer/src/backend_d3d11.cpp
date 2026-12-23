@@ -110,6 +110,7 @@ static float g_proj[4];                          // focal x, y, centre x, y in g
 // player flashlight (per-pixel term; set per frame from the game's light object)
 static float g_flPos[3], g_flCol[3], g_flRange, g_flInner;   // inner = startrange (+0x58), 0 for the player flashlight
 static bool g_flOn;
+static bool g_flMuzzle;   // current light is the one-frame muzzle light: lightmap path only (see shader)
 static float g_flCam[3], g_flBasis[9];           // camera world pos + columns of the inverse view matrix (see qol.cpp)
 
 struct Vtx { float x, y, z, w; uint32_t dif, spec; float u0, v0, u1, v1; float ft[3]; };
@@ -341,8 +342,8 @@ static Smp StageSampler(const Stage& s) {
     k.addrU = (uint8_t)s.addrU; k.addrV = (uint8_t)s.addrV;
     bool linear = s.mag != D3DTFG_POINT || s.min != D3DTFN_POINT;
     bool mips = s.tex && s.tex->mips && (s.mip != D3DTFP_NONE || g_cfg.mipmaps);
-    k.filter = !linear ? 0 : mips ? 2 : 1;
-    if (linear && mips && g_cfg.anisotropy > 1) { k.filter = 3; k.aniso = (uint8_t)g_cfg.anisotropy; }
+    k.filter = g_cfg.forcePoint ? 0 : (!linear ? 0 : mips ? 2 : 1);   // ForcePointFilter: nearest, no averaging at all
+    if (!g_cfg.forcePoint && linear && mips && g_cfg.anisotropy > 1) { k.filter = 3; k.aniso = (uint8_t)g_cfg.anisotropy; }
     return k;
 }
 
@@ -393,6 +394,7 @@ static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
         c.tone[3] = g_cfg.lightmapBlur / 100.f;       // gaussian soften of the lightmap in the shader
         c.lm[0] = g_cfg.lightmapTonemap / 100.f;      // filmic curve on the lightmap product (lifts dark areas)
         c.lm[1] = g_cfg.lightmapDeband ? 1.f : 0.f;   // ordered deband noise scaled by the local lightmap step
+        c.lm[2] = g_cfg.fogScale / 100.f;             // fog amount scale (1 = the game's fog, 0 = none)
     }
     // alpha test; colour keying (texels with the key are not drawn) works like an alpha test
     int af = g.atest ? (int)g.afunc : 0; float ref = (g.aref & 255) / 255.f;
@@ -412,7 +414,7 @@ static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
     c.tex[2] = (g_cfg.sharpTexture && g.zenable) ? g_cfg.sharpTextureStrength / 100.f : 0.f;
     c.flPos[0] = g_flPos[0]; c.flPos[1] = g_flPos[1]; c.flPos[2] = g_flPos[2]; c.flPos[3] = g_flRange;
     c.flCol[0] = g_flCol[0]; c.flCol[1] = g_flCol[1]; c.flCol[2] = g_flCol[2];
-    c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? 1.f : 0.f;
+    c.flCol[3] = (g_flOn && g_compiled && (g_cfg.flashlightView > 0 || (g.zenable && g.zwrite && !g.blend))) ? (g_flMuzzle ? 2.f : 1.f) : 0.f;
     c.flCam[0] = g_flCam[0]; c.flCam[1] = g_flCam[1]; c.flCam[2] = g_flCam[2]; c.flCam[3] = g_flInner;
     for (int i = 0; i < 3; i++) { c.flR[i] = g_flBasis[i]; c.flU[i] = g_flBasis[3 + i]; c.flF[i] = g_flBasis[6 + i]; }
     // flR.w: this draw carries its lighting in a stage-1 (lightmap) texture modulated in,
@@ -1667,17 +1669,20 @@ void SetProjection(float fx, float fy, float cx, float cy) {
     g_proj[0] = fx; g_proj[1] = fy; g_proj[2] = cx; g_proj[3] = cy;
 }
 
-void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9) {
+void SetFlashlight(const float* pos, const float* col, float range, float inner, bool on, const float* camPos, const float* basis9, bool muzzle) {
     LOCKED;
     if (on && !g_compiled) LogOnce("flshade", "flashlight fix: needs shaders compiled from source (BuiltinShaders=1 disables it)");
     g_flOn = on;
+    g_flMuzzle = on && muzzle;
+    // camera basis is kept even with the light off: other per-draw diagnostics reconstruct
+    // world positions with it (bigdraw world-centre identity)
+    if (camPos) memcpy(g_flCam, camPos, sizeof(g_flCam));
+    if (basis9) memcpy(g_flBasis, basis9, sizeof(g_flBasis));
     if (!on) return;
-    memcpy(g_flPos, pos, sizeof(g_flPos));
-    memcpy(g_flCol, col, sizeof(g_flCol));
+    if (pos) memcpy(g_flPos, pos, sizeof(g_flPos));
+    if (col) memcpy(g_flCol, col, sizeof(g_flCol));
     g_flRange = range;
     g_flInner = inner;
-    memcpy(g_flCam, camPos, sizeof(g_flCam));
-    memcpy(g_flBasis, basis9, sizeof(g_flBasis));
     static int viewLogged = -1;
     if (g_cfg.flashlightView > 0 && g_cfg.flashlightView != viewLogged) {
         viewLogged = g_cfg.flashlightView;

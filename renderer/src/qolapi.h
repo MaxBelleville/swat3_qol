@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 7 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip)
+    uint32_t version;   // 8 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip; v8: surface scan)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -28,7 +28,7 @@ struct QolRendererApi {
     void  (__cdecl *getMapping)(double* scale, double* offX, double* offY);
     void  (__cdecl *setProjection)(float fx, float fy, float cx, float cy);
     void  (__cdecl *applyAO)();
-    void  (__cdecl *setFlashlight)(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9);
+    void  (__cdecl *setFlashlight)(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9, int muzzle);
     // blmaps suspend/resume of the lightmap32 page flip (frontend.cpp).
     void  (__cdecl *lightmap32SetEnabled)(int on);
     // --- appended in v2 ---
@@ -57,6 +57,11 @@ struct QolRendererApi {
     // --- appended in v7 --- flip a 16-bit surface to 8888 in place (frontend.cpp;
     // used by the ASI sprite loaders for Menu32Bit). Returns the new bits base or 0.
     uint32_t (__cdecl *menu32Flip)(uint32_t bitsAddr);
+    // --- appended in v8 --- scan `block` (len bytes) for pointers to live frontend
+    // surfaces; logs every match with its offset and returns the first matched
+    // surface address (0 = none). Identity tool: maps exe texture objects to the
+    // DDraw surfaces the renderer binds.
+    uintptr_t (__cdecl *surfaceScan)(const void* block, int len);
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's

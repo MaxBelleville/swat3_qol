@@ -142,6 +142,17 @@ struct M71BulletProj {
 };
 static_assert(sizeof(M71BulletProj) == 0x48, "bullet proj size");
 
+// First-segment hit of the current shot, consumed by the decal correction (gamefix.cpp).
+extern "C" float g_decalShotHit[3] = {}, g_decalShotDir[3] = {}, g_decalShotNormal[3] = {}, g_decalShotStart[3] = {};
+extern "C" int g_decalShotValid = 0;
+extern "C" int g_decalShotSerial = 0;
+extern "C" float g_decalShotWallHit[3] = {}, g_decalShotWallNormal[3] = {};
+extern "C" int g_decalShotWallValid = 0;
+extern "C" int g_decalShotHits = 0;
+static int g_decalShotSegs = 0;
+
+extern "C" void QolMuzzleFlash(const float* pos, const float* dir);   // qol.cpp: one-frame muzzle light, consumed at BeginScene
+
 static void TraceRayEx(M71RayHit* hit, const M71Vec3* startPos, const M71Vec3* endPos, s32 a, s16 b, s32 flags, s32 c) {
     typedef void(__cdecl * Fn)(void*, const void*, const void*, int, int, int, int);
     ((Fn)(uintptr_t)SWAT_FN_M71_TRACE_RAY_EX)(hit, startPos, endPos, a, b, flags, c);
@@ -174,12 +185,39 @@ static void __thiscall ShootTraceAndFire(void* selfPtr) {
     s32 numHits = 0;
 
     ShootDistanceSettings();
+    g_decalShotValid = 0;
+    g_decalShotWallValid = 0;
+    g_decalShotSegs = 0;
+    ++g_decalShotSerial;
     bool first = true;
     M71RayHit hit;
     for (;;) {
         M71Vec3 traceEnd = VecMul(self->m_dir, 7200.0f);
         traceEnd.x += self->m_curPos.x; traceEnd.y += self->m_curPos.y; traceEnd.z += self->m_curPos.z;
         TraceRayEx(&hit, &self->m_curPos, &traceEnd, self->m_40, (s16)self->m_44, 0x31009A, 1);
+        // Remember the first segment's true hit for the decal correction in gamefix.cpp:
+        // under this reimplementation the downstream event handler rebuilds the flight
+        // record from gun-forward state (about 25 degrees off the bullet ray), so wall
+        // decals/effects land off the true hit. Stock TraceAndFire does not have this issue.
+        ++g_decalShotSegs;
+        if (hit.m_dist < 100000000.0f && !hit.m_flag) {
+            float dx = traceEnd.x - self->m_curPos.x, dy = traceEnd.y - self->m_curPos.y, dz = traceEnd.z - self->m_curPos.z;
+            float dl = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+            if (dl > 1e-4f) {
+                if (!g_decalShotValid) {
+                    g_decalShotHit[0] = hit.m_pos.x; g_decalShotHit[1] = hit.m_pos.y; g_decalShotHit[2] = hit.m_pos.z;
+                    g_decalShotDir[0] = dx / dl; g_decalShotDir[1] = dy / dl; g_decalShotDir[2] = dz / dl;
+                    g_decalShotNormal[0] = hit.m_normal.x; g_decalShotNormal[1] = hit.m_normal.y; g_decalShotNormal[2] = hit.m_normal.z;
+                    g_decalShotStart[0] = self->m_curPos.x; g_decalShotStart[1] = self->m_curPos.y; g_decalShotStart[2] = self->m_curPos.z;
+                    g_decalShotValid = 1;
+                } else if (g_decalShotSegs == 2 && !g_decalShotWallValid) {
+                    // first post-victim segment hit: where the bullet (and blood spray) lands next
+                    g_decalShotWallHit[0] = hit.m_pos.x; g_decalShotWallHit[1] = hit.m_pos.y; g_decalShotWallHit[2] = hit.m_pos.z;
+                    g_decalShotWallNormal[0] = hit.m_normal.x; g_decalShotWallNormal[1] = hit.m_normal.y; g_decalShotWallNormal[2] = hit.m_normal.z;
+                    g_decalShotWallValid = 1;
+                }
+            }
+        }
         if (!(hit.m_dist < 100000000.0f) || hit.m_flag) break;
         self->m_curPos = hit.m_pos;
         self->m_24 = (1.0f - (f32)sqrt((double)hit.m_dist) * 0.00013888889225199819f) * self->m_24;
@@ -254,7 +292,49 @@ static void __thiscall ShootTraceAndFire(void* selfPtr) {
     } else {
         shooterId = self->m_34->m_B08;
     }
+    g_decalShotHits = numHits;
     NotifyBulletFX(&startPos, &self->m_dir, (s16)self->m_2C, shooterId, self->m_3C, numHits, numHits ? hits : 0);
+    {   // one-frame muzzle light at the shot origin (consumed by the BeginScene flashlight poll)
+        static int s_muzzleOn = -1;
+        if (s_muzzleOn < 0) s_muzzleOn = IniIntL("Misc", "MuzzleFlash", 1);
+        if (s_muzzleOn) QolMuzzleFlash(&startPos.x, &self->m_dir.x);
+    }
+    {   // Anchored wall blood: splats at the bullet's post-victim wall hit (segment 2), where
+        // the bullet decal also lands - visible by construction, unlike blind re-traces from
+        // the wound (which miss doorways/floor or start embedded when the victim is near a wall).
+        if (g_cfg.bloodWall && g_decalShotWallValid && numHits > 0) {
+            typedef void(__cdecl * DecalFn)(const char*, float*, float*, const char*);
+            float W[3] = {g_decalShotWallHit[0], g_decalShotWallHit[1], g_decalShotWallHit[2]};
+            float N[3] = {g_decalShotWallNormal[0], g_decalShotWallNormal[1], g_decalShotWallNormal[2]};
+            float nl = (float)sqrt((double)(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]));
+            if (nl > 1e-4f) {
+                N[0] /= nl; N[1] /= nl; N[2] /= nl;
+                float into[3] = {-N[0], -N[1], -N[2]};
+                float atMain[3] = {W[0] - 2 * g_decalShotDir[0], W[1] - 2 * g_decalShotDir[1], W[2] - 2 * g_decalShotDir[2]};
+                ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", atMain, into, "sprite=splatter_sm, depth=8");   // bare 'splatter' is a fullscreen overlay texture - do not use
+                static uint32_t s_seed = 0;
+                if (!s_seed) s_seed = GetTickCount() | 1;
+                auto rnd = [&]() { s_seed = s_seed * 1664525u + 1013904223u; return (float)(s_seed >> 8) / 16777216.f; };
+                float dir[3] = {self->m_dir.x, self->m_dir.y, self->m_dir.z};
+                for (int k = 0; k < g_cfg.bloodExtra; k++) {
+                    float rv[3] = {rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f};
+                    float d1 = rv[0] * dir[0] + rv[1] * dir[1] + rv[2] * dir[2];
+                    rv[0] -= dir[0] * d1; rv[1] -= dir[1] * d1; rv[2] -= dir[2] * d1;
+                    float d2 = rv[0] * N[0] + rv[1] * N[1] + rv[2] * N[2];
+                    rv[0] -= N[0] * d2; rv[1] -= N[1] * d2; rv[2] -= N[2] * d2;
+                    float rl = (float)sqrt((double)(rv[0] * rv[0] + rv[1] * rv[1] + rv[2] * rv[2]));
+                    if (!(rl > 1e-4f)) continue;
+                    float mag = (12.f + rnd() * 36.f) / rl;
+                    float at[3] = {W[0] + rv[0] * mag - 2 * dir[0], W[1] + rv[1] * mag - 2 * dir[1], W[2] + rv[2] * mag - 2 * dir[2]};
+                    float into2[3] = {-N[0], -N[1], -N[2]};
+                    ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", at, into2, "sprite=splatter_sm, depth=8");
+                    float at2[3] = {at[0] + rv[0] * 2.f, at[1] + rv[1] * 2.f, at[2] + rv[2] * 2.f};   // second layer: denser core
+                    ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", at2, into2, "sprite=splatter_sm, depth=9");
+                }
+                LogOnce("bloodanchored", "blood: anchored wall splats spawned at bullet hit ([Misc.Blood])");
+            }
+        }
+    }
     if (hitChar) {
         NotifyCharHit(self->m_34, hitChar, self->m_2C, self->m_30, oldHealth);
     } else if (hasImpactPos) {

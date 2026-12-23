@@ -28,8 +28,8 @@ static void ApiGetMapping(double* scale, double* offX, double* offY) {
 }
 static void ApiSetProjection(float fx, float fy, float cx, float cy) { be::SetProjection(fx, fy, cx, cy); }
 static void ApiApplyAO() { be::ApplyAO(); }
-static void ApiSetFlashlight(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9) {
-    be::SetFlashlight(pos, col, range, inner, on != 0, camPos, basis9);
+static void ApiSetFlashlight(const float* pos, const float* col, float range, float inner, int on, const float* camPos, const float* basis9, int muzzle) {
+    be::SetFlashlight(pos, col, range, inner, on != 0, camPos, basis9, muzzle != 0);
 }
 static void ApiLightmap32SetEnabled(int on) { FrontLightmap32SetEnabled(on != 0); }
 static int ApiReady() { return be::Ready() ? 1 : 0; }
@@ -55,9 +55,10 @@ extern "C" volatile uint32_t g_tex32Count;
 static uint32_t ApiTex32BasesAddr() { return (uint32_t)(uintptr_t)&g_tex32Bases; }
 static uint32_t ApiTex32CountAddr() { return (uint32_t)(uintptr_t)&g_tex32Count; }
 static uint32_t ApiMenu32Flip(uint32_t bitsAddr) { return FrontMenu32Flip(bitsAddr); }
+static uintptr_t ApiSurfaceScan(const void* block, int len) { return FrontScanForSurface(block, len); }
 
 static const QolRendererApi g_api = {
-    7,
+    8,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -85,6 +86,7 @@ static const QolRendererApi g_api = {
     ApiTex32BasesAddr,
     ApiTex32CountAddr,
     ApiMenu32Flip,
+    ApiSurfaceScan,
 };
 
 extern "C" {

@@ -1,6 +1,8 @@
 # Bullet decals and aim accuracy - findings and hypotheses
 
-Status: reviewed 2026-12-22, not yet instrumented or fixed.
+Status: RESOLVED 2026-12-22 - root cause is QoL's `ShootDistance` TraceAndFire
+replacement (not the bullet); fixed with a DECAL_SPAWN anchor detour. See
+"Resolution" at the end; the sections above are the pre-resolution record.
 Reference: user screenshot - shot fired at the glass door; the impact crack
 appeared at the door's top-left glass pane while the crosshair was near the
 middle of the door.
@@ -136,3 +138,54 @@ crosshair HUD position and `g_proj.z/w` on the same frame - no shooting needed.
 - Log the bullet record (`0x61CBB0` ecx: from/to) and the trace normal/entity.
 - A/B tests: flat wall at close range (isolates origin parallax), door fully
   closed vs open (collision vs visual), glass vs solid panel.
+
+## Resolution (2026-12-22)
+
+### What the measurements showed
+
+Per-shot logs (QoL TraceAndFire trace segment + DECAL_SPAWN deref) while
+backpedalling from a door:
+
+- The bullet hit is exact and stable: `hitpos ~ (1098, -182, 493)` on every
+  shot while the distance tripled (46 -> 151 units) - no origin/convergence
+  error.
+- The decal `pos` sat on a different ray from the shot origin, 23-27 degrees
+  off the bullet direction, and `into` was exactly that ray's direction. The
+  miss grew with distance (22 -> 61 units) - matching the reported "further
+  away the worse".
+- A/B with `[Misc] ShootDistance=0` (stock TraceAndFire): decals landed exactly
+  on the hit `(1100, -182, 492)`, `into = -normal`, at every distance.
+
+### Root cause
+
+Only when QoL's `ShootTraceAndFire` replacement runs, wall decals/effects come
+from the downstream event handler (`NotifyWorldHit 0x42F710` ->
+`PROCESS_4DFFA0`), which rebuilds the flight record from gun-forward state
+(`443CA0`) instead of the bullet ray. `PROCESS_61C790` then spawns decals at
+`pos = A - 2*B`, `into = B` (B = that direction). Stock `TraceAndFire` drives a
+different consumer: `PROCESS_VEC_61C190` - the stock flight processor, record
+`from +0`, `to +0xC`, ammo s16 `+0x18`, hits `+0x1C + 4*ammo`, built by
+`61BDD0` from shooter vtable fields - which traces and spawns with the true
+direction. The bullet itself was always correct.
+
+### Fix (asi/src/gamefix.cpp + enhanced_shoot.cpp)
+
+DECAL_SPAWN entry detour (`mov ecx,[esp+4]; lea eax,[esp+4]`, 8-byte E9 steal).
+Bullet-path spawns (return address near `BULLET_HIT_HANDLER`) are anchored to
+the true trace hits recorded by the reimplementation, by spawn order:
+- entry pair -> segment-1 hit; through a victim, the wall `decal` spawn ->
+  segment-2 wall hit;
+- later pairs -> segment-2 wall hit (or reprojection along the true ray at the
+  same depth along the entry normal when no exit hit was recorded).
+Victim blood splatter (own trace, `splatter` params) is left alone.
+
+### Related findings (blood)
+
+- `splatter_sm` is the only wall-splat sprite the exe references; bare
+  `splatter` is a fullscreen overlay texture (do not use).
+- Decal params support `sprite/depth/bank/locked/target` only - no size/scale.
+- QoL wall blood must be spawned with `depth=8` at `hit - 2*dir`; `depth=24`
+  at the bare hit point was effectively invisible.
+- Extra splats are anchored at the bullet's post-victim wall hit (segment 2 of
+  the reimplementation's trace), not blind re-traces from the wound (those miss
+  doorways or start embedded when the victim is near a wall).

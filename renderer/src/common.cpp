@@ -260,6 +260,17 @@ void ConfigLoad() {
     c.drawDistance = IniIntL("Misc", "DrawDistance", c.drawDistance, "Game");
     c.bloodWall = IniIntL("Misc.Blood", "WallSplatter", c.bloodWall, "Blood");
     c.bloodOfficers = IniIntL("Misc.Blood", "IncludeOfficers", c.bloodOfficers, "Blood");
+    c.bloodExtra = IniIntL("Misc.Blood", "ExtraSplats", c.bloodExtra, "Blood");
+    c.fogScale = IniIntL("PostEffects", "FogScale", c.fogScale, "Display");
+    if (c.fogScale < 0) c.fogScale = 0; if (c.fogScale > 300) c.fogScale = 300;
+    c.forcePoint = IniIntL("Debug", "ForcePointFilter", c.forcePoint, "Display");
+    {   // TextureMode preset (applied over the filter knobs above)
+        char tb[32];
+        IniStrL("PostEffects", "TextureMode", "custom", tb, sizeof(tb), "Display");
+        if (!lstrcmpiA(tb, "retro")) { c.forcePoint = 1; c.mipmaps = 1; c.forceMip0 = 0; }
+        else if (!lstrcmpiA(tb, "classic")) { c.forcePoint = 0; c.anisotropy = 1; c.mipmaps = 1; c.forceMip0 = 0; }
+        else if (!lstrcmpiA(tb, "smooth")) { c.forcePoint = 0; c.anisotropy = 16; c.mipmaps = 1; c.forceMip0 = 0; }
+    }
     c.argConsole = IniInt("Arguments", "Console", c.argConsole);
     c.argNoIntro = IniInt("Arguments", "NoIntro", c.argNoIntro);
     c.argHandsUp = IniInt("Arguments", "HandsUp", c.argHandsUp);

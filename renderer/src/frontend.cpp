@@ -286,6 +286,8 @@ struct Surface : IDirectDrawSurface4Stub {
     bool lmFlipped = false;   // Lightmap32Bit: page flipped to 8888 at first stage-1 bind
     bool tex32Registered = false;  // Texture32Bit: base in g_tex32Bases (removed in ~Surface)
     int aZ = -1, aF = 0, aM = 0;   // last alpha scan of the texel data (-1 = not scanned)
+    DWORD aScanUniq = 0xffffffff;  // uniq generation the cached counts below belong to (scan once per generation, not per draw)
+    int aCZ = 0, aCF = 0, aCM = 0, aCK = 0;
     uint8_t* menuOldBits = nullptr;  // Menu32Bit: pre-flip pixels, freed with the surface (never mid-operation)
     // GPU copies: bit 0 = colour key applied, bit 1 = the format's own alpha used
     be::Tex* gpu[4] = {}; bool dirty[4] = {true, true, true, true};
@@ -364,7 +366,8 @@ struct Surface : IDirectDrawSurface4Stub {
         // transparent and opaque texels), so uninitialised zero-alpha data does
         // not make a texture invisible.
         int aZero = 0, aFull = 0, aMid = 0, keyPx = 0;
-        {
+        if (aScanUniq == uniq) { aZero = aCZ; aFull = aCF; aMid = aCM; keyPx = aCK; }   // counts cached for this generation
+        else {
             int bpp0 = fmt.bpp / 8;
             for (int y = 0; y < h; y++) {
                 const uint8_t* row = bits + (size_t)y * pitch;
@@ -393,11 +396,12 @@ struct Surface : IDirectDrawSurface4Stub {
                     keyLo, keyHi, keyPx, aZero, aFull, aMid);
             }
             aZ = aZero; aF = aFull; aM = aMid;
-            if (!fmt.a && fmt.bpp == 32)
-                formatAlpha = formatAlpha && (tex32Registered || aMid > 0 || (aZero > 0 && aFull > 0));
-            else if (!fmt.a)
-                formatAlpha = false;
+            aCZ = aZero; aCF = aFull; aCM = aMid; aCK = keyPx; aScanUniq = uniq;
         }
+        if (!fmt.a && fmt.bpp == 32)
+            formatAlpha = formatAlpha && (tex32Registered || aMid > 0 || (aZero > 0 && aFull > 0));
+        else if (!fmt.a)
+            formatAlpha = false;
         if (!hasKey) keyed = false;
         int i = (keyed ? 1 : 0) | (formatAlpha ? 2 : 0);
         if (gpu[i] && !dirty[i]) return gpu[i];
@@ -551,6 +555,32 @@ static Surface* AsSurface(void* p) {
     if (v == vt[2]) return ((SurfFace7*)p)->s;
     LogOnce("foreignsurf", "note: a surface that is not ours was passed in (%p)", p);
     return nullptr;
+}
+
+// Identity tool (surface-identity project): find live Surface* pointers inside an
+// exe-side object (e.g. a texture object captured from the surf record) so the two
+// sides can be correlated. Logs every match with its offset; returns the first.
+uintptr_t FrontScanForSurface(const void* block, int len) {
+    if (!block || len < 4) return 0;
+    const uint32_t* words = (const uint32_t*)block;
+    int n = len / 4;
+    for (int i = 0; i < n; i++) {
+        uint32_t v = words[i];
+        if (!v) continue;
+        for (Surface* s : g_allSurfaces) {
+            const char* what = nullptr;
+            if (v == (uint32_t)(uintptr_t)s) what = "surface";
+            else if (v == (uint32_t)(uintptr_t)&s->f3) what = "face3";
+            else if (v == (uint32_t)(uintptr_t)&s->f7) what = "face7";
+            else if (v == (uint32_t)(uintptr_t)&s->tex) what = "d3dtex";
+            else if (s->bits && v == (uint32_t)(uintptr_t)s->bits) what = "bits";
+            if (what) {
+                Log("surfscan: match %s=%08x (surf %p %dx%d kind=%d) at block+0x%x", what, v, (void*)s, s->w, s->h, (int)s->kind, i * 4);
+                return (uintptr_t)s;
+            }
+        }
+    }
+    return 0;
 }
 
 // ---- attach -----------------------------------------------------------------------------------

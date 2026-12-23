@@ -285,7 +285,7 @@ static int __fastcall CmdConfig(void* self, void*, const char*) {
     Say(self, "  qol_pos            player position");
     Say(self, "  qol_dump           list mission characters");
     uint8_t* eng = QolEngine();
-    Say(self, "  qol_noai           %s", eng && Readable(eng, 0x794) && *(int*)(eng + 0x790) ? "on" : "off");
+    Say(self, "  qol_noai           %s", eng && Readable(eng, 0x794) && *(int*)(eng + 0x790) ? "off" : "on");   // field 1 = AI enabled (engine default), 0 = noai
     Say(self, "  qol_modem <n>      %d", eng && Readable(eng, 0x7a4) ? *(int*)(eng + 0x7a0) : -1);
     Say(self, "  qol_wonunreliable  %s", *(uint32_t*)SWAT_G_WON_UNRELIABLE ? "on" : "off");
     Say(self, "  qol_nop2p          %s", *(uint32_t*)SWAT_G_NO_P2P ? "on" : "off");
@@ -334,9 +334,13 @@ static int __fastcall CmdNoAI(void* self, void*, const char* args) {
     uint8_t* eng = QolEngine();
     if (!eng || !Readable(eng, 0x794)) { Say(self, "qol_noai: engine not available"); return 1; }
     int* flag = (int*)(eng + 0x790);
-    int v = ToggleArg(self, args, *flag, "qol_noai");
-    if (v >= 0) *flag = v;
-    Say(self, "qol_noai: %s (AI movement/reaction %s)", *flag ? "on" : "off", *flag ? "disabled" : "enabled");
+    // User semantics are inverted vs the field: AI enabled is field==1 (engine default),
+    // -noai is field==0. Pass the inverted current value so bare toggle/on/off mean what
+    // the labels say, and invert the parsed result back into the field.
+    int v = ToggleArg(self, args, *flag ? 0 : 1, "qol_noai");
+    if (v >= 0) *flag = v ? 0 : 1;
+    Say(self, "qol_noai: %s (AI movement/reaction %s)", *flag ? "off" : "on", *flag ? "enabled" : "disabled");
+    if (!*flag) Say(self, "qol_noai: takes effect from the next mission load (AI object is created at load)");
     return 1;
 }
 

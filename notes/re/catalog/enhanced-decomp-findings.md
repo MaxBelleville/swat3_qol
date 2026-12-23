@@ -385,3 +385,17 @@ TraceAndFire immediately, so there is no per-frame bullet flight update.
   9 times, each pellet with origin jitter +/-0.25 and yaw/pitch jitter
   +/-12.74 degrees (doubled when +0x2BC != 0), each calling 61AB90 +
   TraceAndFire. Consistent with a shotgun spread.
+
+## Radio queue/limit - real conversation shapes (2026-12-22)
+
+Runtime dump of M68 conversations shows the command net is NOT the
+"line 2 = LT" report shape the Enhanced port assumed:
+- Officer/TOC calls are 1-2 line convs spoken by ELEMENT (logged 'ELEMENT!'),
+  HIGHGRND or LT: ELEMENT.SUSPECT_DOWN.DYNAMIC, ELEMENT.STK_INT_DONE.STEALTH,
+  HIGHGROUND.ALL.START_MISSION (HIGHGRND then ELEMENT), ELEMENT.SUS_COMPLY_1.ARMED.
+- Suspect chatter uses the actor's own name: BG1.SHOT.RANDOM_3, OSMAN_S.FLEE.RANDOM_1.
+- No conversation with line[1] speaker LT occurred in the sample.
+QoL fix: Report() matches the command-net speakers above (Token accepts the
+'ELEMENT!' urgency suffix); overlap of two command-net convs is prevented by
+checking other still-playing convs, since different speakers have different
+voice queues and the per-queue checks cannot see cross-speaker overlap.

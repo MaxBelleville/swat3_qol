@@ -106,6 +106,21 @@ static bool g_hudFrame;
 static DWORD g_hudTick;
 bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 
+// One-frame muzzle light, set by enhanced_shoot.cpp at NotifyBulletFX (shot time, during
+// game update) and consumed by the next BeginScene flashlight poll below.
+static float g_muzPos[3] = {};
+static int g_muzFrames = 0;
+extern "C" void QolMuzzleFlash(const float* pos, const float* dir) {
+    if (!pos) return;
+    float ox = 0, oy = 0, oz = 0;
+    if (dir) {   // sit just ahead of the origin so nearby geometry catches the light
+        float dl = sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+        if (dl > 1e-4f) { float s = 18.f / dl; ox = dir[0] * s; oy = dir[1] * s; oz = dir[2] * s; }
+    }
+    g_muzPos[0] = pos[0] + ox; g_muzPos[1] = pos[1] + oy; g_muzPos[2] = pos[2] + oz;
+    g_muzFrames = 2;
+}
+
 // Player flashlight, fed to the backend once per frame at BeginScene (before the
 // world is drawn, so no lag). Chain (runtime-verified): nearest officer (session
 // Char) +0xfa0 -> owner Char; its embedded subobject at +0x8f8 (the weapon rig)
@@ -113,9 +128,11 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 // (152 bytes, vtable SWAT_VT_FLASHLIGHT_LIGHT: pos +0x10, colour +0x28, flags +0x0c, range +0x5c).
 static bool g_flLogged;
 void QolFlashlightFrame() {
-    if (!g_cfg.flashlightFix) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr); return; }
+    bool muzzle = g_muzFrames > 0;
+    if (!g_cfg.flashlightFix && !muzzle) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr, 0); return; }
     if (!InMissionSession()) return;   // BeginScene-only semantics (see QolTeamYieldFrame)
     bool on = false;
+    bool basisOk = false;
     float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, inner = 0, camPos[3] = {}, basis[9] = {};
     tags::Projection proj;
     const Vec<tags::CharView>* cs = tags::Chars(&proj);
@@ -152,8 +169,10 @@ void QolFlashlightFrame() {
                     on = true;
                 }
             }
-            if (on) {
+            {
                 // World -> camera as the game (and nametags) use it: cam = A*p + t with
+                // (computed even with the light off: per-draw diagnostics reconstruct world
+                // positions with this basis)
                 // A rows (M0,M3,M6) / (M1,M4,M7) / (M2,M5,M8), t = (M9,M10,M11). A is NOT a
                 // pure rotation - its rows are scaled camera axes (lengths ~0.458/1/0.577
                 // at 1920x1080, runtime-logged) - so the transpose is not the inverse.
@@ -177,11 +196,19 @@ void QolFlashlightFrame() {
                         basis[j] = iv[j][0]; basis[3 + j] = iv[j][1]; basis[6 + j] = iv[j][2];
                         camPos[j] = -(iv[j][0] * t[0] + iv[j][1] * t[1] + iv[j][2] * t[2]);
                     }
-                } else on = false;   // no usable camera matrix this frame
+                    basisOk = true;
+                } else { on = false; muzzle = false; g_muzFrames = 0; basisOk = false; }   // no usable camera matrix this frame
             }
         }
     }
-    if (g_qolApi) g_qolApi->setFlashlight(pos, col, range, inner, on ? 1 : 0, camPos, basis);
+    if (muzzle && basisOk) {   // one/two-frame muzzle point light (engine muzzle colour, range/intensity up for visibility + bloom)
+        memcpy(pos, g_muzPos, sizeof(pos));
+        col[0] = 0.9f; col[1] = 0.55f; col[2] = 0.25f;
+        range = 100.f; inner = 0.f; on = true;
+        if (--g_muzFrames < 0) g_muzFrames = 0;
+        LogOnce("muzzleflash", "muzzle flash: one-frame light applied");
+    } else if (!g_cfg.flashlightFix) on = false;
+    if (g_qolApi) g_qolApi->setFlashlight(pos, col, range, inner, on ? 1 : 0, camPos, basis, (muzzle && basisOk) ? 1 : 0);
     if (on && !g_flLogged) { g_flLogged = true; Log("flashlight fix: on (per-pixel player flashlight)"); }
 }
 
@@ -1469,6 +1496,8 @@ static void QolArgsFrame() {
     static bool argsDone = false;
     if (!argsDone && g_cfg.gameFixes && eng && Readable(eng, 0x4dc)) {
         argsDone = true;
+        if (g_cfg.argNoAI && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 0;   // -noai: must land before mission load (load-time AI object creation gates on it; field 1 = AI enabled, the engine default)
+        if (g_cfg.argDeathmatch && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch: before load like -noai (mission setup may read it)
         if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
             typedef void(__cdecl * SrandFn)(unsigned);
             ((SrandFn)SWAT_FN_SRAND)(g_cfg.argSeed);
@@ -1481,14 +1510,20 @@ static void QolArgsFrame() {
     static bool wasInMis = false;
     bool inMis = InMissionSession();
     if (inMis && !wasInMis && g_cfg.gameFixes) {
-        if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 1;          // -noai (like qol_noai)
-        if (g_cfg.argDeathmatch && eng && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch
+        if (g_cfg.argNoAI && eng && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 0;          // -noai (like qol_noai; field 0 = AI disabled)
         if (g_cfg.argModem > 0 && eng && Readable(eng, 0x7a4)) *(int*)(eng + 0x7a0) = g_cfg.argModem;   // -modem (like qol_modem)
         if (g_cfg.argWonUnreliable && Readable((void*)SWAT_G_WON_UNRELIABLE, 4)) *(int*)SWAT_G_WON_UNRELIABLE = 1;     // -wonunreliable (like qol_wonunreliable)
         if (g_cfg.argPtFile[0]) { char cmd[160]; _snprintf(cmd, sizeof(cmd), "ptfile %s", g_cfg.argPtFile); ConsoleExecCmd(cmd); }
         if (g_cfg.argBlMaps) ConsoleExecCmd("blmaps");
-        if (g_cfg.argPaintball) ConsoleExecCmd("paintball");
-        if (g_cfg.argHandsUp) ConsoleExecCmd("handsup");
+        {   // -paintball/-handsup: exec once per launch (vanilla flags are set-once at ctor;
+            // per-mission exec would flip toggle-style commands on every load)
+            static bool modeExecDone = false;
+            if (!modeExecDone) {
+                modeExecDone = true;
+                if (g_cfg.argPaintball) ConsoleExecCmd("paintball");
+                if (g_cfg.argHandsUp) ConsoleExecCmd("handsup");
+            }
+        }
     }
     wasInMis = inMis;
 }

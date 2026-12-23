@@ -146,7 +146,7 @@ static bool Token(const char* text, const char* name, bool numbered) {
         if (*text < '0' || *text > '9') return false;
         ++text;
     }
-    return !*text || *text == '.';
+    return !*text || *text == '.' || *text == '!';   // 'ELEMENT!' is the team channel with an urgency suffix
 }
 static bool Compliance(M68ConvEntry* entry) {
     const char* p = entry->key;
@@ -158,13 +158,17 @@ static bool Compliance(M68ConvEntry* entry) {
            Token(p, "CIVI_COMPLY_", true) || Token(p, "HOST_COMPLY_", true) ||
            Token(p, "HOST_C_COMPLY", false);
 }
+// Command-net conversations: officer calls to TOC and TOC/HQ replies. Runtime data
+// (2026-12-22) shows them as 1-2 line convs spoken by ELEMENT (team channel, logged
+// 'ELEMENT!') / HIGHGRND / LT - the old "line 2 = LT" report shape never occurred.
 static bool Report(M68ConvEntry* entry) {
+    if (!entry) return false;
     M68ConvLineArray& lines = entry->m_lines;
-    if (lines.m_count < 2 || !Token(lines.m_items[1]->m_speaker, "LT", false)) return false;
-    const char* source = lines.m_items[0]->m_speaker;
-    return Token(source, "PLAYER", false) || Token(source, "BLU_TEAM", false) ||
-           Token(source, "BLUE_TEAM", false) || Token(source, "RED_TEAM", false) ||
-           Token(source, "ELEMENT", false);
+    for (int i = 0; i < lines.m_count && i < 2; ++i) {
+        const char* sp = lines.m_items[i]->m_speaker;
+        if (Token(sp, "ELEMENT", false) || Token(sp, "HIGHGRND", false) || Token(sp, "LT", false)) return true;
+    }
+    return false;
 }
 
 static void __thiscall RadioUpdate(void* selfPtr, f32) {
@@ -215,6 +219,16 @@ static void __thiscall RadioUpdate(void* selfPtr, f32) {
             reportBusy = true;
             if (cs->m_endTime != 0.0f || self->m_ltQueue.m_queue.m_count || vq->m_queue.m_count)
                 continue;
+            {   // Never overlap two command-net conversations: different speakers use different
+                // voice queues, so the per-queue checks above miss cross-speaker overlap.
+                bool otherActive = false;
+                for (s32 j = 0; j < self->m_convs.m_count; ++j) {
+                    if (j == i) continue;
+                    M68ConvState* o = self->m_convs.m_items[j];
+                    if (o->m_endTime > GameTime() && Report(M68GetConv(o->m_convId))) { otherActive = true; break; }
+                }
+                if (otherActive) continue;
+            }
             if (cs->m_lineIdx == 1) {
                 M68DialogActor* caller = M68FindActorById(cs->m_defaultSpeaker);
                 M68VoiceQueue* voice = caller ? caller->m_voiceHost.GetVoiceQueue() : 0;
@@ -247,6 +261,7 @@ static f32 __thiscall RadioAddConversation(void* selfPtr, s32 convId, u8 priorit
     M68DialogPlayerOps* self = (M68DialogPlayerOps*)selfPtr;
     RadioSettings();
     M68ConvEntry* entry = (s_limitCompliance || s_queueReports) ? M68GetConv(convId) : 0;
+
     if (s_limitCompliance && Compliance(entry)) {
         for (int i = 0; i < self->m_convs.m_count; ++i) {
             M68ConvState* previous = self->m_convs.m_items[i];
