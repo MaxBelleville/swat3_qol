@@ -70,3 +70,17 @@ reduction, no lightmap-path involvement. Closed.
   angles; with `Anisotropy=1` it is sharpest but shimmers.
 - `Mipmaps=1` (recommended): smooth distance, no shimmer, snap softened by
   anisotropy.
+- Per-class bias (Dec 2026): `MipBiasSmall` (stage-0 textures <=128px) and
+  `MipBiasLightmap` (stage-1 pages) override the global `MipBias` for their
+  class; when absent from the ini they follow `MipBias`. The sampler cache key
+  carries the bias, so classes coexist per draw.
+
+## Model LOD - does not exist (checked 2026-12-23)
+
+- No `LOD` strings, symbols or functions in swat.exe (named project + raw
+  string scan); model files are single-detail `.gsa`/`.gsm` with no LOD
+  sections (the one `lod` byte hit in a sample is float data).
+- The frontend `IDirectDrawSurface7::SetLOD` stub (no-op, GetLOD=0) is never
+  called by the exe (see evidence above) - it is the D3D7 surface-mip call,
+  not model LOD. Distance cost in-engine is handled by cell/portal culling.
+  Closed: nothing to hook, nothing to expose.

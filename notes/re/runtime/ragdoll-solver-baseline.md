@@ -66,3 +66,62 @@ penetration in any scenario), with the other metrics unchanged (jumps
 21/13/26/25/7/4, rest jitter 0). This uses the engine trace's normal
 semantics only - a trace that starts inside a solid is still unusable, so
 the probe always starts outside.
+
+## Death-pose settle capture (2026-12-23)
+
+Fixed-delay activation (0.15 s) captured bodies mid-death-animation: the
+pose often violated solver joint limits, so the first steps snapped limbs
+to legal angles (the dominant jump source above), and velocities from the
+animation delta added energy. `SettleCapture` (swat3ragdoll.ini, default
+on) instead watches the animated points during S_WAIT: activation happens
+once movement stays under 0.35 u/frame for ~6 skin updates (death anim
+finished), with Delay as the minimum wait and Delay+2.5 s as the cap.
+Bodies whose fall was witnessed (pelvis drop >10 u or travel >20 u during
+the wait) activate into SIM even when already lying (hips <12 check
+bypassed); pre-placed static corpses keep the old S_LYING behaviour.
+Settled capture gives ~zero initial velocities and an in-limits rest pose,
+and WritePose reproduces the animated pose exactly at takeover.
+
+Follow-up same day (in-game A/B): settle capture alone was not enough -
+the per-step `PushOutOfSolids` probe kept shoving resting floor points
+11-26 units *downward* (through the floor). Root cause: `FindContacts`
+only probed straight down when the movement direction was not mostly
+downward, but the near-still fallback direction *is* straight down, so
+resting points never registered floor contact; `PushOutOfSolids` then
+probed them from below the slab and took the any-exit fallback toward the
+probe. Fixes: always downward-probe when the movement trace misses and
+the point has no contact, and never take the any-exit fallback for points
+that barely moved this step. The two Activate-time depenetration passes
+are also skipped for settle-activated bodies (authored ground contact).
+
+Verified in game (2026-12-23, settleCapture=1 vs 0): settled bodies rest in
+1.6-2.7 s with 2-6 units displacement and stable rolls, vs settle=0's
+26-56 units, depenetration storms and 8 s timeouts. Resting-body door
+recheck is change-based (baseline captured on entering rest, 1 s grace):
+a door closing through a settled body wakes it once, it re-settles wedged
+without spinning or re-waking; a door opening away underneath wakes it via
+two consecutive unsupported checks and it drops back to the floor. End
+effectors (hand/foot) later dropped the aim swing in UpdateBoneRotations:
+hinge transport only, since the aim swing on the short synthetic hand
+segment injected wrist roll drift during settling.
+
+Follow-up: a settle-activated body could still roll fully over
+(face-up -> face-down in ~1 s, hips rising 12 units). Cause: the
+shape-matching clusters (torso/upper/head) fit the best rotation to the
+points each pass, and a near-planar point set can fit a flipped rotation
+through degenerate configurations; the points are then reprojected onto
+the flipped shape. Settle-activated clusters are now clamped to ~60 deg
+total deviation from the captured orientation (ShapeMatch), and a fresh
+bullet hit clears settleActivated so legitimate large motion is not
+limited.
+
+Diagnostics (2026-12-23 late): the rest log now appends the cluster
+orientations (`| clusters lower X upper Y head Z deg, att N`). The chest
+bone orientation is exactly the upper cluster's q (qBone for every
+kUpperBones entry), so a reported upper angle far above the 40 deg cap -
+or a large angle while the screenshot shows an even larger squash - tells
+us whether the residual deformation comes from the cluster fit itself or
+from skinning/joint projection on top of it. Extra bones only add attached
+points (clavicles etc.); the three cluster point sets are identical with
+ExtraBones 0 or 1, so a visible difference between those two settings
+points at the attached-point/rigid-q path, not the clusters.

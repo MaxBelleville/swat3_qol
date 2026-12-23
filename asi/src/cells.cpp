@@ -25,6 +25,7 @@ static Vec<CellInfo> g_cells;
 static Vec<PortalInfo> g_portals;
 static Vec<LeafBox> g_leaves;
 static Vec<float> g_origins;   // entity "origin" triples from the loaded scene (flat x,y,z)
+static Vec<float> g_lightPos, g_lightCol;   // light-entity origin/colour triples (classname contains "light")
 static bool g_loaded;
 static void* g_session;   // mission session the data was loaded in (overlay dies with it)
 
@@ -191,6 +192,7 @@ static bool ParseImage() {
             uint32_t nf = 0, sref = 0;
             eok = Read(&nf, 4) && Read(&sref, 4);
             if (!eok || nf > 256) break;
+            char cls[96] = ""; float lx = 0, ly = 0, lz = 0, lr = 1, lg = 1, lb = 1; bool hasO = false;
             for (uint32_t k = 0; k < nf && eok; k++) {
                 uint16_t kl = 0, vl = 0;
                 eok = Read(&kl, 2) && Read(&vl, 2);
@@ -201,8 +203,16 @@ static bool ParseImage() {
                 key[kl] = 0; val[vl] = 0;
                 if (!_stricmp(key, "origin")) {
                     float x = 0, y = 0, z = 0;
-                    if (sscanf(val, "%f %f %f", &x, &y, &z) == 3) { g_origins.push(x); g_origins.push(y); g_origins.push(z); }
+                    if (sscanf(val, "%f %f %f", &x, &y, &z) == 3) { g_origins.push(x); g_origins.push(y); g_origins.push(z); lx = x; ly = y; lz = z; hasO = true; }
+                } else if (!_stricmp(key, "classname")) {
+                    strncpy(cls, val, 95); cls[95] = 0;
+                } else if (!_stricmp(key, "color")) {
+                    sscanf(val, "%f %f %f", &lr, &lg, &lb);
                 }
+            }
+            if (hasO && strstr(cls, "light")) {
+                g_lightPos.push(lx); g_lightPos.push(ly); g_lightPos.push(lz);
+                g_lightCol.push(lr); g_lightCol.push(lg); g_lightCol.push(lb);
             }
         }
         if (!eok) g_origins.clear();
@@ -211,7 +221,7 @@ static bool ParseImage() {
 }
 
 static void ClearAll() {
-    g_cells.clear(); g_portals.clear(); g_leaves.clear(); g_origins.clear();
+    g_cells.clear(); g_portals.clear(); g_leaves.clear(); g_origins.clear(); g_lightPos.clear(); g_lightCol.clear();
     g_nodes.clear(); g_planes.clear();
     memset(g_nodeBase, 0, sizeof(g_nodeBase));
     memset(g_nodeCount, 0, sizeof(g_nodeCount));
@@ -440,7 +450,7 @@ static void RequestAutoImpl(bool enableOverlay) {
         char member[MAX_PATH];
         _snprintf(member, sizeof(member), "%s.scn", g_voteName);
         Log("cells: memory strings point at %s - loading it", g_voteName);
-        if (LoadFromManager(member)) { if (enableOverlay) OverlaySet(true); return; }
+        if (LoadFromManager(member)) { Log("cells: %s parsed (%d lights)", g_voteName, LightCount()); if (enableOverlay) OverlaySet(true); return; }
     }
     if (voteBest == 0) {
         if (enableOverlay) Log("cells: no mission asset names in memory - nothing to scan (run qol_cells inside a mission)");
@@ -488,7 +498,7 @@ static void AutoStep() {
     if (originMatches >= 3) {
         g_auto = false;
         if (g_autoOverlay) OverlaySet(true);
-        Log("cells: using scene %s (%d entity origins, %d doors matched)", nm, originMatches, doorMatches);
+        Log("cells: using scene %s (%d entity origins, %d doors, %d lights)", nm, originMatches, doorMatches, LightCount());
     }
 }
 
@@ -790,6 +800,14 @@ void Frame() {
     static int lastDrawn = -1;
     if (drawn != lastDrawn) { lastDrawn = drawn; LogV(2, "cells: overlay drawing %d portal edges", drawn); }
     if (drawn) OverlayImageTo(g_px.p, hw, hh, 0, 0, ow, oh, true);
+}
+
+int LightCount() { return (int)(g_lightPos.size() / 3); }
+bool GetLight(int i, float* pos3, float* col3) {
+    if (i < 0 || (size_t)(i * 3 + 2) >= g_lightPos.size()) return false;
+    if (pos3) memcpy(pos3, &g_lightPos[(size_t)i * 3], 3 * sizeof(float));
+    if (col3 && (size_t)(i * 3 + 2) < g_lightCol.size()) memcpy(col3, &g_lightCol[(size_t)i * 3], 3 * sizeof(float));
+    return true;
 }
 
 } // namespace cells

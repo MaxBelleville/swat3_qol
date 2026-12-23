@@ -22,9 +22,12 @@ cbuffer Frame : register(b0) {
     float4 g_grade;      // present grade: gamma, lift, gain, sharpen strength
     float4 g_tone;       // present tone: exposure, filmic curve on, lightmap smooth, lightmap blur
     float4 g_lm;         // lightmap: filmic tonemap strength
+    float4 g_post;       // bloom: threshold, knee, radius (upsample weight), strength (present add)
+    float4 g_lut;        // LUT grading: strength 0..1
 };
 Texture2D    g_t0 : register(t0);
 Texture2D    g_t1 : register(t1);
+Texture3D    g_t2 : register(t2);   // colour LUT (present grading)
 SamplerState g_smp0 : register(s0);
 SamplerState g_smp1 : register(s1);
 
@@ -306,9 +309,10 @@ float4 SharpenSample(Texture2D t, float2 uv) {
 }
 
 // ---- Tier 2 scene passes (fullscreen triangle via VSFullUV; separate PS entries) --------------
-// Bloom: conservative bright pass (smoothstep threshold - LDR 565-era images halo easily)
-// + separable 9-tap gaussian blur at half res. FXAA-style single-pass AA (directional edge
-// blend; no SMAA lookup tables): neighbours' luma range gates it, blend along the edge.
+// Bloom: Karis-averaged bright pass with a soft-knee threshold, then a 3-level downsample /
+// blur / upsample chain (1/2, 1/4, 1/8) so the halo is wide and smooth instead of a single
+// radius ring. FXAA-style single-pass AA (directional edge blend; no SMAA lookup tables):
+// neighbours' luma range gates it, blend along the edge.
 struct FullOut { float4 pos : SV_Position; float2 uv : TEXCOORD0; };
 FullOut VSFullUV(uint id : SV_VertexID) {
     float2 uv = float2((id << 1) & 2, id & 2);
@@ -317,10 +321,40 @@ FullOut VSFullUV(uint id : SV_VertexID) {
     o.uv = uv;
     return o;
 }
+static const float3 kBloomLuma = float3(0.299, 0.587, 0.114);
+// Karis average: weight each tap by 1/(1+luma) so a single ultra-bright pixel (specular
+// firefly) cannot dominate the downsample.
+float3 KarisAverage(Texture2D t, SamplerState s, float2 uv, float2 texel) {
+    float3 c0 = t.Sample(s, uv + texel * float2(-1, -1)).rgb;
+    float3 c1 = t.Sample(s, uv + texel * float2( 1, -1)).rgb;
+    float3 c2 = t.Sample(s, uv + texel * float2(-1,  1)).rgb;
+    float3 c3 = t.Sample(s, uv + texel * float2( 1,  1)).rgb;
+    float w0 = 1.0 / (1.0 + dot(c0, kBloomLuma));
+    float w1 = 1.0 / (1.0 + dot(c1, kBloomLuma));
+    float w2 = 1.0 / (1.0 + dot(c2, kBloomLuma));
+    float w3 = 1.0 / (1.0 + dot(c3, kBloomLuma));
+    return (c0 * w0 + c1 * w1 + c2 * w2 + c3 * w3) / (w0 + w1 + w2 + w3);
+}
 float4 BloomBrightPS(FullOut i) : SV_Target {
-    float3 c = g_t0.Sample(g_smp0, i.uv).rgb;
-    float lum = dot(c, float3(0.299, 0.587, 0.114));
-    return float4(c * smoothstep(0.40, 0.65, lum), 1.0);
+    float tw, th;
+    g_t0.GetDimensions(tw, th);
+    float3 c = KarisAverage(g_t0, g_smp0, i.uv, 1.0 / float2(tw, th));
+    float br = max(c.r, max(c.g, c.b));
+    float thr = g_post.x, knee = max(g_post.y, 1e-4);
+    float soft = saturate((br - thr + knee) / (2.0 * knee));
+    soft = soft * soft * knee;                              // quadratic knee (0 at thr-knee, knee at thr)
+    float contrib = max(soft, br - thr) / max(br, 1e-4);    // never negative, keeps the colour ratio
+    return float4(c * contrib, 1.0);
+}
+float4 BloomDownPS(FullOut i) : SV_Target {
+    float tw, th;
+    g_t0.GetDimensions(tw, th);
+    float2 texel = 1.0 / float2(tw, th);
+    float3 c = g_t0.Sample(g_smp0, i.uv + texel * float2(-0.5, -0.5)).rgb
+             + g_t0.Sample(g_smp0, i.uv + texel * float2( 0.5, -0.5)).rgb
+             + g_t0.Sample(g_smp0, i.uv + texel * float2(-0.5,  0.5)).rgb
+             + g_t0.Sample(g_smp0, i.uv + texel * float2( 0.5,  0.5)).rgb;
+    return float4(c * 0.25, 1.0);
 }
 float4 BloomBlurCommon(FullOut i, float2 dir) {
     float tw, th;
@@ -337,6 +371,12 @@ float4 BloomBlurCommon(FullOut i, float2 dir) {
 }
 float4 BloomBlurHPS(FullOut i) : SV_Target { return BloomBlurCommon(i, float2(1, 0)); }
 float4 BloomBlurVPS(FullOut i) : SV_Target { return BloomBlurCommon(i, float2(0, 1)); }
+// upsample combine: higher-res level (t0) + coarser level (t1, bilinear upscale) * radius
+float4 BloomUpPS(FullOut i) : SV_Target {
+    float3 hi = g_t0.Sample(g_smp0, i.uv).rgb;
+    float3 lo = g_t1.Sample(g_smp1, i.uv).rgb;
+    return float4(hi + lo * g_post.z, 1.0);
+}
 
 float4 FxaaPS(FullOut i) : SV_Target {
     float tw, th;
@@ -533,21 +573,14 @@ PSOut PSMain(VSOut i) {
         }
     }
 
-    // chromatic aberration (misc.z bit 2048): radial R/B split on the present quad
-    if (g_misc.z & 2048) {
-        float2 d = c0 - 0.5;
-        float2 off = d * dot(d, d) * 0.06;
-        cur.r = g_t0.Sample(g_smp0, c0 + off).r;
-        cur.b = g_t0.Sample(g_smp0, c0 - off).b;
-    }
-    // film grain (misc.z bit 4096): animated luma noise, seeded per frame
-    if (g_misc.z & 4096) {
-        float n = frac(sin(dot(i.pos.xy + g_lm.w, float2(12.9898, 78.233))) * 43758.5453);
-        cur.rgb = saturate(cur.rgb + (n - 0.5) * (3.0 / 255.0));
+    // 3D LUT grading (misc.z bit 16384): applied before the tone curve, mixed by strength
+    if (g_misc.z & 16384) {
+        float3 graded = g_t2.SampleLevel(g_smp1, saturate(cur.rgb), 0).rgb;
+        cur.rgb = lerp(cur.rgb, graded, g_lut.x);
     }
     // final-present grade/vignette (misc.z bits 16/32; present quad only - overlays use bit 2 only):
     // saturation + contrast, then a multiplicative vignette centred on the picture (c0 is quad UV)
-    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * 0.15);   // bloom add (scene only, before grade/UI composite)
+    if (g_misc.z & 64) cur.rgb = saturate(cur.rgb + g_t1.Sample(g_smp1, c0).rgb * g_post.w);   // bloom add (scene only, before grade/UI composite)
     if (g_misc.z & 16) {
         float3 g = cur.rgb * g_grade.z + g_grade.y;            // gain + lift
         float gam = g_grade.x > 0.05 ? g_grade.x : 1.0;
@@ -598,6 +631,18 @@ PSOut PSMain(VSOut i) {
         f = 1.0 - (1.0 - saturate(f)) * g_lm.z;   // [PostEffects] FogScale (1 = the game's fog, 0 = none)
         cur.rgb = lerp(g_fogColor.rgb, cur.rgb, saturate(f));
     }
+    // film grain (misc.z bit 4096) last, after tonemap/dither so grade and tone curve cannot
+    // crush it: animated noise, shadow-weighted; bit 8192 selects interleaved gradient noise
+    // (blue-noise-ish) instead of the white hash
+    if (g_misc.z & 4096) {
+        float sz = max(g_post.x, 1.0);
+        float2 gp = i.pos.xy / sz + g_lm.w * 37.0;   // per-frame seed: the pattern must move
+        float n = (g_misc.z & 8192) ? frac(52.9829189 * frac(dot(gp, float2(0.06711056, 0.00583715))))
+                                   : frac(sin(dot(gp, float2(12.9898, 78.233))) * 43758.5453);
+        float lum = dot(cur.rgb, float3(0.299, 0.587, 0.114));
+        float w = g_post.z > 0.5 ? saturate(1.0 - 0.8 * lum) : 1.0;   // more grain in the darks
+        cur.rgb = saturate(cur.rgb + (n - 0.5) * (g_post.y / 255.0) * w);
+    }
     PSOut o;
     o.c = cur;
     o.lin = i.lin;
@@ -610,8 +655,10 @@ PSOut PSMain(VSOut i) {
 // the solid 3D drawing) and the game's projection give each pixel's position in the room.
 static const char kAOSrc[] = R"HLSL(
 cbuffer AO : register(b0) {
-    float4 g_proj;   // focal length x, y and centre x, y, in render-target pixels
-    float4 g_par;    // radius (world units), strength, render-target width, height
+    float4 g_proj;   // focal length x, y and centre x, y, in full render-target pixels
+    float4 g_par;    // radius (world units), strength (-1 = distance debug view), full width, height
+    float4 g_par2;   // AO target width, height, step (full pixels per AO pixel), fade start distance
+    float4 g_par3;   // fade end distance (0 = no fade), shadow tint mix 0..1, unused, unused
 };
 Texture2D<float> g_t0 : register(t0);
 Texture2D<float> g_t1 : register(t1);
@@ -628,26 +675,27 @@ float Lin(int2 p) {
 }
 
 float PSAO(float4 sp : SV_Position) : SV_Target {
-    int2 ip = int2(sp.xy);
+    int step = max(int(g_par2.z + 0.5), 1);
+    int2 ip = int2(sp.xy) * step + step / 2;   // representative full-resolution pixel for this AO texel
     float d = Lin(ip);
     if (d <= 0.5) return 1;
     float2 c = float2(ip) + 0.5;
-    float3 P = ViewPos(c, d);
-    float dl = Lin(ip + int2(-1, 0)), dr = Lin(ip + int2(1, 0)), du = Lin(ip + int2(0, -1)), dd = Lin(ip + int2(0, 1));
+    float dl = Lin(ip + int2(-step, 0)), dr = Lin(ip + int2(step, 0)), du = Lin(ip + int2(0, -step)), dd = Lin(ip + int2(0, step));
     // A depth discontinuity on both sides of an axis means there is no surface to derive a
     // normal from (silhouettes, glass edges): leave the pixel unoccluded instead of guessing.
     if (abs(dl - d) > 0.25 * d && abs(dr - d) > 0.25 * d) return 1;
     if (abs(du - d) > 0.25 * d && abs(dd - d) > 0.25 * d) return 1;
+    float3 P = ViewPos(c, d);
     // surface direction from the neighbour on the same surface (the nearer one in distance)
-    float3 ex = (abs(dl - d) < abs(dr - d) && dl > 0.5) ? P - ViewPos(c + float2(-1, 0), dl) : ViewPos(c + float2(1, 0), dr) - P;
-    float3 ey = (abs(du - d) < abs(dd - d) && du > 0.5) ? P - ViewPos(c + float2(0, -1), du) : ViewPos(c + float2(0, 1), dd) - P;
+    float3 ex = (abs(dl - d) < abs(dr - d) && dl > 0.5) ? P - ViewPos(c - float2(step, 0), dl) : ViewPos(c + float2(step, 0), dr) - P;
+    float3 ey = (abs(du - d) < abs(dd - d) && du > 0.5) ? P - ViewPos(c - float2(0, step), du) : ViewPos(c + float2(0, step), dd) - P;
     float3 N = cross(ex, ey);
     if (dot(N, N) < 1e-12) return 1;
     N = normalize(N);
     if (dot(N, P) > 0) N = -N;               // facing the camera
     float rad = g_par.x;
     float rpx = min(rad * g_proj.x / d, g_par.z * 0.12);
-    if (rpx < 2) return 1;
+    if (rpx < 2.0 * step) return 1;   // the sampling radius is smaller than an AO texel: nothing to resolve
     // hemisphere kernel around the normal, rotated per pixel; samples projected back to the
     // screen and compared against the depth buffer (classic depth-reconstructed SSAO)
     float3 up = abs(N.y) < 0.9 ? float3(0, 1, 0) : float3(1, 0, 0);
@@ -674,38 +722,61 @@ float PSAO(float4 sp : SV_Position) : SV_Target {
         // (Counting any geometry within the radius over-darkens: a wall behind glass is not
         // occluding the open space in front of it.) Bias grows with distance against precision.
         if (dq > sp3.z - (0.5 + 0.02 * dq)) continue;
-        float3 Q = ViewPos(q, dq);
-        float vv = dot(Q - P, Q - P);
-        sum += saturate(1 - vv / (rad * rad));
+        float3 V = ViewPos(q, dq) - P;
+        float vv = dot(V, V);
+        // Horizon weighting: only occluder points above the tangent plane can block the
+        // hemisphere, and the steeper the occluder rises over this pixel the more it blocks.
+        // This concentrates the shading at contacts (base of a wall seen from a floor pixel
+        // right against it spans steep elevations) instead of spreading a uniform blob, and
+        // stops below-plane geometry (a lower ledge, the floor under a shelf edge) from
+        // falsely occluding the surface above it.
+        float elev = dot(V, N) / sqrt(max(vv, 1e-9));   // sine of the angle above the tangent plane
+        if (elev < -0.28) continue;
+        float hw = saturate(elev * 1.25 + 0.35);
+        sum += saturate(1 - vv / (rad * rad)) * hw;
     }
     if (valid == 0) return 1;                // no usable samples (all behind geometry / off screen)
+    // distance fade: distant geometry has poor depth precision and the radius covers few
+    // pixels, so fade the strength out between the configured distances (end 0 = no fade)
+    float fade = 1;
+    if (g_par3.x > 0) fade = 1 - smoothstep(g_par2.w, max(g_par3.x, g_par2.w + 1.0), d);
     // Normalise by the kernel size, not the valid count: with fewer usable samples the
     // per-sample average would be amplified (dark patches). Strength then behaves like the
     // original pass.
-    return saturate(1 - g_par.y * 3.0 * sum / 12.0);
+    return saturate(1 - g_par.y * fade * 3.0 * sum / 12.0);
 }
 
 // Smooths the speckle of PSAO without spreading it across edges (gaussian-weighted,
-// depth-bilateral 5x5), then darkens the picture by it
+// depth-bilateral gather over the AO texture - 5x5 AO texels, so half resolution doubles
+// the smoothing radius), then returns the colour multiplier the scene is multiplied by:
+// deep occlusion keeps a cool ambient tint instead of going neutral grey
 float4 PSAOApply(float4 sp : SV_Position) : SV_Target {
     int2 ip = int2(sp.xy);
     float d = g_t1.Load(int3(ip, 0));
     if (g_par.y < 0)   // debug view 2: distances (red = nearer surface)
         return float4(saturate(d / 1000.0), 0, 0, 1);
     if (d <= 0.5) return 1;
+    int step = max(int(g_par2.z + 0.5), 1);
+    int2 base = ip / step;
+    int2 aoMax = int2(g_par2.x - 1, g_par2.y - 1);
+    int2 fullMax = int2(g_par.z - 1, g_par.w - 1);
     float sum = 0, wsum = 0;
     [unroll] for (int y = -2; y <= 2; y++)
         [unroll] for (int x = -2; x <= 2; x++) {
-            int2 q = ip + int2(x, y);
-            q = clamp(q, int2(0, 0), int2(g_par.z - 1, g_par.w - 1));
-            float dq = g_t1.Load(int3(q, 0));
+            int2 aq = clamp(base + int2(x, y), int2(0, 0), aoMax);
+            int2 fp = clamp(aq * step + step / 2, int2(0, 0), fullMax);   // the tap's full-res centre
+            float dq = g_t1.Load(int3(fp, 0));
             float g = exp(-(x * x + y * y) / 4.0);
             float w = dq > 0.5 ? g * saturate(1 - abs(dq - d) / (0.05 * d + 1)) : 0;
-            sum += g_t0.Load(int3(q, 0)) * w;
+            sum += g_t0.Load(int3(aq, 0)) * w;
             wsum += w;
         }
     float ao = wsum > 0 ? sum / wsum : 1;
-    return float4(ao, ao, ao, 1);
+    // colour-aware composite: multiplier = lerp(shadow ambient, white, ao). With tint 0 the
+    // shadow ambient is black and this is the old neutral multiply back again.
+    float3 shadow = float3(0.30, 0.42, 0.65) * saturate(g_par3.y);
+    float3 m = shadow + (float3(1, 1, 1) - shadow) * ao;
+    return float4(m, 1);
 }
 )HLSL";
 // SMAA 1x (Subpixel Morphological Antialiasing) - MIT-licensed reference implementation

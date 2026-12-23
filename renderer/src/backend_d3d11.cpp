@@ -15,6 +15,7 @@
 #include "shader_src.h"
 #include "smaa_luts.h"
 #include "shader_blob.h"
+#include "lut.h"
 
 namespace be {
 
@@ -68,17 +69,26 @@ static bool g_aoOk;                              // everything for ambient occlu
 static bool g_depthOk;                           // the distance buffer exists (AO or god rays)
 static ID3D11Texture2D* g_lin; static ID3D11RenderTargetView* g_linRTV; static ID3D11ShaderResourceView* g_linSRV;
 static ID3D11Texture2D* g_aoT; static ID3D11RenderTargetView* g_aoRTV; static ID3D11ShaderResourceView* g_aoSRV;
+static int g_aoW, g_aoH;                             // AO target size (half resolution when AOHalfRes=1)
 static ID3D11VertexShader* g_vsFull; static ID3D11PixelShader* g_psAO; static ID3D11PixelShader* g_psAOApply;
 // Tier 2 scene post passes (compiled from shader_src.h when built-in shaders are off)
 static ID3D11VertexShader* g_vsTier2;
-static ID3D11PixelShader* g_psBright, *g_psBlurH, *g_psBlurV, *g_psFxaa;
+static ID3D11PixelShader* g_psBright, *g_psBlurH, *g_psBlurV, *g_psDown, *g_psUp, *g_psFxaa;
 static ID3D11Texture2D* g_bBrightTex, *g_bBlurATex, *g_bBlurBTex;
 static ID3D11RenderTargetView* g_bBrightRTV, *g_bBlurARTV, *g_bBlurBRTV;
 static ID3D11ShaderResourceView* g_bBrightSRV, *g_bBlurASRV, *g_bBlurBSRV;
+// coarser bloom levels: [0] = blur accumulation, [1] = horizontal blur scratch
+static ID3D11Texture2D* g_bL1Tex[2], *g_bL2Tex[2];
+static ID3D11RenderTargetView* g_bL1RTV[2], *g_bL2RTV[2];
+static ID3D11ShaderResourceView* g_bL1SRV[2], *g_bL2SRV[2];
 static ID3D11Texture2D* g_fxTex;
 static ID3D11RenderTargetView* g_fxRTV;
 static ID3D11ShaderResourceView* g_fxSRV;
-static int g_bloomW, g_bloomH;
+static int g_bloomW, g_bloomH, g_bloom1W, g_bloom1H, g_bloom2W, g_bloom2H;
+// colour LUT for the present grading (created once; resolution independent)
+static ID3D11Texture3D* g_lutTex;
+static ID3D11ShaderResourceView* g_lutSRV;
+static bool LutActive() { return g_lutSRV && g_cfg.lutStrength > 0; }
 // SMAA (Tier 2 antialiasing): edge and blending-weight intermediates at render resolution,
 // the area/search lookup tables, and one constant buffer with the inverse viewport size.
 static ID3D11PixelShader *g_psSmaaEdge, *g_psSmaaBlend, *g_psSmaaNeighbor;
@@ -97,7 +107,7 @@ static int g_traceRuns;
 void SetDrawTrace(bool on) { g_traceDraws = on; g_traceLen = 0; g_traceRuns = 0; g_traceLast[0] = 0; if (on) Log("draw trace: recording the next frame"); }
 void SetEffectsActive(bool on) { g_fxActive = on; }
 static bool FxaaActive() { return g_fxActive && g_cfg.fxaa && g_vsTier2 && g_psFxaa && g_fxRTV && g_cfg.renderScale >= 100; }
-static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_bBlurBRTV; }
+static bool BloomActive() { return g_fxActive && g_cfg.bloom && g_vsTier2 && g_psBright && g_psBlurH && g_psBlurV && g_psDown && g_psUp && g_bBlurBRTV && g_bL1RTV[1] && g_bL2RTV[0]; }
 static bool SmaaActive() { return g_fxActive && g_cfg.smaa && g_vsTier2 && g_psSmaaEdge && g_psSmaaBlend && g_psSmaaNeighbor && g_smaaEdgeRTV && g_smaaWeightRTV && g_smaaAreaSRV && g_smaaSearchSRV && g_fxRTV && g_cfg.renderScale >= 100; }
 bool BloomActiveNow() { return BloomActive(); }
 bool FxaaActiveNow() { return FxaaActive(); }
@@ -144,13 +154,15 @@ struct CB {                                       // must match cbuffer Frame in
     float grade[4];
     float tone[4];
     float lm[4];
+    float post[4];
+    float lut[4];
 };
-struct Smp { uint8_t addrU, addrV, filter, aniso; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
+struct Smp { uint8_t addrU, addrV, filter, aniso; float bias; };   // filter: 0 point, 1 linear, 2 linear+mips, 3 aniso
 struct Pipe {
     uint8_t blend, src, dst, zenable, zwrite, zfunc, cull, fill, uiAlpha; int bias;
     Smp smp[2];
     CB cb;
-    ID3D11ShaderResourceView* srv[2];
+    ID3D11ShaderResourceView* srv[3];
 };
 
 template <class K, class V> struct Cache {
@@ -242,7 +254,7 @@ static ID3D11SamplerState* GetSampler(Smp k) {
     auto addr = [](uint8_t a) { return a >= 1 && a <= 4 ? (D3D11_TEXTURE_ADDRESS_MODE)a : D3D11_TEXTURE_ADDRESS_WRAP; };
     d.AddressU = addr(k.addrU); d.AddressV = addr(k.addrV); d.AddressW = D3D11_TEXTURE_ADDRESS_CLAMP;
     d.MaxAnisotropy = k.filter == 3 ? k.aniso : 1;
-    d.MipLODBias = g_cfg.mipBias;   // negative = sharper (uses nearer mips), positive = softer
+    d.MipLODBias = k.bias;   // per-class bias (small textures / lightmaps can differ from the global)
     d.ComparisonFunc = D3D11_COMPARISON_NEVER;
     d.MinLOD = 0; d.MaxLOD = g_cfg.forceMip0 ? 0 : (k.filter >= 2 ? D3D11_FLOAT32_MAX : 0);
     ID3D11SamplerState* s = nullptr;
@@ -259,22 +271,34 @@ static void ApplyViewport(double x, double y, double w, double h) {
     g_ctx->RSSetViewports(1, &v);
 }
 
-// Which AO distance buffer this draw writes: 2 = main (opaque), 4 = main
-// (world-like transparent), 3 = UI, 0 = none. Shared with the draw trace.
-// Camera-facing/additive billboards (glows, flashes) are excluded: they are 2D
-// quads in the world and would punch square holes into AO.
+// Which AO distance buffer this draw writes: 2 = opaque-class, 4 = transparent-class
+// (both replace-write the distance target; the class only records how the draw was tagged),
+// 3 = UI, 0 = none. Shared with the draw trace. The game gives us no draw-group tag, so
+// classification is by draw state, in order:
+//   - depth-tested (zenable/zwrite set, func not ALWAYS): fills, clears and other
+//     always-pass quads never count - their distance would corrupt the buffer.
+//   - opaque-class: replace blending (blend off, or ONE/ZERO) with a depth test, or any
+//     alpha-tested/colour-keyed draw (the shader discard keeps holes out of both targets).
+//     Depth-write is NOT required: opaque meshes outside the solid group (zwrite off, or
+//     zwrite-only which GetDepth tests LESS_EQUAL) count too, still depth-tested against
+//     nearer geometry.
+//   - transparent-class: remaining alpha-blended world draws (doors, glass), only when
+//     AOTransparentDepth is on. Additive glows/flashes stay out (square-hole hazard).
 static uint8_t AODistanceClass(const Pipe& p, bool* linOut) {
-    bool lin = g_depthOk && p.zenable && p.zwrite && !p.blend;
-    if (linOut) *linOut = lin;
-    if (p.uiAlpha) return 3;
-    if (lin) return 2;
-    bool additive = p.src == D3DBLEND_ONE && p.dst == D3DBLEND_ONE;
-    // Alpha-style blending only (doors, glass, decals): shadows (ZERO/SRCCOLOR)
-    // and overwrite quads stay out.
-    bool alphaStyle = (p.src == D3DBLEND_SRCALPHA && p.dst == D3DBLEND_INVSRCALPHA) ||
-                      (p.src == D3DBLEND_ONE && p.dst == D3DBLEND_INVSRCALPHA);
-    bool worldish = p.zenable && !additive && alphaStyle;
-    return (worldish && g_cfg.aoTransparentDepth) ? 4 : 0;
+    uint8_t cls = 0;
+    if (p.uiAlpha) cls = 3;
+    else {
+        bool ztest = (p.zenable || p.zwrite) && p.zfunc != D3DCMP_ALWAYS;
+        bool replace = !p.blend || (p.src == D3DBLEND_ONE && p.dst == D3DBLEND_ZERO);
+        bool alphaTested = p.cb.misc[0] != 0;
+        bool additive = p.src == D3DBLEND_ONE && p.dst == D3DBLEND_ONE;
+        bool alphaStyle = (p.src == D3DBLEND_SRCALPHA && p.dst == D3DBLEND_INVSRCALPHA) ||
+                          (p.src == D3DBLEND_ONE && p.dst == D3DBLEND_INVSRCALPHA);
+        if (ztest && p.fill != D3DFILL_WIREFRAME && (replace || alphaTested)) cls = 2;
+        else if (ztest && p.fill != D3DFILL_WIREFRAME && !additive && alphaStyle && g_cfg.aoTransparentDepth) cls = 4;
+    }
+    if (linOut) *linOut = g_depthOk && (cls == 2 || cls == 4);   // the distance buffer got content
+    return cls;
 }
 
 // Skip redundant state binds between consecutive draws: the game submits many
@@ -284,7 +308,7 @@ struct DrawStateCache {
     bool haveBk = false, haveDk = false, haveRk = false;
     BlendKey bk; DepthKey dk; RastKey rk;
     ID3D11SamplerState* smp[2] = {};
-    ID3D11ShaderResourceView* srv[2] = {};
+    ID3D11ShaderResourceView* srv[3] = {};
 };
 static DrawStateCache g_dsc;
 static void ResetDrawStateCache() { g_dsc = DrawStateCache(); }
@@ -294,7 +318,7 @@ static void Apply(const Pipe& p) {
     uint8_t pm = AODistanceClass(p, &lin);
     if (lin) g_aoDepth = true;
     BlendKey bk = {p.blend, p.src, p.dst, pm};
-    if (g_cfg.debug && p.zenable && !lin) {   // identify transparent 3D draw states (once each)
+    if (g_cfg.debug && p.zenable && pm != 2) {   // identify non-opaque-class 3D draw states (once each)
         static uint32_t seen[64]; static int nSeen;
         uint32_t key = ((uint32_t)pm << 28) | ((uint32_t)p.src << 20) | ((uint32_t)p.dst << 12) |
                        ((uint32_t)p.cull << 8) | ((uint32_t)p.blend << 4) | (uint32_t)p.zwrite;
@@ -325,9 +349,9 @@ static void Apply(const Pipe& p) {
         g_ctx->PSSetSamplers(0, 2, ss);
         g_dsc.smp[0] = ss[0]; g_dsc.smp[1] = ss[1];
     }
-    if (p.srv[0] != g_dsc.srv[0] || p.srv[1] != g_dsc.srv[1]) {
-        g_ctx->PSSetShaderResources(0, 2, p.srv);
-        g_dsc.srv[0] = p.srv[0]; g_dsc.srv[1] = p.srv[1];
+    if (p.srv[0] != g_dsc.srv[0] || p.srv[1] != g_dsc.srv[1] || p.srv[2] != g_dsc.srv[2]) {
+        g_ctx->PSSetShaderResources(0, 3, p.srv);
+        g_dsc.srv[0] = p.srv[0]; g_dsc.srv[1] = p.srv[1]; g_dsc.srv[2] = p.srv[2];
     }
     if (!g_cbValid || memcmp(&g_lastCB, &p.cb, sizeof(CB))) {
         g_ctx->UpdateSubresource(g_cb, 0, nullptr, &p.cb, 0, 0);
@@ -337,9 +361,14 @@ static void Apply(const Pipe& p) {
 
 static ID3D11ShaderResourceView* g_white;          // 1x1 opaque white for stages without a texture
 
-static Smp StageSampler(const Stage& s) {
+static Smp StageSampler(const Stage& s, int stageIdx) {
     Smp k = {};
     k.addrU = (uint8_t)s.addrU; k.addrV = (uint8_t)s.addrV;
+    // per-class LOD bias: lightmaps (stage 1) and small stage-0 textures (decals, sprites -
+    // the ones that visibly smear at distance) can sharpen independently of the global bias
+    k.bias = g_cfg.mipBias;
+    if (stageIdx == 1) k.bias = g_cfg.mipBiasLightmap;
+    else if (s.tex && (s.tex->w > s.tex->h ? s.tex->w : s.tex->h) <= 128) k.bias = g_cfg.mipBiasSmall;
     bool linear = s.mag != D3DTFG_POINT || s.min != D3DTFN_POINT;
     bool mips = s.tex && s.tex->mips && (s.mip != D3DTFP_NONE || g_cfg.mipmaps);
     k.filter = g_cfg.forcePoint ? 0 : (!linear ? 0 : mips ? 2 : 1);   // ForcePointFilter: nearest, no averaging at all
@@ -376,7 +405,7 @@ static void GamePipe(Pipe& p) {    const GameState& g = g_gs;
         sa[i][0] = (int)a[0]; sa[i][1] = (int)a[1]; sa[i][2] = (int)a[2]; sa[i][3] = (int)a[3];
         sb[i][0] = (int)b[0]; sb[i][1] = (int)b[1]; sb[i][2] = (int)(s.texcoord & 0xffff); sb[i][3] = 0;
         p.srv[i] = s.tex ? s.tex->srv : g_white;
-        p.smp[i] = StageSampler(s);
+        p.smp[i] = StageSampler(s, i);
         if (s.tex && s.keyed && (i == 0 || s.colorop != D3DTOP_DISABLE)) keyedTex = true;
     }
     if (g.st[0].colorop == D3DTOP_DISABLE) c.s1[0] = D3DTOP_DISABLE;
@@ -478,6 +507,7 @@ static void Pipe2D(Pipe& p, Tex* t, bool blend, bool keyed, bool smooth) {
     c.misc[0] = keyed ? D3DCMP_GREATER : 0; c.fogParams[3] = 0;
     p.srv[0] = t ? t->srv : g_white; p.srv[1] = g_white;
     p.smp[0].addrU = p.smp[0].addrV = D3DTADDRESS_CLAMP; p.smp[0].filter = smooth ? 1 : 0;
+    p.smp[0].bias = g_cfg.mipBias;   // 2D/present pipes keep the global bias (only game stages get per-class)
     p.smp[1] = p.smp[0];
 }
 
@@ -773,6 +803,14 @@ static void ReleaseTargets() {
     if (g_bBlurBSRV) { g_bBlurBSRV->Release(); g_bBlurBSRV = nullptr; }
     if (g_bBlurBRTV) { g_bBlurBRTV->Release(); g_bBlurBRTV = nullptr; }
     if (g_bBlurBTex) { g_bBlurBTex->Release(); g_bBlurBTex = nullptr; }
+    for (int i = 0; i < 2; i++) {
+        if (g_bL1SRV[i]) { g_bL1SRV[i]->Release(); g_bL1SRV[i] = nullptr; }
+        if (g_bL1RTV[i]) { g_bL1RTV[i]->Release(); g_bL1RTV[i] = nullptr; }
+        if (g_bL1Tex[i]) { g_bL1Tex[i]->Release(); g_bL1Tex[i] = nullptr; }
+        if (g_bL2SRV[i]) { g_bL2SRV[i]->Release(); g_bL2SRV[i] = nullptr; }
+        if (g_bL2RTV[i]) { g_bL2RTV[i]->Release(); g_bL2RTV[i] = nullptr; }
+        if (g_bL2Tex[i]) { g_bL2Tex[i]->Release(); g_bL2Tex[i] = nullptr; }
+    }
     if (g_staging) { g_staging->Release(); g_staging = nullptr; }
     if (g_smaaEdgeSRV) { g_smaaEdgeSRV->Release(); g_smaaEdgeSRV = nullptr; }
     if (g_smaaEdgeRTV) { g_smaaEdgeRTV->Release(); g_smaaEdgeRTV = nullptr; }
@@ -788,7 +826,7 @@ static void ReleaseTargets() {
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
     if (g_lin) { g_lin->Release(); g_lin = nullptr; }
     if (g_aoT) { g_aoT->Release(); g_aoT = nullptr; }
-    g_aoOk = false; g_depthOk = false;
+    g_aoOk = false; g_depthOk = false; g_aoW = g_aoH = 0;
     RingRelease();
 }
 
@@ -821,6 +859,10 @@ static void CreateAOTargets() {
     g_ctx->ClearRenderTargetView(g_linRTV, zero);
     g_depthOk = true;
     if (!g_cfg.ambientOcclusion || !g_psAO) return;   // god rays need only the depth buffer
+    g_aoW = g_cfg.aoHalfRes ? (g_rtW + 1) / 2 : g_rtW;
+    g_aoH = g_cfg.aoHalfRes ? (g_rtH + 1) / 2 : g_rtH;
+    if (g_aoW < 1) g_aoW = 1; if (g_aoH < 1) g_aoH = 1;
+    d.Width = (UINT)g_aoW; d.Height = (UINT)g_aoH;
     d.Format = DXGI_FORMAT_R8_UNORM;
     if (FAILED(g_dev->CreateTexture2D(&d, nullptr, &g_aoT)) || FAILED(g_dev->CreateRenderTargetView(g_aoT, nullptr, &g_aoRTV)) ||
         FAILED(g_dev->CreateShaderResourceView(g_aoT, nullptr, &g_aoSRV))) { Log("ambient occlusion: buffer failed - off"); return; }
@@ -841,8 +883,31 @@ static bool MakeRT(int w, int h, ID3D11Texture2D** tex, ID3D11RenderTargetView**
     return ok;
 }
 
-static bool CreateTargets() {
-    ReleaseTargets();
+static void CreateLut() {
+    if (g_lutSRV || !g_dev) return;
+    int n = 0;
+    uint8_t* data = nullptr;
+    if (g_cfg.lutFile[0]) data = LutLoadCube(g_cfg.lutFile, &n);
+    if (!data && g_cfg.lutPreset > 0) data = LutPresetData(g_cfg.lutPreset, &n);
+    if (!data || n < 2) { delete[] data; return; }
+    D3D11_TEXTURE3D_DESC d = {};
+    d.Width = d.Height = d.Depth = (UINT)n;
+    d.MipLevels = 1;
+    d.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    d.Usage = D3D11_USAGE_IMMUTABLE;
+    d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+    D3D11_SUBRESOURCE_DATA sd = {data, (UINT)n * 4, (UINT)n * n * 4};
+    HRESULT hr = g_dev->CreateTexture3D(&d, &sd, &g_lutTex);
+    if (SUCCEEDED(hr)) hr = g_dev->CreateShaderResourceView(g_lutTex, nullptr, &g_lutSRV);
+    delete[] data;
+    if (FAILED(hr)) {
+        Log("LUT upload failed %08lx - LUT grading off", hr);
+        if (g_lutSRV) { g_lutSRV->Release(); g_lutSRV = nullptr; }
+        if (g_lutTex) { g_lutTex->Release(); g_lutTex = nullptr; }
+    } else Log("LUT grading active (%d^3, strength %d%%)", n, g_cfg.lutStrength);
+}
+
+static bool CreateTargets() {    ReleaseTargets();
     ComputeMapping();
     D3D11_TEXTURE2D_DESC d = {};
     d.Width = g_rtW; d.Height = g_rtH; d.MipLevels = 1; d.ArraySize = 1;
@@ -916,12 +981,20 @@ static bool CreateTargets() {
             if (FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_smaaCB))) Log("smaa constant buffer failed");
         }
     }
-    if (g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV) {
+    if (g_cfg.bloom && g_psBright && g_psBlurH && g_psBlurV && g_psDown && g_psUp) {
         g_bloomW = (g_rtW + 1) / 2; g_bloomH = (g_rtH + 1) / 2;
+        g_bloom1W = (g_rtW + 3) / 4; g_bloom1H = (g_rtH + 3) / 4;
+        g_bloom2W = (g_rtW + 7) / 8; g_bloom2H = (g_rtH + 7) / 8;
         if (g_bloomW < 1) g_bloomW = 1; if (g_bloomH < 1) g_bloomH = 1;
-        if (!MakeRT(g_bloomW, g_bloomH, &g_bBrightTex, &g_bBrightRTV, &g_bBrightSRV) ||
-            !MakeRT(g_bloomW, g_bloomH, &g_bBlurATex, &g_bBlurARTV, &g_bBlurASRV) ||
-            !MakeRT(g_bloomW, g_bloomH, &g_bBlurBTex, &g_bBlurBRTV, &g_bBlurBSRV)) {
+        if (g_bloom1W < 1) g_bloom1W = 1; if (g_bloom1H < 1) g_bloom1H = 1;
+        if (g_bloom2W < 1) g_bloom2W = 1; if (g_bloom2H < 1) g_bloom2H = 1;
+        bool ok = MakeRT(g_bloomW, g_bloomH, &g_bBrightTex, &g_bBrightRTV, &g_bBrightSRV) &&
+                  MakeRT(g_bloomW, g_bloomH, &g_bBlurATex, &g_bBlurARTV, &g_bBlurASRV) &&
+                  MakeRT(g_bloomW, g_bloomH, &g_bBlurBTex, &g_bBlurBRTV, &g_bBlurBSRV);
+        for (int i = 0; i < 2 && ok; i++)
+            ok = MakeRT(g_bloom1W, g_bloom1H, &g_bL1Tex[i], &g_bL1RTV[i], &g_bL1SRV[i]) &&
+                 MakeRT(g_bloom2W, g_bloom2H, &g_bL2Tex[i], &g_bL2RTV[i], &g_bL2SRV[i]);
+        if (!ok) {
             Log("bloom render targets failed - bloom off");
             if (g_bBrightSRV) { g_bBrightSRV->Release(); g_bBrightSRV = nullptr; }
             if (g_bBrightRTV) { g_bBrightRTV->Release(); g_bBrightRTV = nullptr; }
@@ -929,6 +1002,17 @@ static bool CreateTargets() {
             if (g_bBlurASRV) { g_bBlurASRV->Release(); g_bBlurASRV = nullptr; }
             if (g_bBlurARTV) { g_bBlurARTV->Release(); g_bBlurARTV = nullptr; }
             if (g_bBlurATex) { g_bBlurATex->Release(); g_bBlurATex = nullptr; }
+            if (g_bBlurBSRV) { g_bBlurBSRV->Release(); g_bBlurBSRV = nullptr; }
+            if (g_bBlurBRTV) { g_bBlurBRTV->Release(); g_bBlurBRTV = nullptr; }
+            if (g_bBlurBTex) { g_bBlurBTex->Release(); g_bBlurBTex = nullptr; }
+            for (int i = 0; i < 2; i++) {
+                if (g_bL1SRV[i]) { g_bL1SRV[i]->Release(); g_bL1SRV[i] = nullptr; }
+                if (g_bL1RTV[i]) { g_bL1RTV[i]->Release(); g_bL1RTV[i] = nullptr; }
+                if (g_bL1Tex[i]) { g_bL1Tex[i]->Release(); g_bL1Tex[i] = nullptr; }
+                if (g_bL2SRV[i]) { g_bL2SRV[i]->Release(); g_bL2SRV[i] = nullptr; }
+                if (g_bL2RTV[i]) { g_bL2RTV[i]->Release(); g_bL2RTV[i] = nullptr; }
+                if (g_bL2Tex[i]) { g_bL2Tex[i]->Release(); g_bL2Tex[i] = nullptr; }
+            }
         }
     }
     float black[4] = {0, 0, 0, 1};
@@ -984,12 +1068,12 @@ static bool LoadShaders() {
                 }
                 for (auto x : b) if (x) x->Release();
                 if (!ok) g_psAO = nullptr;
-                D3D11_BUFFER_DESC cbd = {32, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
+                D3D11_BUFFER_DESC cbd = {64, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
                 if (g_psAO && FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_aoCB))) g_psAO = nullptr;
             }
             if (g_compiled && (g_cfg.bloom || g_cfg.fxaa)) {
                 struct T2E { const char* entry; ID3D11PixelShader** out; };
-                T2E es[] = {{"BloomBrightPS", &g_psBright}, {"BloomBlurHPS", &g_psBlurH}, {"BloomBlurVPS", &g_psBlurV}, {"FxaaPS", &g_psFxaa}};
+                T2E es[] = {{"BloomBrightPS", &g_psBright}, {"BloomBlurHPS", &g_psBlurH}, {"BloomBlurVPS", &g_psBlurV}, {"BloomDownPS", &g_psDown}, {"BloomUpPS", &g_psUp}, {"FxaaPS", &g_psFxaa}};
                 for (auto& e : es) {
                     ID3DBlob* b = nullptr; ID3DBlob* e2 = nullptr;
                     if (FAILED(compile(kShaderSrc, sizeof(kShaderSrc) - 1, "swat3d11", nullptr, nullptr, e.entry, "ps_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &b, &e2))) {
@@ -1046,7 +1130,8 @@ static bool LoadShaders() {
     Log("shaders ready (%s)", how);
     if (g_cfg.ambientOcclusion) {
         if (!g_compiled) Log("ambient occlusion: needs d3dcompiler_47.dll (and BuiltinShaders=0) - off");
-        else if (g_psAO) Log("ambient occlusion: on (strength %d%%, radius %d%s)", g_cfg.aoStrength, g_cfg.aoRadius,
+        else if (g_psAO) Log("ambient occlusion: on (strength %d%%, radius %d, half-res %d, fade %d-%d, shadow tint %d%%%s)", g_cfg.aoStrength, g_cfg.aoRadius, g_cfg.aoHalfRes,
+                             g_cfg.aoFadeStart, g_cfg.aoFadeEnd, g_cfg.aoShadowTint,
                              g_cfg.aoView ? ", SHOWING ONLY THE SHADING" : "");
     }
     return true;
@@ -1152,6 +1237,7 @@ static bool InitDevice() {
     }
     Log("Direct3D 11 device created (feature level %x.%x, %s presentation), output %dx%d, vsync %d, msaa %d",
         (got >> 12) & 15, (got >> 8) & 15, how, g_outW, g_outH, g_cfg.vsync, g_msaa);
+    CreateLut();
     return CreateTargets();
 }
 
@@ -1241,7 +1327,7 @@ void TexDestroy(Tex* t) {
     LOCKED;
     if (!t) return;
     for (int i = 0; i < 2; i++) if (g_gs.st[i].tex == t) g_gs.st[i].tex = nullptr;
-    if (g_ctx) { ID3D11ShaderResourceView* none[2] = {}; g_ctx->PSSetShaderResources(0, 2, none); }
+    if (g_ctx) { ID3D11ShaderResourceView* none[3] = {}; g_ctx->PSSetShaderResources(0, 3, none); }
     if (t->srv) t->srv->Release();
     if (t->tex) t->tex->Release();
     delete t;
@@ -1501,10 +1587,12 @@ bool ReadBack(const RECT& r, uint32_t* out, int pitch, bool recentOk) {
 }
 
 // ---- overlay (QoL text and menus, drawn at output resolution) ----------------------------------
-struct OvQuad { Tex* t; int x, y, w, h; };
+struct OvQuad { Tex* t; int x, y, w, h; uint32_t color; float ca, sa; };
 static Vec<OvQuad> g_ov;
 void OverlayClear() { LOCKED; g_ov.clear(); }
-void OverlayAdd(Tex* t, int x, int y, int w, int h) { LOCKED; if (t) g_ov.push({t, x, y, w, h}); }
+void OverlayAdd(Tex* t, int x, int y, int w, int h) { OverlayAddColor(t, x, y, w, h, 0xffffffff); }
+void OverlayAddColor(Tex* t, int x, int y, int w, int h, uint32_t argb) { LOCKED; if (t) g_ov.push({t, x, y, w, h, argb, 1.f, 0.f}); }
+void OverlayAddQuad(Tex* t, int x, int y, int w, int h, float ca, float sa, uint32_t argb) { LOCKED; if (t) g_ov.push({t, x, y, w, h, argb, ca, sa}); }
 void SetPresentCallback(void (*fn)()) { g_presentCb = fn; }
 
 // ---- present -----------------------------------------------------------------------------------
@@ -1524,12 +1612,15 @@ static void ResizeIfNeeded() {
 
 // One fullscreen scene pass into rtv (VSFullUV triangle + custom PS, AO-style direct Draw;
 // Draw()/BindGeometry would reset the pixel shader to PSMain)
-static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h) {
+static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11ShaderResourceView* src, int w, int h,
+                    float a = 0, float b = 0, float c = 0, ID3D11ShaderResourceView* src2 = nullptr) {
     // Unbind the previous target first: the source is usually that target's texture, and
     // D3D11 would silently unbind the SRV if it were still bound as an RTV.
     g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
     Pipe p; Pipe2D(p, nullptr, false, false, true);
     p.srv[0] = src;
+    p.srv[1] = src2 ? src2 : g_white;
+    p.cb.post[0] = a; p.cb.post[1] = b; p.cb.post[2] = c;
     Apply(p);
     g_ctx->IASetInputLayout(nullptr);
     g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -1582,9 +1673,15 @@ void Present() {
         sceneSRV = g_fxSRV;
     } else if (FxaaActive()) { RunPass(g_psFxaa, g_fxRTV, g_rtSRV, g_rtW, g_rtH); sceneSRV = g_fxSRV; }
     if (BloomActive()) {
-        RunPass(g_psBright, g_bBrightRTV, sceneSRV, g_bloomW, g_bloomH);
-        RunPass(g_psBlurH, g_bBlurARTV, g_bBrightSRV, g_bloomW, g_bloomH);
-        RunPass(g_psBlurV, g_bBlurBRTV, g_bBlurASRV, g_bloomW, g_bloomH);
+        RunPass(g_psBright, g_bBrightRTV, sceneSRV, g_bloomW, g_bloomH, g_cfg.bloomThreshold, g_cfg.bloomKnee);
+        RunPass(g_psDown, g_bL1RTV[0], g_bBrightSRV, g_bloom1W, g_bloom1H);
+        RunPass(g_psBlurH, g_bL1RTV[1], g_bL1SRV[0], g_bloom1W, g_bloom1H);
+        RunPass(g_psBlurV, g_bL1RTV[0], g_bL1SRV[1], g_bloom1W, g_bloom1H);
+        RunPass(g_psDown, g_bL2RTV[0], g_bL1SRV[0], g_bloom2W, g_bloom2H);
+        RunPass(g_psBlurH, g_bL2RTV[1], g_bL2SRV[0], g_bloom2W, g_bloom2H);
+        RunPass(g_psBlurV, g_bL2RTV[0], g_bL2SRV[1], g_bloom2W, g_bloom2H);
+        RunPass(g_psUp, g_bL1RTV[1], g_bL1SRV[0], g_bloom1W, g_bloom1H, 0, 0, g_cfg.bloomRadius, g_bL2SRV[0]);
+        RunPass(g_psUp, g_bBlurBRTV, g_bBrightSRV, g_bloomW, g_bloomH, 0, 0, g_cfg.bloomRadius, g_bL1SRV[1]);
     }
 
     // the game's picture onto the swap chain, centred, with black bars
@@ -1595,17 +1692,27 @@ void Present() {
     g_ctx->RSSetViewports(1, &v);
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
-    // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add (see PSMain)
+    // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add, 4096 grain, 8192 gradient
+    // noise, 16384 LUT grading (see PSMain)
     p.cb.misc[2] = (g_fxActive && g_cfg.dither ? 2 : 0) | (g_cfg.renderScale < 100 ? 4 : (g_fxActive && g_cfg.sharpen ? 8 : 0)) |
                     (g_fxActive && g_cfg.colorGrade ? 16 : 0) | (g_fxActive && g_cfg.vignette ? 32 : 0) | (BloomActive() ? 64 : 0) |
-                    (g_fxActive && g_cfg.chromaticAberration ? 2048 : 0) | (g_fxActive && g_cfg.filmGrain ? 4096 : 0) |
+                    (g_fxActive && g_cfg.filmGrain ? 4096 : 0) | (g_fxActive && g_cfg.filmGrain && g_cfg.grainNoise ? 8192 : 0) |
+                    (LutActive() ? 16384 : 0) |
                     (g_cfg.bloomView > 0 && BloomActive() ? 128 : 0) | (g_cfg.renderScale > 100 ? 512 : 0);
     p.srv[0] = sceneSRV;
+    if (LutActive()) { p.srv[2] = g_lutSRV; p.smp[1].filter = 1; }   // trilinear LUT lookup
+    p.cb.lut[0] = g_cfg.lutStrength / 100.f;
+    if (g_fxActive && g_cfg.filmGrain) {
+        p.cb.post[0] = g_cfg.grainSize;
+        p.cb.post[1] = g_cfg.grainResponse;
+        p.cb.post[2] = g_cfg.grainShadows ? 1.f : 0.f;
+    }
     p.cb.tex[3] = g_cfg.renderScale / 100.f;   // supersample factor for the downsample kernel
     if (BloomActive()) {
         int mode = g_cfg.bloomView;
-        p.srv[1] = mode == 2 ? g_bBrightSRV : mode == 3 ? g_bBlurASRV : g_bBlurBSRV;
+        p.srv[1] = mode == 2 ? g_bBrightSRV : mode == 3 ? g_bL1SRV[1] : g_bBlurBSRV;
         p.smp[1].filter = 1;
+        p.cb.post[3] = g_cfg.bloomStrength;
     }
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
     p.cb.tex[1] = (float)g_cfg.upscaleKernel;   // spatial upscale kernel choice (RenderScale < 100)
@@ -1650,11 +1757,25 @@ void Present() {
             o.cb.vp[2] = (float)g_outW; o.cb.vp[3] = (float)g_outH;
             Apply(o);
             g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
-            DrawQuad((float)q.x, (float)q.y, (float)(q.x + q.w), (float)(q.y + q.h), 0, 0xffffffff, 0, 0, 1, 1);
+            if (q.sa == 0.f && q.ca == 1.f) {
+                DrawQuad((float)q.x, (float)q.y, (float)(q.x + q.w), (float)(q.y + q.h), 0, q.color, 0, 0, 1, 1);
+            } else {   // rotated quad around its centre
+                Vtx v[4];
+                float hw = q.w * 0.5f, hh = q.h * 0.5f;
+                float mx = q.x + hw, my = q.y + hh;
+                const float lx[4] = {-hw, hw, hw, -hw}, ly[4] = {-hh, -hh, hh, hh};
+                const float uu[4] = {0, 1, 1, 0}, vv[4] = {0, 0, 1, 1};
+                for (int k = 0; k < 4; k++) {
+                    float rx = lx[k] * q.ca - ly[k] * q.sa, ry = lx[k] * q.sa + ly[k] * q.ca;
+                    v[k] = Vtx{mx + rx - 0.5f, my + ry - 0.5f, 0, 1, q.color, 0xff000000, uu[k], vv[k], uu[k], vv[k]};
+                }
+                uint16_t idx[6] = {0, 1, 2, 0, 2, 3};
+                Draw(D3DPT_TRIANGLELIST, v, 4, idx, 6);
+            }
         }
     }
-    ID3D11ShaderResourceView* none[2] = {};
-    g_ctx->PSSetShaderResources(0, 2, none);
+    ID3D11ShaderResourceView* none[3] = {};
+    g_ctx->PSSetShaderResources(0, 3, none);
     RingCopy();
     HRESULT hr = g_swap->Present(g_cfg.vsync ? 1 : 0, 0);
     if (FAILED(hr)) LogOnce("presentfail", "Present failed %08lx (reason %08lx)", hr, g_dev->GetDeviceRemovedReason());
@@ -1712,8 +1833,14 @@ void ApplyAO() {
     g_aoDone = true;
     if (MenuOnStack()) { LogOnce("aomenu", "ambient occlusion: left out while a menu is up"); return; }
     if (g_aoCovered) { LogOnce("aocover", "ambient occlusion: left out while the screen is covered (flashbang)"); return; }
-    float cb[8] = {(float)(g_proj[0] * g_scale), (float)(g_proj[1] * g_scale), (float)(g_proj[2] * g_scale), (float)(g_proj[3] * g_scale),
-                   (float)g_cfg.aoRadius, g_cfg.aoView == 2 ? -1.f : g_cfg.aoStrength / 100.f, (float)g_rtW, (float)g_rtH};
+    int aoW = g_aoW > 0 ? g_aoW : g_rtW, aoH = g_aoH > 0 ? g_aoH : g_rtH;
+    int stepX = aoW > 0 ? (g_rtW + aoW - 1) / aoW : 1;
+    int stepY = aoH > 0 ? (g_rtH + aoH - 1) / aoH : 1;
+    int step = stepX > stepY ? stepX : stepY; if (step < 1) step = 1;
+    float cb[16] = {(float)(g_proj[0] * g_scale), (float)(g_proj[1] * g_scale), (float)(g_proj[2] * g_scale), (float)(g_proj[3] * g_scale),
+                    (float)g_cfg.aoRadius, g_cfg.aoView == 2 ? -1.f : g_cfg.aoStrength / 100.f, (float)g_rtW, (float)g_rtH,
+                    (float)aoW, (float)aoH, (float)step, (float)g_cfg.aoFadeStart,
+                    (float)g_cfg.aoFadeEnd, g_cfg.aoShadowTint / 100.f, 0, 0};
     g_ctx->UpdateSubresource(g_aoCB, 0, nullptr, cb, 0, 0);
     D3D11_VIEWPORT v = {0, 0, (float)g_rtW, (float)g_rtH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
@@ -1725,7 +1852,7 @@ void ApplyAO() {
     g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     g_ctx->VSSetShader(g_vsFull, nullptr, 0);
     g_ctx->PSSetConstantBuffers(0, 1, &g_aoCB);
-    ID3D11ShaderResourceView* none[2] = {};
+    ID3D11ShaderResourceView* none[3] = {};
     // 1: occlusion per pixel
     g_ctx->OMSetRenderTargets(1, &g_aoRTV, nullptr);
     BlendKey off = {0, D3DBLEND_ONE, D3DBLEND_ZERO, 0};
@@ -1735,10 +1862,12 @@ void ApplyAO() {
     g_ctx->OMSetBlendState(plain, nullptr, 0xffffffff);
     ID3D11ShaderResourceView* s1[1] = {g_linSRV};
     g_ctx->PSSetShaderResources(0, 1, s1);
+    { D3D11_VIEWPORT av = {0, 0, (float)aoW, (float)aoH, 0, 1}; g_ctx->RSSetViewports(1, &av); }   // compute pass at AO resolution
     g_ctx->PSSetShader(g_psAO, nullptr, 0);
     g_ctx->Draw(3, 0);
-    // 2: smoothed, multiplied into the picture
-    g_ctx->PSSetShaderResources(0, 2, none);
+    // 2: smoothed, tinted into the picture
+    g_ctx->PSSetShaderResources(0, 3, none);
+    g_ctx->RSSetViewports(1, &v);
     g_ctx->OMSetRenderTargets(1, &g_rtv, nullptr);
     static ID3D11BlendState* mul = nullptr;
     if (!mul) {
@@ -1754,7 +1883,7 @@ void ApplyAO() {
     g_ctx->PSSetShaderResources(0, 2, s2);
     g_ctx->PSSetShader(g_psAOApply, nullptr, 0);
     g_ctx->Draw(3, 0);
-    g_ctx->PSSetShaderResources(0, 2, none);
+    g_ctx->PSSetShaderResources(0, 3, none);
     g_cbValid = false;
     g_rtDirty = true; g_gen++;
     BindGameTarget();

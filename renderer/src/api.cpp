@@ -22,6 +22,8 @@ static void ApiTexUpload(void* t, const uint32_t* argb, int pitchBytes) { be::Te
 static void ApiTexDestroy(void* t) { be::TexDestroy((be::Tex*)t); }
 static void ApiOverlayClear() { be::OverlayClear(); }
 static void ApiOverlayAdd(void* t, int x, int y, int w, int h) { be::OverlayAdd((be::Tex*)t, x, y, w, h); }
+static void ApiOverlayAddColor(void* t, int x, int y, int w, int h, uint32_t argb) { be::OverlayAddColor((be::Tex*)t, x, y, w, h, argb); }
+static void ApiOverlayAddQuad(void* t, int x, int y, int w, int h, float ca, float sa, uint32_t argb) { be::OverlayAddQuad((be::Tex*)t, x, y, w, h, ca, sa, argb); }
 static void ApiGetMapping(double* scale, double* offX, double* offY) {
     be::Mapping m = be::GetMapping();
     *scale = m.scale; *offX = m.offX; *offY = m.offY;
@@ -58,7 +60,7 @@ static uint32_t ApiMenu32Flip(uint32_t bitsAddr) { return FrontMenu32Flip(bitsAd
 static uintptr_t ApiSurfaceScan(const void* block, int len) { return FrontScanForSurface(block, len); }
 
 static const QolRendererApi g_api = {
-    8,
+    10,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -87,6 +89,8 @@ static const QolRendererApi g_api = {
     ApiTex32CountAddr,
     ApiMenu32Flip,
     ApiSurfaceScan,
+    ApiOverlayAddColor,
+    ApiOverlayAddQuad,
 };
 
 extern "C" {

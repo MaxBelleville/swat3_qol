@@ -1507,6 +1507,41 @@ extern "C" void __cdecl QoLBloodHit(float* bullet, uint8_t* chr, int flag, float
             float hit[3] = {res[0] - 2 * dir[0], res[1] - 2 * dir[1], res[2] - 2 * dir[2]};
             float into[3] = {-res[7], -res[8], -res[9]};
             ((DecalFn)SWAT_FN_DECAL_SPAWN)("decal", hit, into, "sprite=splatter_sm, depth=8");
+            if (g_cfg.bloodBig && g_cfg.bloodExtra > 0) {
+                // one large rotated splat: bleed_preplaced is the static 6-inch blood5
+                // sprite from Sprites.dat (splatter_sm is only 2-inch); up= rolls it
+                static uint32_t seed2;
+                if (!seed2) seed2 = GetTickCount() ^ 0x9e3779b9u;
+                seed2 = seed2 * 1664525u + 1013904223u;
+                float r1 = (float)(seed2 >> 8) / 16777216.f;
+                seed2 = seed2 * 1664525u + 1013904223u;
+                float r2 = (float)(seed2 >> 8) / 16777216.f;
+                float il = (float)sqrt((double)(into[0] * into[0] + into[1] * into[1] + into[2] * into[2]));
+                if (il > 1e-4f) {
+                    float bn[3] = {into[0] / il, into[1] / il, into[2] / il};
+                    float ref[3] = {0, 1, 0};
+                    if ((float)fabs(bn[1]) > 0.9f) { ref[0] = 1; ref[1] = 0; ref[2] = 0; }
+                    float t1[3] = {bn[1] * ref[2] - bn[2] * ref[1], bn[2] * ref[0] - bn[0] * ref[2], bn[0] * ref[1] - bn[1] * ref[0]};
+                    float tl = (float)sqrt((double)(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2]));
+                    if (tl > 1e-4f) {
+                        t1[0] /= tl; t1[1] /= tl; t1[2] /= tl;
+                        float t2[3] = {bn[1] * t1[2] - bn[2] * t1[1], bn[2] * t1[0] - bn[0] * t1[2], bn[0] * t1[1] - bn[1] * t1[0]};
+                        seed2 = seed2 * 1664525u + 1013904223u;
+                        float r3 = (float)(seed2 >> 8) / 16777216.f;
+                        float rv[3] = {r1 - 0.5f, r2 - 0.5f, r3 - 0.5f};
+                        float bd = rv[0] * bn[0] + rv[1] * bn[1] + rv[2] * bn[2];
+                        rv[0] -= bn[0] * bd; rv[1] -= bn[1] * bd; rv[2] -= bn[2] * bd;
+                        float bl = (float)sqrt((double)(rv[0] * rv[0] + rv[1] * rv[1] + rv[2] * rv[2]));
+                        float up[3] = {t1[0], t1[1], t1[2]};
+                        if (bl > 1e-4f) { up[0] = rv[0] / bl; up[1] = rv[1] / bl; up[2] = rv[2] / bl; }
+                        float off = 8.f + r2 * 14.f;
+                        float hit2[3] = {res[0] + t1[0] * off - 3 * dir[0], res[1] + t1[1] * off - 3 * dir[1], res[2] + t1[2] * off - 3 * dir[2]};
+                        char params[160];
+                        _snprintf(params, sizeof(params), "sprite=bleed_preplaced, depth=9, up=%.3f %.3f %.3f", up[0], up[1], up[2]);
+                        ((DecalFn)SWAT_FN_DECAL_SPAWN)("decal", hit2, into, params);
+                    }
+                }
+            }
             LogOnce("bloodwall", "blood: wall splatter spawned for a shot officer");
         }
     }

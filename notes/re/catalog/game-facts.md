@@ -168,6 +168,28 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
   So dynamic light (flashlight, muzzle - colour 1,1,0.35 range 48 at 0x6203d9 -
   chemlights, explosions) is evaluated per-vertex into the diffuse colour;
   interpolation across big triangles is what makes the flashlight pool blurry.
+- Light entity setup (LIGHT_ENTITY_SETUP_5706E0) parses the .scn entity keys into
+  the same 152-byte Light object: +0x08 type (0 point, 1 spot, 2 ambient), +0x0c
+  flags (bit0 enabled, bit15 styled), +0x10 origin, +0x1c spot dir (from the
+  hangle/vangle matrix), +0x28 Color floats (bytes +0x34), +0x38/+0x44 AABB
+  min/max (pos +/- range), +0x50 HotSpot, +0x54 Falloff (degrees*pi/180),
+  +0x58 StartRange, +0x5c EndRange (swapped if start>end, clamped >= 1),
+  +0x60 range^2, +0x64 1/range^2. `HotSpot`/`Falloff` keys set type 1 (spot);
+  `light_ambient` forces type 2 and range 100000; `Enabled 0` clears bit0;
+  `Style > 0` sets bit15. The `Cells` key (or AABB overlap when absent) fills the
+  cell-vector subobject at +0x80 via CELL_ADD_LIGHT_56E580. The .scn classname
+  `light_spot` itself is not special-cased - spot-ness comes from the keys (the
+  `Target` key is linked to +0x1c in a later pass; "Spotlight target '%s' not
+  found" is its message).
+- QoL SSAO (renderer, depth-reconstructed from the lin distance buffer):
+  phase 1 (Dec 2026) reworked distance-buffer classification by draw state
+  (depth-tested gate; opaque-class = replace-blend or alpha-tested/colour-keyed,
+  depth-write not required; transparent-class gated by AOTransparentDepth);
+  phase 2 added horizon-elevation weighting in the kernel (contact hardening,
+  below-plane samples rejected). Phase 3 DEFERRED (2026-12-23, user decision):
+  portal/cell-visibility gating of AO samples (stop occlusion bleeding through
+  doorways) - revisit only if that artifact is actually observed; the cell graph
+  is parsed ASI-side (cells.cpp) and would need passing to the renderer.
 - LitActor (vtable 0x668518) carries mLight/mLightEnabled/mLightColor/mLightRange
   (updater slot 17 = 0x5f6840, point light at actor pos). NOTE: the similar
   updater at 0x60e0a0 (light wrapper +0x5c8, mLightOn byte +0x644) belongs to

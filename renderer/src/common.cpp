@@ -191,7 +191,11 @@ void ConfigLoad() {
     c.renderScale = IniIntL("PostEffects", "RenderScale", c.renderScale, "Display");
     c.mipmaps = IniIntL("PostEffects", "Mipmaps", c.mipmaps, "Display");
     c.upscaleKernel = IniIntL("PostEffects", "UpscaleKernel", c.upscaleKernel, "Display");
-    { char tb[32]; IniStrL("PostEffects", "MipBias", "0.0", tb, sizeof(tb), "Display"); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f; }
+    { char tb[32]; IniStrL("PostEffects", "MipBias", "0.0", tb, sizeof(tb), "Display"); c.mipBias = (float)atof(tb); if (c.mipBias < -2.f) c.mipBias = -2.f; if (c.mipBias > 2.f) c.mipBias = 2.f;
+      _snprintf(tb, sizeof(tb), "%.2f", c.mipBias);   // per-class biases follow the global one when unset
+      IniStrL("PostEffects", "MipBiasSmall", tb, tb, sizeof(tb), "Display"); c.mipBiasSmall = (float)atof(tb); if (c.mipBiasSmall < -2.f) c.mipBiasSmall = -2.f; if (c.mipBiasSmall > 2.f) c.mipBiasSmall = 2.f;
+      _snprintf(tb, sizeof(tb), "%.2f", c.mipBias);
+      IniStrL("PostEffects", "MipBiasLightmap", tb, tb, sizeof(tb), "Display"); c.mipBiasLightmap = (float)atof(tb); if (c.mipBiasLightmap < -2.f) c.mipBiasLightmap = -2.f; if (c.mipBiasLightmap > 2.f) c.mipBiasLightmap = 2.f; }
     c.forceMip0 = IniIntL("PostEffects", "ForceMip0", c.forceMip0, "Display");
     c.fov = IniIntL("Misc", "FieldOfView", c.fov, "Display");
     c.smoothUI = IniIntL("PostEffects", "SmoothUI", c.smoothUI, "Display");
@@ -211,6 +215,15 @@ void ConfigLoad() {
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniIntL("PostEffects", "AOViewOnly", 0, "Display", "AOViewOnly", "Audio");
     c.aoTransparentDepth = IniIntL("PostEffects", "AOTransparentDepth", c.aoTransparentDepth, "Display");
+    c.aoHalfRes = IniIntL("PostEffects", "AOHalfRes", c.aoHalfRes, "Display");
+    if (c.aoHalfRes < 0) c.aoHalfRes = 0; if (c.aoHalfRes > 1) c.aoHalfRes = 1;
+    c.aoFadeStart = IniIntL("PostEffects", "AOFadeStart", c.aoFadeStart, "Display");
+    c.aoFadeEnd = IniIntL("PostEffects", "AOFadeEnd", c.aoFadeEnd, "Display");
+    if (c.aoFadeStart < 0) c.aoFadeStart = 0; if (c.aoFadeStart > 20000) c.aoFadeStart = 20000;
+    if (c.aoFadeEnd < 0) c.aoFadeEnd = 0; if (c.aoFadeEnd > 20000) c.aoFadeEnd = 20000;
+    if (c.aoFadeEnd > 0 && c.aoFadeEnd < c.aoFadeStart) c.aoFadeEnd = c.aoFadeStart;
+    c.aoShadowTint = IniIntL("PostEffects", "AOShadowTint", c.aoShadowTint, "Display");
+    if (c.aoShadowTint < 0) c.aoShadowTint = 0; if (c.aoShadowTint > 100) c.aoShadowTint = 100;
     c.flashlightFix = IniIntL("PostEffects", "FlashlightFix", c.flashlightFix, "Display");
     c.flashlightView = IniIntL("PostEffects", "FlashlightView", c.flashlightView, "Display");
     if (c.flashlightView < 0) c.flashlightView = 0; if (c.flashlightView > 7) c.flashlightView = 7;
@@ -221,8 +234,21 @@ void ConfigLoad() {
     c.menu32 = IniIntL("VisualPatches", "Menu32Bit", c.menu32, "Display");
     c.lightmap32 = IniIntL("VisualPatches", "Lightmap32Bit", c.lightmap32, "Display");
     c.dither = IniIntL("PostEffects", "Dither", c.dither, "Display");
-    c.chromaticAberration = IniIntL("PostEffects", "ChromaticAberration", c.chromaticAberration, "Display");
     c.filmGrain = IniIntL("PostEffects", "FilmGrain", c.filmGrain, "Display");
+    c.grainShadows = IniIntL("PostEffects", "GrainShadows", c.grainShadows, "Display");
+    c.grainNoise = IniIntL("PostEffects", "GrainNoise", c.grainNoise, "Display");
+    {
+        char tb[32];
+        IniStrL("PostEffects", "GrainSize", "1.0", tb, sizeof(tb), "Display"); c.grainSize = (float)atof(tb);
+        IniStrL("PostEffects", "GrainResponse", "10.0", tb, sizeof(tb), "Display"); c.grainResponse = (float)atof(tb);
+    }
+    if (c.grainSize < 1.f) c.grainSize = 1.f; if (c.grainSize > 8.f) c.grainSize = 8.f;
+    if (c.grainResponse < 0.f) c.grainResponse = 0.f; if (c.grainResponse > 64.f) c.grainResponse = 64.f;
+    IniStrL("PostEffects", "LutFile", "", c.lutFile, sizeof(c.lutFile), "Display");
+    c.lutPreset = IniIntL("PostEffects", "LutPreset", c.lutPreset, "Display");
+    if (c.lutPreset < 0) c.lutPreset = 0; if (c.lutPreset > 4) c.lutPreset = 4;
+    c.lutStrength = IniIntL("PostEffects", "LutStrength", c.lutStrength, "Display");
+    if (c.lutStrength < 0) c.lutStrength = 0; if (c.lutStrength > 100) c.lutStrength = 100;
     c.sharpen = IniIntL("PostEffects", "Sharpen", c.sharpen, "Display");
     c.sharpenStrength = IniIntL("PostEffects", "SharpenStrength", c.sharpenStrength, "Display");
     {
@@ -239,6 +265,15 @@ void ConfigLoad() {
     c.smaa = IniIntL("PostEffects", "Smaa", c.smaa, "Display");
     c.bloom = IniIntL("PostEffects", "Bloom", c.bloom, "Display");
     c.bloomView = IniIntL("PostEffects", "BloomView", c.bloomView, "Display");
+    { char tb[32];
+      IniStrL("PostEffects", "BloomThreshold", "0.40", tb, sizeof(tb), "Display"); c.bloomThreshold = (float)atof(tb);
+      IniStrL("PostEffects", "BloomKnee", "0.25", tb, sizeof(tb), "Display"); c.bloomKnee = (float)atof(tb);
+      IniStrL("PostEffects", "BloomStrength", "0.30", tb, sizeof(tb), "Display"); c.bloomStrength = (float)atof(tb);
+      IniStrL("PostEffects", "BloomRadius", "1.0", tb, sizeof(tb), "Display"); c.bloomRadius = (float)atof(tb); }
+    if (c.bloomThreshold < 0.f) c.bloomThreshold = 0.f; if (c.bloomThreshold > 4.f) c.bloomThreshold = 4.f;
+    if (c.bloomKnee < 0.f) c.bloomKnee = 0.f; if (c.bloomKnee > 2.f) c.bloomKnee = 2.f;
+    if (c.bloomStrength < 0.f) c.bloomStrength = 0.f; if (c.bloomStrength > 2.f) c.bloomStrength = 2.f;
+    if (c.bloomRadius < 0.f) c.bloomRadius = 0.f; if (c.bloomRadius > 4.f) c.bloomRadius = 4.f;
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.postEffects = IniIntL("PostEffects", "Enabled", c.postEffects, "Game", "PostEffects");
     c.overlays = IniIntL("Overlays", "Enabled", c.overlays, "Game", "Overlays");
@@ -261,9 +296,12 @@ void ConfigLoad() {
     c.bloodWall = IniIntL("Misc.Blood", "WallSplatter", c.bloodWall, "Blood");
     c.bloodOfficers = IniIntL("Misc.Blood", "IncludeOfficers", c.bloodOfficers, "Blood");
     c.bloodExtra = IniIntL("Misc.Blood", "ExtraSplats", c.bloodExtra, "Blood");
+    c.bloodBig = IniIntL("Misc.Blood", "BigSplat", c.bloodBig, "Blood");
     c.fogScale = IniIntL("PostEffects", "FogScale", c.fogScale, "Display");
     if (c.fogScale < 0) c.fogScale = 0; if (c.fogScale > 300) c.fogScale = 300;
     c.forcePoint = IniIntL("Debug", "ForcePointFilter", c.forcePoint, "Display");
+    c.aiSuspectTime = IniIntL("Gameplay.AI", "SuspectTime", c.aiSuspectTime, "Gameplay");
+    c.aiOfficerTime = IniIntL("Gameplay.AI", "OfficerTime", c.aiOfficerTime, "Gameplay");
     {   // TextureMode preset (applied over the filter knobs above)
         char tb[32];
         IniStrL("PostEffects", "TextureMode", "custom", tb, sizeof(tb), "Display");
@@ -310,11 +348,12 @@ void ConfigLoad() {
     // it stays as configured (default on) because modern Windows cannot decode
     // the original movies and movie screens fail without it.
     auto vanillaPost = [&]() {
-        c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f; c.forceMip0 = 0;
+        c.msaa = 0; c.anisotropy = 1; c.renderScale = 100; c.mipmaps = 1; c.upscaleKernel = 0; c.mipBias = 0.f; c.mipBiasSmall = 0.f; c.mipBiasLightmap = 0.f; c.forceMip0 = 0;
         c.smoothUI = 0; c.sharpBilinear = 0; c.sharpTexture = 0;
         c.lightmapFilter = 0; c.lightmapSmooth = 0; c.lightmapBlur = 0.f; c.lightmapTonemap = 0.f; c.lightmapDeband = 0;
         c.ambientOcclusion = 0; c.aoView = 0; c.aoTransparentDepth = 0; c.flashlightFix = 0; c.flashlightView = 0;
-        c.dither = 0; c.chromaticAberration = 0; c.filmGrain = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
+        c.dither = 0; c.filmGrain = 0; c.sharpen = 0; c.gradeGamma = 1.f; c.gradeLift = 0.f; c.gradeGain = 1.f; c.exposure = 1.f;
+        c.lutFile[0] = 0; c.lutPreset = 0;
         c.toneMap = 0; c.colorGrade = 0; c.vignette = 0; c.fxaa = 0; c.smaa = 0; c.bloom = 0; c.bloomView = 0;
     };
     auto vanillaVisual = [&]() {

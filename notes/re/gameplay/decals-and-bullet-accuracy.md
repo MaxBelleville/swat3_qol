@@ -189,3 +189,39 @@ Victim blood splatter (own trace, `splatter` params) is left alone.
 - Extra splats are anchored at the bullet's post-victim wall hit (segment 2 of
   the reimplementation's trace), not blind re-traces from the wound (those miss
   doorways or start embedded when the victim is near a wall).
+
+## Addendum 2026-12-23 - decal documents, sizes, blood sprite inventory
+
+Two documents govern decals, both inside the res zips (`Swatdata.res` is a zip):
+
+- `SWATDATA/Data/Global/EFFECTS.DAT` - effect definitions. Decals:
+  generic `decal` (DecalEffect, `(up=0 1 0)`, "caller supplies decal name,
+  depth, etc."), `bullet_splatter_sm` (`sprite=splatter_sm,up=0 1 0,depth=24`),
+  `blood_drop_sm0-2` / `blood_drop_lg0-2` (`dir=0 -1 0, life=240, up=..., sprite=...`),
+  sneaker liquid/mud (floor), `flashbang_blastmark`, `sem_blast`.
+- `SWATDATA/Data/Global/Sprites.dat` - per-sprite definitions; decal section
+  columns: name, source texture, frames, type, freq, repeat, **width, height
+  (inches)**, radius, alpha, alpha mode. `splatter_sm` is only **2x2in**; the
+  blood family: `bleed_sm` (2x2, blood tex, 5 frames), `bleed_lg` (3x3, 6f),
+  `bleed_preplaced` (**6x6, 1 frame, blood5** - the big static splat),
+  `blood_drop_sm0/1/2` (2x2/3x3/4x4), `blood_drop_lg0/1/2` (4x4/6x5/6x6).
+  Textures live in `Textures/GlobalDecals/`: splatter(.tga), splatter_sm,
+  blood0-5, bleed0-4, blooddecal.bmp, Blooddrop0-3, sneaker_*_blood*.
+
+Param vocabulary (DecalEffect mesh init `0x516e60`, the function registered
+just before DECAL_SPAWN): `depth` (float, default 16), `up` (vec3, default
+0 1 0), `bank`, `locked`, `auto_delete`, `mat`, `target`, `sprite` (string,
+forwarded to the sprite subobject), `life` (float). There is **no size/scale
+key anywhere** - decal size is the sprite entry's width/height, so "bigger"
+means a bigger sprite (bleed_preplaced 6in), and rotation about the surface
+normal is the `up=` vector. The bullet-hit handler builds its own spawns with
+format strings `bullet_splat_%s`, `sprite=%s,bank=%d,depth=8`,
+`sprite=%s, depth=24`, `,mat=%d,auto_delete=1`, `splatshot_%s_%s` (lg/med/sm) -
+so the engine's wall splat is one of a size family chosen by material.
+
+Correction to the earlier bullet above: `splatter_sm` is the only sprite the
+*engine's wall-splatter block* uses, but the blood inventory above is all
+spawnable via `sprite=<name>` on the generic `decal` effect (same bank).
+QoL `[Misc.Blood] BigSplat` (Dec 2026) adds one rotated `bleed_preplaced`
+per hit (with `life=100000` insurance) and rotates/mixes the anchored extras
+among splatter_sm/bleed_sm/bleed_lg via a random `up=` in the wall plane.

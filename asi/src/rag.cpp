@@ -104,6 +104,11 @@ struct Body {
     int np;                        // points in use (kMaxPts sized arrays below)
     V3 p[kMaxPts], v[kMaxPts], p0[kMaxPts];
     V3 lastP[kMaxPts]; bool lastValid; double lastT;
+    V3 waitP0; float waitMinY; bool waitInit;   // S_WAIT settle tracking (death-pose capture)
+    int stillFrames; DWORD stillSince; bool witnessedFall;      // stillSince: tick the pose went near-still
+    DWORD restCheckT;                     // last S_REST support recheck tick
+    DWORD restEnterT; bool restBaseSet, prevPenetrated; int supportStrikes;   // S_REST wake baselines
+    bool settleActivated;                     // activated from the settled final death pose
     float invM[kMaxPts];
     float mass[kMaxPts], selfR[kMaxPts], worldR[kMaxPts];
     int group[kMaxPts];
@@ -122,6 +127,7 @@ struct Body {
     float segLen[4][3];
     Cluster torso, upper, head;    // torso = the hips piece, upper = the chest piece
     Q qBone[B_COUNT];              // rotation of each moved bone since the start
+    Q prevBone[B_COUNT]; bool prevBoneValid;   // last written qBone (orientation rate limiter)
     // the body's own directions at the start: up, its left, its front
     V3 up0, left0, front0;
     float limbExtra[4];            // hip / shoulder range widened when the start pose is outside it
@@ -665,7 +671,18 @@ void ShapeMatch(Body* b, Cluster& c) {
     // never turn by more than a little per pass: a squashed shape can otherwise fit "flipped over"
     Q dq = Mul(q, Conj(c.q));
     float dang = 2 * Atan2(Sqrt(dq.x * dq.x + dq.y * dq.y + dq.z * dq.z), dq.w < 0 ? -dq.w : dq.w);
+    if (b->settleActivated && dang > 0.5f) { q = c.q; dang = 0; }   // reject implausible re-fits: a >29 deg jump in one pass is the degenerate-shape artifact (chest squashed/rolled), not real motion
     if (dang > 0.1f) q = Normalize(Mul(Partial(dq, 0.1f / dang), c.q));
+    if (b->settleActivated) {
+        // Settled final poses must not roll over: the near-planar torso/head clusters can
+        // fit a flipped rotation through degenerate configurations, and reprojection then
+        // rolls the whole body face-up -> face-down over a second (observed 2026-12-23).
+        float qw = q.w < 0 ? -q.w : q.w;
+        float qs = Sqrt(q.x * q.x + q.y * q.y + q.z * q.z);
+        float tot = 2 * Atan2(qs, qw > 1 ? 1 : qw);
+        const float kMaxSettleTilt = 0.10f;   // ~6 deg from the captured orientation: the capture is already the final rest pose, and small clusters (head is ~7 units) turn a lot per unit of point drift
+        if (tot > kMaxSettleTilt) q = Normalize(Partial(q, kMaxSettleTilt / tot));
+    }
     c.q = q; c.com = com;
     for (int i = 0; i < c.n; i++) b->p[c.idx[i]] = com + Rot(q, c.rest[i]);
 }
@@ -709,8 +726,13 @@ void UpdateBoneRotations(Body* b) {
                 V3 axisW = Rot(par, axis0);
                 float th = Atan2(Dot(Cross(pred, act), axisW), Dot(pred, act));
                 Q ref = Mul(AxisAngle(axisW, th), par);
-                V3 pred2 = Rot(ref, d0);
-                par = Normalize(Mul(Swing(pred2, act), ref));
+                if (k == 2) {
+                    par = ref;   // end effector (hand/foot): hinge only - the aim swing on the
+                                 // short (synthetic 6u) hand segment mostly injects roll noise
+                } else {
+                    V3 pred2 = Rot(ref, d0);
+                    par = Normalize(Mul(Swing(pred2, act), ref));
+                }
             }
             b->qBone[c.bone[k]] = (g_rc.twistClamp && !g_rc.rigidJoints) ? ClampTwist(par, d0, (k == 0 ? 45.f : 30.f) * kDeg) : par;
         }
@@ -1075,6 +1097,8 @@ void ApplyHit(Body* b, const Hit& h) {
 inline bool Collides(int i);   // defined below at FindContacts
 
 bool Activate(Body* b, bool byHit) {
+    if (byHit) b->settleActivated = false;   // reactivated by a fresh hit: full depenetration applies again
+    b->prevBoneValid = false;   // fresh capture: no rate limiting against the previous pose
     if (*(int*)(b->skel + 0x88)) RunFk(b->skel);
     for (int i = 0; i < b->nb; i++) {
         b->world0[i] = ReadXf(BoneRec(b, i) + 0x18);
@@ -1107,12 +1131,12 @@ bool Activate(Body* b, bool byHit) {
         b->invM[i] = 1.0f / b->mass[i];
     }
     float hips = FloorBelow(b, b->p[P_PELVIS]);
-    if (!byHit && !g_rc.alreadyLying && hips < 12) {
+    if (!byHit && !g_rc.alreadyLying && !b->witnessedFall && hips < 12) {
         Log("'%s': already lying still (hips %.0f above the floor) - left as it is unless shot", b->name, hips);
         b->state = S_LYING; b->tLying = GetTickCount();
         return true;
     }
-    FixStartPenetration(b);
+    if (!b->settleActivated) FixStartPenetration(b);   // settled final poses are authored ground contact - leave them be
     for (int i = 0; i < b->np; i++) b->p0[i] = b->p[i];
     for (int ci = 0; ci < 4; ci++)
         for (int k = 0; k < 3; k++) b->segLen[ci][k] = Len(b->p[kChains[ci].pt[k + 1]] - b->p[kChains[ci].pt[k]]);
@@ -1242,8 +1266,12 @@ void FindContacts(Body* b, const V3* old) {
         V3 dir = l > 1e-4f ? d * (1.0f / l) : V3(0, -1, 0);
         V3 hit, n;
         bool got = Trace(b, old[i], b->p[i] + dir * b->worldR[i], &hit, &n);
-        // also look straight down by the point's radius: catches resting and sliding on a floor
-        if (!got && dir.y > -0.7f && !b->contact[i]) got = Trace(b, old[i], b->p[i] - V3(0, b->worldR[i], 0), &hit, &n);
+        // also look straight down by the point's radius: catches resting and sliding on a floor.
+        // (No dir.y gate: the near-still fallback direction IS straight down, and excluding it
+        // left resting points contact-less for PushOutOfSolids to "rescue" through the floor.
+        // The probe starts above the point: starting at old[i] fails when the point already
+        // sits slightly inside the floor, as anim-pose toes do.)
+        if (!got && !b->contact[i]) got = Trace(b, b->p[i] + V3(0, b->worldR[i], 0), b->p[i] - V3(0, b->worldR[i], 0), &hit, &n);
         if (got) {
             float full = Dot(n, hit) + b->worldR[i], cur = Dot(n, old[i]);
             b->contact[i] = true; b->planeN[i] = n; b->planeFull[i] = full;
@@ -1267,7 +1295,7 @@ void KeepOut(Body* b) {
 // where the point came from (never deeper through the world), shortest first. One point
 // per step (round robin), skipped for resting bodies, keeps the trace cost bounded.
 static void PushOutOfSolids(Body* b, const V3* old) {
-    if (b->np <= 0 || b->state == S_REST) return;
+    if (b->np <= 0 || b->state == S_REST || b->settleActivated) return;   // settled final poses: probing only re-fights the bone constraints (visible jitter)
     int i = b->probeT++ % b->np;
     if (b->contact[i]) return;   // the normal trace path already manages it
     static const V3 dirs[6] = {V3(1, 0, 0), V3(-1, 0, 0), V3(0, 1, 0), V3(0, -1, 0), V3(0, 0, 1), V3(0, 0, -1)};
@@ -1279,13 +1307,33 @@ static void PushOutOfSolids(Body* b, const V3* old) {
         float side = Dot(b->p[i] - hit, n);
         if (side >= -0.5f) continue;   // the point is on the free side of that face
         float exit = -side;
+        if (n.y < -0.7f) {
+            // a downward push: only plausible if the point is not already supported from
+            // above (a from-below probe sees the underside of the very slab the point
+            // rests on, and would shove it through the floor). Long vertical probe: raised
+            // points (chest/shoulders of a lying body) still have the floor within 48 below.
+            V3 sh, sn;
+            if (Trace(b, b->p[i] + V3(0, 48.f, 0), b->p[i] - V3(0, 48.f, 0), &sh, &sn)) continue;
+        }
         if (exit < bestAny) { bestAny = exit; bestAnyN = n; }
         if (Dot(n, back) < 0.2f && exit > 4.f) continue;   // would push deeper into the world
         if (exit < best) { best = exit; bestN = n; }
     }
-    if (best > 1e8f) { best = bestAny; bestN = bestAnyN; }   // nothing better: as before
+    if (best > 1e8f) {
+        // Nothing pushes back toward where the point came from. Only fall back to the
+        // any-exit candidate when the point actually travelled (embedded-at-speed case);
+        // a near-still point is resting, not embedded - pushing it (e.g. down through
+        // its own floor on a from-below probe) only causes twitching.
+        if (Len(old[i] - b->p[i]) < 0.5f) return;
+        best = bestAny; bestN = bestAnyN;
+    }
     if (best < 1e8f && best < 30.f) {
-        b->p[i] += bestN * (best + b->worldR[i]);
+        // Cap the extraction per call: a full exit+radius jump teleports the point past
+        // its bone constraints, which yank it back next step - a tug-of-war cycle that
+        // reads as twitching. Gradual pulls let the constraints follow.
+        float push = best + b->worldR[i];
+        if (push > 4.f) push = 4.f;
+        b->p[i] += bestN * push;
         static int logged;
         if (best > 8.f && logged < 20) { logged++; Log("[RAGDBG] depenetration pushed pt %d %.0f units along %.1f %.1f %.1f", i, best, bestN.x, bestN.y, bestN.z); }
     }
@@ -1772,6 +1820,22 @@ static void RigidProjectPose(Body* b) {
 void WritePose(Body* b) {
     UpdateBoneRotations(b);
     if (g_rc.rigidJoints) RigidProjectPose(b);
+    // Rate-limit bone orientation changes: extremity orientations come from shortest-arc
+    // swings between point directions, so point micro-jitter flips hand/foot roll frame
+    // to frame while positions barely move (visible mesh flicker at rest, worst at the
+    // synthetic hand point). Cap the per-update turn; legitimate fast motion at 60 Hz
+    // skin updates stays well under this.
+    if (b->prevBoneValid) {
+        const float kMaxBoneStep = 0.45f;   // radians per skin update (~26 deg)
+        for (int k = 0; k < B_COUNT; k++) {
+            int bone = b->bi[k];
+            if (bone < 0 || b->role[bone] == 0) continue;
+            Q dq = Mul(b->qBone[k], Conj(b->prevBone[k]));
+            if (dq.w < 0) dq = Q(-dq.w, -dq.x, -dq.y, -dq.z);
+            float ang = 2 * Acos(dq.w > 1 ? 1 : dq.w);
+            if (ang > kMaxBoneStep) b->qBone[k] = Normalize(Mul(Partial(dq, kMaxBoneStep / ang), b->prevBone[k]));
+        }
+    }
     Xf w[64];
     Xf rb = RootB(b);
     for (int i = 0; i < b->nb; i++) {
@@ -1814,6 +1878,8 @@ void WritePose(Body* b) {
         Xf local = XMul(w[i], inv);
         memcpy(rec + 0x48, &local, sizeof(Xf));
     }
+    for (int k = 0; k < B_COUNT; k++) b->prevBone[k] = b->qBone[k];
+    b->prevBoneValid = true;
     *(int*)(b->skel + 0x88) = 1;
 }
 
@@ -2056,6 +2122,28 @@ static void DumpSkeleton(uint8_t* skel, const char* who) {
     }
 }
 
+// Resting-body world checks (S_REST reactivation): is anything still under the body, and
+// has geometry moved between a point and the pelvis since the body came to rest?
+static bool BodySupported(Body* b) {
+    const int supPts[4] = {P_PELVIS, P_CHEST, kChains[2].pt[3], kChains[3].pt[3]};
+    for (int s2 = 0; s2 < 4; s2++) {
+        int pi = supPts[s2];
+        if (pi >= b->np) continue;
+        V3 h, n;
+        float reach = b->worldR[pi] + 6.f;
+        if (Trace(b, b->p[pi] + V3(0, reach, 0), b->p[pi] - V3(0, reach, 0), &h, &n)) return true;
+    }
+    return false;
+}
+static bool BodyPenetrated(Body* b) {
+    for (int i = 0; i < b->np; i++) {
+        if (i == P_PELVIS || !Collides(i)) continue;
+        V3 h, n;
+        if (Trace(b, b->p[i], b->p[P_PELVIS], &h, &n) && Len(h - b->p[i]) < Len(b->p[P_PELVIS] - b->p[i]) - 2.f) return true;
+    }
+    return false;
+}
+
 extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
     if (!g_rc.enabled || !skin || !Readable(skin, 0xb8)) return 1;
 #ifndef RAG_HARNESS
@@ -2095,14 +2183,35 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
         if (*(int*)(skel + 0x88)) RunFk(skel);
         Xf w[64];
         ReadWorld(b, w);
-        if (tick - b->t0 >= (DWORD)(g_rc.delay * 1000)) {
+        V3 cur[kMaxPts];
+        PointsFromWorld(b, w, cur);
+        if (!b->waitInit) { b->waitInit = true; b->waitP0 = cur[P_PELVIS]; b->waitMinY = cur[P_PELVIS].y; }
+        if (cur[P_PELVIS].y < b->waitMinY) b->waitMinY = cur[P_PELVIS].y;
+        if (b->waitP0.y - b->waitMinY > 10.f || Len(cur[P_PELVIS] - b->waitP0) > 20.f) b->witnessedFall = true;
+        float md = 0;
+        if (b->lastValid) for (int i = 0; i < b->np; i++) { float d = Len(cur[i] - b->lastP[i]); if (d > md) md = d; }
+        if (b->lastValid && md < 0.35f) { if (!b->stillSince) b->stillSince = tick; b->stillFrames++; }
+        else { b->stillSince = 0; b->stillFrames = 0; }
+        memcpy(b->lastP, cur, sizeof(b->lastP));
+        b->lastT = Now(); b->lastValid = true;
+        DWORD elapsed = tick - b->t0;
+        DWORD delayMs = (DWORD)(g_rc.delay * 1000);
+        bool settled = b->stillSince && (tick - b->stillSince >= 100);   // ~100 ms of near-still pose: death anim finished (time-based: skin updates are not uniform rate)
+        bool due;
+        if (g_rc.settleCapture) due = (elapsed >= delayMs && settled) || elapsed >= delayMs + 4000;
+        else due = elapsed >= delayMs;
+        if (due) {
+            bool capDue = !settled;   // the animation never went still: hand over the current pose without its velocity (a mid-fall capture with animation velocity is what launches bodies)
+            if (g_rc.settleCapture && settled) b->settleActivated = true;
+            if (g_rc.settleCapture && settled && b->witnessedFall)
+                Log("'%s': death pose settled after %.2f s (drop %.0f) - ragdoll from final pose", b->name, elapsed / 1000.f, b->waitP0.y - b->waitMinY);
+            else if (g_rc.settleCapture) Log("'%s': death pose never settled (%.2f s) - ragdoll from the current pose without velocity", b->name, elapsed / 1000.f);
+            if (capDue) b->lastValid = false;   // Activate then starts with zero velocities
             if (!Activate(b, false)) { b->state = S_OFF; return 1; }
             TakeHits(b, b->state == S_SIM);
             if (b->state == S_SIM) { WritePose(b); *(int*)(skin + 0xb4) = 0; }
             return 1;
         }
-        PointsFromWorld(b, w, b->lastP);
-        b->lastT = Now(); b->lastValid = true;
         return 1;
     }
     case S_LYING:
@@ -2112,10 +2221,44 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
             WritePose(b); *(int*)(skin + 0xb4) = 0;
         }
         return 1;
-    case S_REST:
-        if (NewHit(b, 0)) { b->state = S_SIM; b->stillTime = 0; b->stillCount = 0; if (b->simTime > 2) b->simTime = 2; QueryPerformanceCounter(&b->lastQpc); }
-        else { WritePose(b); return 1; }
+    case S_REST: {
+        bool byHit = NewHit(b, 0);
+        bool wake = byHit;
+        if (!wake && tick - b->restCheckT >= 250) {
+            // The world can move under a resting body (a door opening/closing is the common
+            // case): frozen WritePose would leave it levitating or intersected. Wake only on
+            // CHANGES since rest began: newly penetrated geometry (a door leaf sweeping in)
+            // or support lost on two consecutive checks. Baseline state is captured at the
+            // first check (with a 1 s grace): a body already wedged when it came to rest
+            // stays put - reactivating on static intersection only spins it against the
+            // leaf (observed 2026-12-23: continuous waking/spinning while a door was shut
+            // through the body).
+            b->restCheckT = tick;
+            bool supported = BodySupported(b);
+            bool penetrated = BodyPenetrated(b);
+            if (!b->restBaseSet) {
+                b->restBaseSet = true; b->restEnterT = tick; b->prevPenetrated = penetrated;
+                b->supportStrikes = supported ? 0 : 1;
+            } else {
+                b->supportStrikes = supported ? 0 : b->supportStrikes + 1;
+                if (tick - b->restEnterT >= 1000) {
+                    if (penetrated && !b->prevPenetrated) { wake = true; Log("'%s': geometry moved into the body at rest - reactivating", b->name); }
+                    else if (b->supportStrikes >= 2) { wake = true; Log("'%s': support lost at rest - reactivating", b->name); }
+                }
+                b->prevPenetrated = penetrated;
+            }
+        }
+        if (!wake) { WritePose(b); return 1; }
+        if (byHit) { b->state = S_SIM; b->settleActivated = false; b->stillTime = 0; b->stillCount = 0; if (b->simTime > 2) b->simTime = 2; QueryPerformanceCounter(&b->lastQpc); }
+        else {
+            // settleActivated intentionally kept as-is: PushOutOfSolids against a moving
+            // leaf only spins the body; plane contacts + gravity re-settle it.
+            for (int i = 0; i < b->np; i++) { b->contact[i] = false; b->snap[i] = b->p[i]; }
+            b->stillTime = 0; b->stillCount = 0; b->snapTime = 0; b->simTime = 0;
+            b->state = S_SIM; QueryPerformanceCounter(&b->lastQpc);
+        }
         // fall through: simulate again
+    }
     case S_SIM: {
         LARGE_INTEGER now, f; QueryPerformanceCounter(&now); QueryPerformanceFrequency(&f);
         float dt = (float)((double)(now.QuadPart - b->lastQpc.QuadPart) / (double)f.QuadPart);
@@ -2137,7 +2280,7 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
                 for (int i = 0; i < b->np; i++) if (!Finite(b->snap[i])) { snapOk = false; break; }
                 if (snapOk) {   // snap[] only ever holds sane poses: freeze there instead of abandoning the body (S_OFF leaves it to the game's finished death anim, where it can vanish into the terrain)
                     for (int i = 0; i < b->np; i++) { b->p[i] = b->snap[i]; b->v[i] = V3(); }
-                    b->state = S_REST; b->stillCount = 0; b->stillTime = 0;
+                    b->state = S_REST; b->stillCount = 0; b->stillTime = 0; b->restBaseSet = false; b->supportStrikes = 0; b->prevPenetrated = false; b->restCheckT = 0;
                     Log("[RAGDBG] '%s': simulation went wrong (pt %d %s dist %.0f) - restored last sane pose and resting", b->name, bad, bn ? "non-finite" : "too far from pelvis", bd);
                     WritePose(b); *(int*)(skin + 0xb4) = 0; return 1;
                 }
@@ -2147,14 +2290,15 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
             if (b->simTime - b->snapTime >= 0.25f) {
                 float moved = 0;
                 for (int i = 0; i < b->np; i++) { float m = Len(b->p[i] - b->snap[i]); if (m > moved) moved = m; b->snap[i] = b->p[i]; }
-                b->stillCount = moved < 1.0f ? b->stillCount + 1 : 0;
+                b->stillCount = moved < 3.0f ? b->stillCount + 1 : 0;   // creep under ~12 u/s counts as still (incl. occasional plane-ease bursts): freezing beats visible drift
                 b->snapTime = b->simTime;
             }
             if ((b->simTime > 1 && b->stillCount >= 2) || b->simTime > 8) {
                 bool timeout = b->simTime > 8;
-                b->state = S_REST;
-                Log("'%s': came to rest after %.1f s%s, %.0f units from where it started, hips %.1f lower, %d steps, final-pass worst %.1f u pt %d", b->name, b->simTime, timeout ? " (timeout)" : "",
-                    Len(b->p[P_PELVIS] - b->startPelvis), b->startPelvis.y - b->p[P_PELVIS].y, b->steps, b->finWorst, b->finPt);
+                b->state = S_REST; b->restBaseSet = false; b->supportStrikes = 0; b->prevPenetrated = false; b->restCheckT = 0;
+                Log("'%s': came to rest after %.1f s%s, %.0f units from where it started, hips %.1f lower, %d steps, final-pass worst %.1f u pt %d | clusters lower %.0f upper %.0f head %.0f deg, att %d", b->name, b->simTime, timeout ? " (timeout)" : "",
+                    Len(b->p[P_PELVIS] - b->startPelvis), b->startPelvis.y - b->p[P_PELVIS].y, b->steps, b->finWorst, b->finPt,
+                    QAngleDeg(b->torso.q), QAngleDeg(b->upper.q), QAngleDeg(b->head.q), b->nAtt);
             }
         }
         WritePose(b);

@@ -51,6 +51,8 @@ void Present();
 // overlay drawn over the finished picture at output resolution (QoL features)
 void OverlayClear();
 void OverlayAdd(Tex* t, int x, int y, int w, int h);
+void OverlayAddColor(Tex* t, int x, int y, int w, int h, uint32_t argb);
+void OverlayAddQuad(Tex* t, int x, int y, int w, int h, float ca, float sa, uint32_t argb);
 void SetPresentCallback(void (*fn)());
 void TraceState();
 

@@ -24,6 +24,7 @@ struct RagConfig {
     int sampledLimits = 1;      // widen joint limits where the game's animation exceeded them
     int twistClamp = 1;         // clamp the axial twist of the drawn bones
     int rigidJoints = 0;       // v2 solver: rigid bone bodies with swing/twist joint limits
+    int settleCapture = 1;     // capture the settled final death pose instead of a fixed-delay mid-fall pose
 };
 extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];

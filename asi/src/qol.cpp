@@ -2,6 +2,7 @@
 // mute), key names, and text / pictures drawn over the game's picture.
 #include "symbols.h"
 #include "qol.h"
+#include "gunsmoke_icon.h"   // extracted gunsmoke0-8.tga frames (Swatdata.res), premultiplied
 #include "hooks.h"
 #include "enhanced.h"
 #include "trace.h"
@@ -110,7 +111,8 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 // game update) and consumed by the next BeginScene flashlight poll below.
 static float g_muzPos[3] = {};
 static int g_muzFrames = 0;
-extern "C" void QolMuzzleFlash(const float* pos, const float* dir) {
+static DWORD g_smokeTick = 0;   // player shot time for the screen-space smoke puff (0 = inactive)
+extern "C" void QolMuzzleFlash(const float* pos, const float* dir, bool isPlayer) {
     if (!pos) return;
     float ox = 0, oy = 0, oz = 0;
     if (dir) {   // sit just ahead of the origin so nearby geometry catches the light
@@ -119,6 +121,17 @@ extern "C" void QolMuzzleFlash(const float* pos, const float* dir) {
     }
     g_muzPos[0] = pos[0] + ox; g_muzPos[1] = pos[1] + oy; g_muzPos[2] = pos[2] + oz;
     g_muzFrames = 2;
+    if (isPlayer && !g_cfg.argHandsUp) {   // handsup on: the engine already shows its own smoke
+        // Screen-space gunsmoke puff (SmokeFrame at present): in FP with handsup off there
+        // is no visible gun, so a world-space puff at the helmet/bullet origin looks wrong.
+        // [Misc] MuzzleSmoke=0 disables it.
+        static int s_smokeOn = -1;
+        if (s_smokeOn < 0) s_smokeOn = IniIntL("Misc", "MuzzleSmoke", 1);
+        if (s_smokeOn && InMissionSession()) {
+            g_smokeTick = GetTickCount();
+            LogOnce("muzsmoke", "muzzle smoke: screen-space puff started at player shot ([Misc] MuzzleSmoke)");
+        }
+    }
 }
 
 // Player flashlight, fed to the backend once per frame at BeginScene (before the
@@ -129,75 +142,82 @@ extern "C" void QolMuzzleFlash(const float* pos, const float* dir) {
 static bool g_flLogged;
 void QolFlashlightFrame() {
     bool muzzle = g_muzFrames > 0;
-    if (!g_cfg.flashlightFix && !muzzle) { if (g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr, 0); return; }
-    if (!InMissionSession()) return;   // BeginScene-only semantics (see QolTeamYieldFrame)
+    bool wantFl = g_cfg.flashlightFix || muzzle;
+    if (!InMissionSession()) {   // BeginScene-only semantics (see QolTeamYieldFrame)
+        if (!wantFl && g_qolApi) g_qolApi->setFlashlight(nullptr, nullptr, 0, 0, 0, nullptr, nullptr, 0);
+        return;
+    }
     bool on = false;
     bool basisOk = false;
     float pos[3] = {}, col[3] = {1, 1, 1}, range = 0, inner = 0, camPos[3] = {}, basis[9] = {};
-    tags::Projection proj;
-    const Vec<tags::CharView>* cs = tags::Chars(&proj);
-    const tags::CharView* best = nullptr;
-    if (cs)
-        for (auto& v : *cs)
-            if (v.c && v.kind == 1 && (!best || v.dist < best->dist)) best = &v;
     uint8_t* r = QolRenderer();
-    if (best && best->dist < 200 && r && Readable(r, 0x80)) {
+    if (r && Readable(r, 0x80)) {
         float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
-        if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f)
-            (g_qolApi ? g_qolApi->setProjection(kx, ky, cx, cy) : (void)0);
+        bool projOk = kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f;
+        if (projOk && g_qolApi) g_qolApi->setProjection(kx, ky, cx, cy);
         uint8_t* mm = *(uint8_t**)(r + 0x7c);
-        uint8_t* sc = best->c;
-        uint8_t* oc = Readable(sc + 0xfa0, 4) ? *(uint8_t**)(sc + 0xfa0) : nullptr;
-        if (mm && Readable(mm, 0x5c) && oc && Readable(oc, 4) && *(uint32_t*)oc == *(uint32_t*)sc) {
-            uint8_t* sub = oc + 0x8f8;
-            uint8_t* arr = Readable(sub + 0x78, 4) ? *(uint8_t**)(sub + 0x78) : nullptr;
-            if (arr && Readable(arr, 0x28)) {
-                for (int i = 0; i < 2 && !on; i++) {
-                    uint8_t* lt = *(uint8_t**)(arr + i * 0x14 + 0x10);
-                    if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != SWAT_VT_FLASHLIGHT_LIGHT) continue;
-                    if (!(*(uint32_t*)(lt + 0x0c) & 1)) continue;
-                    float rg = *(float*)(lt + 0x5c);
-                    if (!(rg > 0 && rg < 10000)) continue;
-                    memcpy(pos, lt + 0x10, sizeof(pos));
-                    memcpy(col, lt + 0x28, sizeof(col));
-                    range = rg;
-                    // inner ("startrange", +0x58) radius of full strength in the game's
-                    // evaluator (FUN_005712d0); the weapon setter never sets it, so it is
-                    // 0 for the player flashlight (runtime-verified), but read it anyway.
-                    inner = *(float*)(lt + 0x58);
-                    if (!(inner >= 0 && inner < 10000)) inner = 0;
-                    on = true;
+        if (projOk && mm && Readable(mm, 0x5c)) {
+            // World -> camera as the game (and nametags) use it: cam = A*p + t with
+            // A rows (M0,M3,M6) / (M1,M4,M7) / (M2,M5,M8), t = (M9,M10,M11). A is NOT a
+            // pure rotation - its rows are scaled camera axes (lengths ~0.458/1/0.577
+            // at 1920x1080, runtime-logged) - so the transpose is not the inverse.
+            // Invert A properly: a screen vertex gives cam components
+            // ((sx-cx)/kx, (cy-sy)/ky, 1) * (1/rhw), and world = A^-1 * cam - A^-1 * t.
+            // basis[k] = column k of A^-1, camPos = -A^-1 * t (the backend evaluates
+            // world = camPos + basis0*vx + basis1*vy + basis2*w with cam components).
+            // Computed independently of the flashlight's owner chain: the muzzle light and
+            // per-draw diagnostics need the camera basis even without a nearby officer.
+            const float* M = (const float*)(mm + 0x2c);
+            float a00 = M[0], a01 = M[3], a02 = M[6];
+            float a10 = M[1], a11 = M[4], a12 = M[7];
+            float a20 = M[2], a21 = M[5], a22 = M[8];
+            float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
+            if (det > 1e-12f || det < -1e-12f) {
+                float inv = 1.0f / det;
+                float i00 = (a11 * a22 - a12 * a21) * inv, i01 = (a02 * a21 - a01 * a22) * inv, i02 = (a01 * a12 - a02 * a11) * inv;
+                float i10 = (a12 * a20 - a10 * a22) * inv, i11 = (a00 * a22 - a02 * a20) * inv, i12 = (a02 * a10 - a00 * a12) * inv;
+                float i20 = (a10 * a21 - a11 * a20) * inv, i21 = (a01 * a20 - a00 * a21) * inv, i22 = (a00 * a11 - a01 * a10) * inv;
+                float iv[3][3] = {{i00, i01, i02}, {i10, i11, i12}, {i20, i21, i22}};
+                float t[3] = {M[9], M[10], M[11]};
+                for (int j = 0; j < 3; j++) {
+                    basis[j] = iv[j][0]; basis[3 + j] = iv[j][1]; basis[6 + j] = iv[j][2];
+                    camPos[j] = -(iv[j][0] * t[0] + iv[j][1] * t[1] + iv[j][2] * t[2]);
                 }
-            }
-            {
-                // World -> camera as the game (and nametags) use it: cam = A*p + t with
-                // (computed even with the light off: per-draw diagnostics reconstruct world
-                // positions with this basis)
-                // A rows (M0,M3,M6) / (M1,M4,M7) / (M2,M5,M8), t = (M9,M10,M11). A is NOT a
-                // pure rotation - its rows are scaled camera axes (lengths ~0.458/1/0.577
-                // at 1920x1080, runtime-logged) - so the transpose is not the inverse.
-                // Invert A properly: a screen vertex gives cam components
-                // ((sx-cx)/kx, (cy-sy)/ky, 1) * (1/rhw), and world = A^-1 * cam - A^-1 * t.
-                // basis[k] = column k of A^-1, camPos = -A^-1 * t (the backend evaluates
-                // world = camPos + basis0*vx + basis1*vy + basis2*w with cam components).
-                const float* M = (const float*)(mm + 0x2c);
-                float a00 = M[0], a01 = M[3], a02 = M[6];
-                float a10 = M[1], a11 = M[4], a12 = M[7];
-                float a20 = M[2], a21 = M[5], a22 = M[8];
-                float det = a00 * (a11 * a22 - a12 * a21) - a01 * (a10 * a22 - a12 * a20) + a02 * (a10 * a21 - a11 * a20);
-                if (det > 1e-12f || det < -1e-12f) {
-                    float inv = 1.0f / det;
-                    float i00 = (a11 * a22 - a12 * a21) * inv, i01 = (a02 * a21 - a01 * a22) * inv, i02 = (a01 * a12 - a02 * a11) * inv;
-                    float i10 = (a12 * a20 - a10 * a22) * inv, i11 = (a00 * a22 - a02 * a20) * inv, i12 = (a02 * a10 - a00 * a12) * inv;
-                    float i20 = (a10 * a21 - a11 * a20) * inv, i21 = (a01 * a20 - a00 * a21) * inv, i22 = (a00 * a11 - a01 * a10) * inv;
-                    float iv[3][3] = {{i00, i01, i02}, {i10, i11, i12}, {i20, i21, i22}};
-                    float t[3] = {M[9], M[10], M[11]};
-                    for (int j = 0; j < 3; j++) {
-                        basis[j] = iv[j][0]; basis[3 + j] = iv[j][1]; basis[6 + j] = iv[j][2];
-                        camPos[j] = -(iv[j][0] * t[0] + iv[j][1] * t[1] + iv[j][2] * t[2]);
+                basisOk = true;
+            } else { muzzle = false; g_muzFrames = 0; basisOk = false; }   // no usable camera matrix this frame
+        }
+    }
+    if (wantFl && basisOk) {
+        tags::Projection proj;
+        const Vec<tags::CharView>* cs = tags::Chars(&proj);
+        const tags::CharView* best = nullptr;
+        if (cs)
+            for (auto& v : *cs)
+                if (v.c && v.kind == 1 && (!best || v.dist < best->dist)) best = &v;
+        if (best && best->dist < 200) {
+            uint8_t* sc = best->c;
+            uint8_t* oc = Readable(sc + 0xfa0, 4) ? *(uint8_t**)(sc + 0xfa0) : nullptr;
+            if (oc && Readable(oc, 4) && *(uint32_t*)oc == *(uint32_t*)sc) {
+                uint8_t* sub = oc + 0x8f8;
+                uint8_t* arr = Readable(sub + 0x78, 4) ? *(uint8_t**)(sub + 0x78) : nullptr;
+                if (arr && Readable(arr, 0x28)) {
+                    for (int i = 0; i < 2 && !on; i++) {
+                        uint8_t* lt = *(uint8_t**)(arr + i * 0x14 + 0x10);
+                        if (!lt || !Readable(lt, 0x98) || *(uint32_t*)lt != SWAT_VT_FLASHLIGHT_LIGHT) continue;
+                        if (!(*(uint32_t*)(lt + 0x0c) & 1)) continue;
+                        float rg = *(float*)(lt + 0x5c);
+                        if (!(rg > 0 && rg < 10000)) continue;
+                        memcpy(pos, lt + 0x10, sizeof(pos));
+                        memcpy(col, lt + 0x28, sizeof(col));
+                        range = rg;
+                        // inner ("startrange", +0x58) radius of full strength in the game's
+                        // evaluator (FUN_005712d0); the weapon setter never sets it, so it is
+                        // 0 for the player flashlight (runtime-verified), but read it anyway.
+                        inner = *(float*)(lt + 0x58);
+                        if (!(inner >= 0 && inner < 10000)) inner = 0;
+                        on = true;
                     }
-                    basisOk = true;
-                } else { on = false; muzzle = false; g_muzFrames = 0; basisOk = false; }   // no usable camera matrix this frame
+                }
             }
         }
     }
@@ -1184,7 +1204,7 @@ void SpeechMute(int ms) { g_muteUntil = ms > 0 ? GetTickCount() + ms : 0; }
 extern "C" int __cdecl QolSpeechMuted() { DWORD u = g_muteUntil; return u && (int)(u - GetTickCount()) > 0; }
 
 // World trace (FUN_0046f8b0, same fn/verify as quickcuff LOS): result[4] = hit distance (1e8 = clear).
-static bool TraceBlocked(const float* from, const float* to, void* ignore) {
+static float TraceDistance(const float* from, const float* to, void* ignore, int mask, int mode) {
     static uintptr_t fn = 0;
     static bool tried = false;
     if (!tried) {
@@ -1193,15 +1213,24 @@ static bool TraceBlocked(const float* from, const float* to, void* ignore) {
         if (t) fn = (uintptr_t)t;
         else if (Readable((void*)SWAT_FN_WORLD_TRACE, 6) && !memcmp((void*)SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) fn = SWAT_FN_WORLD_TRACE;
     }
-    if (!fn) return false;
+    if (!fn) return 1e8f;   // no trace available: treat as clear (never hide everything)
     float res[16] = {};
     res[4] = 1e8f;
     typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
-    ((TraceFn)fn)(res, (float*)from, (float*)to, ignore, 0x10088, 0);
+    float f[3] = {from[0], from[1], from[2]}, t[3] = {to[0], to[1], to[2]};   // the trace may clamp/modify its inputs
+    ((TraceFn)fn)(res, f, t, ignore, mask, mode);
+    // res[4] is NOT the hit distance (seen: 16832 while the hit position was 130 units away),
+    // so measure the returned hit position instead; a clear trace ends at `to` (== dist).
+    float dx = res[0] - from[0], dy = res[1] - from[1], dz = res[2] - from[2];
+    float hd = sqrtf(dx * dx + dy * dy + dz * dz);
+    return hd >= 0 && hd < 1e7f ? hd : 1e8f;   // NaN/garbage = clear
+}
+static bool TraceBlocked(const float* from, const float* to, void* ignore) {
     float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
     float want = sqrtf(dx * dx + dy * dy + dz * dz);
-    bool blocked = res[4] < want - 12.f;
-    LogV(2, "speech trace: res4=%.1f want=%.1f blocked=%d", res[4], want, blocked ? 1 : 0);
+    float hit = TraceDistance(from, to, ignore, 0x10088, 0);
+    bool blocked = hit < want - 12.f;
+    LogV(2, "trace: hit=%.1f want=%.1f blocked=%d", hit, want, blocked ? 1 : 0);
     return blocked;
 }
 
@@ -1465,6 +1494,86 @@ void OverlayImageTo(const uint32_t* px, int tw2, int th2, int dx, int dy, int dw
 }
 
 // ---- per frame ----------------------------------------------------------------------------
+// Screen-space muzzle smoke: the game's own gunsmoke frames (gunsmoke_icon.h, extracted
+// from Swatdata.res like the handcuff icon), CPU-resampled to the drawn size each frame
+// (the overlay pipe point-samples), emerging from the bottom of the frame where the hidden
+// FP gun would be, rising and dissipating over ~0.8 s - camera-only, never in the world.
+static void* g_smokeTex[3];
+static int g_smokeTexN[3];
+static uint32_t* SmokeResample(int frame, int n, float env) {
+    static uint32_t* px;
+    static int cap;
+    if (cap < n * n) { free(px); px = (uint32_t*)malloc((size_t)n * n * 4); cap = n * n; }
+    float sx = (float)kGunSmokeW / n, sy = (float)kGunSmokeH / n;
+    for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
+        float fx = (x + 0.5f) * sx - 0.5f, fy = (y + 0.5f) * sy - 0.5f;
+        int x0 = (int)fx; if (fx < 0 && (float)x0 != fx) x0--;
+        int y0 = (int)fy; if (fy < 0 && (float)y0 != fy) y0--;
+        float tx = fx - x0, ty = fy - y0;
+        uint32_t out[4] = {0, 0, 0, 0};
+        for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+            int cx = x0 + i < 0 ? 0 : (x0 + i >= kGunSmokeW ? kGunSmokeW - 1 : x0 + i);
+            int cy = y0 + j < 0 ? 0 : (y0 + j >= kGunSmokeH ? kGunSmokeH - 1 : y0 + j);
+            float w = (i ? tx : 1 - tx) * (j ? ty : 1 - ty);
+            uint32_t p = kGunSmokePx[frame][cy * kGunSmokeW + cx];
+            out[0] += (uint32_t)((p >> 24) * w + 0.5f);
+            out[1] += (uint32_t)(((p >> 16) & 255) * w + 0.5f);
+            out[2] += (uint32_t)(((p >> 8) & 255) * w + 0.5f);
+            out[3] += (uint32_t)((p & 255) * w + 0.5f);
+        }
+        uint32_t a = (uint32_t)(out[0] * env), r = (uint32_t)(out[1] * env), g = (uint32_t)(out[2] * env), b = (uint32_t)(out[3] * env);
+        if (a > 255) a = 255; if (r > 255) r = 255; if (g > 255) g = 255; if (b > 255) b = 255;
+        px[y * n + x] = (a << 24) | (r << 16) | (g << 8) | b;
+    }
+    return px;
+}
+static void SmokeFrame() {
+    if (!g_smokeTick || !g_qolApi || !g_qolApi->overlayAddColor) return;
+    const DWORD LIFE = 800;
+    DWORD age = GetTickCount() - g_smokeTick;
+    if (age >= LIFE) { g_smokeTick = 0; return; }
+    int ow = 0, oh = 0;
+    g_qolApi->getOutputSize(&ow, &oh);
+    if (ow <= 0 || oh <= 0) return;
+    float t = age / (float)LIFE;
+    float cx = ow * 0.505f + t * ow * 0.01f;
+    int size = (int)((0.10f + 0.30f * t) * oh);
+    if (size < 8) size = 8;
+    float cy = oh - size * 0.5f + oh * 0.04f - t * oh * 0.05f;   // bottom tip starts just below the screen edge, then rises into frame as it grows
+    int frame = (int)(t * kGunSmokeFrames);
+    if (frame > kGunSmokeFrames - 1) frame = kGunSmokeFrames - 1;
+    float env = age < 60 ? age / 60.f : 1.f;   // frames themselves dissipate; env only softens the first frames in
+    env *= 2.4f;   // the source frames are very faint (peak alpha ~88): boost density
+    // three layered copies (the engine spawns count=3 particles), each offset, scaled,
+    // rotated and frame-shifted a little so the puff reads volumetric, not a stamp
+    struct Layer { float dx, dy, scale, ca, sa, alpha; int frameOff; };
+    static const Layer kLayers[3] = {
+        {0.f, 0.f, 1.f, 1.f, 0.f, 1.f, 0},
+        {0.16f, -0.08f, 0.8f, 0.4536f, 0.8912f, 0.7f, 2},    // rotate ~63 deg, later frame
+        {-0.13f, -0.05f, 0.65f, 0.6216f, -0.7833f, 0.5f, -1}, // rotate ~-52 deg, earlier frame
+    };
+    for (int li = 0; li < 3; li++) {
+        const Layer& L = kLayers[li];
+        int sz = (int)(size * L.scale);
+        if (sz < 4) continue;
+        int fr = frame + L.frameOff;
+        if (fr < 0) fr = 0; if (fr > kGunSmokeFrames - 1) fr = kGunSmokeFrames - 1;
+        uint32_t* px = SmokeResample(fr, sz, env * L.alpha);
+        if (!px) continue;
+        if (!g_smokeTex[li] || g_smokeTexN[li] != sz) {
+            if (g_smokeTex[li]) g_qolApi->texDestroy(g_smokeTex[li]);
+            g_smokeTex[li] = g_qolApi->texCreate(sz, sz, 0);
+            g_smokeTexN[li] = sz;
+            if (!g_smokeTex[li]) continue;
+        }
+        g_qolApi->texUpload(g_smokeTex[li], px, sz * 4);
+        int lx = (int)(cx + L.dx * size - sz * 0.5f), ly = (int)(cy + L.dy * size - sz * 0.5f);
+        if (g_qolApi->version >= 10 && g_qolApi->overlayAddQuad && (L.sa != 0.f))
+            g_qolApi->overlayAddQuad(g_smokeTex[li], lx, ly, sz, sz, L.ca, L.sa, 0xffffffff);
+        else
+            g_qolApi->overlayAddColor(g_smokeTex[li], lx, ly, sz, sz, 0xffffffff);
+    }
+}
 static void OnPresent() {
     bool hud = g_hudFrame;
     g_hudFrame = false;
@@ -1476,6 +1585,7 @@ static void OnPresent() {
         }
     }
     if (g_qolApi) g_qolApi->overlayClear();
+    SmokeFrame();
     tags::NewFrame();
     if (hud && g_cfg.overlays) tags::Draw();
     if (g_cfg.overlays) { ctx::FrameEnd(hud); nativeui::Frame(); cells::Frame(); }
@@ -1498,6 +1608,11 @@ static void QolArgsFrame() {
         argsDone = true;
         if (g_cfg.argNoAI && Readable(eng, 0x794)) *(int*)(eng + 0x790) = 0;   // -noai: must land before mission load (load-time AI object creation gates on it; field 1 = AI enabled, the engine default)
         if (g_cfg.argDeathmatch && Readable(eng, 0x798)) *(int*)(eng + 0x794) = 1;   // -deathmatch: before load like -noai (mission setup may read it)
+        // AI reaction-time overrides ([Gameplay.AI]): the engine re-applies its built-in
+        // defaults at startup (CONFIG_APPLY_BIG clamps AISuspectTime 1..20), so write the
+        // fields it parses into (config struct = eng+0x534; suspect +0x14C, officer +0x148).
+        if (g_cfg.aiSuspectTime > 0 && eng && Readable(eng, 0x684)) *(int*)(eng + 0x680) = g_cfg.aiSuspectTime <= 20 ? g_cfg.aiSuspectTime : 20;
+        if (g_cfg.aiOfficerTime > 0 && eng && Readable(eng, 0x680)) *(int*)(eng + 0x67c) = g_cfg.aiOfficerTime <= 20 ? g_cfg.aiOfficerTime : 20;
         if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
             typedef void(__cdecl * SrandFn)(unsigned);
             ((SrandFn)SWAT_FN_SRAND)(g_cfg.argSeed);

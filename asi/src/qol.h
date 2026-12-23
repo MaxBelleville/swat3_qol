@@ -112,6 +112,8 @@ int LeafCount(); const LeafBox* GetLeaf(int i);
 void OverlaySet(bool on);                // draw the loaded portals in the live view
 bool OverlayOn();
 void OverlaySetAll(bool on);              // true = every portal, false = current cell's neighbourhood
+int LightCount();                         // light entities parsed from the loaded scene
+bool GetLight(int i, float* pos3, float* col3);   // light i: origin and colour
 bool OverlayAll();
 void Frame();                            // per frame: project + draw the overlay
 void NoteScene(const char* name);        // mission loader opened this scene (recorded for no-arg loading)

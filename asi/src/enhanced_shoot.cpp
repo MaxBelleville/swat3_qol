@@ -5,7 +5,9 @@
 // is unchanged. Full TraceAndFire reimplementation from the Enhanced
 // decompile — see notes/re/catalog/enhanced-decomp-findings.md "Ballistics".
 #include "enhanced.h"
+#include "qol.h"   // tags::Chars (viewpoint char identification for muzzle smoke)
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 #include <math.h>
 
@@ -151,7 +153,7 @@ extern "C" int g_decalShotWallValid = 0;
 extern "C" int g_decalShotHits = 0;
 static int g_decalShotSegs = 0;
 
-extern "C" void QolMuzzleFlash(const float* pos, const float* dir);   // qol.cpp: one-frame muzzle light, consumed at BeginScene
+extern "C" void QolMuzzleFlash(const float* pos, const float* dir, bool isPlayer);   // qol.cpp: one-frame muzzle light (+ player gunsmoke)
 
 static void TraceRayEx(M71RayHit* hit, const M71Vec3* startPos, const M71Vec3* endPos, s32 a, s16 b, s32 flags, s32 c) {
     typedef void(__cdecl * Fn)(void*, const void*, const void*, int, int, int, int);
@@ -297,25 +299,83 @@ static void __thiscall ShootTraceAndFire(void* selfPtr) {
     {   // one-frame muzzle light at the shot origin (consumed by the BeginScene flashlight poll)
         static int s_muzzleOn = -1;
         if (s_muzzleOn < 0) s_muzzleOn = IniIntL("Misc", "MuzzleFlash", 1);
-        if (s_muzzleOn) QolMuzzleFlash(&startPos.x, &self->m_dir.x);
+        if (s_muzzleOn) {
+            bool isPlayer = false;
+            {   // viewpoint player = nearest kind-1 (officer) char to the camera, or its owner
+                // char via +0xfa0 (the same chain the flashlight poll uses; kind 0 is not the player)
+                tags::Projection pp;
+                const Vec<tags::CharView>* cs = tags::Chars(&pp);
+                const tags::CharView* best = nullptr;
+                if (cs) for (auto& v : *cs) if (v.c && v.kind == 1 && (!best || v.dist < best->dist)) best = &v;
+                uint8_t* shooter = (uint8_t*)self->m_34;
+                uint8_t* oc = nullptr;
+                if (best && shooter) {
+                    isPlayer = (shooter == best->c);
+                    oc = Readable(best->c + 0xfa0, 4) ? *(uint8_t**)(best->c + 0xfa0) : nullptr;
+                    if (!isPlayer && oc && Readable(oc, 4) && *(uint32_t*)oc == *(uint32_t*)best->c) isPlayer = (shooter == oc);
+                }
+                static int dbgOnce;
+                if (!dbgOnce) { dbgOnce = 1; Log("muzzle smoke check: shooter %p best %p dist %.1f owner %p isPlayer %d shooterKind %d handsup %d",
+                    (void*)shooter, best ? (void*)best->c : nullptr, best ? best->dist : -1.f, (void*)oc, isPlayer ? 1 : 0,
+                    shooter && Readable(shooter + 0xb30, 1) ? *(uint8_t*)(shooter + 0xb30) : -1, g_cfg.argHandsUp); }
+            }
+            QolMuzzleFlash(&startPos.x, &self->m_dir.x, isPlayer);
+        }
     }
     {   // Anchored wall blood: splats at the bullet's post-victim wall hit (segment 2), where
         // the bullet decal also lands - visible by construction, unlike blind re-traces from
         // the wound (which miss doorways/floor or start embedded when the victim is near a wall).
-        if (g_cfg.bloodWall && g_decalShotWallValid && numHits > 0) {
+        bool haveWall = g_cfg.bloodWall && numHits > 0 && g_decalShotWallValid;
+        float Wfb[3] = {}, Nfb[3] = {};
+        if (g_cfg.bloodWall && numHits > 0 && !haveWall && hitChar) {
+            // The bullet may have stopped in the victim (energy cutoff breaks the loop
+            // before segment 2 is traced): fall back to a trace from the wound along the
+            // shot direction, with a generous 400-unit blood reach.
+            float wound[3] = {hitChar->m_pos.x + hits[0].m_dx / 10.f, hitChar->m_pos.y + hits[0].m_dy / 10.f, hitChar->m_pos.z + hits[0].m_dz / 10.f};
+            float sd[3] = {self->m_dir.x, self->m_dir.y, self->m_dir.z};
+            if (g_decalShotValid) { sd[0] = g_decalShotDir[0]; sd[1] = g_decalShotDir[1]; sd[2] = g_decalShotDir[2]; }
+            float sl = (float)sqrt((double)(sd[0] * sd[0] + sd[1] * sd[1] + sd[2] * sd[2]));
+            if (sl > 1e-4f && Readable((void*)SWAT_FN_WORLD_TRACE, 6) && !memcmp((void*)SWAT_FN_WORLD_TRACE, "\x81\xec\x88\x00\x00\x00", 6)) {
+                sd[0] /= sl; sd[1] /= sl; sd[2] /= sl;
+                typedef void(__cdecl * TraceFn)(float*, float*, float*, void*, int, int);
+                float res[16] = {};
+                res[4] = 1e8f;
+                float to[3] = {wound[0] + sd[0] * 400.f, wound[1] + sd[1] * 400.f, wound[2] + sd[2] * 400.f};
+                ((TraceFn)(uintptr_t)SWAT_FN_WORLD_TRACE)(res, wound, to, hitChar, 0x21009a, 1);
+                if (res[4] < 400.f) {
+                    Wfb[0] = res[0]; Wfb[1] = res[1]; Wfb[2] = res[2];
+                    Nfb[0] = res[7]; Nfb[1] = res[8]; Nfb[2] = res[9];
+                    haveWall = true;
+                    static int fbN; if (fbN < 3) { fbN++; Log("blood: fallback wound trace hit at %.0f %.0f %.0f (%.0f units)", Wfb[0], Wfb[1], Wfb[2], res[4]); }
+                }
+            }
+        }
+        if (haveWall) {
             typedef void(__cdecl * DecalFn)(const char*, float*, float*, const char*);
-            float W[3] = {g_decalShotWallHit[0], g_decalShotWallHit[1], g_decalShotWallHit[2]};
-            float N[3] = {g_decalShotWallNormal[0], g_decalShotWallNormal[1], g_decalShotWallNormal[2]};
+            float W[3] = {g_decalShotWallValid ? g_decalShotWallHit[0] : Wfb[0], g_decalShotWallValid ? g_decalShotWallHit[1] : Wfb[1], g_decalShotWallValid ? g_decalShotWallHit[2] : Wfb[2]};
+            float N[3] = {g_decalShotWallValid ? g_decalShotWallNormal[0] : Nfb[0], g_decalShotWallValid ? g_decalShotWallNormal[1] : Nfb[1], g_decalShotWallValid ? g_decalShotWallNormal[2] : Nfb[2]};
             float nl = (float)sqrt((double)(N[0] * N[0] + N[1] * N[1] + N[2] * N[2]));
             if (nl > 1e-4f) {
                 N[0] /= nl; N[1] /= nl; N[2] /= nl;
                 float into[3] = {-N[0], -N[1], -N[2]};
                 float atMain[3] = {W[0] - 2 * g_decalShotDir[0], W[1] - 2 * g_decalShotDir[1], W[2] - 2 * g_decalShotDir[2]};
                 ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", atMain, into, "sprite=splatter_sm, depth=8");   // bare 'splatter' is a fullscreen overlay texture - do not use
+                LogOnce("bloodcfg", "blood: runtime config WallSplatter=%d ExtraSplats=%d BigSplat=%d", g_cfg.bloodWall, g_cfg.bloodExtra, g_cfg.bloodBig);
                 static uint32_t s_seed = 0;
                 if (!s_seed) s_seed = GetTickCount() | 1;
                 auto rnd = [&]() { s_seed = s_seed * 1664525u + 1013904223u; return (float)(s_seed >> 8) / 16777216.f; };
                 float dir[3] = {self->m_dir.x, self->m_dir.y, self->m_dir.z};
+                // in-plane basis about the wall normal for random decal roll (up=)
+                float bn[3] = {-N[0], -N[1], -N[2]};   // into (toward the room)
+                float ax3[3] = {1, 0, 0};
+                { float d0 = (float)fabs(bn[0]), d1 = (float)fabs(bn[1]), d2 = (float)fabs(bn[2]);
+                  if (d1 <= d0 && d1 <= d2) { ax3[0] = 0; ax3[1] = 1; ax3[2] = 0; }
+                  else if (d2 <= d0 && d2 <= d1) { ax3[0] = 0; ax3[1] = 0; ax3[2] = 1; } }
+                float t1[3] = {bn[1] * ax3[2] - bn[2] * ax3[1], bn[2] * ax3[0] - bn[0] * ax3[2], bn[0] * ax3[1] - bn[1] * ax3[0]};
+                float tl = (float)sqrt((double)(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2]));
+                float t2[3] = {0, 1, 0};
+                if (tl > 1e-4f) { t1[0] /= tl; t1[1] /= tl; t1[2] /= tl;
+                    t2[0] = bn[1] * t1[2] - bn[2] * t1[1]; t2[1] = bn[2] * t1[0] - bn[0] * t1[2]; t2[2] = bn[0] * t1[1] - bn[1] * t1[0]; }
                 for (int k = 0; k < g_cfg.bloodExtra; k++) {
                     float rv[3] = {rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f};
                     float d1 = rv[0] * dir[0] + rv[1] * dir[1] + rv[2] * dir[2];
@@ -324,15 +384,35 @@ static void __thiscall ShootTraceAndFire(void* selfPtr) {
                     rv[0] -= N[0] * d2; rv[1] -= N[1] * d2; rv[2] -= N[2] * d2;
                     float rl = (float)sqrt((double)(rv[0] * rv[0] + rv[1] * rv[1] + rv[2] * rv[2]));
                     if (!(rl > 1e-4f)) continue;
-                    float mag = (12.f + rnd() * 36.f) / rl;
+                    float mag = (6.f + rnd() * 18.f) / rl;
                     float at[3] = {W[0] + rv[0] * mag - 2 * dir[0], W[1] + rv[1] * mag - 2 * dir[1], W[2] + rv[2] * mag - 2 * dir[2]};
                     float into2[3] = {-N[0], -N[1], -N[2]};
-                    ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", at, into2, "sprite=splatter_sm, depth=8");
-                    float at2[3] = {at[0] + rv[0] * 2.f, at[1] + rv[1] * 2.f, at[2] + rv[2] * 2.f};   // second layer: denser core
+                    // random roll about the surface normal via up= (DecalEffect param):
+                    // a random vector projected into the wall plane (no trig needed);
+                    // sprite sizes come from Sprites.dat (inches): splatter_sm/bleed_sm 2,
+                    // bleed_lg 3, bleed_preplaced 6 (first extra, when BigSplat is on)
+                    float rv2[3] = {rnd() - 0.5f, rnd() - 0.5f, rnd() - 0.5f};
+                    float bd = rv2[0] * bn[0] + rv2[1] * bn[1] + rv2[2] * bn[2];
+                    rv2[0] -= bn[0] * bd; rv2[1] -= bn[1] * bd; rv2[2] -= bn[2] * bd;
+                    float bl = (float)sqrt((double)(rv2[0] * rv2[0] + rv2[1] * rv2[1] + rv2[2] * rv2[2]));
+                    float up[3] = {t1[0], t1[1], t1[2]};
+                    if (bl > 1e-4f) { up[0] = rv2[0] / bl; up[1] = rv2[1] / bl; up[2] = rv2[2] / bl; }
+                    // First extra (BigSplat on): the static 6-inch bleed_preplaced sprite.
+                    // No life= - tested 2026-12-23: bleed_preplaced+up works, life=100000
+                    // made it invisible. Animated bleed_sm/bleed_lg also tested invisible -
+                    // dropped; variety comes from roll (up=) and jitter. Sizes: Sprites.dat.
+                    const char* spr = (k == 0 && g_cfg.bloodBig) ? "bleed_preplaced" : "splatter_sm";
+                    char params[160];
+                    _snprintf(params, sizeof(params), "sprite=%s, depth=8, up=%.3f %.3f %.3f", spr, up[0], up[1], up[2]);
+                    float at2[3] = {at[0] + rv[0] * 2.f, at[1] + rv[1] * 2.f, at[2] + rv[2] * 2.f};   // denser core layer
                     ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", at2, into2, "sprite=splatter_sm, depth=9");
+                    ((DecalFn)(uintptr_t)SWAT_FN_DECAL_SPAWN)("decal", at, into2, params);
+                    { static int dbgN; if (dbgN < 3) { dbgN++; Log("blood extra %d: spr=%s at %.0f %.0f %.0f params=\"%s\"", k, spr, at[0], at[1], at[2], params); } }
                 }
                 LogOnce("bloodanchored", "blood: anchored wall splats spawned at bullet hit ([Misc.Blood])");
             }
+        } else if (g_cfg.bloodWall && !haveWall && numHits > 0) {
+            static int missN; if (missN < 3) { missN++; Log("blood: anchored skipped - no wall hit behind victim (numHits=%d)", numHits); }
         }
     }
     if (hitChar) {

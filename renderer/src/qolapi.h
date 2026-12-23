@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 8 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip; v8: surface scan)
+    uint32_t version;   // 10 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip; v8: surface scan; v9: coloured overlay quad; v10: rotated overlay quad)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -62,6 +62,12 @@ struct QolRendererApi {
     // surface address (0 = none). Identity tool: maps exe texture objects to the
     // DDraw surfaces the renderer binds.
     uintptr_t (__cdecl *surfaceScan)(const void* block, int len);
+    // --- appended in v9 --- overlay quad with a vertex colour (0xAARRGGBB, modulate
+    // with the texture; the overlay pipe stays premultiplied-alpha).
+    void  (__cdecl *overlayAddColor)(void* tex, int x, int y, int w, int h, uint32_t argb);
+    // --- appended in v10 --- rotated overlay quad: (x,y,w,h) is the unrotated rect,
+    // rotated around its centre by the unit vector (ca, sa) = (cos, sin) of the angle.
+    void  (__cdecl *overlayAddQuad)(void* tex, int x, int y, int w, int h, float ca, float sa, uint32_t argb);
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's
