@@ -93,6 +93,15 @@ void IniStr(const char* sec, const char* key, const char* def, char* out, int n)
     strncpy(out, s, n - 1); out[n - 1] = 0;
 }
 
+// Changes one line of the settings file; everything else in it, comments included, stays.
+// Windows adds a missing line at the end of its section.
+void IniWrite(const char* sec, const char* key, const char* value) {
+    if (!WritePrivateProfileStringA(sec, key, value, g_iniPath)) LogOnce("iniwrite", "could not save settings to %s (error %lu)", g_iniPath, GetLastError());
+}
+void IniWriteInt(const char* sec, const char* key, int value) { char b[16]; _snprintf(b, sizeof(b), "%d", value); b[15] = 0; IniWrite(sec, key, b); }
+
+static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
+
 void ConfigLoad() {
     Config& c = g_cfg;
     c.fullscreen = IniInt("Display", "Fullscreen", c.fullscreen);
@@ -112,6 +121,13 @@ void ConfigLoad() {
     c.aoRadius = IniInt("Display", "AORadius", c.aoRadius);
     if (c.aoRadius < 4) c.aoRadius = 4; if (c.aoRadius > 200) c.aoRadius = 200;
     c.aoView = IniInt("Display", "AOViewOnly", 0);
+    c.fpsLimit = IniInt("Display", "FrameLimit", c.fpsLimit);
+    if (c.fpsLimit) c.fpsLimit = Clamp(c.fpsLimit, 20, 1000);
+    c.fxaa = IniInt("Display", "FXAA", c.fxaa);
+    c.sharpen = Clamp(IniInt("Display", "Sharpen", c.sharpen), 0, 100);
+    c.contrast = Clamp(IniInt("Display", "Contrast", c.contrast), 50, 150);
+    c.saturation = Clamp(IniInt("Display", "Saturation", c.saturation), 0, 200);
+    c.gamma = Clamp(IniInt("Display", "Gamma", c.gamma), 50, 200);
     c.gameFixes = IniInt("Game", "Enabled", c.gameFixes);
     c.allResolutions = IniInt("Game", "InGameResolutions", c.allResolutions);
     IniStr("Game", "MissionResolution", "game", c.missionRes, sizeof(c.missionRes));

@@ -24,6 +24,10 @@ static CritSec& Lk() { static CritSec* c = new CritSec(); return *c; }
 
 // ---- device objects ---------------------------------------------------------------------------
 static HWND g_hwnd;
+bool g_offscreen;
+uint32_t g_presents;
+static void (*g_grab)(const uint32_t*, int, int);
+void GrabOutput(void (*fn)(const uint32_t*, int, int)) { g_grab = fn; }
 static bool g_ready = false, g_initFailed = false;
 static ID3D11Device* g_dev;
 static ID3D11DeviceContext* g_ctx;
@@ -62,6 +66,13 @@ static ID3D11Texture2D* g_lin; static ID3D11RenderTargetView* g_linRTV; static I
 static ID3D11Texture2D* g_aoT; static ID3D11RenderTargetView* g_aoRTV; static ID3D11ShaderResourceView* g_aoSRV;
 static ID3D11VertexShader* g_vsFull; static ID3D11PixelShader* g_psAO; static ID3D11PixelShader* g_psAOApply;
 static ID3D11Buffer* g_aoCB;
+static ID3D11PixelShader* g_psFxaa; static ID3D11PixelShader* g_psSharpen; static ID3D11PixelShader* g_psGrade;
+static ID3D11Buffer* g_postCB;
+static ID3D11Texture2D* g_copy; static ID3D11ShaderResourceView* g_copySRV;   // the picture so far, for effects that read it
+static bool g_worldDrawn;                        // this frame: solid 3D has been drawn (the first HUD calls can come before it)
+static bool g_postDone;                          // this frame: FXAA / sharpening drawn
+static bool g_applySettings;                     // the player changed something in the options menu
+static bool g_wasFullscreen;
 static bool g_aoDone, g_aoDepth;                 // this frame: applied / some solid 3D drawn
 static bool g_aoCovered;                         // this frame: a see-through layer over the whole screen (flashbang)
 static float g_proj[4];                          // focal x, y, centre x, y in game pixels (0 = unknown)
@@ -207,6 +218,7 @@ static void ApplyViewport(double x, double y, double w, double h) {
 static void Apply(const Pipe& p) {
     bool lin = g_aoOk && p.zenable && p.zwrite && !p.blend;
     if (lin) g_aoDepth = true;
+    if (p.zenable && p.zwrite && !p.blend) g_worldDrawn = true;
     BlendKey bk = {p.blend, p.src, p.dst, (uint8_t)(lin ? 2 : 0)};
     g_ctx->OMSetBlendState(GetBlend(bk), nullptr, 0xffffffff);
     DepthKey dk = {p.zenable, p.zwrite, p.zfunc, 0};
@@ -228,7 +240,7 @@ static Smp StageSampler(const Stage& s) {
     Smp k = {};
     k.addrU = (uint8_t)s.addrU; k.addrV = (uint8_t)s.addrV;
     bool linear = s.mag != D3DTFG_POINT || s.min != D3DTFN_POINT;
-    bool mips = s.tex && s.tex->mips && (s.mip != D3DTFP_NONE || g_cfg.mipmaps);
+    bool mips = s.tex && s.tex->mips && g_cfg.mipmaps;
     k.filter = !linear ? 0 : mips ? 2 : 1;
     if (linear && mips && g_cfg.anisotropy > 1) { k.filter = 3; k.aniso = (uint8_t)g_cfg.anisotropy; }
     return k;
@@ -463,6 +475,8 @@ static void ReleaseTargets() {
     if (g_staging) { g_staging->Release(); g_staging = nullptr; }
     ID3D11View** views[4] = {(ID3D11View**)&g_linRTV, (ID3D11View**)&g_linSRV, (ID3D11View**)&g_aoRTV, (ID3D11View**)&g_aoSRV};
     for (auto v : views) if (*v) { (*v)->Release(); *v = nullptr; }
+    if (g_copySRV) { g_copySRV->Release(); g_copySRV = nullptr; }
+    if (g_copy) { g_copy->Release(); g_copy = nullptr; }
     if (g_lin) { g_lin->Release(); g_lin = nullptr; }
     if (g_aoT) { g_aoT->Release(); g_aoT = nullptr; }
     g_aoOk = false;
@@ -496,6 +510,7 @@ static void CreateAOTargets() {
     g_aoOk = true;
 }
 
+static void Resolve();
 static bool CreateTargets() {
     ReleaseTargets();
     ComputeMapping();
@@ -531,6 +546,26 @@ static bool CreateTargets() {
     return true;
 }
 
+// New targets for changed settings, keeping the current picture (menus don't redraw everything)
+static void RebuildTargets() {
+    Resolve();
+    ID3D11ShaderResourceView* old = g_rtSRV;
+    if (old) old->AddRef();
+    if (CreateTargets() && old) {
+        Pipe p; Pipe2D(p, nullptr, false, false, true);
+        p.srv[0] = old;
+        p.cb.s0[0] = D3DTOP_SELECTARG1; p.cb.s0[1] = D3DTA_TEXTURE; p.cb.s0[3] = D3DTOP_SELECTARG1; p.cb.s0b[0] = D3DTA_TEXTURE;
+        g_cbValid = false;
+        ApplyViewport(0, 0, g_vw, g_vh);
+        Apply(p);
+        DrawQuad(0, 0, (float)g_vw, (float)g_vh, 0, 0xffffffff, 0, 0, 1, 1);
+        ID3D11ShaderResourceView* none[2] = {};
+        g_ctx->PSSetShaderResources(0, 2, none);
+        g_rtDirty = true;
+    }
+    if (old) old->Release();
+}
+
 // ---- shaders ---------------------------------------------------------------------------------
 static bool LoadShaders() {
     const void* vsCode = kVSBlob; SIZE_T vsLen = sizeof(kVSBlob);
@@ -555,7 +590,7 @@ static bool LoadShaders() {
                 how = "compiled with d3dcompiler_47";
                 g_compiled = true;
             }
-            if (g_compiled && g_cfg.ambientOcclusion) {
+            if (g_compiled) {                 // always: they can be switched on in the options menu
                 const char* entry[3] = {"VSFull", "PSAO", "PSAOApply"};
                 const char* prof[3] = {"vs_4_0", "ps_4_0", "ps_4_0"};
                 ID3DBlob* b[3] = {};
@@ -577,6 +612,20 @@ static bool LoadShaders() {
                 if (!ok) g_psAO = nullptr;
                 D3D11_BUFFER_DESC cbd = {32, D3D11_USAGE_DEFAULT, D3D11_BIND_CONSTANT_BUFFER, 0, 0, 0};
                 if (g_psAO && FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_aoCB))) g_psAO = nullptr;
+                // post effects
+                struct { const char* entry; ID3D11PixelShader** ps; } post[3] = {{"PSFxaa", &g_psFxaa}, {"PSSharpen", &g_psSharpen}, {"PSGrade", &g_psGrade}};
+                for (auto& x : post) {
+                    ID3DBlob *code = nullptr, *e2 = nullptr;
+                    if (FAILED(compile(kPostSrc, sizeof(kPostSrc) - 1, "swat3d11_post", nullptr, nullptr, x.entry, "ps_4_0", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &e2)) ||
+                        FAILED(g_dev->CreatePixelShader(code->GetBufferPointer(), code->GetBufferSize(), nullptr, x.ps))) {
+                        Log("post effect %s failed: %s", x.entry, e2 ? (const char*)e2->GetBufferPointer() : "");
+                        *x.ps = nullptr;
+                    }
+                    if (code) code->Release();
+                    if (e2) e2->Release();
+                }
+                cbd.ByteWidth = 48;
+                if (FAILED(g_dev->CreateBuffer(&cbd, nullptr, &g_postCB))) g_psFxaa = g_psSharpen = g_psGrade = nullptr;
             }
         }
     }
@@ -602,10 +651,12 @@ static bool LoadShaders() {
 
 // ---- window placement --------------------------------------------------------------------------
 static void PlaceWindow() {
+    g_wasFullscreen = g_cfg.fullscreen != 0;
     HMONITOR mon = MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTOPRIMARY);
     MONITORINFO mi = {sizeof(mi)};
     GetMonitorInfoA(mon, &mi);
     RECT m = mi.rcMonitor;
+    if (g_offscreen && g_cfg.fullscreen) OffsetRect(&m, -(m.right - m.left) - 200, 0);
     LONG style = GetWindowLongA(g_hwnd, GWL_STYLE), ex = GetWindowLongA(g_hwnd, GWL_EXSTYLE);
     if (g_cfg.fullscreen) {
         SetWindowLongA(g_hwnd, GWL_STYLE, (style & ~(WS_OVERLAPPEDWINDOW | WS_DLGFRAME | WS_BORDER)) | WS_POPUP | WS_VISIBLE);
@@ -622,6 +673,7 @@ static void PlaceWindow() {
         int w = r.right - r.left, h = r.bottom - r.top;
         int x = m.left + ((m.right - m.left) - w) / 2, y = m.top + ((m.bottom - m.top) - h) / 2;
         if (y < m.top) y = m.top;
+        if (g_offscreen) x = m.left - w - 200;               // test rig: out of the way
         SetWindowPos(g_hwnd, HWND_NOTOPMOST, x, y, w, h, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
         Log("window %dx%d (client %dx%d)", w, h, g_cfg.windowW, g_cfg.windowH);
     }
@@ -1039,24 +1091,142 @@ void OverlayClear() { LOCKED; g_ov.clear(); }
 void OverlayAdd(Tex* t, int x, int y, int w, int h) { LOCKED; if (t) g_ov.push({t, x, y, w, h}); }
 void SetPresentCallback(void (*fn)()) { g_presentCb = fn; }
 
+// ---- full-screen effects -----------------------------------------------------------------------
+static ID3D11BlendState* PlainBlend() {
+    static ID3D11BlendState* s;
+    if (!s) { D3D11_BLEND_DESC d = {}; d.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL; g_dev->CreateBlendState(&d, &s); }
+    return s;
+}
+// One pass over the whole target; the caller has bound the target and the viewport
+static void FullPass(ID3D11PixelShader* ps, ID3D11ShaderResourceView* src) {
+    float cb[12] = {(float)g_rtW, (float)g_rtH, g_cfg.sharpen / 100.f, 0,
+                    g_cfg.contrast / 100.f, g_cfg.saturation / 100.f, 100.f / g_cfg.gamma, 0, (float)g_offX, (float)g_offY, 0, 0};
+    g_ctx->UpdateSubresource(g_postCB, 0, nullptr, cb, 0, 0);
+    RastKey rk = {D3DCULL_NONE, D3DFILL_SOLID, {0, 0}, 0};
+    g_ctx->RSSetState(GetRast(rk));
+    DepthKey dk = {0, 0, D3DCMP_ALWAYS, 0};
+    g_ctx->OMSetDepthStencilState(GetDepth(dk), 0);
+    g_ctx->OMSetBlendState(PlainBlend(), nullptr, 0xffffffff);
+    g_ctx->IASetInputLayout(nullptr);
+    g_ctx->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    g_ctx->VSSetShader(g_vsFull, nullptr, 0);
+    g_ctx->PSSetConstantBuffers(0, 1, &g_postCB);
+    Smp sk = {D3DTADDRESS_CLAMP, D3DTADDRESS_CLAMP, 1, 0};
+    ID3D11SamplerState* ss = GetSampler(sk);
+    g_ctx->PSSetSamplers(0, 1, &ss);
+    g_ctx->PSSetShaderResources(0, 1, &src);
+    g_ctx->PSSetShader(ps, nullptr, 0);
+    g_ctx->Draw(3, 0);
+    ID3D11ShaderResourceView* none = nullptr;
+    g_ctx->PSSetShaderResources(0, 1, &none);
+    g_cbValid = false;
+}
+
+// FXAA and sharpening: on the 3D picture, before the HUD, so text stays crisp
+static void PostWorld() {
+    bool fx = g_cfg.fxaa && g_psFxaa, sh = g_cfg.sharpen > 0 && g_psSharpen;
+    if (!g_ready || g_postDone || !g_worldDrawn || !g_vsFull || !g_postCB || (!fx && !sh)) return;
+    g_postDone = true;
+    if (!g_copy) {
+        D3D11_TEXTURE2D_DESC d = {};
+        d.Width = g_rtW; d.Height = g_rtH; d.MipLevels = d.ArraySize = 1; d.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+        d.SampleDesc.Count = 1; d.Usage = D3D11_USAGE_DEFAULT; d.BindFlags = D3D11_BIND_SHADER_RESOURCE;
+        if (FAILED(g_dev->CreateTexture2D(&d, nullptr, &g_copy)) || FAILED(g_dev->CreateShaderResourceView(g_copy, nullptr, &g_copySRV))) {
+            LogOnce("copyfail", "post effects: no memory for the copy - off");
+            if (g_copy) { g_copy->Release(); g_copy = nullptr; }
+            return;
+        }
+    }
+    D3D11_VIEWPORT v = {0, 0, (float)g_rtW, (float)g_rtH, 0, 1};
+    for (int i = 0; i < 2; i++) {
+        if (!(i ? sh : fx)) continue;
+        g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
+        if (g_msaa > 1) g_ctx->ResolveSubresource(g_copy, 0, g_rt, 0, DXGI_FORMAT_B8G8R8A8_UNORM);
+        else g_ctx->CopyResource(g_copy, g_rt);
+        g_ctx->OMSetRenderTargets(1, &g_rtv, nullptr);
+        g_ctx->RSSetViewports(1, &v);
+        FullPass(i ? g_psSharpen : g_psFxaa, g_copySRV);
+    }
+    g_rtDirty = true; g_gen++;
+    BindGameTarget();
+    LogOnce("post", "post effects: FXAA %d, sharpening %d%%", fx, g_cfg.sharpen);
+}
+
+void WorldDone() {
+    if (g_cfg.ambientOcclusion) ApplyAO();
+    LOCKED;
+    PostWorld();
+}
+
 // ---- present -----------------------------------------------------------------------------------
+static bool Grading() { return g_psGrade && g_vsFull && g_postCB && (g_cfg.contrast != 100 || g_cfg.saturation != 100 || g_cfg.gamma != 100); }
+
+static void ResizeOutput(int w, int h) {
+    g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
+    if (g_bbRTV) { g_bbRTV->Release(); g_bbRTV = nullptr; }
+    if (FAILED(g_swap->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0))) { Log("swap chain resize failed"); }
+    else { g_outW = w; g_outH = h; }
+    ID3D11Texture2D* bb = nullptr;
+    if (SUCCEEDED(g_swap->GetBuffer(0, IID_ID3D11Texture2D, (void**)&bb))) { g_dev->CreateRenderTargetView(bb, nullptr, &g_bbRTV); bb->Release(); }
+    RebuildTargets();
+}
+
+bool MsaaSupported(int n) {
+    LOCKED;
+    UINT q = 0;
+    return n <= 1 || (g_dev && SUCCEEDED(g_dev->CheckMultisampleQualityLevels(DXGI_FORMAT_B8G8R8A8_UNORM, n, &q)) && q > 0);
+}
+bool AOAvailable() { return g_compiled && g_psAO; }
+void SettingsChanged() { g_applySettings = true; }
+
+static void ApplySettings() {
+    g_applySettings = false;
+    bool rebuild = false;
+    int want = g_cfg.msaa > 1 && MsaaSupported(g_cfg.msaa) ? g_cfg.msaa : 1;
+    if (want != g_msaa) { g_msaa = want; g_ctx->ClearState(); g_rastCache.clear(); g_cbValid = false; rebuild = true; }
+    if ((g_cfg.ambientOcclusion && g_psAO && g_msaa == 1) != g_aoOk) rebuild = true;
+    if ((g_cfg.fullscreen != 0) != g_wasFullscreen) {
+        PlaceWindow();
+        RECT c; GetClientRect(g_hwnd, &c);
+        int w = g_cfg.fullscreen && g_cfg.outputW > 0 ? g_cfg.outputW : c.right, h = g_cfg.fullscreen && g_cfg.outputH > 0 ? g_cfg.outputH : c.bottom;
+        if (w > 0 && h > 0) { ResizeOutput(w, h); rebuild = false; }
+    }
+    if (rebuild) RebuildTargets();
+    Log("settings applied: msaa %d, ambient occlusion %d, fullscreen %d", g_msaa, (int)g_aoOk, g_cfg.fullscreen);
+}
+
+// Waits until the next frame is due
+static void LimitFrames() {
+    static LARGE_INTEGER freq, next;
+    if (g_cfg.fpsLimit <= 0) { next.QuadPart = 0; return; }
+    if (!freq.QuadPart) {
+        QueryPerformanceFrequency(&freq);
+        typedef UINT(WINAPI * PeriodFn)(UINT);
+        HMODULE mm = LoadLibraryA("winmm.dll");                 // 1 ms sleeps
+        if (PeriodFn f = mm ? (PeriodFn)GetProcAddress(mm, "timeBeginPeriod") : nullptr) f(1);
+    }
+    LARGE_INTEGER now; QueryPerformanceCounter(&now);
+    LONGLONG step = freq.QuadPart / g_cfg.fpsLimit;
+    if (!next.QuadPart || now.QuadPart - next.QuadPart > step) next = now;
+    while (now.QuadPart < next.QuadPart) {
+        if ((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart >= 2) Sleep(1); else YieldProcessor();
+        QueryPerformanceCounter(&now);
+    }
+    next.QuadPart += step;
+}
+
 static void ResizeIfNeeded() {
     if (g_cfg.fullscreen && g_cfg.outputW > 0) return;    // fixed output size, scaled by DXGI
     RECT c; GetClientRect(g_hwnd, &c);
     if (c.right <= 0 || c.bottom <= 0 || (c.right == g_outW && c.bottom == g_outH)) return;
     if (!g_cfg.fullscreen) return;                        // windowed: stretched, size stays
-    g_ctx->OMSetRenderTargets(0, nullptr, nullptr);
-    g_bbRTV->Release(); g_bbRTV = nullptr;
-    if (FAILED(g_swap->ResizeBuffers(0, c.right, c.bottom, DXGI_FORMAT_UNKNOWN, 0))) { Log("swap chain resize failed"); }
-    else { g_outW = c.right; g_outH = c.bottom; }
-    ID3D11Texture2D* bb = nullptr;
-    if (SUCCEEDED(g_swap->GetBuffer(0, IID_ID3D11Texture2D, (void**)&bb))) { g_dev->CreateRenderTargetView(bb, nullptr, &g_bbRTV); bb->Release(); }
-    CreateTargets();
+    ResizeOutput(c.right, c.bottom);
 }
 
 void Present() {
     void (*cb)() = g_presentCb;
     if (cb) cb();                              // outside the lock: callbacks call back into us
+    LimitFrames();
     LOCKED;
     if (!g_ready || !g_bbRTV) return;
     Resolve();
@@ -1066,6 +1236,12 @@ void Present() {
     g_ctx->ClearRenderTargetView(g_bbRTV, black);
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
+    if (Grading()) {
+        D3D11_VIEWPORT pv = {(float)g_offX, (float)g_offY, (float)g_rtW, (float)g_rtH, 0, 1};
+        g_ctx->RSSetViewports(1, &pv);
+        FullPass(g_psGrade, g_rtSRV);
+        g_ctx->RSSetViewports(1, &v);
+    } else {
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     p.srv[0] = g_rtSRV;
     p.cb.vp[2] = (float)g_outW; p.cb.vp[3] = (float)g_outH;
@@ -1073,6 +1249,7 @@ void Present() {
     Apply(p);
     float x0 = (float)g_offX, y0 = (float)g_offY;
     DrawQuad(x0, y0, x0 + g_rtW, y0 + g_rtH, 0, 0xffffffff, 0, 0, 1, 1);
+    }
     // overlay quads (premultiplied alpha)
     if (g_ov.size()) {
         BlendKey bk = {1, 0, 0, 1};
@@ -1087,10 +1264,32 @@ void Present() {
     ID3D11ShaderResourceView* none[2] = {};
     g_ctx->PSSetShaderResources(0, 2, none);
     RingCopy();
+    if (g_grab) {
+        void (*fn)(const uint32_t*, int, int) = g_grab; g_grab = nullptr;
+        ID3D11Texture2D *bb = nullptr, *st = nullptr;
+        D3D11_MAPPED_SUBRESOURCE m;
+        if (SUCCEEDED(g_swap->GetBuffer(0, IID_ID3D11Texture2D, (void**)&bb))) {
+            D3D11_TEXTURE2D_DESC d; bb->GetDesc(&d);
+            d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d.MiscFlags = 0;
+            if (SUCCEEDED(g_dev->CreateTexture2D(&d, nullptr, &st))) {
+                g_ctx->CopyResource(st, bb);
+                if (SUCCEEDED(g_ctx->Map(st, 0, D3D11_MAP_READ, 0, &m))) {
+                    Vec<uint32_t> px; px.resize(d.Width * d.Height);
+                    for (UINT y = 0; y < d.Height; y++) memcpy(&px[y * d.Width], (uint8_t*)m.pData + y * m.RowPitch, d.Width * 4);
+                    g_ctx->Unmap(st, 0);
+                    fn(px.p, d.Width, d.Height);
+                }
+                st->Release();
+            }
+            bb->Release();
+        }
+    }
+    g_presents++;
     HRESULT hr = g_swap->Present(g_cfg.vsync ? 1 : 0, 0);
     if (FAILED(hr)) LogOnce("presentfail", "Present failed %08lx (reason %08lx)", hr, g_dev->GetDeviceRemovedReason());
     ResizeIfNeeded();
-    g_aoDone = false; g_aoDepth = false; g_aoCovered = false;
+    if (g_applySettings) ApplySettings();
+    g_postDone = g_worldDrawn = false; g_aoDone = false; g_aoDepth = false; g_aoCovered = false;
     BindGameTarget();
 }
 

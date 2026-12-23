@@ -42,6 +42,11 @@ void FrameEnd(bool hudDrawn);            // at present
 bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);   // true = swallow
 void OnMouseDelta(int dx, int dy);       // real mouse movement while the menu has the mouse
 bool Active();                           // menu open (owns the mouse)
+void MenuKey();                          // open / close, as the menu key does
+void CycleTeam();
+void Nav(int d);                         // the highlighted line up (-1) / down (1)
+void Accept();                           // choose the highlighted line
+void Cancel();
 bool InGame();
 }
 
@@ -65,5 +70,40 @@ void Draw();                             // names of officers in view
 namespace qc {
 void Init();
 void Update();                           // per frame: find who can be restrained, draw the prompt
+bool Interact(bool down);                // the interact key; true = used for restraining
 bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);
+}
+
+// ---- controller (pad.cpp) ------------------------------------------------------------------
+struct PadConfig {
+    int on = 1, speed = 100, speedV = 70, invert = 0, deadzone = 20, swapSticks = 0, run = 1, bind[16] = {};
+};
+extern PadConfig g_pad;
+namespace pad {
+void Init();
+void Save();                             // g_pad to swat3d11.ini
+void Defaults();
+bool Connected();
+bool InUse();                            // the last input came from the controller
+void OtherInput();                       // a key was pressed on the keyboard
+const char* ButtonName(int b);           // 0..15
+int ActionCount();
+const char* ActionLabel(int a);
+const char* LabelFor(const char* action);   // which button does this ("X"), or nullptr
+}
+
+// ---- pages in the game's options menu (options.cpp) ----------------------------------------
+namespace menu {
+void Early();                            // at DLL load: writes the pages' background pictures
+void Init();
+void Con(const char* line);              // run one of the game's console commands
+void Typed(const char* line);            // the same, our own "swopt ..." included
+}
+
+// ---- test rig (testrig.cpp): only when started with SWAT3D11_TEST=1 --------------------------
+namespace rig {
+struct Pad { bool on; uint16_t buttons; float lx, ly, rx, ry, lt, rt; };
+extern Pad g_padState;
+void Early();
+void Frame();
 }

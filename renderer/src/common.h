@@ -6,7 +6,18 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define SWAT3D11_VERSION "0.17.0"
+// Builds with clang (build.sh) and with Visual Studio (build.bat)
+#ifdef _MSC_VER
+#include <intrin.h>
+#define WINBOOL BOOL
+#define RETURN_ADDRESS() _ReturnAddress()
+#define DLL_EXPORT                         // exported through ddraw_msvc.def
+#else
+#define RETURN_ADDRESS() __builtin_return_address(0)
+#define DLL_EXPORT __declspec(dllexport)
+#endif
+
+#define SWAT3D11_VERSION "0.18.0"
 
 // ---- settings ---------------------------------------------------------------------------------
 struct Config {
@@ -24,6 +35,10 @@ struct Config {
     int aoStrength = 100;                  // percent
     int aoRadius = 32;                     // game units (about inches)
     int aoView = 0;                        // 1 = show only the shading (to see what it does)
+    int fpsLimit = 0;                      // frames per second, 0 = no limit
+    int fxaa = 0;                          // smooth jagged edges after drawing (cheap, works with AO)
+    int sharpen = 0;                       // percent
+    int contrast = 100, saturation = 100, gamma = 100;   // percent, 100 = unchanged
     // [Game]
     int gameFixes = 1;
     int allResolutions = 1;
@@ -43,6 +58,8 @@ extern char g_iniPath[MAX_PATH];
 extern const char* g_baseName;             // "swat3d11"
 void ConfigLoad();
 int IniInt(const char* sec, const char* key, int def);
+void IniWrite(const char* sec, const char* key, const char* value);
+void IniWriteInt(const char* sec, const char* key, int value);
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n);
 
 // ---- log ------------------------------------------------------------------------------------

@@ -97,14 +97,14 @@ bool HudSeenRecently() { return g_hudTick && GetTickCount() - g_hudTick < 500; }
 
 // Replaces "mov edx,[ecx]; call [edx+0x60]" in the game's HUD loop (ecx = HUD element)
 static void __fastcall HudDrawElement(void* elem) {
-    // the 3D world of this frame is finished: ambient occlusion goes on before the HUD
-    if (g_cfg.ambientOcclusion) {
+    // the 3D world of this frame is finished: ambient occlusion, edge smoothing and sharpening go on before the HUD
+    {
         uint8_t* r = QolRenderer();
         if (r && Readable(r, 0x54)) {
             float kx = *(float*)(r + 0x4c), ky = *(float*)(r + 0x50), cx = *(float*)(r + 0x44), cy = *(float*)(r + 0x48);
             if (kx > 10 && kx < 1e5f && ky > 10 && ky < 1e5f && cx > 0 && cx < 1e5f && cy > 0 && cy < 1e5f) be::SetProjection(kx, ky, cx, cy);
         }
-        be::ApplyAO();
+        be::WorldDone();
     }
     ctx::OnHudElement(elem);
     typedef void(__thiscall * DrawFn)(void*);
@@ -131,6 +131,23 @@ static volatile DWORD g_muteUntil;
 void SpeechMute(int ms) { g_muteUntil = ms > 0 ? GetTickCount() + ms : 0; }
 extern "C" int __cdecl QolSpeechMuted() { DWORD u = g_muteUntil; return u && (int)(u - GetTickCount()) > 0; }
 extern "C" void QolSpeechStub();
+#ifdef _MSC_VER
+extern "C" __declspec(naked) void QolSpeechStub() {
+    __asm {
+        push ecx
+        call QolSpeechMuted
+        pop ecx
+        test eax, eax
+        jnz muted
+        sub esp, 0xa8
+        push 0x603326
+        ret
+    muted:
+        fldz
+        ret 0x24
+    }
+}
+#else
 asm(".text\n"
     ".globl _QolSpeechStub\n"
     "_QolSpeechStub:\n"
@@ -145,6 +162,7 @@ asm(".text\n"
     "1:\n"
     "  fldz\n"
     "  ret $0x24\n");
+#endif
 
 static void InstallSpeechMute() {
     const uintptr_t at = 0x603320;
@@ -264,6 +282,7 @@ void OverlayImage(const uint32_t* px, int w, int h, int x, int y) {
 
 // ---- per frame ----------------------------------------------------------------------------
 static void OnPresent() {
+    rig::Frame();
     bool hud = g_hudFrame;
     g_hudFrame = false;
     be::OverlayClear();
@@ -277,6 +296,7 @@ static bool FreezeCursor() { return ctx::Active(); }
 static void MouseDelta(int dx, int dy) { ctx::OnMouseDelta(dx, dy); }
 static bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* r) {
     *r = 0;
+    if (m == WM_KEYDOWN && wp != VK_ESCAPE) pad::OtherInput();
     if (ctx::OnMessage(h, m, wp, lp)) return true;
     if (qc::OnMessage(h, m, wp, lp)) return true;
     return false;
@@ -310,6 +330,8 @@ void QolInstall() {
     InstallHudPatch();
     InstallSpeechMute();
     ctx::Init();
+    pad::Init();
+    menu::Init();
     qc::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;

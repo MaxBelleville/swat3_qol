@@ -53,5 +53,12 @@ void TraceState();
 // ambient occlusion (soft shading where surfaces meet), applied between the 3D world and the HUD
 void SetProjection(float fx, float fy, float cx, float cy);   // the game's projection, game pixels
 void ApplyAO();
+void WorldDone();                                             // the 3D world is drawn, the HUD comes next: AO, FXAA, sharpening
+void SettingsChanged();                                       // g_cfg changed: applied at the end of this frame
+extern bool g_offscreen;                                      // test rig: window beside the monitor
+extern uint32_t g_presents;                                               // finished pictures so far
+void GrabOutput(void (*fn)(const uint32_t* px, int w, int h));  // test rig: the next finished picture, overlay included
+bool MsaaSupported(int samples);
+bool AOAvailable();
 
 }  // namespace be

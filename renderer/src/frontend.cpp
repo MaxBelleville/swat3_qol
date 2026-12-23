@@ -270,7 +270,7 @@ struct Surface : IDirectDrawSurface4Stub {
         int i = (keyed ? 1 : 0) | (formatAlpha ? 2 : 0);
         if (gpu[i] && !dirty[i]) return gpu[i];
         double t0 = NowMs();
-        if (!gpu[i]) gpu[i] = be::TexCreate(w, h, kind == K_TEX && g_cfg.mipmaps);
+        if (!gpu[i]) gpu[i] = be::TexCreate(w, h, kind == K_TEX);
         if (!gpu[i]) return nullptr;
         const Conv& c = ConvFor(fmt);
         static Vec<uint32_t> tmp;
@@ -657,7 +657,7 @@ HRESULT Surface::Lock(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE h) {
     double t0 = NowMs();
     // The game's frame routine (swat.exe 0x566c40) locks the screen and unlocks it straight away
     // without touching the pixels - a 1999 trick to wait for the graphics card. Nothing to read.
-    syncLock = Screen() && __builtin_return_address(0) == (void*)0x566cb7;
+    syncLock = Screen() && RETURN_ADDRESS() == (void*)0x566cb7;
     HRESULT hr = LockImpl(r, d, f, h);
     if (Screen()) { g_fr.locks++; g_fr.lockMs += NowMs() - t0; }
     return hr;
@@ -683,7 +683,7 @@ HRESULT Surface::LockImpl(RECT* r, DDSURFACEDESC2* d, DWORD f, HANDLE) {
         }
         if (g_lockLogged < 3) {
             g_lockLogged++;
-            Log("screen lock %d: flags %08lx, rect %s, called from %p", g_lockLogged, f, r ? "part" : "whole", __builtin_return_address(0));
+            Log("screen lock %d: flags %08lx, rect %s, called from %p", g_lockLogged, f, r ? "part" : "whole", RETURN_ADDRESS());
         }
         if (be::ReadBack(all, px.p, w, true)) {
             for (int y = 0; y < h; y++) {

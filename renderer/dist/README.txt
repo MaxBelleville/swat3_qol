@@ -1,3 +1,25 @@
+SWAT 3 Direct3D 11 renderer 0.18.0
+==================================
+New: controller support and more graphics options, both with their own page in the game's menu.
+Options now has two extra buttons at the top: GRAPHICS and CONTROLLER. Changes are saved at once.
+
+Controller (Xbox-style; PlayStation pads need Steam Input or DS4Windows)
+  Left stick move (all the way = run)     Right stick look
+  A interact          B crouch / stand    X reload            Y switch weapon
+  LB / RB lean        LT command menu     RT fire
+  D-pad: up shout, down flashlight, left switch team, right flashbang
+  Left stick click run, right stick click zoom (scoped weapons)
+  Back mission status, Start pause menu
+  Command menu: D-pad or right stick picks, A or RT gives the order, B closes.
+  Menus: a stick moves the pointer, A clicks, B goes back.
+  Every button can be changed under CONTROLLER > CHANGE BUTTONS.
+
+Graphics: display mode, vertical sync, frame rate limit, field of view, draw distance, anti-aliasing,
+edge smoothing, texture detail, smooth distance, contact shadows, sharpening, contrast, color, gamma,
+smooth menus. Contact shadows and anti-aliasing cannot be on together (edge smoothing can).
+
+Fixed: the field of view setting had no effect inside missions.
+
 SWAT 3 Direct3D 11 renderer 0.17.0
 ==================================
 Same as 0.15.1 (command menu, team selection, nametags, quick restrain), with the ambient

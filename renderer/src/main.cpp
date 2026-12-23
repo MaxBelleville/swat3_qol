@@ -3,6 +3,7 @@
 #include "frontend.h"
 #include "gamefix.h"
 #include "backend.h"
+#include "qol.h"
 #include <ddraw.h>
 #include <stdio.h>
 
@@ -54,6 +55,8 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
         ConfigLoad();
         AddVectoredExceptionHandler(0, CrashFilter);
         GameFixEarly();
+        rig::Early();
+        menu::Early();
     } else if (reason == DLL_PROCESS_DETACH) {
         Log("game closed");
     }
@@ -61,24 +64,24 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID) {
 }
 
 extern "C" {
-__declspec(dllexport) HRESULT WINAPI DirectDrawCreate(GUID* guid, LPDIRECTDRAW* out, IUnknown*) {
+DLL_EXPORT HRESULT WINAPI DirectDrawCreate(GUID* guid, LPDIRECTDRAW* out, IUnknown*) {
     GameFixInstall();
     return FrontCreateDirectDraw(guid, (void**)out);
 }
-__declspec(dllexport) HRESULT WINAPI DirectDrawCreateEx(GUID*, void** out, REFIID, IUnknown*) {
+DLL_EXPORT HRESULT WINAPI DirectDrawCreateEx(GUID*, void** out, REFIID, IUnknown*) {
     Log("DirectDrawCreateEx called (DirectX 7 interface) - not supported");
     if (out) *out = nullptr;
     return DDERR_UNSUPPORTED;
 }
-__declspec(dllexport) HRESULT WINAPI DirectDrawEnumerateA(LPDDENUMCALLBACKA cb, void* ctx) {
+DLL_EXPORT HRESULT WINAPI DirectDrawEnumerateA(LPDDENUMCALLBACKA cb, void* ctx) {
     if (cb) cb(nullptr, (char*)"Primary Display Driver", (char*)"display", ctx);
     return DD_OK;
 }
-__declspec(dllexport) HRESULT WINAPI DirectDrawEnumerateExA(LPDDENUMCALLBACKEXA cb, void* ctx, DWORD) {
+DLL_EXPORT HRESULT WINAPI DirectDrawEnumerateExA(LPDDENUMCALLBACKEXA cb, void* ctx, DWORD) {
     if (cb) cb(nullptr, (char*)"Primary Display Driver", (char*)"display", ctx, nullptr);
     return DD_OK;
 }
-__declspec(dllexport) HRESULT WINAPI DirectDrawCreateClipper(DWORD, LPDIRECTDRAWCLIPPER* out, IUnknown*) {
+DLL_EXPORT HRESULT WINAPI DirectDrawCreateClipper(DWORD, LPDIRECTDRAWCLIPPER* out, IUnknown*) {
     Log("DirectDrawCreateClipper called - not supported");
     if (out) *out = nullptr;
     return DDERR_UNSUPPORTED;

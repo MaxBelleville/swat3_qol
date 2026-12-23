@@ -88,7 +88,10 @@ void Update() {
     int ow, oh; be::GetOutputSize(&ow, &oh);
     int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 9.0, &x, &y);
     int fh = oh / 36; if (fh < 14) fh = 14;
-    OverlayText(g_prompt, 0xffffff, fh, x, y, 1);
+    char padPrompt[64];
+    const char* padBtn = pad::InUse() ? pad::LabelFor("usegeneric") : nullptr;
+    if (padBtn) { _snprintf(padPrompt, sizeof(padPrompt), "[%s]  Restrain", padBtn); padPrompt[sizeof(padPrompt) - 1] = 0; }
+    OverlayText(padBtn ? padPrompt : g_prompt, 0xffffff, fh, x, y, 1);
 }
 
 static void Restrain(uint8_t* t) {
@@ -102,6 +105,14 @@ static void Restrain(uint8_t* t) {
     int st = t[0xdf0];
     if (st == 2) Log("quick restrain: restrained");
     else Log("quick restrain: the game did not restrain them (state %d)", st);
+}
+
+bool Interact(bool down) {                 // the same from the controller
+    if (!g_on || !down || !g_cand || ctx::Active()) return false;
+    uint8_t* t = g_cand;
+    g_cand = nullptr;
+    Restrain(t);
+    return true;
 }
 
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {

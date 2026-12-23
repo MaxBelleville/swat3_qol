@@ -9,6 +9,16 @@ struct HookCallbacks {
     void (*mouseDelta)(int dx, int dy) = nullptr;                    // real mouse movement while frozen
 };
 
+// ---- for the controller (and the test rig) ---------------------------------------------------
+extern double g_lookX, g_lookY;            // extra mouse movement for the game's mouse look, in game pixels
+extern void (*g_onCursorPoll)();           // the game reads the cursor: once per turn of its main loop
+bool HooksMouseLook();                     // the game is steering the view with the mouse (not in a menu)
+void HooksMoveCursor(double dx, double dy);   // menus: move the pointer, in game pixels
+void HooksMouseButton(bool down);          // menus: left button at the pointer
+void HooksKey(int vk, bool down);          // as if typed
+bool HooksFocused();
+extern bool g_rig;                         // test rig: never touch the real mouse, run without focus
+
 void HooksInstall(HWND hwnd);              // when the game gives us its window
 void HooksSetCallbacks(const HookCallbacks& cb);
 HWND HooksWindow();

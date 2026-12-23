@@ -1,6 +1,61 @@
 // HLSL for the D3D11 backend: one vertex shader for DirectX 6 screen-space vertices and one "uber"
 // pixel shader emulating two texture stages, alpha test, specular and fog.
 #pragma once
+// Post effects (see WorldDone and Present in backend_d3d11.cpp)
+static const char kPostSrc[] = R"HLSL(
+cbuffer Post : register(b0) {
+    float4 g_a;      // render-target width, height, sharpening 0..1, -
+    float4 g_b;      // contrast, saturation, 1 / gamma, -
+    float4 g_c;      // offset of the picture on the output, x, y
+};
+Texture2D<float4> g_t0 : register(t0);
+SamplerState g_lin : register(s0);
+
+float4 At(int2 p) { return g_t0.Load(int3(clamp(p, int2(0, 0), int2(g_a.xy) - 1), 0)); }
+float Luma(float3 c) { return dot(c, float3(0.299, 0.587, 0.114)); }
+
+// Edge smoothing in the manner of FXAA: finds the direction of an edge from the brightness around
+// a pixel and blends along it.
+float4 PSFxaa(float4 sp : SV_Position) : SV_Target {
+    int2 ip = int2(sp.xy);
+    float4 m = At(ip);
+    float lm = Luma(m.rgb);
+    float nw = Luma(At(ip + int2(-1, -1)).rgb), ne = Luma(At(ip + int2(1, -1)).rgb);
+    float sw = Luma(At(ip + int2(-1, 1)).rgb), se = Luma(At(ip + int2(1, 1)).rgb);
+    float lo = min(lm, min(min(nw, ne), min(sw, se))), hi = max(lm, max(max(nw, ne), max(sw, se)));
+    if (hi - lo < max(0.035, hi * 0.11)) return m;
+    float2 dir = float2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));
+    float red = max((nw + ne + sw + se) * 0.03125, 0.0078125);
+    float k = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
+    float2 px = 1.0 / g_a.xy;
+    dir = clamp(dir * k, -8.0, 8.0) * px;
+    float2 uv = sp.xy * px;
+    float3 a = 0.5 * (g_t0.SampleLevel(g_lin, uv + dir * (1.0 / 3.0 - 0.5), 0).rgb + g_t0.SampleLevel(g_lin, uv + dir * (2.0 / 3.0 - 0.5), 0).rgb);
+    float3 b = a * 0.5 + 0.25 * (g_t0.SampleLevel(g_lin, uv - dir * 0.5, 0).rgb + g_t0.SampleLevel(g_lin, uv + dir * 0.5, 0).rgb);
+    float lb = Luma(b);
+    return float4((lb < lo || lb > hi) ? a : b, m.a);
+}
+
+// Sharpening that never goes beyond the brightness already around a pixel (no halos)
+float4 PSSharpen(float4 sp : SV_Position) : SV_Target {
+    int2 ip = int2(sp.xy);
+    float4 m = At(ip);
+    float3 n = At(ip + int2(0, -1)).rgb, s = At(ip + int2(0, 1)).rgb, w = At(ip + int2(-1, 0)).rgb, e = At(ip + int2(1, 0)).rgb;
+    float3 lo = min(m.rgb, min(min(n, s), min(w, e))), hi = max(m.rgb, max(max(n, s), max(w, e)));
+    float3 room = sqrt(saturate(min(lo, 1.0 - hi) / max(hi, 0.0001)));     // less where it is already near black or white
+    float3 o = m.rgb + (m.rgb - (n + s + w + e) * 0.25) * room * g_a.z * 2.0;
+    return float4(clamp(o, lo * 0.9, min(hi * 1.1, 1.0)), m.a);
+}
+
+float4 PSGrade(float4 sp : SV_Position) : SV_Target {
+    float3 c = g_t0.Load(int3(int2(sp.xy - g_c.xy), 0)).rgb;
+    c = pow(saturate(c), g_b.z);
+    c = (c - 0.5) * g_b.x + 0.5;
+    c = lerp(Luma(c).xxx, c, g_b.y);
+    return float4(saturate(c), 1);
+}
+)HLSL";
+
 static const char kShaderSrc[] = R"HLSL(
 cbuffer Frame : register(b0) {
     float4 g_vp;         // viewport x, y, width, height (render-target pixels)

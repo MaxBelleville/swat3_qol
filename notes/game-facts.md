@@ -103,3 +103,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - Ragdoll: wounded suspects lie still and may die later; physics must not start on a body that is
   already lying still (unless shot). Bodies froze in propped poses with sticky friction; joint limits
   (hips, shoulders, neck, waist) were added in 0.4.
+
+## Options menu, console and controller (2026-12-23, confirmed from code and seen in game)
+- 0x4218d0 thiscall(console, line): runs one console command. 0x422aa0 thiscall(console, file): runs a
+  .con script. Console object = engine+0x4bc. Menus are .con scripts, so text buttons and pages can be
+  added after options.con runs (renderer/src/options.cpp). Menu art is also found as loose .bmp files
+  in the game folder. Transparent text colour key: `255 0 255 0`.
+- 0x423600 btn, 0x41d3d0 set button state, 0x424ab0 prompt, 0x424b10 promptctrl, 0x424b90 popprompts,
+  0x527140 prompt factory.
+- Mouse sensitivity: float at engine+0x678. Invert mouse: engine+0x55c. Mission: engine+0x4d4.
+- `crouch` only goes down; `stand` gets up. Eye offset at character+0x9f0: 0 standing, -12 crouched.
+- 0x578aa0 thiscall(camera, zoom): sets the vertical field of view (camera+0x8c) to 60/zoom degrees, every
+  frame in missions. It undid the renderer's FieldOfView setting until 0.18.0, which replaces it.

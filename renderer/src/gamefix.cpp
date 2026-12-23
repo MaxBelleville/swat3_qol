@@ -75,6 +75,8 @@ static void PatchDrawDistance() {
     Log("draw distance: %g -> %d", cur, d);
 }
 
+void GameFixDrawDistance() { if (g_cfg.gameFixes) PatchDrawDistance(); }
+
 // ---- every resolution in the video options ------------------------------------------------------
 static void PatchModeFilter() {
     if (!g_cfg.allResolutions) return;
@@ -131,7 +133,7 @@ static void HookSetMode() {
 // The camera setup calls FUN_00579030(camera, a, b, verticalFov). The game's own vertical field
 // of view is 60 degrees; zoomed views (scopes, Optiwand) pass less. We scale all of them by the same
 // factor, so the chosen horizontal field of view applies to the normal view and zoom keeps working.
-static int __fastcall CamSetThunk(void* cam, void*, float a, float b, float vfov) {
+static float ScaleFov(float vfov) {
     int fov = g_cfg.fov;
     if (fov > 0) {
         uint8_t* engine = Readable((void*)0x6cad10, 4) ? *(uint8_t**)0x6cad10 : nullptr;
@@ -144,16 +146,34 @@ static int __fastcall CamSetThunk(void* cam, void*, float a, float b, float vfov
             vfov = (float)(2.0 * atan(k * tan(vfov * 0.5)));
         }
     }
+    return vfov;
+}
+static int __fastcall CamSetThunk(void* cam, void*, float a, float b, float vfov) {
     typedef int(__thiscall * Fn)(void*, float, float, float);
-    return ((Fn)0x579030)(cam, a, b, vfov);
+    return ((Fn)0x579030)(cam, a, b, ScaleFov(vfov));
+}
+// FUN_00578aa0(camera, zoom) sets the field of view again to 60 / zoom degrees, which undid the
+// setting above in missions. Replaced whole; it returns early when nothing changed, as the game's does.
+static void __fastcall CamZoomThunk(void* cam, void*, float zoom) {
+    float* cur = (float*)((uint8_t*)cam + 0x8c);
+    float v = ScaleFov(60.0f / zoom * 0.017453292f);
+    if (v == *cur) return;
+    *cur = v;
+    ((void(__thiscall*)(void*))0x578bf0)(cam);
 }
 static void InstallFovPatch() {
-    if (g_cfg.fov <= 0) return;
     static const uint8_t call[5] = {0xe8, 0x84, 0xe3, 0x01, 0x00};
     if (!Bytes(0x55aca7, call, 5)) { Log("FieldOfView: this swat.exe build is not recognised - FOV unchanged"); return; }
     int32_t rel = (int32_t)((uintptr_t)CamSetThunk - (0x55aca7 + 5));
     Patch(0x55aca8, nullptr, &rel, 4);
-    Log("FieldOfView set to %d degrees (horizontal)", g_cfg.fov);
+    static const uint8_t zoom[6] = {0xd9, 0x05, 0, 0, 0, 0};
+    if (Bytes(0x578aa0, zoom, 2)) {
+        uint8_t jmp[5] = {0xe9};
+        rel = (int32_t)((uintptr_t)CamZoomThunk - (0x578aa0 + 5));
+        memcpy(jmp + 1, &rel, 4);
+        Patch(0x578aa0, nullptr, jmp, 5);
+    } else Log("FieldOfView: zoom function not recognised - the setting may not hold in missions");
+    if (g_cfg.fov > 0) Log("FieldOfView set to %d degrees (horizontal)", g_cfg.fov);
 }
 
 void GameFixInstall() {
