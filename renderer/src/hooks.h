@@ -14,6 +14,8 @@ extern double g_lookX, g_lookY;            // extra mouse movement for the game'
 extern void (*g_onCursorPoll)();           // the game reads the cursor: once per turn of its main loop
 bool HooksMouseLook();                     // the game is steering the view with the mouse (not in a menu)
 void HooksMoveCursor(double dx, double dy);   // menus: move the pointer, in game pixels
+void HooksSetCursor(int x, int y);         // menus: put the pointer here
+bool HooksCursor(int* x, int* y);          // where it is, in game pixels
 void HooksMouseButton(bool down);          // menus: left button at the pointer
 void HooksKey(int vk, bool down);          // as if typed
 bool HooksFocused();

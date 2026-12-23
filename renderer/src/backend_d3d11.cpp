@@ -1090,6 +1090,8 @@ static Vec<OvQuad> g_ov;
 void OverlayClear() { LOCKED; g_ov.clear(); }
 void OverlayAdd(Tex* t, int x, int y, int w, int h) { LOCKED; if (t) g_ov.push({t, x, y, w, h}); }
 void SetPresentCallback(void (*fn)()) { g_presentCb = fn; }
+static struct { Tex* t; float x, y, w, h; int bright; } g_back;
+void SetBackdrop(Tex* t, float x, float y, float w, float h, int brightness) { g_back = {t, x, y, w, h, brightness}; }
 
 // ---- full-screen effects -----------------------------------------------------------------------
 static ID3D11BlendState* PlainBlend() {
@@ -1236,7 +1238,15 @@ void Present() {
     g_ctx->ClearRenderTargetView(g_bbRTV, black);
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
-    if (Grading()) {
+    bool back = g_back.t != nullptr;
+    if (back) {
+        Pipe b; Pipe2D(b, g_back.t, false, false, true);
+        b.cb.vp[2] = (float)g_outW; b.cb.vp[3] = (float)g_outH;
+        Apply(b);
+        DrawQuad(g_back.x, g_back.y, g_back.x + g_back.w, g_back.y + g_back.h, 0, 0xff000000u | (uint32_t)g_back.bright * 0x10101u, 0, 0, 1, 1);
+        g_back.t = nullptr;
+    }
+    if (Grading() && !back) {
         D3D11_VIEWPORT pv = {(float)g_offX, (float)g_offY, (float)g_rtW, (float)g_rtH, 0, 1};
         g_ctx->RSSetViewports(1, &pv);
         FullPass(g_psGrade, g_rtSRV);

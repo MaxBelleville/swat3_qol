@@ -1,3 +1,13 @@
+SWAT 3 Direct3D 11 renderer 0.19.0
+==================================
+New:
+  - Controller in the menus: the highlight jumps from option to option, there is no pointer to steer.
+    Move the mouse (or the right stick) and the pointer is back.
+  - Custom missions: MISSION LIST on the Call Up screen shows every mission on one page, with a picture.
+  - New main menu: put a wide picture named swat3d11_menu.jpg next to swat.exe (1920 pixels wide or
+    more; the menu is drawn along the bottom). Without it, or with ModernMenu=0 in swat3d11.ini, you
+    get the original main menu. No picture is included.
+
 SWAT 3 Direct3D 11 renderer 0.18.0
 ==================================
 New: controller support and more graphics options, both with their own page in the game's menu.
@@ -11,7 +21,8 @@ Controller (Xbox-style; PlayStation pads need Steam Input or DS4Windows)
   Left stick click run, right stick click zoom (scoped weapons)
   Back mission status, Start pause menu
   Command menu: D-pad or right stick picks, A or RT gives the order, B closes.
-  Menus: a stick moves the pointer, A clicks, B goes back.
+  Menus: D-pad or left stick jumps from option to option, left / right changes a setting,
+  A chooses, B goes back. The right stick still moves the pointer.
   Every button can be changed under CONTROLLER > CHANGE BUTTONS.
 
 Graphics: display mode, vertical sync, frame rate limit, field of view, draw distance, anti-aliasing,

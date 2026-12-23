@@ -22,3 +22,6 @@ swat*.exe
 
 # Offline ragdoll test output
 ragdoll/tests/out/
+
+# Main menu picture (game art)
+swat3d11_menu.*

@@ -8,6 +8,7 @@
 #include "backend.h"
 #include "hooks.h"
 #include "gamefix.h"
+#include "qol.h"
 #include <stdio.h>
 #include <stddef.h>
 
@@ -611,8 +612,10 @@ static HRESULT DoBltImpl(Surface* dst, RECT* dr, Surface* src, RECT* sr, DWORD f
     if (dst->Screen() && !src->Screen()) {
         ClipRects(d, s, dst->w, dst->h, src->w, src->h, stretch);
         if (d.right > d.left && d.bottom > d.top) {
-            be::Tex* t = src->Gpu(key && src->hasKey, false);
-            be::Blit(t, src->w, src->h, s, d, false);
+            if (!shell::OnBlit(src, src->w, src->h, d)) {
+                be::Tex* t = src->Gpu(key && src->hasKey, false);
+                be::Blit(t, src->w, src->h, s, d, false);
+            }
         }
         if (dst->kind == K_PRIMARY) { LogOnce("plain2prim", "note: blit straight to the front buffer (drawn on back buffer + present)"); PresentFrame(); }
     } else if (dst->Screen() && src->Screen()) {

@@ -17,7 +17,7 @@
 #define DLL_EXPORT __declspec(dllexport)
 #endif
 
-#define SWAT3D11_VERSION "0.18.0"
+#define SWAT3D11_VERSION "0.19.0"
 
 // ---- settings ---------------------------------------------------------------------------------
 struct Config {
@@ -29,6 +29,7 @@ struct Config {
     int msaa = 0;
     int anisotropy = 8;
     int mipmaps = 1;
+    int modernMenu = 1;                    // redrawn main menu, when swat3d11_menu.jpg is there
     int fov = 0;                           // horizontal degrees, 0 = game default
     int smoothUI = 1;
     int ambientOcclusion = 0;              // soft shading where surfaces meet

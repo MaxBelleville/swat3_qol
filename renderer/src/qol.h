@@ -84,6 +84,8 @@ void Init();
 void Save();                             // g_pad to swat3d11.ini
 void Defaults();
 bool Connected();
+bool HidePointer();                      // the controller moves from option to option: no pointer
+void FocusAt(int x, int y);              // choose the option here, once the page is there
 bool InUse();                            // the last input came from the controller
 void OtherInput();                       // a key was pressed on the keyboard
 const char* ButtonName(int b);           // 0..15
@@ -92,10 +94,39 @@ const char* ActionLabel(int a);
 const char* LabelFor(const char* action);   // which button does this ("X"), or nullptr
 }
 
+// ---- the game's menu screens (shell.cpp) ---------------------------------------------------
+namespace shell {
+struct Art { uint32_t* px; int w, h; };
+struct Target {                          // something that can be clicked, in game pixels
+    RECT r, show;                        // where it reacts; what to frame
+    int cx, cy; void* obj; bool prompt, arrow;
+    bool drop;                           // (while collecting)
+    int pair, lx, rx;                    // left + right arrow in one: where to click each
+};
+void Init();
+const Vec<Target>& Targets();
+const Target* At(int x, int y);
+const Target* Nearest(int x, int y);
+void* MissionPage();                     // the menu in a mission / "Are you sure?", or nullptr
+const Target* Submenu();                 // main menu: first entry of the open submenu
+const Target* First(int x, int y);       // where to start
+const Target* Next(const Target& from, int dx, int dy);
+const Target* BackTarget();
+bool PromptOpen();
+bool OnMainMenu();
+void CursorPolled(int x, int y);         // where the game thinks the pointer is
+bool OnBlit(void* src, int srcW, int srcH, const RECT& dst);
+int ButtonCommand(const char* start);    // the number after this command, for the control under the pointer; -1 = none
+void ShowOnlySprite(const char* prefix, const char* name);   // of the top page's pictures with this prefix
+void DrawFocus();                        // per frame
+}
+
 // ---- pages in the game's options menu (options.cpp) ----------------------------------------
 namespace menu {
 void Early();                            // at DLL load: writes the pages' background pictures
 void Init();
+void Frame();                            // per frame
+void* Detour(uintptr_t at, const char* expect, int n, void* hook);   // see options.cpp
 void Con(const char* line);              // run one of the game's console commands
 void Typed(const char* line);            // the same, our own "swopt ..." included
 }

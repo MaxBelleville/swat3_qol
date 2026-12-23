@@ -55,7 +55,13 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
     *gy = (ry - m.offY) / m.scale;
 }
 
+static BOOL CursorPos(LPPOINT p);
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
+    BOOL ok = CursorPos(p);
+    if (ok) shell::CursorPolled(p->x, p->y);
+    return ok;
+}
+static BOOL CursorPos(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
     if (g_onCursorPoll) g_onCursorPoll();
@@ -162,6 +168,22 @@ void HooksMoveCursor(double dx, double dy) {
     p.x = (LONG)x; p.y = (LONG)y;
     r_ClientToScreen(g_hwnd, &p);
     r_SetCursorPos(p.x, p.y);
+}
+void HooksSetCursor(int x, int y) {
+    if (g_rig) { g_rigX = x; g_rigY = y; PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, PointerParam()); return; }
+    be::Mapping m = be::GetMapping();
+    POINT p = {(LONG)floor(m.offX + (x + 0.5) * m.scale), (LONG)floor(m.offY + (y + 0.5) * m.scale)};
+    r_ClientToScreen(g_hwnd, &p);
+    r_SetCursorPos(p.x, p.y);
+}
+bool HooksCursor(int* x, int* y) {
+    if (g_rig) { *x = (int)g_rigX; *y = (int)g_rigY; return true; }
+    POINT p;
+    if (!r_GetCursorPos(&p)) return false;
+    r_ScreenToClient(g_hwnd, &p);
+    be::Mapping m = be::GetMapping();
+    *x = (int)floor((p.x - m.offX) / m.scale); *y = (int)floor((p.y - m.offY) / m.scale);
+    return true;
 }
 static LPARAM PointerParam() {                     // the pointer in window pixels, as Windows sends it
     POINT p;

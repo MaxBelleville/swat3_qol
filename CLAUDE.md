@@ -7,7 +7,8 @@ Mods for SWAT 3 (1999, GOG Elite Edition) by Marvin (not a coder: explain things
   (game's own Mods folder + `Mods=` line in swat.ini), Play button. Win32, single file.
 - `renderer/` - ddraw.dll (Direct3D 11 renderer, base name swat3d11, ini swat3d11.ini) with the QoL
   features built in (command menu, nametags, quick restrain, game fixes, controller support in `pad.cpp`, and the
-  GRAPHICS / CONTROLLER pages in the game's Options menu in `options.cpp`). Rewritten after the
+  GRAPHICS / CONTROLLER pages in the game's Options menu and the custom mission list in `options.cpp`, menu navigation and the
+  redrawn main menu in `shell.cpp`; its picture `swat3d11_menu.jpg` is game art: never commit it). Rewritten after the
   2026-11-18 workspace reset; 0.15.1 confirmed working by Marvin. Wall blood was dropped on purpose.
 - `ragdoll/` - dsound.dll (swat3ragdoll.ini). Rewritten after the reset (0.5). `ragdoll/tests/run.sh`
   runs an offline physics test against a fake game (a simulation, not SWAT 3) and draws the poses.

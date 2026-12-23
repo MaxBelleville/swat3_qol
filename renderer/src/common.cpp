@@ -114,6 +114,7 @@ void ConfigLoad() {
     c.anisotropy = IniInt("Display", "Anisotropy", c.anisotropy);
     c.mipmaps = IniInt("Display", "Mipmaps", c.mipmaps);
     c.fov = IniInt("Display", "FieldOfView", c.fov);
+    c.modernMenu = IniInt("Display", "ModernMenu", c.modernMenu);
     c.smoothUI = IniInt("Display", "SmoothUI", c.smoothUI);
     c.ambientOcclusion = IniInt("Display", "AmbientOcclusion", c.ambientOcclusion);
     c.aoStrength = IniInt("Display", "AOStrength", c.aoStrength);

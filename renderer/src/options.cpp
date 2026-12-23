@@ -93,7 +93,7 @@ static const Option kController[] = {
     {"SWAP STICKS", &g_pad.swapSticks, nullptr, nullptr, LIST(kOnOff), pad::Save},
     {"RUN AT FULL TILT", &g_pad.run, nullptr, nullptr, LIST(kOnOff), pad::Save},
 };
-enum { P_GRAPHICS, P_CONTROLLER, P_BUTTONS, P_COUNT };
+enum { P_GRAPHICS, P_CONTROLLER, P_BUTTONS, P_COUNT, P_MISSIONS = P_COUNT };
 static const int kRows[P_COUNT] = {15, 7, 16};
 static const char* const kBack[P_COUNT] = {"swopt_graphics", "swopt_controller", "swopt_buttons"};   // background pictures
 
@@ -165,11 +165,97 @@ static void Build(int page) {
     if (page == P_CONTROLLER) TextButton(371, 300, "CHANGE BUTTONS", "swopt open 2");
     if (page == P_CONTROLLER) {
         Text(113, 360, 740, "hel_11pt_gray_general_text", pad::Connected() ? "Controller found." : "No controller found. PlayStation controllers need Steam Input or DS4Windows.", 0);
-        Text(113, 382, 740, "hel_11pt_gray_general_text", "In a mission: left stick moves, right stick looks. In menus: a stick moves the pointer, A clicks, B goes back.", 0);
+        Text(113, 382, 740, "hel_11pt_gray_general_text", "In a mission: left stick moves, right stick looks. In menus: D-pad or left stick picks, A chooses, B goes back.", 0);
         Text(113, 404, 740, "hel_11pt_gray_general_text", "Command menu: D-pad or right stick picks a line, A or right trigger gives the order, B closes it.", 0);
     }
     if (page == P_GRAPHICS) Text(210, 532, 600, "hel_11pt_gray_general_text", "Changes are saved at once.", 0);
 }
+// ---- custom missions: all of them on one page, instead of one by one -------------------------
+// The game's table of missions; an entry: name, ..., +0x64 can be played, +0x68 title, +0x6c picture
+static uint8_t** Missions(int* n) {
+    *n = 0;
+    uint8_t* e = QolEngine();
+    uint8_t* t = e && Readable(e + 0x7e4, 4) ? *(uint8_t**)(e + 0x7e4) : nullptr;
+    if (!Readable(t, 0x2c)) return nullptr;
+    int c = *(int*)(t + 0x28); uint8_t** a = *(uint8_t***)(t + 0x24);
+    if (c <= 0 || c > 2000 || !Readable(a, c * 4)) return nullptr;
+    *n = c;
+    return a;
+}
+static bool Playable(uint8_t* m) { return Readable(m, 0x70) && *(int*)(m + 0x64) && Readable(*(char**)m, 1); }
+static const char* CurrentMission() {
+    uint8_t* e = QolEngine();
+    uint8_t* s = e && Readable(e + 0x774, 4) ? *(uint8_t**)(e + 0x774) : nullptr;
+    const char* p = Readable(s, 0x14) ? *(const char**)(s + 0x10) : nullptr;
+    return p && Readable(p, 1) ? p : "";
+}
+static const int kMisRows = 18, kMisPer = 36, kMisY = 71, kMisH = 24, kMisX = 44, kMisW = 262, kMisItemW = 256;
+static int g_misPage, g_misShown[kMisPer], g_misCount;
+static void SafeText(char* out, const char* in, int n) {           // for use inside a page script
+    int k = 0;
+    for (; *in && k < n - 1; in++) out[k++] = *in == '(' ? '[' : *in == ')' ? ']' : *in == '"' || *in == ';' || *in == '\n' ? ' ' : *in;
+    out[k] = 0;
+}
+static void BuildMissions(bool atCurrent) {
+    int n; uint8_t** a = Missions(&n);
+    int total = 0, cur = -1;
+    for (int i = 0; i < n; i++) if (Playable(a[i])) { if (!lstrcmpiA(*(char**)a[i], CurrentMission())) cur = total; total++; }
+    int pages = (total + kMisPer - 1) / kMisPer;
+    if (!total) return;
+    if (atCurrent) g_misPage = cur < 0 ? 0 : cur / kMisPer;
+    if (g_misPage >= pages) g_misPage = 0; if (g_misPage < 0) g_misPage = pages - 1;
+    g_page = P_MISSIONS; g_id = 0; g_misCount = 0;
+    Con("prompt EPrompt swopt_missions swopt_missions 0 0 800 600 0");
+    Text(44, 22, 500, "baz_20pt_lt_blue_estab", "CUSTOM MISSIONS", 0);
+    int k = -g_misPage * kMisPer;
+    for (int i = 0; i < n; i++) {
+        if (!Playable(a[i])) continue;
+        int at = k++;
+        if (at < 0 || at >= kMisPer) continue;
+        const char* title = *(const char**)(a[i] + 0x68); const char* pic = *(const char**)(a[i] + 0x6c);
+        char t[64], p[64];
+        SafeText(t, title && Readable(title, 1) && *title && *title != '<' ? title : *(const char**)a[i], sizeof(t));
+        SafeText(p, pic && Readable(pic, 1) ? pic : "", sizeof(p));
+        int x = kMisX + at / kMisRows * kMisW, y = kMisY + at % kMisRows * kMisH, id = g_id++;
+        const char* font = at + g_misPage * kMisPer == cur ? "hel_11pt_gold_gearslot" : "hel_11pt_blue_gearslot";
+        Conf("promptctrl \"textbutton 6 %d %d (((swopt_b%d %d %d %d %d 0 0 0 swopt_item 1 3 0 1)100000 0 0 (swopt pick %d) (0) (0) (Click) (Rollover))"
+             "((swopt_c%d %d %d %d %d 255 0 255 0 1 1 0 1)%s (%s) 0 0 3 0)%s hel_11pt_gold_gearslot %s)\"",
+             x, y, id, x, y, x + kMisItemW, y + 21, i, id, x + 10, y + 1, x + kMisItemW, y + 21, font, t, font, font);
+        g_misShown[g_misCount++] = i;
+        if (*p) Conf("promptctrl \"sprite 6 594 84 (swopt_pic%d 594 84 721 179 128 128 128 %s 1 1 0 1)\"", i, p);
+        if (atCurrent && at + g_misPage * kMisPer == cur) pad::FocusAt(x + 60, y + 10);
+    }
+    Conf("promptctrl \"button 6 63 526 ((swopt_return 63 526 202 556 0 0 0 op_return_button 1 3 0 1)100000 0 0 (swopt back) (0) () (Chirp) (Rollover))\"");
+    if (pages > 1) {
+        char s[32]; _snprintf(s, sizeof(s), "PAGE %d OF %d", g_misPage + 1, pages);
+        Text(420, 532, 570, "baz_15pt_white", s, 2);
+        Arrow(604, 532, true, "swopt page -1"); Arrow(626, 532, false, "swopt page 1");
+    }
+}
+// The same steps as the game's own arrows
+static void PickMission(int i) {
+    int n; uint8_t** a = Missions(&n);
+    if (i < 0 || i >= n || !Playable(a[i])) return;
+    uint8_t* e = QolEngine(); char* name = *(char**)a[i];
+    void *session = *(void**)(e + 0x774), *setup = *(void**)(e + 0x7fc), *str = nullptr;
+    if (!session || !setup) return;
+    typedef void*(__thiscall* StrFn)(void*, const char*);
+    typedef void(__thiscall* FreeFn)(void*);
+    ((StrFn)0x452a20)(session, name);
+    ((StrFn)0x440d20)(&str, name);
+    ((StrFn)0x45bfe0)(setup, (const char*)&str);
+    ((FreeFn)0x460f90)(&str);
+    Log("custom mission picked from the list: %s", name);
+}
+// Per frame: the picture of the mission under the pointer (or the chosen one)
+void Frame() {
+    if (g_page != P_MISSIONS) return;
+    int want = shell::ButtonCommand("swopt pick ");
+    if (want < 0) { int n; uint8_t** a = Missions(&n); for (int i = 0; i < n; i++) if (Playable(a[i]) && !lstrcmpiA(*(char**)a[i], CurrentMission())) want = i; }
+    char name[32]; _snprintf(name, sizeof(name), "swopt_pic%d", want);
+    shell::ShowOnlySprite("swopt_pic", name);
+}
+
 static void Rebuild() { int p = g_page; Con("popprompts 1"); Build(p); }
 
 static void Command(const char* a) {
@@ -209,7 +295,10 @@ static void Command(const char* a) {
             pad::Save();
         }
         Rebuild();
-    } else if (!strncmp(a, "back", 4)) {
+    } else if (!strncmp(a, "missions", 8)) BuildMissions(true);
+    else if (!strncmp(a, "page ", 5)) { g_misPage += atoi(a + 5); Con("popprompts 1"); BuildMissions(false); }
+    else if (!strncmp(a, "pick ", 5)) { PickMission(atoi(a + 5)); Con("popprompts 1"); g_page = -1; pad::FocusAt(250, 363); }
+    else if (!strncmp(a, "back", 4)) {
         int p = g_page;
         Con("popprompts 1");
         g_page = -1;
@@ -238,12 +327,22 @@ static int __fastcall OnScript(void* con, void*, char* file) {
         TextButton(575, 30, "CONTROLLER", "swopt open 1");
         LogOnce("optbuttons", "options menu: Graphics and Controller buttons added");
     }
+    static bool fromCallUp;                                        // controller: start on the option used most
+    if (!strncmp(f, "mclogin.con", 11)) pad::FocusAt(632, 369);
+    if (!strncmp(f, "mcopsops.con", 12) && fromCallUp) pad::FocusAt(405, 546);
+    if (!strncmp(f, "options.con", 11)) pad::FocusAt(624, 83);
+    fromCallUp = !strncmp(f, "createcustom.con", 16);
+    if (fromCallUp) pad::FocusAt(400, 245);
+    if (!strncmp(f, "createcustom.con", 16)) {
+        g_page = -1; g_id = 1200;
+        TextButton(335, 236, "MISSION LIST", "swopt missions");
+    }
     return r;
 }
 
 // Sends a function to `hook`; returns a way to call the original. `n` = whole instructions at its
 // start, at least 5 bytes, that can run from another address.
-static void* Detour(uintptr_t at, const char* expect, int n, void* hook) {
+void* Detour(uintptr_t at, const char* expect, int n, void* hook) {
     if (!Readable((void*)at, n) || memcmp((void*)at, expect, n)) return nullptr;
     uint8_t* t = (uint8_t*)VirtualAlloc(nullptr, 32, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
     if (!t) return nullptr;
@@ -273,9 +372,29 @@ static void Px(int x, int y, int r, int g, int b) {
     if (x < 0 || y < 0 || x >= 800 || y >= 600) return;
     uint8_t* p = g_bmp + 54 + (599 - y) * 2400 + x * 3; p[0] = (uint8_t)b; p[1] = (uint8_t)g; p[2] = (uint8_t)r;
 }
-static void Frame(int x0, int y0, int x1, int y1, int r, int g, int b) {
+static void Box(int x0, int y0, int x1, int y1, int r, int g, int b) {
     for (int x = x0; x <= x1; x++) { Px(x, y0, r, g, b); Px(x, y1, r, g, b); }
     for (int y = y0; y <= y1; y++) { Px(x0, y, r, g, b); Px(x1, y, r, g, b); }
+}
+// One line of the mission list: normal, pointer on it, pressed, side by side
+static bool WriteItem(const char* path) {
+    const int w = 256 * 3, h = 21, size = 54 + w * 3 * h;
+    uint8_t* b = (uint8_t*)calloc(1, size);
+    if (!b) return false;
+    BITMAPFILEHEADER fh = {0x4d42, (DWORD)size, 0, 0, 54};
+    BITMAPINFOHEADER ih = {40, w, h, 1, 24, BI_RGB, (DWORD)(w * 3 * h), 0, 0, 0, 0};
+    memcpy(b, &fh, 14); memcpy(b + 14, &ih, 40);
+    static const uint8_t in[3][3] = {{8, 9, 11}, {30, 44, 66}, {52, 70, 98}}, edge[3][3] = {{40, 44, 54}, {110, 140, 180}, {170, 190, 215}};
+    for (int s = 0; s < 3; s++) for (int y = 0; y < h; y++) for (int x = 0; x < 256; x++) {
+        const uint8_t* c = x == 0 || y == 0 || x == 255 || y == h - 1 ? edge[s] : in[s];
+        uint8_t* p = b + 54 + (h - 1 - y) * w * 3 + (s * 256 + x) * 3; p[0] = c[2]; p[1] = c[1]; p[2] = c[0];
+    }
+    HANDLE f = CreateFileA(path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
+    DWORD got = 0;
+    bool ok = f != INVALID_HANDLE_VALUE && WriteFile(f, b, size, &got, nullptr) && got == (DWORD)size;
+    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+    free(b);
+    return ok;
 }
 static bool WritePicture(const char* path, int rows, int button) {
     const int size = 54 + 2400 * 600;
@@ -290,14 +409,14 @@ static bool WritePicture(const char* path, int rows, int button) {
         Px(x, y, l - 6, l, l + 12);
         if (x >= 36 && x <= 768 && y >= 60 && y <= 567) { int d = (y & 1) ? 16 : 24; Px(x, y, d, d, d); }
     }
-    Frame(35, 59, 769, 568, 104, 112, 126); Frame(36, 60, 768, 567, 66, 72, 84);
+    Box(35, 59, 769, 568, 104, 112, 126); Box(36, 60, 768, 567, 66, 72, 84);
     Px(35, 59, 58, 64, 76); Px(769, 59, 58, 64, 76); Px(35, 568, 48, 54, 66); Px(769, 568, 48, 54, 66);
     for (int x = 64; x <= 740; x++) Px(x, 509, 168, 92, 48);
     for (int y = 71; y <= 509; y++) Px(740, y, 168, 92, 48);
     for (int i = 0; i < rows; i++) {
         int y0 = kRowY + i * kRowH - 3;
         for (int y = y0; y <= y0 + 22; y++) for (int x = 368; x <= 648; x++) if (x <= 585 || x >= 600) Px(x, y, 0, 0, 0);
-        Frame(368, y0, 585, y0 + 22, 46, 50, 60);
+        Box(368, y0, 585, y0 + 22, 46, 50, 60);
         for (int x = 113; x < 360; x++) if (x % 3 == 0) Px(x, y0 + 22, 46, 50, 60);
     }
     (void)button;
@@ -314,6 +433,11 @@ void Early() {
         if (GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES) continue;
         if (!WritePicture(path, kRows[p], 0)) Log("could not write %s (error %lu)", path, GetLastError());
     }
+    char path[MAX_PATH];
+    _snprintf(path, MAX_PATH, "%sswopt_missions.bmp", g_dir); path[MAX_PATH - 1] = 0;
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES && !WritePicture(path, 0, 0)) Log("could not write %s (error %lu)", path, GetLastError());
+    _snprintf(path, MAX_PATH, "%sswopt_item.bmp", g_dir); path[MAX_PATH - 1] = 0;
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES && !WriteItem(path)) Log("could not write %s (error %lu)", path, GetLastError());
 }
 
 }  // namespace menu

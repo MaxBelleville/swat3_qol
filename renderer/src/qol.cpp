@@ -290,6 +290,8 @@ static void OnPresent() {
     if (hud) tags::Draw();
     ctx::FrameEnd(hud);
     if (hud) qc::Update();
+    menu::Frame();
+    shell::DrawFocus();
 }
 
 static bool FreezeCursor() { return ctx::Active(); }
@@ -332,6 +334,7 @@ void QolInstall() {
     ctx::Init();
     pad::Init();
     menu::Init();
+    shell::Init();
     qc::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;

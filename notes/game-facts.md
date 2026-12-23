@@ -115,3 +115,15 @@ The texture-size error message's "256" is a separate push at 0x565f96 and 0x5662
 - `crouch` only goes down; `stand` gets up. Eye offset at character+0x9f0: 0 standing, -12 crouched.
 - 0x578aa0 thiscall(camera, zoom): sets the vertical field of view (camera+0x8c) to 60/zoom degrees, every
   frame in missions. It undid the renderer's FieldOfView setting until 0.18.0, which replaces it.
+
+## Menu screens (confirmed from code and live memory, 0.19.0)
+- Prompt stack: manager = *(engine+0x73c), prompts at +0x34 / count +0x38, last = on top. A prompt: rect +0x50, name +0x68,
+  controls +0x34 / +0x38. A control: visible +0x24, rect (l,t,r,b) +0x60, picture name +0x84, control name +0x8c, command +0xc4.
+- Vtables: button 0x663b9c, semaphorebutton 0x6639a0, textbutton 0x663e38, pulldownmenu 0x663f7c, its lines 0x664024,
+  text 0x663ce0, sprite 0x663a44. Pulldown: +0x100 = 1 drop-down (0 = list that always shows), +0x110 = open.
+- Buttons of the old screens (main menu, map, gear) and of the menu in a mission: vtable 0x6612ec, visible +0x24, x,y,w,h
+  +0x28.., enabled byte +0x9c, sound +0xa0, picture handle +0x40. Live objects: *(0x6cad18): array +4, count +8.
+- 0x55f540 thiscall(pictures, handle, POINT*): is this pixel of the picture solid (buttons use it for the mouse).
+- Mission table = *(engine+0x7e4): array +0x24, count +0x28. Entry: name +0, usable +0x64, title +0x68, picture +0x6c.
+  Current custom mission: name at *(engine+0x774)+0x10. Choosing: 0x452a20(session, name), then 0x45bfe0(*(engine+0x7fc), &string).
+- Opening a prompt over the main menu copies the darkened screen into one 800x600 picture.
