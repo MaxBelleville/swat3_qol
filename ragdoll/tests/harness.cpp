@@ -85,7 +85,7 @@ extern "C" BOOL QueryPerformanceCounter(LARGE_INTEGER* c) { c->QuadPart = (long 
 extern "C" BOOL QueryPerformanceFrequency(LARGE_INTEGER* f) { f->QuadPart = 1000000; return 1; }
 
 // ---------------- fake game ----------------
-struct FakeBone { char name[20]; uint16_t parent; uint16_t region; Xf world; Xf local; uint8_t pad[0x94 - 0x78]; };
+struct FakeBone { char name[20]; uint16_t parent; uint16_t region; Xf world; Xf local; float bindQuat[4]; float bindPos[3]; };
 static_assert(sizeof(FakeBone) == 0x94, "bone record");
 static uint8_t g_engine[0x500], g_session[0x8100], g_wrapper[0x40], g_char[0xe00], g_model[0x40], g_skel[0xa0], g_skin[0xc0];
 static uint8_t* g_skelTable[4];
@@ -174,6 +174,8 @@ static BoneDef kDefs[37] = {
     {"Biped R Toe0", 35, {-3.6f, 0.3f, 3.4f}, {0, 0, 1}},
 };
 
+static Q QBasis(const Xf& m);
+
 // Build the skeleton standing at `base`, turned by `yaw` and tipped forward by `tip` (radians) about the feet
 static void BuildPose(V3 base, float yaw, float tip, float lieHeight) {
     Q q = Mul(AxisAngle(V3(0, 1, 0), yaw), AxisAngle(V3(1, 0, 0), tip));
@@ -203,6 +205,9 @@ static void BuildPose(V3 base, float yaw, float tip, float lieHeight) {
         Xf par = g_bones[i].parent == 0xffff ? RootB() : g_bones[g_bones[i].parent].world;
         Xf inv; XInverse(par, &inv);
         g_bones[i].local = XMul(g_bones[i].world, inv);
+        Q ql = QBasis(g_bones[i].local);
+        g_bones[i].bindQuat[0] = ql.x; g_bones[i].bindQuat[1] = ql.y; g_bones[i].bindQuat[2] = ql.z; g_bones[i].bindQuat[3] = ql.w;
+        g_bones[i].bindPos[0] = g_bones[i].local.t.x; g_bones[i].bindPos[1] = g_bones[i].local.t.y; g_bones[i].bindPos[2] = g_bones[i].local.t.z;
     }
 }
 
