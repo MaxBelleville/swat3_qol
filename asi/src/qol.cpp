@@ -5,6 +5,7 @@
 #include "gunsmoke_icon.h"   // extracted gunsmoke0-8.tga frames (Swatdata.res), premultiplied
 #include "hooks.h"
 #include "pad.h"
+#include "shell.h"
 #include "enhanced.h"
 #include "trace.h"
 #include <stdio.h>
@@ -1591,6 +1592,7 @@ static void OnPresent() {
     if (hud && g_cfg.overlays) tags::Draw();
     if (g_cfg.overlays) { ctx::FrameEnd(hud); nativeui::Frame(); cells::Frame(); }
     if (hud && g_cfg.gameplay) qc::Update();
+    shell::DrawFocus();
 }
 
 // [Arguments] execs + runtime switches. Formerly in the renderer's

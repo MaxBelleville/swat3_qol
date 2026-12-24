@@ -6,6 +6,7 @@
 #include "pad.h"
 #include "qol.h"
 #include "hooks.h"
+#include "shell.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -77,8 +78,6 @@ static bool ReadPad(PadState* s) {
 bool Connected() { return g_index >= 0; }
 void OtherInput() { g_lastOther = GetTickCount(); }
 bool InUse() { return g_pad.on && g_lastPad && (int)(g_lastPad - g_lastOther) >= 0 && Connected(); }
-bool HidePointer() { return false; }         // stage 2 (shell menu navigation) replaces this
-void FocusAt(int, int) {}                    // stage 2 replaces this
 
 // ---- commands --------------------------------------------------------------------------------
 static bool g_held[B_COUNT];                 // buttons we act on right now
@@ -148,19 +147,83 @@ static bool GameInverted() { uint8_t* e = QolEngine(); return e && Readable(e + 
 enum Mode { M_OFF, M_MENU, M_GAME, M_ORDERS };
 static Mode g_mode;
 
-// ---- menus: pointer only for now (shell.cpp adds option-to-option jumps) -----------------------
+// ---- menus: from option to option --------------------------------------------------------------
+static bool g_stickPointer;                  // ... moved there with the right stick
+static DWORD g_menuNext, g_quiet;            // key repeat; no jumping while a click changes the screen
+static int g_menuDx, g_menuDy;
+static struct { int phase, x, y; DWORD t; } g_tap;       // a click we make ourselves: move, press, release
+static struct { int x, y; DWORD t; } g_focus;
+
+static void PutOn(int x, int y) { HooksSetCursor(x, y); }
+static void Tap(int x, int y) { g_tap = {1, x, y, GetTickCount()}; PutOn(x, y); }
+void FocusAt(int x, int y) { g_focus = {x, y, GetTickCount()}; if (!g_focus.t) g_focus.t = 1; }
+bool HidePointer() { return g_pad.on && g_mode == M_MENU && !g_pointer && Connected() && shell::Targets().size() > 0; }
+
 static void MenuPoll(const bool* now_, const bool* pressed, const bool* released, float mx, float my, float mm, float lx, float ly, float lm, double dt) {
-    (void)now_; (void)mx; (void)my; (void)mm;
-    int w, h; if (g_qolApi) g_qolApi->getVirtualMode(&w, &h); else w = h = 0;
+    DWORD t = GetTickCount();
+    int w, h; w = 800; h = 600;
+    if (g_qolApi) g_qolApi->getVirtualMode(&w, &h);
+    int cx = 0, cy = 0; HooksCursor(&cx, &cy);
+    if (!g_pointer && HooksPointerMoved()) { g_pointer = true; g_stickPointer = false; }       // the mouse was moved
+    if (g_tap.phase) {                                                // our own click under way
+        if (g_tap.phase == 1 && t - g_tap.t >= 25) { HooksMouseButton(true); g_tap.phase = 2; g_tap.t = t; }
+        else if (g_tap.phase == 2 && t - g_tap.t >= 35) { HooksMouseButton(false); g_tap.phase = 3; g_tap.t = t; }
+        else if (g_tap.phase == 3 && t - g_tap.t >= 25) { g_tap.phase = 0; g_quiet = t + 60; }
+        return;
+    }
     if (lm > 0) {                                                     // right stick: the free pointer
         double v = h * 1.15 * pow(lm, 1.2) * dt;
         HooksMoveCursor(lx * v, -ly * v);
-        g_pointer = true;
+        g_pointer = g_stickPointer = true;
     }
-    if (pressed[B_A]) { g_click = true; HooksMouseButton(true); }
-    if (released[B_A] && g_click) { g_click = false; HooksMouseButton(false); }
+    int dx = now_[B_LEFT] ? -1 : now_[B_RIGHT] ? 1 : 0, dy = now_[B_UP] ? -1 : now_[B_DOWN] ? 1 : 0;
+    if (!dx && !dy && mm > 0.45f) { if (fabsf(mx) > fabsf(my) * 1.2f) dx = mx > 0 ? 1 : -1; else if (fabsf(my) > fabsf(mx) * 1.2f) dy = my > 0 ? -1 : 1; else { dx = g_menuDx; dy = g_menuDy; } }
+    if (dx) dy = 0;
+    bool step = false;
+    const bool wake = pressed[B_A] && g_pointer && !g_stickPointer && !shell::At(cx, cy);         // from the mouse to the controller
+    if (dx != g_menuDx || dy != g_menuDy) { step = dx || dy; g_menuNext = t + 380; g_menuDx = dx; g_menuDy = dy; }
+    else if ((dx || dy) && (int)(t - g_menuNext) >= 0) { step = true; g_menuNext = t + 110; }
+
+    static int sub;                                                   // a submenu opened: into it
+    const shell::Target* s = shell::Submenu();
+    if ((s ? s->r.left : 0) != sub) {
+        sub = s ? s->r.left : 0;
+        if (s && !g_pointer) { PutOn(s->cx, s->cy); return; }
+    }
+    static void* page;                                                // a page in a mission: never start on Yes
+    if (shell::MissionPage() != page) {
+        page = shell::MissionPage();
+        const shell::Target* f = page && !g_pointer ? shell::First(cx, cy) : nullptr;
+        if (f) { PutOn(f->cx, f->cy); return; }
+    }
+    if (g_focus.t && !g_pointer) {                                    // a page asked for its option
+        const shell::Target* f = shell::At(g_focus.x, g_focus.y);
+        if (f && t - g_focus.t > 40) { PutOn(f->cx, f->cy); cx = f->cx; cy = f->cy; g_focus.t = 0; }
+        else if (t - g_focus.t > 800) g_focus.t = 0;
+    }
+    const shell::Target* at = shell::At(cx, cy);
+    if (wake) {
+        const shell::Target* n = shell::First(cx, cy);
+        if (n) { g_pointer = false; PutOn(n->cx, n->cy); return; }
+    }
+    if (step) {
+        bool was = g_pointer;
+        if (at && !was && at->pair && dx) { Tap(dx < 0 ? at->lx : at->rx, at->cy); return; }
+        const shell::Target* n = !at ? (shell::First(cx, cy)) : was ? at : shell::Next(*at, dx, dy);
+        if (n || at) { if (!n) n = at; g_pointer = false; PutOn(n->cx, n->cy); at = n; }
+    } else if (!g_pointer && !at && (int)(t - g_quiet) > 200) {       // the screen changed under us
+        const shell::Target* n = shell::First(cx, cy);
+        if (n) { PutOn(n->cx, n->cy); at = n; }
+    }
+    if (pressed[B_A]) {
+        if (at && at->pair && !g_pointer) Tap(at->rx, at->cy);
+        else { g_click = true; HooksMouseButton(true); }
+    }
+    if (released[B_A] && g_click) { g_click = false; HooksMouseButton(false); g_quiet = t; }
     if (pressed[B_B] || pressed[B_START] || pressed[B_BACK]) {
-        HooksKey(VK_ESCAPE, true); HooksKey(VK_ESCAPE, false);
+        const shell::Target* b = shell::BackTarget();
+        if (b) Tap(b->cx, b->cy);
+        else if (!shell::OnMainMenu()) { HooksKey(VK_ESCAPE, true); HooksKey(VK_ESCAPE, false); }
     }
 }
 
@@ -185,6 +248,8 @@ static void Poll() {
     if (mode != g_mode) {
         LogV(2, "controller mode %d -> %d", g_mode, mode);
         ReleaseAll();
+        if (g_tap.phase == 2) HooksMouseButton(false);
+        g_tap.phase = 0;
         g_mode = mode;
         if (mode == M_MENU) { g_pointer = !InUse(); HooksPointerSeen(); }
         g_navNext = 0;

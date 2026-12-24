@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include "gameconsole.h"
 #include "qol.h"
+#include "shell.h"
 #include <math.h>
 
 static HWND g_hwnd;
@@ -111,7 +112,7 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
     *gy = (ry - offY) / scale;
 }
 
-static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
+static BOOL CursorPosImpl(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
     if (g_onCursorPoll) g_onCursorPoll();   // controller poll: once per turn of the game's main loop
@@ -226,6 +227,12 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     g_fracX = gx - fx; g_fracY = gy - fy;
     p->x = (LONG)fx; p->y = (LONG)fy;
     return TRUE;
+}
+
+static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
+    BOOL ok = CursorPosImpl(p);
+    if (ok) shell::CursorPolled(p->x, p->y);
+    return ok;
 }
 
 static BOOL WINAPI h_SetCursorPos(int x, int y) {

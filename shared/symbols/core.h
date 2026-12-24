@@ -39,6 +39,7 @@ static const uintptr_t SWAT_G_AI_SOUND_DECAY = 0x6a7768;      // DecayPerSecond 
 static const uintptr_t SWAT_G_AI_REMEMBER_SOUND = 0x6a776a;   // RememberSound (-100)
 static const uintptr_t SWAT_G_EDIT_PROMPTS = 0x6ca380;  // -editprompts flag
 static const uintptr_t SWAT_G_ENGINE_HEAD_DATA = 0x6cad10;  // static engine-head struct the ptr above points at (fallback base in qol/gamefix)
+static const uintptr_t SWAT_G_UI_REGISTRY = 0x6cad18;  // live UI object list reached through this ptr (array +4, count +8; shell.cpp menu scan)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;  // driver GUID buffer (BSS, enumeration-filled)
 static const uintptr_t SWAT_G_WON_CLIENT = 0x73f768;  // published WON client ptr
 static const uintptr_t SWAT_EXE_IMAGE_END = 0x750000;

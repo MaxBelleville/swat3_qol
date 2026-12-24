@@ -28,6 +28,13 @@ static const uintptr_t SWAT_VT_UI_OBJECT_660D60 = 0x660d60;  // hub subscriber: 
 static const uintptr_t SWAT_VT_CONTROL_MENU = 0x6614c4;  // hub subscriber: control menu object (slot 0x4C = CONTROL_MENU_TICK_4B50D0)
 static const uintptr_t SWAT_VT_RM_FIELD_IMAGE = 0x663aec;  // briefing image field vtable (RMField::Apply)
 static const uintptr_t SWAT_VT_EPROMPT = 0x663b04;  // prompt element (name at +0x68)
+static const uintptr_t SWAT_VT_MENU_BUTTON = 0x6612ec;  // built-in menu button (main menu items, mission pause/"Are you sure?"; rect x/y/w/h at +0x28, name +0x8c, sound +0xa0)
+static const uintptr_t SWAT_VT_PROMPT_BUTTON = 0x663b9c;  // promptctrl button widget
+static const uintptr_t SWAT_VT_SEMAPHORE = 0x6639a0;  // promptctrl semaphore (small arrow-style) button
+static const uintptr_t SWAT_VT_DROP_ITEM = 0x664024;  // opened drop-down list item
+static const uintptr_t SWAT_VT_TEXT_WIDGET = 0x663ce0;  // promptctrl text widget
+static const uintptr_t SWAT_VT_SPRITE_WIDGET = 0x663a44;  // promptctrl sprite widget (name at +0x8c)
+static const uintptr_t SWAT_VT_PULLDOWN_WIDGET = 0x663f7c;  // promptctrl pulldown; list state +0x100/+0x110, head rect +0x60
 static const uintptr_t SWAT_VT_RM_FIELD_TEXT = 0x663d88;  // briefing text field vtable
 static const uintptr_t SWAT_VT_KEYMAP_PROMPT = 0x664420;  // Keyboard Mapping capture prompt
 static const uintptr_t SWAT_VT_54C_OBJECT = 0x664a40;  // hub subscriber: 0x54C-cluster object (ctor CTOR_65D6CC_54BFA0, anchor 0x664AA8; always present)
