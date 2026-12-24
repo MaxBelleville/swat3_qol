@@ -10871,3 +10871,23 @@ reads are in `notes/re/ui/control-menu-command-family.md`.
 - `0x4dd760` PROCESS_4DD760 - was SWAT_FN_FN_4DD760 - DAT_6c0ddc+0x200, locals (tentative pattern)
 - `0x4dffa0` PROCESS_4DFFA0 - was SWAT_FN_FN_4DFFA0 - (p, uint, uint, p) 42daa0(param3), 443ca0 (tentative pattern)
 
+
+## Audio/CMP batch (2026-12-24, see notes/re/audio/cmp-sound.md)
+
+- `0x57a1b0` SWAT_FN_CMP_TABLES_BUILD - builds CMP code->delta + inverse tables (0xffff/0xfff) at engine+0x3a8
+- `0x57d240` SWAT_FN_SOUND_STREAM_OPEN - opens sound stream by name (.cmp, then .wav, then default.wav)
+- `0x57c800` SWAT_FN_SOUND_HEADER_LOAD - soundres vtable+4: CMP DNSE header or WAV RIFF/fmt/data parse (not in Ghidra inventory)
+- `0x56b5d0` SWAT_FN_RESOURCE_CTOR_STREAM - stream-resource base ctor (name/id/refcount/filemgr)
+- `0x56b630` SWAT_FN_RESOURCE_MARK_OPEN - open-state=1 + filemgr bind
+- `0x56b650` SWAT_FN_RESOURCE_UNOPEN - state=0 when refcount hits 0
+- `0x568250` SWAT_FN_SOUND_CLOSE - soundres close/release stream
+- `0x5574f0` SWAT_FN_SOUND_NOT_FOUND - '%s: %s -- not found' report
+- `0x556df0` SWAT_FN_SOUND_HEADER_FAIL - header-fail report via file manager
+- `0x57caf0` SWAT_FN_SOUND_ACQUIRE_STREAM - voice stream acquire (<2s decode-all / WAV raw / CMP streaming)
+- `0x57ce70` SWAT_FN_SOUND_DECODE_SHORT - decode short sound fully to memory + overlap-add tail
+- `0x57ca10` SWAT_FN_SOUND_STREAM_SETUP - lazy streaming setup, cached adapter seek
+- `0x57ce40` SWAT_FN_SOUND_DECODE_INIT - CMP decode init (delta=inverse[max], code length 8)
+- `0x59a5a0` SWAT_FN_SOUND_DECODE_READ - CMP bitstream decode-read (sign bit, zero-code escape length, delta tables)
+- `0x59a570` SWAT_FN_STREAM_ATTACH_SEEK - stream wrapper attach + seek
+- `0x55d0f0` SWAT_FN_DSOUND_INIT - DirectSoundCreate + primary buffer 22050Hz stereo, tables build
+- vtables: SWAT_VT_STREAM_RESOURCE_BASE 0x65e924, SWAT_VT_SOUNDRES 0x665be4, SWAT_VT_MOVIE_RESOURCE 0x665bc4, SWAT_VT_CMP_DECODE_STREAM 0x665c08, SWAT_VT_MEMORY_STREAM 0x65d7d8

@@ -47,3 +47,8 @@ static const uintptr_t SWAT_VT_WON_BACKEND_LIST = 0x666608;  // list backend vta
 static const uintptr_t SWAT_VT_WON_CLIENT = 0x666638;  // WON.net client object vtable (engine+0x800)
 static const uintptr_t SWAT_VT_WON_CLIENT_SUB = 0x666648;  // embedded secondary vptr at client+0xc0
 static const uintptr_t SWAT_VT_WHEEL_DOOR = 0x668914;  // regular door vtable (incremental doors check)
+static const uintptr_t SWAT_VT_STREAM_RESOURCE_BASE = 0x65e924;  // stream-resource base (name +4, state +0x26, refcount +0x28, filemgr +0x2c; dtors restore this vptr)
+static const uintptr_t SWAT_VT_SOUNDRES = 0x665be4;  // sound resource (kind "soundres"): +0 dtor 57c760, +4 header load 57c800, +8 close 568250, +0xc is-open 447140, +0x18 kind 57d410, +0x1c query 57d200
+static const uintptr_t SWAT_VT_MOVIE_RESOURCE = 0x665bc4;  // movie resource sibling (kind "movie" 57c720, DirectShow open 57bde0)
+static const uintptr_t SWAT_VT_CMP_DECODE_STREAM = 0x665c08;  // CMP decoding stream wrapper (0x50 bytes; slot +0x14 = decode-read 59a5a0, attach via 59a570)
+static const uintptr_t SWAT_VT_MEMORY_STREAM = 0x65d7d8;  // 0x20-byte stream adapter over raw/memory data (WAV path and decoded buffers)
