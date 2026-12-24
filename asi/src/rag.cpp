@@ -47,6 +47,7 @@ struct RigidJoint {
     int kind;                // 0 = ball (swing + twist), 1 = hinge
     int tag;                 // 0 other, 1 arm root, 2 arm hinge, 3 arm end, 4 leg root, 5 leg hinge, 6 leg end, 7 neck
     Q restRel;               // parent^-1 * child at the rest pose
+    Q bindRel;               // parent^-1 * child at the model bind (T-)pose
     V3 axis;                 // joint axis in the parent's frame (from the rest pose)
     V3 e1;                   // first swing axis in the parent's frame (body front, from the rest pose)
     float swingCone, swingCone2;   // elliptical swing spans (radians) about e1 / e2
@@ -476,20 +477,42 @@ static void BuildRigid(Body* b) {
 
 // Rest-relative joint state from the activation pose: orientations of every bone body,
 // the joint axes (in each parent's frame) and the rest-relative rotations.
+// Uses the bind pose (T-pose) from the GSM loader to find the stable anatomical twist
+// axes, but keeps the orientations relative to the activation pose to prevent snapping.
 static void RigidStart(Body* b) {
     for (int k = 0; k < b->nRigid; k++) {
         const Xf& w = b->world0[b->rigid[k].bone];
         b->rigid[k].q = QFromBasis(w);
         b->rigid[k].pos = w.t;
     }
+
+    Q bindQ[64];
+    bool bindOk[64];
+    Q rootQ = QFromBasis(RootB(b));
+    for (int i = 0; i < b->nb; i++) {
+        Q lq;
+        bindOk[i] = BindLocalQ(b, i, &lq);
+        bindQ[i] = !bindOk[i] ? Q() : (b->parent[i] < 0 ? Mul(rootQ, lq) : Mul(bindQ[b->parent[i]], lq));
+    }
+
     for (int j = 0; j < b->nJoints; j++) {
         RigidJoint& rj = b->joints[j];
+        int pb = b->rigid[rj.parent].bone, cb = b->rigid[rj.child].bone;
         rj.restRel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
-        // the joint's twist axis is the child bone's own long axis (the limb direction),
-        // not the vector between the two body origins
-        V3 ax = Norm(b->world0[b->rigid[rj.child].bone].r[0],
-                     Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
-        rj.axis = Rot(Conj(b->rigid[rj.parent].q), ax);
+
+        // the joint's twist axis: prefer the stable bind-pose long axis of the child bone
+        V3 ax;
+        if (bindOk[pb] && bindOk[cb]) {
+            ax = Norm(Rot(Conj(bindQ[pb]), Rot(bindQ[cb], V3(1, 0, 0))), V3(1, 0, 0));
+            rj.bindRel = Mul(Conj(bindQ[pb]), bindQ[cb]);
+        } else {
+            ax = Norm(b->world0[cb].r[0],
+                      Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
+            ax = Rot(Conj(b->rigid[rj.parent].q), ax);
+            rj.bindRel = Q();  // identity, no bind data
+        }
+        rj.axis = ax;
+
         // the swing ellipse is aligned with the body: front vs side
         V3 f = Rot(Conj(b->rigid[rj.parent].q), b->front0);
         rj.e1 = Norm(f - rj.axis * Dot(f, rj.axis), Norm(Cross(rj.axis, V3(0, 1, 0))));
