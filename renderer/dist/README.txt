@@ -1,3 +1,15 @@
+Ported from upstream main (0.18.0-0.19.1, reworked branch):
+  - Controller support (in the ASI): left stick moves, right stick looks, buttons run the
+    game's own commands; in menus the highlight jumps from option to option. Command menu:
+    D-pad or right stick picks, A or right trigger gives the order, B closes.
+  - Options > GRAPHICS / CONTROLLER pages in the game's own menu (buttons at the top of the
+    Options screen), with CHANGE BUTTONS for every pad button. Renderer settings written
+    there apply next launch; draw distance / field of view apply at once.
+  - MISSION LIST on the Call Up (custom mission) screen: every mission on one page.
+  - Optional redrawn main menu: put a wide picture named swat3d11_menu.jpg next to swat.exe
+    (1920 pixels wide or more) - see ModernMenu in swat3d11.ini. No picture is included.
+  - FrameLimit= in swat3d11.ini [Display] caps the frame rate.
+
 SWAT 3 Direct3D 11 renderer 0.17.0
 ==================================
 IMPORTANT (0.17.0 split): the command menu, nametags, quick restrain and the

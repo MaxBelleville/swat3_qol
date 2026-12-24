@@ -14,5 +14,9 @@ void RendererInstallMovieFix();
 // ASI-registered callback if any.
 void RendererBeginScene();
 
+// Called by the frontend for every screen blit (v11 API); forwards to the
+// ASI-registered blit callback if any. True = the ASI drew instead: skip the blit.
+bool RendererOnBlit(void* src, int srcW, int srcH, const RECT& dst);
+
 void RendererNoteWindow(HWND hwnd);
 HWND RendererWindow();   // the noted game window (nullptr before SetCooperativeLevel)

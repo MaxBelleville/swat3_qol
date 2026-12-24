@@ -58,9 +58,16 @@ static uint32_t ApiTex32BasesAddr() { return (uint32_t)(uintptr_t)&g_tex32Bases;
 static uint32_t ApiTex32CountAddr() { return (uint32_t)(uintptr_t)&g_tex32Count; }
 static uint32_t ApiMenu32Flip(uint32_t bitsAddr) { return FrontMenu32Flip(bitsAddr); }
 static uintptr_t ApiSurfaceScan(const void* block, int len) { return FrontScanForSurface(block, len); }
+static int (__cdecl *g_blitCb)(void* src, int srcW, int srcH, const RECT* dst);
+static void ApiSetBlitCallback(int (__cdecl *fn)(void* src, int srcW, int srcH, const RECT* dst)) { g_blitCb = fn; }
+bool RendererOnBlit(void* src, int srcW, int srcH, const RECT& dst) { return g_blitCb && g_blitCb(src, srcW, srcH, &dst); }
+static void ApiBlitTex(void* t, int texW, int texH, const RECT* src, const RECT* dst, int blend) {
+    if (t && src && dst) be::Blit((be::Tex*)t, texW, texH, *src, *dst, blend != 0);
+}
+static void ApiSetBackdrop(void* t, float x, float y, float w, float h, int brightness) { be::SetBackdrop((be::Tex*)t, x, y, w, h, brightness); }
 
 static const QolRendererApi g_api = {
-    10,
+    11,
     ApiSetPresentCallback,
     ApiOnWindow,
     ApiWindow,
@@ -91,6 +98,10 @@ static const QolRendererApi g_api = {
     ApiSurfaceScan,
     ApiOverlayAddColor,
     ApiOverlayAddQuad,
+    nullptr,
+    ApiSetBlitCallback,
+    ApiBlitTex,
+    ApiSetBackdrop,
 };
 
 extern "C" {

@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 struct QolRendererApi {
-    uint32_t version;   // 10 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip; v8: surface scan; v9: coloured overlay quad; v10: rotated overlay quad)
+    uint32_t version;   // 11 (v2: ready/getVirtualMode/getOutputSize; v3: effect-state + draw trace; v4: lm32 registry addrs; v5: beginScene callback; v6: tex32 registry addrs; v7: menu32 flip; v8: surface scan; v9: coloured overlay quad; v10: rotated overlay quad; v11: screen-blit callback + tex blit + backdrop)
 
     // Per-frame callback, invoked by the backend at present (before overlays
     // are composited). Replaces backend.h's be::SetPresentCallback.
@@ -68,6 +68,14 @@ struct QolRendererApi {
     // --- appended in v10 --- rotated overlay quad: (x,y,w,h) is the unrotated rect,
     // rotated around its centre by the unit vector (ca, sa) = (cos, sin) of the angle.
     void  (__cdecl *overlayAddQuad)(void* tex, int x, int y, int w, int h, float ca, float sa, uint32_t argb);
+    // --- appended in v11 --- every frontend screen blit is offered to the ASI first
+    // (src is the frontend surface, opaque; dst in game pixels). True = ASI drew instead.
+    int   (__cdecl *onBlit)(void* src, int srcW, int srcH, const RECT* dst);
+    void  (__cdecl *setBlitCallback)(int (__cdecl *fn)(void* src, int srcW, int srcH, const RECT* dst));
+    // backend Blit at game pixels (the blit callback's way to draw instead of the game).
+    void  (__cdecl *blitTex)(void* tex, int texW, int texH, const RECT* src, const RECT* dst, int blend);
+    // This frame's backdrop picture behind the game's, at output pixels (redrawn main menu).
+    void  (__cdecl *setBackdrop)(void* tex, float x, float y, float w, float h, int brightness);
 };
 
 // Resolved by the ASI via GetProcAddress; declared here for the renderer's

@@ -43,6 +43,7 @@ void DrawIndexedPrimitiveTL(uint32_t prim, uint32_t fvf, const void* verts, uint
 
 // 2D (DirectDraw blits onto the game's back buffer)
 void Blit(Tex* t, int texW, int texH, const RECT& src, const RECT& dst, bool blend);   // blend: alpha from texture
+void SetBackdrop(Tex* t, float x, float y, float w, float h, int brightness);   // this frame: picture behind the game's, output pixels
 void Fill(const RECT* r, uint32_t argb);                        // nullptr = whole screen
 bool ReadBack(const RECT& r, uint32_t* out, int pitchPixels, bool recentOk = false);   // game pixels, 0xAARRGGBB;
                                                                  // recentOk: last frame's picture is fine (no waiting)

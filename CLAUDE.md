@@ -14,13 +14,19 @@ Mods for SWAT 3 (1999, GOG Elite Edition) by Marvin (not a coder: explain things
   hex address in code — add it to the matching family file. `asi/src/symbols.h` and
   `renderer/src/symbols.h` are the per-folder inclusion points.
 - `asi/` - SwatLastResortASI.asi: all game patches + QoL features (moved from the renderer in phase 2),
+  incl. controller support (`pad.cpp`), menu-option navigation + redrawn main menu (`shell.cpp`),
+  in-game GRAPHICS/CONTROLLER options pages + custom mission list (`options.cpp`), and the
+  minimal script test rig (`testrig.cpp`, asleep unless `SWAT3D11_TEST` is set) - all ported from
+  upstream main 0.18.0-0.19.1 (2026-12-24);
   loaded by the Ultimate ASI Loader (winmm.dll v10.1.2 renamed; see asi/README.md). Shares swat3d11.ini
   with the renderer; logs to plugins\SwatLastResortASI-HHMMSS.log (one per launch). `asi/spike/` = phase-0 probe (throwaway).
 - `ragdoll/` - physics tests only since ASI phase 3 (2026-12-15): the ragdoll code itself moved to
   `asi/src/` (`rag.cpp`, glue `ragdoll.cpp`, merged hit hook in gamefix) and `dsound.dll` was retired.
   Its settings stay in root `swat3ragdoll.ini`; lines go to the ASI log. `ragdoll/tests/run.sh` runs an
   offline physics test against a fake game (a simulation, not SWAT 3) and draws the poses.
-- `notes/` - reverse-engineering notes about swat.exe, organized by purpose
+- `notes/` - reverse-engineering notes about swat.exe. The main RE workspace (Ghidra decompile,
+  symbols, AI internals) now lives on Marvin's PC at `source\repos\swat3-re` (local only).
+  Organized by purpose
   (`re/` findings by subsystem, `process/` method and plans, `design/` clean-room
   designs, `reference/` external docs; see `notes/README.md`).
   `notes/process/asi-rework-plan.md` - agreed plan

@@ -207,6 +207,7 @@ void ConfigLoad() {
       IniStrL("PostEffects", "MipBiasLightmap", tb, tb, sizeof(tb), "Display"); c.mipBiasLightmap = (float)atof(tb); if (c.mipBiasLightmap < -2.f) c.mipBiasLightmap = -2.f; if (c.mipBiasLightmap > 2.f) c.mipBiasLightmap = 2.f; }
     c.forceMip0 = IniIntL("PostEffects", "ForceMip0", c.forceMip0, "Display");
     c.fov = IniIntL("Misc", "FieldOfView", c.fov, "Display");
+    c.modernMenu = IniInt("Display", "ModernMenu", c.modernMenu);
     c.smoothUI = IniIntL("PostEffects", "SmoothUI", c.smoothUI, "Display");
     c.sharpBilinear = IniIntL("PostEffects", "SharpBilinear", c.sharpBilinear, "Display");
     c.sharpTexture = IniIntL("PostEffects", "SharpTexture", c.sharpTexture, "Display");

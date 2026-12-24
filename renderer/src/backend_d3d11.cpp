@@ -1594,6 +1594,8 @@ void OverlayAdd(Tex* t, int x, int y, int w, int h) { OverlayAddColor(t, x, y, w
 void OverlayAddColor(Tex* t, int x, int y, int w, int h, uint32_t argb) { LOCKED; if (t) g_ov.push({t, x, y, w, h, argb, 1.f, 0.f}); }
 void OverlayAddQuad(Tex* t, int x, int y, int w, int h, float ca, float sa, uint32_t argb) { LOCKED; if (t) g_ov.push({t, x, y, w, h, argb, ca, sa}); }
 void SetPresentCallback(void (*fn)()) { g_presentCb = fn; }
+static struct { Tex* t; float x, y, w, h; int bright; } g_back;
+void SetBackdrop(Tex* t, float x, float y, float w, float h, int brightness) { g_back = {t, x, y, w, h, brightness}; }
 
 // ---- present -----------------------------------------------------------------------------------
 static void ResizeIfNeeded() {
@@ -1711,6 +1713,13 @@ void Present() {
     g_ctx->ClearRenderTargetView(g_bbRTV, black);
     D3D11_VIEWPORT v = {0, 0, (float)g_outW, (float)g_outH, 0, 1};
     g_ctx->RSSetViewports(1, &v);
+    if (g_back.t) {   // ASI backdrop (redrawn main menu picture) behind the game's, output pixels
+        Pipe b; Pipe2D(b, g_back.t, false, false, true);
+        b.cb.vp[0] = 0; b.cb.vp[1] = 0; b.cb.vp[2] = (float)g_outW; b.cb.vp[3] = (float)g_outH;
+        Apply(b);
+        DrawQuad(g_back.x, g_back.y, g_back.x + g_back.w, g_back.y + g_back.h, 0, 0xff000000u | (uint32_t)g_back.bright * 0x10101u, 0, 0, 1, 1);
+        g_back.t = nullptr;
+    }
     Pipe p; Pipe2D(p, nullptr, false, false, false);
     // misc.z bits (present pipe only; GamePipe uses 0/1 for specular): 2 dither, 4 spatial upscale,
     // 8 native sharpen, 16 colour grade, 32 vignette, 64 bloom add, 4096 grain, 8192 gradient

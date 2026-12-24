@@ -35,4 +35,7 @@ tools/__pycache__/
 # Transcoded movies (regenerate with tools/transcode_movies.py; shipped as a zip)
 renderer/dist/movies/
 
+# Main menu picture (game art)
+swat3d11_menu.*
+
 ragdoll/tests/frames.bin

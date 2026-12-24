@@ -34,6 +34,7 @@ struct Config {
     float mipBiasLightmap = 0.f;           // LOD bias for stage-1 lightmap pages; defaults to mipBias when unset in ini
     int forceMip0 = 0;                     // clamp MaxLOD to 0: always the full-resolution mip (sharp at distance, shimmers)
     int fov = 0;                           // horizontal degrees, 0 = game default
+    int modernMenu = 1;                    // redrawn main menu, when swat3d11_menu.jpg is there (ASI shell)
     int smoothUI = 1;
     int sharpBilinear = 0;                // sharp-bilinear magnification of 3D textures (crisp texels, no halo)
     float sharpBilinearCap = 4.f;         // max sharpening (pixels per texel treated as fully sharp), 1..16

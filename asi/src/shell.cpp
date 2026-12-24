@@ -1,11 +1,12 @@
 // The game's menu screens: finding what can be clicked (so a controller can jump from option to
 // option). Two kinds of buttons exist: the ones built into the old screens (main menu, map, gear),
 // and the controls of prompt pages. Every one of them is in the game's list of live objects.
-// Ported from upstream main's renderer shell.cpp scanning half, adapted to the ASI/renderer-API
-// split (be:: calls go through g_qolApi). The redrawn-main-menu art half is a later stage.
+// Ported from upstream main's renderer shell.cpp, adapted to the ASI/renderer-API split
+// (be:: calls go through g_qolApi; screen blits arrive via the v11 blit callback).
 #include "shell.h"
 #include "qol.h"
 #include "pad.h"
+#include "options.h"
 #include "symbols.h"
 #include <math.h>
 #include <stdio.h>
@@ -40,6 +41,13 @@ static const MenuItem kItems[] = {
 static const int kItemCount = sizeof(kItems) / sizeof(kItems[0]);
 static bool g_itemUp[kItemCount];              // on screen now
 static bool g_main;                            // the main menu is showing
+static bool g_restyle;                         // ... and we draw it
+static uint32_t g_handles[kItemCount];
+
+static Art g_art;
+static bool Modern() { return g_cfg.modernMenu && g_art.w > 0; }
+
+static void* g_cursorSurf;
 
 static int g_curX = -1, g_curY = -1;
 
@@ -137,8 +145,10 @@ static void Scan() {
         int* q = (int*)(o + 0x28);                                 // x, y, w, h
         for (int m = 0; m < kItemCount; m++) {
             const MenuItem& it = kItems[m];
-            bool orig = q[0] == it.x && q[1] == it.y && (q[2] > 160);
-            if (!orig) continue;
+            bool orig = q[0] == it.x && q[1] == it.y && (q[2] > 160), moved = q[0] == it.nx && q[1] == it.ny && q[2] == it.w;
+            if (!orig && !moved) continue;
+            if (orig && Modern()) { q[0] = it.nx; q[1] = it.ny; q[2] = it.w; q[3] = it.h < q[3] ? it.h : q[3]; }
+            g_handles[m] = U(o, 0x40) & 0xffff;
             if (U(o, 0x24)) { g_itemUp[m] = true; if (m == 0) g_main = true; }
             break;
         }
@@ -264,7 +274,7 @@ void* MissionPage() { Targets(); return g_missionPage; }
 const Target* First(int x, int y) {
     if (MissionPage() && g_targets.size() > 1) return &g_targets[1];               // Resume; No
     if (!OnMainMenu()) return Nearest(x, y);
-    return Nearest(kItems[0].x + 90, kItems[0].y);
+    return Modern() ? Nearest(kItems[0].nx, kItems[0].ny) : Nearest(kItems[0].x + 90, kItems[0].y);
 }
 
 void CursorPolled(int x, int y) { g_curX = x; g_curY = y; }
@@ -273,7 +283,7 @@ void CursorPolled(int x, int y) { g_curX = x; g_curY = y; }
 void DrawFocus() {
     if (!pad::HidePointer() || !g_qolApi) return;
     const Target* t = At(g_curX, g_curY);
-    if (!t) return;
+    if (!t || (g_main && !g_prompts && g_restyle)) return;
     static void *line, *glow;
     if (!line) {
         uint32_t c = 0xffffd628, g = 0x26261f06;                   // premultiplied
@@ -288,6 +298,189 @@ void DrawFocus() {
     g_qolApi->overlayAdd(glow, x0, y0, x1 - x0, y1 - y0);
     g_qolApi->overlayAdd(line, x0, y0, x1 - x0, k); g_qolApi->overlayAdd(line, x0, y1 - k, x1 - x0, k);
     g_qolApi->overlayAdd(line, x0, y0, k, y1 - y0); g_qolApi->overlayAdd(line, x1 - k, y0, k, y1 - y0);
+}
+
+// ---- the redrawn main menu -------------------------------------------------------------------
+static void* g_artTex;
+static bool ArtReady() {
+    if (!g_artTex && g_art.px && g_qolApi) {
+        g_artTex = g_qolApi->texCreate(g_art.w, g_art.h, 1);
+        if (g_artTex) g_qolApi->texUpload(g_artTex, g_art.px, g_art.w * 4);
+        free(g_art.px); g_art.px = nullptr;
+    }
+    return g_artTex != nullptr;
+}
+struct Label { void* t; int w, h; };
+static Label g_labels[kItemCount][3];          // normal, chosen, submenu open
+static int g_labelScale;
+
+static void* MakeLabel(const MenuItem& it, int state, int w, int h) {
+    HDC dc = CreateCompatibleDC(nullptr);
+    BITMAPINFO bi = {}; bi.bmiHeader.biSize = sizeof(bi.bmiHeader); bi.bmiHeader.biWidth = w; bi.bmiHeader.biHeight = -h; bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32;
+    uint32_t* bits = nullptr;
+    HBITMAP bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void**)&bits, nullptr, 0);
+    void* tex = nullptr;
+    if (bmp && bits) {
+        bool sub = it.parent >= 0;
+        HFONT f = nullptr;
+        for (double size = sub ? 0.60 : 0.68; size > 0.3; size -= 0.03) {              // as large as fits
+            if (f) DeleteObject(f);
+            f = CreateFontA(-(int)(h * size), 0, 0, 0, FW_SEMIBOLD, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, 0, ANTIALIASED_QUALITY, 0, "Bahnschrift SemiCondensed");
+            HGDIOBJ was = SelectObject(dc, f);
+            SetTextCharacterExtra(dc, h / 24 + 1);
+            SIZE sz; GetTextExtentPoint32A(dc, it.label, (int)strlen(it.label), &sz);
+            SelectObject(dc, was);
+            if (sz.cx <= w * 0.94) break;
+        }
+        HGDIOBJ ob = SelectObject(dc, bmp), of = SelectObject(dc, f);
+        memset(bits, 0, (size_t)w * h * 4);
+        SetBkMode(dc, TRANSPARENT); SetTextColor(dc, 0xffffff);
+        SetTextCharacterExtra(dc, h / 24 + 1);
+        RECT r = {0, 0, w, h - h / 10};
+        DrawTextA(dc, it.label, -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        GdiFlush();
+        Vec<uint32_t> px; px.resize(w * h);
+        int tr = 206, tg = 214, tb = 224;                         // light grey; chosen: the logo's yellow
+        if (state) { tr = 255; tg = 214; tb = 40; }
+        int bar = h / 14 < 2 ? 2 : h / 14;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int a = bits[y * w + x] & 255;
+            int sh = 0;                                           // soft dark edge so text stays readable on the picture
+            int o = h / 26 + 1;
+            for (int dy = -o; dy <= o; dy += o) for (int dx = -o; dx <= o; dx += o) { int X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h) { int q = bits[Y * w + X] & 255; if (q > sh) sh = q; } }
+            int back = sub ? 150 : 0;                             // dark plate behind submenu entries
+            if (sub && (x < 2 || x >= w - 2)) back = 0;
+            double edge = x < w / 2 ? x : w - 1 - x; edge = edge / (w * 0.30); if (edge > 1) edge = 1;
+            if (state == 1 && !sub) back = (int)(110 * edge);
+            int shade = sh * 170 / 255; if (shade < back) shade = back;
+            int cr = tr, cg = tg, cb = tb, cov = a;
+            if (state && y >= h - bar && cov < (int)(255 * edge)) cov = (int)(255 * edge);     // underline, fading out at the ends
+            int alpha = cov + shade * (255 - cov) / 255;
+            if (alpha > 0) { cr = cr * cov / alpha; cg = cg * cov / alpha; cb = cb * cov / alpha; }
+            px[y * w + x] = ((uint32_t)alpha << 24) | (cr << 16) | (cg << 8) | cb;
+        }
+        tex = g_qolApi->texCreate(w, h, 0);
+        if (tex) g_qolApi->texUpload(tex, px.p, w * 4);
+        SelectObject(dc, of); SelectObject(dc, ob); DeleteObject(f); DeleteObject(bmp);
+    }
+    DeleteDC(dc);
+    return tex;
+}
+static void DrawItem(int m, int state) {
+    double scale = 1, offX = 0, offY = 0; g_qolApi->getMapping(&scale, &offX, &offY);
+    int key = (int)(scale * 1000);
+    if (key != g_labelScale) {
+        g_labelScale = key;
+        for (auto& row : g_labels) for (auto& l : row) { if (l.t) g_qolApi->texDestroy(l.t); l.t = nullptr; }
+    }
+    const MenuItem& it = kItems[m];
+    Label& l = g_labels[m][state];
+    if (!l.t) { l.w = (int)(it.w * scale + 0.5); l.h = (int)(it.h * scale + 0.5); l.t = MakeLabel(it, state, l.w, l.h); }
+    if (!l.t) return;
+    RECT s = {0, 0, l.w, l.h}, d = {it.nx, it.ny, it.nx + it.w, it.ny + it.h};
+    g_qolApi->blitTex(l.t, l.w, l.h, &s, &d, 1);
+}
+
+// Every picture the game copies to the screen; true = we drew something else (or nothing) instead.
+bool OnBlit(void* src, int srcW, int srcH, const RECT& d) {
+    int w = d.right - d.left, h = d.bottom - d.top;
+    if (srcW == 32 && srcH == 32 && w <= 32 && h <= 32) {          // the pointer
+        if (d.left == g_curX && d.top == g_curY) g_cursorSurf = src;
+        return src == g_cursorSurf && pad::HidePointer();
+    }
+    int vw, vh; VirtMode(vw, vh);
+    if (vw != 800 || vh != 600 || ctx::InGame()) return false;
+    if (w >= 800 && h >= 600 && srcW == 800 && srcH == 600) {      // a screen's background
+        static void* menuPicture;
+        g_scanTick = 0; Targets();
+        if (g_main && !g_prompts) menuPicture = src;
+        g_restyle = g_main && Modern() && ArtReady();
+        if (!g_restyle) return false;
+        // A page over the main menu: the game made one picture of the darkened menu and the page.
+        // Keep it, and continue the picture to its left and right.
+        bool page = src != menuPicture;
+        double scale = 1, offX = 0, offY = 0; g_qolApi->getMapping(&scale, &offX, &offY);
+        int ow = 0, oh = 0; g_qolApi->getOutputSize(&ow, &oh);
+        double k = ow / (double)g_art.w > oh / (double)g_art.h ? ow / (double)g_art.w : oh / (double)g_art.h;
+        double ax = (ow - g_art.w * k) / 2, ay = (oh - g_art.h * k) / 2;
+        g_qolApi->setBackdrop(g_artTex, (float)ax, (float)ay, (float)(g_art.w * k), (float)(g_art.h * k), page ? 164 : 255);
+        if (page) return false;
+        double u0 = (offX - ax) / k, v0 = (offY - ay) / k, u1 = (offX + 800 * scale - ax) / k, v1 = (offY + 600 * scale - ay) / k;
+        RECT s = {(LONG)(u0 * 16 + 0.5), (LONG)(v0 * 16 + 0.5), (LONG)(u1 * 16 + 0.5), (LONG)(v1 * 16 + 0.5)}, all = {0, 0, 800, 600};
+        g_qolApi->blitTex(g_artTex, g_art.w * 16, g_art.h * 16, &s, &all, 0);
+        return true;
+    }
+    if (g_restyle) for (int m = 0; m < kItemCount; m++) {
+        if (d.left != kItems[m].nx || d.top != kItems[m].ny) continue;
+        POINT p = {g_curX, g_curY}; RECT r = {kItems[m].nx, kItems[m].ny, kItems[m].nx + kItems[m].w, kItems[m].ny + kItems[m].h};
+        int state = !g_prompts && PtInRect(&r, p) ? 1 : 0;
+        if (!state && kItems[m].parent < 0) for (int q = 5; q < kItemCount; q++) if (g_itemUp[q] && kItems[q].parent == m) state = 2;
+        DrawItem(m, state);
+        return true;
+    }
+    return false;
+}
+static int __cdecl ApiOnBlit(void* src, int srcW, int srcH, const RECT* dst) {
+    return dst && OnBlit(src, srcW, srcH, *dst);
+}
+
+// The game only counts a click where a button's picture is solid; ours are plain rectangles.
+typedef int(__thiscall* SolidFn)(void*, uint32_t, POINT*);
+static SolidFn g_solid;
+static int __fastcall OnSolid(void* self, void*, uint32_t handle, POINT* p) {
+    if (g_restyle && g_main && p) for (int m = 0; m < kItemCount; m++) if (g_handles[m] == (handle & 0xffff))
+        return p->x >= 0 && p->y >= 0 && p->x < kItems[m].w && p->y < kItems[m].h;
+    return g_solid(self, handle, p);
+}
+
+// A picture file through Windows' own GDI+ (jpg, png, bmp)
+static bool LoadPicture(const char* path, Art* out) {
+    HMODULE g = LoadLibraryA("gdiplus.dll");
+    if (!g) return false;
+    struct StartIn { UINT32 ver; void* cb; BOOL a, b; } in = {1, nullptr, FALSE, FALSE};
+    struct Data { UINT w, h; INT stride; INT fmt; void* scan0; UINT_PTR res; } bd = {};
+    typedef int(WINAPI * StartFn)(ULONG_PTR*, const void*, void*);
+    typedef int(WINAPI * FileFn)(const WCHAR*, void**);
+    typedef int(WINAPI * SizeFn)(void*, UINT*);
+    typedef int(WINAPI * LockFn)(void*, const RECT*, UINT, INT, Data*);
+    typedef int(WINAPI * UnlockFn)(void*, Data*);
+    typedef int(WINAPI * FreeFn)(void*);
+    StartFn start = (StartFn)GetProcAddress(g, "GdiplusStartup");
+    FileFn file = (FileFn)GetProcAddress(g, "GdipCreateBitmapFromFile");
+    SizeFn gw = (SizeFn)GetProcAddress(g, "GdipGetImageWidth"), gh = (SizeFn)GetProcAddress(g, "GdipGetImageHeight");
+    LockFn lock = (LockFn)GetProcAddress(g, "GdipBitmapLockBits");
+    UnlockFn unlock = (UnlockFn)GetProcAddress(g, "GdipBitmapUnlockBits");
+    FreeFn dispose = (FreeFn)GetProcAddress(g, "GdipDisposeImage");
+    ULONG_PTR token = 0; void* bmp = nullptr;
+    WCHAR wp[MAX_PATH]; MultiByteToWideChar(CP_ACP, 0, path, -1, wp, MAX_PATH);
+    if (!start || !file || !gw || !gh || !lock || !unlock || !dispose || start(&token, &in, nullptr) || file(wp, &bmp) || !bmp) return false;
+    UINT w = 0, h = 0; gw(bmp, &w); gh(bmp, &h);
+    bool ok = false;
+    RECT r = {0, 0, (LONG)w, (LONG)h};                             // GDI+ wants x, y, width, height
+    if (w >= 16 && h >= 16 && w <= 8192 && h <= 8192 && !lock(bmp, &r, 1, 0x26200a, &bd)) {      // read, 32-bit ARGB
+        out->px = (uint32_t*)malloc((size_t)w * h * 4);
+        if (out->px) {
+            for (UINT y = 0; y < h; y++) {
+                const uint32_t* s = (const uint32_t*)((const uint8_t*)bd.scan0 + (ptrdiff_t)y * bd.stride);
+                for (UINT x = 0; x < w; x++) out->px[y * w + x] = s[x] | 0xff000000;
+            }
+            out->w = (int)w; out->h = (int)h; ok = true;
+        }
+        unlock(bmp, &bd);
+    }
+    dispose(bmp);
+    return ok;
+}
+
+void Init() {
+    if (g_qolApi && g_qolApi->version >= 11 && g_qolApi->setBlitCallback)
+        g_qolApi->setBlitCallback(ApiOnBlit);   // also hides the pointer sprite while the pad drives menus
+    char path[MAX_PATH]; _snprintf(path, MAX_PATH, "%sswat3d11_menu.jpg", g_dir); path[MAX_PATH - 1] = 0;
+    if (GetFileAttributesA(path) == INVALID_FILE_ATTRIBUTES) return;
+    g_solid = (SolidFn)menu::Detour(SWAT_FN_WRAP_5685A0, "\x8b\x44\x24\x04\x8b\x49\x30", 7, (void*)OnSolid);
+    if (!g_solid) { Log("main menu: this swat.exe build is not recognised - original main menu"); return; }
+    if (LoadPicture(path, &g_art)) Log("main menu picture: %dx%d", g_art.w, g_art.h);
+    else Log("main menu picture could not be read: %s", path);
 }
 
 }  // namespace shell
