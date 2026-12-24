@@ -33,6 +33,7 @@
 #include "symbols/engine.h"
 #include "symbols/render.h"
 #include "symbols/audio.h"
+#include "symbols/models.h"
 #include "symbols/generic.h"
 #include "symbols/misc.h"
 #include "symbols/sites.h"

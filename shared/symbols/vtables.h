@@ -52,3 +52,4 @@ static const uintptr_t SWAT_VT_SOUNDRES = 0x665be4;  // sound resource (kind "so
 static const uintptr_t SWAT_VT_MOVIE_RESOURCE = 0x665bc4;  // movie resource sibling (kind "movie" 57c720, DirectShow open 57bde0)
 static const uintptr_t SWAT_VT_CMP_DECODE_STREAM = 0x665c08;  // CMP decoding stream wrapper (0x50 bytes; slot +0x14 = decode-read 59a5a0, attach via 59a570)
 static const uintptr_t SWAT_VT_MEMORY_STREAM = 0x65d7d8;  // 0x20-byte stream adapter over raw/memory data (WAV path and decoded buffers)
+static const uintptr_t SWAT_VT_SKELETON_RESOURCE = 0x665a80;  // skeleton holder (0xa0 bytes, SWAT_FN_SKELETON_RESOURCE_CTOR): bones array +0x50 (0x94 stride), bone count +0x54, skeletons +0x94 (0x82 stride)

@@ -10891,3 +10891,16 @@ reads are in `notes/re/ui/control-menu-command-family.md`.
 - `0x59a570` SWAT_FN_STREAM_ATTACH_SEEK - stream wrapper attach + seek
 - `0x55d0f0` SWAT_FN_DSOUND_INIT - DirectSoundCreate + primary buffer 22050Hz stereo, tables build
 - vtables: SWAT_VT_STREAM_RESOURCE_BASE 0x65e924, SWAT_VT_SOUNDRES 0x665be4, SWAT_VT_MOVIE_RESOURCE 0x665bc4, SWAT_VT_CMP_DECODE_STREAM 0x665c08, SWAT_VT_MEMORY_STREAM 0x65d7d8
+
+## GSM/GSA model batch (2026-12-24, see notes/re/models/gsm-models.md)
+
+- `0x5779d0` SWAT_FN_GSM_LOAD - GSkinMesh loader (magic alt/GSM, version 0x403-0x405, 14 sections into model object)
+- `0x559ab0` SWAT_FN_GSA_LOAD - GSkinAnimation loader (version 0x401-0x402, skeleton count only, animated-bone map, frames)
+- `0x573850` SWAT_FN_GSM_SKELETON_PARSE - shared skeleton+bones parse (0x82 skeletons, 0x94 bones)
+- `0x5732d0` SWAT_FN_SKELETON_RESOURCE_CTOR - 0xa0 skeleton holder ctor (vptr 0x665a80)
+- `0x5874f0` SWAT_FN_GSM_MATERIAL_PARSE - material parse (first map only kept, RGBx255 packed +0x2c)
+- `0x5772d0` SWAT_FN_GSM_GRIP_PARSE - grip/gripper parse (name, 12 floats, bone id)
+- `0x559e70` SWAT_FN_GSA_FRAME_PARSE - GSA frame parse (origin/root/bone quats/events)
+- `0x5873c0` SWAT_FN_MATRIX_FROM_POS_QUAT - bone matrix compose from pos+quat
+- `0x577860` SWAT_FN_GSM_GROUP_CMP - triangle-group qsort comparator
+- magics: SWAT_G_GSM_MAGIC_ALT 0x665af8, SWAT_G_GSM_MAGIC 0x665b08, SWAT_G_GSA_MAGIC 0x665760; SWAT_G_SKIN_MATERIALS_PTR 0x6f83ac; SWAT_VT_SKELETON_RESOURCE 0x665a80
