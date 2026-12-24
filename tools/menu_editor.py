@@ -19,6 +19,7 @@ import sys
 import os
 import zipfile
 import tempfile
+from PIL import Image, ImageTk
 from tkinter import (
     Tk, Canvas, Frame, Label, Entry, Button, OptionMenu, StringVar,
     Text, Scrollbar, messagebox, filedialog, ttk
@@ -331,6 +332,11 @@ class MenuEditor:
         self.sub_menu.pack(side=LEFT, padx=2)
         self.sub_var.trace_add("write", lambda *a: self.on_subscreen_change())
 
+        self.show_all_var = StringVar(value="0")
+        cb = ttk.Checkbutton(top, text="Show all subscreens", variable=self.show_all_var,
+                             command=self.on_screen_change)
+        cb.pack(side=LEFT, padx=(10, 2))
+
         Label(top, text="Scale:").pack(side=LEFT, padx=(20, 2))
         self.scale_var = StringVar(value="1.0")
         scale_entry = Entry(top, textvariable=self.scale_var, width=5)
@@ -487,7 +493,17 @@ class MenuEditor:
         if not screen:
             return
         self.current_screen = screen
-        subs = screen.order
+        show_all = self.show_all_var.get() == "1"
+        if show_all:
+            subs = screen.order
+        else:
+            # Only show subscreens that look like "main" screens
+            # (end with Main, or are the screen name itself, or have buttons)
+            subs = [s for s in screen.order
+                    if s.endswith("Main") or s.endswith("Main_Main")
+                    or s == screen.name or screen.subscreens[s].buttons]
+            if not subs:
+                subs = screen.order
         menu = self.sub_menu["menu"]
         menu.delete(0, "end")
         for s in subs:
@@ -513,6 +529,46 @@ class MenuEditor:
         except ValueError:
             pass
 
+    def _load_background_image(self, sprite_name):
+        """Try to load a background BMP from the .res archive."""
+        if not hasattr(self, "_res_path") or not self._res_path:
+            return None
+        try:
+            z = zipfile.ZipFile(self._res_path)
+            # Search for the sprite name as a .bmp file
+            target = sprite_name.lower() + ".bmp"
+            for name in z.namelist():
+                if name.lower().endswith(target):
+                    data = z.read(name)
+                    # Save to temp and load with PIL
+                    tmp = os.path.join(tempfile.gettempdir(), "bg.bmp")
+                    with open(tmp, "wb") as f:
+                        f.write(data)
+                    img = Image.open(tmp)
+                    # Scale to canvas size
+                    w = int(BASE_W * SCALE)
+                    h = int(BASE_H * SCALE)
+                    img = img.resize((w, h), Image.LANCZOS)
+                    return ImageTk.PhotoImage(img)
+            z.close()
+        except Exception:
+            pass
+        return None
+
+    def _estimate_button_size(self, btn):
+        """Estimate button dimensions based on sprite name."""
+        name = btn.sprite.lower()
+        # Common patterns
+        if "button" in name:
+            return 120, 35
+        if "dot" in name or "mission_dots" in name:
+            return 30, 30
+        if "eagle" in name:
+            return 60, 60
+        if "background" in name:
+            return 0, 0  # skip backgrounds
+        return 80, 30
+
     def refresh_canvas(self):
         self.canvas.delete("all")
         self.canvas_items.clear()
@@ -520,27 +576,39 @@ class MenuEditor:
             return
 
         ss = self.current_subscreen
-        # Draw background indicator
-        self.canvas.create_text(10, 10, text=f"Background: {ss.background}",
-                              fill="#888", anchor=NW, font=("Consolas", 10))
+
+        # Try to load background image
+        bg_img = None
+        if ss.background:
+            bg_img = self._load_background_image(ss.background)
+        if bg_img:
+            self._bg_photo = bg_img  # keep reference
+            self.canvas.create_image(0, 0, image=bg_img, anchor=NW)
+        else:
+            # Draw background name as text
+            self.canvas.create_text(10, 10, text=f"Background: {ss.background}",
+                                  fill="#888", anchor=NW, font=("Consolas", 10))
 
         # Draw buttons
         for btn in ss.buttons:
             x = int(btn.x * SCALE)
             y = int(btn.y * SCALE)
-            # Draw a rectangle representing the button
-            w, h = 80, 30
+            bw, bh = self._estimate_button_size(btn)
+            bw = int(bw * SCALE)
+            bh = int(bh * SCALE)
+            if bw == 0 or bh == 0:
+                continue
             rect = self.canvas.create_rectangle(
-                x, y, x + w, y + h,
+                x, y, x + bw, y + bh,
                 fill="#2a4a7f", outline="#5a8acf", width=2,
                 tags=("button", btn.name)
             )
             text = self.canvas.create_text(
-                x + w // 2, y + h // 2,
-                text=btn.name, fill="white", font=("Arial", 9),
+                x + bw // 2, y + bh // 2,
+                text=btn.name, fill="white", font=("Arial", max(8, int(9 * SCALE))),
                 tags=("button", btn.name)
             )
-            self.canvas_items[btn.name] = (rect, text, btn)
+            self.canvas_items[btn.name] = (rect, text, btn, bw, bh)
 
     def on_canvas_click(self, event):
         # Find which button was clicked
