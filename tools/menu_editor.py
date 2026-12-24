@@ -321,13 +321,13 @@ class MenuEditor:
         self.screen_var = StringVar()
         self.screen_menu = OptionMenu(top, self.screen_var, [])
         self.screen_menu.pack(side=LEFT, padx=2)
-        self.screen_var.trace("w", lambda *a: self.on_screen_change())
+        self.screen_var.trace_add("write", lambda *a: self.on_screen_change())
 
         Label(top, text="SubScreen:").pack(side=LEFT, padx=(10, 2))
         self.sub_var = StringVar()
         self.sub_menu = OptionMenu(top, self.sub_var, [])
         self.sub_menu.pack(side=LEFT, padx=2)
-        self.sub_var.trace("w", lambda *a: self.on_subscreen_change())
+        self.sub_var.trace_add("write", lambda *a: self.on_subscreen_change())
 
         Label(top, text="Scale:").pack(side=LEFT, padx=(20, 2))
         self.scale_var = StringVar(value="1.0")
