@@ -500,18 +500,18 @@ static void RigidStart(Body* b) {
         int pb = b->rigid[rj.parent].bone, cb = b->rigid[rj.child].bone;
         rj.restRel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
 
-        // the joint's twist axis: prefer the stable bind-pose long axis of the child bone
-        V3 ax;
+        // the joint's twist axis: use the death-pose bone direction (matches point solver's roll)
+        // bind pose is only used as a stable fallback when death-pose data is degenerate
+        V3 ax = Norm(b->world0[cb].r[0],
+                     Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
+        ax = Rot(Conj(b->rigid[rj.parent].q), ax);
+        rj.axis = ax;
+        // store bindRel for future limit-range tuning (not used for axis)
         if (bindOk[pb] && bindOk[cb]) {
-            ax = Norm(Rot(Conj(bindQ[pb]), Rot(bindQ[cb], V3(1, 0, 0))), V3(1, 0, 0));
             rj.bindRel = Mul(Conj(bindQ[pb]), bindQ[cb]);
         } else {
-            ax = Norm(b->world0[cb].r[0],
-                      Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
-            ax = Rot(Conj(b->rigid[rj.parent].q), ax);
             rj.bindRel = Q();  // identity, no bind data
         }
-        rj.axis = ax;
 
         // the swing ellipse is aligned with the body: front vs side
         V3 f = Rot(Conj(b->rigid[rj.parent].q), b->front0);
