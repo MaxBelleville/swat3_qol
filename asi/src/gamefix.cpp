@@ -1633,6 +1633,236 @@ static void PatchDecalLog() {
     if (!Patch(SWAT_FN_DECAL_SPAWN, (const char*)expect, patch, 8)) { Log("decalfix: entry patch failed"); return; }
     Log("decalfix: bullet-path DECAL_SPAWN correction installed (ShootDistance decal offset)");
 }
+// ---- char_start spawn log ---------------------------------------------------------------------
+// PROCESS_607BD0(entity) resolves a char_start entity (Skin/Type/TargetName) into a Char;
+// PROCESS_606D60 picks one random duplicate per TargetName and calls it. Entry cave steals
+// mov eax,0x14ac (5 bytes), logs the entity through the engine's own field getter, replicates
+// the instruction and jumps back. The entity is the first stack arg at [esp+4];
+// spawn is thiscall(mission, ent, counter), with a second counter arg and ret 8.
+extern "C" void __cdecl QolCharStartLog(uint8_t* ent) {
+    if (!ent || !Readable(ent, 0x130)) return;
+    // the entity's fields are already parsed into the struct by spawn time (same offsets
+    // PROCESS_607BD0 itself reads): +0x44 Skin, +0x5C Type, +0xEC Health, name via helper
+    typedef const char* (__thiscall * NameFn)(void*);
+    static NameFn nameFn = (NameFn)SWAT_FN_SUBOBJ_NAME_PTR;
+    const char* nm = nameFn(ent);
+    const char* sk = *(const char**)(ent + 0x44);
+    int ty = *(uint8_t*)(ent + 0x5c);
+    int hp = *(uint8_t*)(ent + 0xec);
+    int wpn = *(uint8_t*)(ent + 0x84), wpn2 = *(uint8_t*)(ent + 0xac);   // PROCESS_607BD0 reads these bytes
+    if (ty == 3) {   // suspect: optional fixed loadout ([Gameplay.AISpawn]; -1 = keep the variant's)
+        if (g_cfg.suspectWeapon >= 0) { *(uint8_t*)(ent + 0x84) = (uint8_t)g_cfg.suspectWeapon; wpn = g_cfg.suspectWeapon; }
+        if (g_cfg.suspectWeapon2 >= 0) { *(uint8_t*)(ent + 0xac) = (uint8_t)g_cfg.suspectWeapon2; wpn2 = g_cfg.suspectWeapon2; }
+        if (g_cfg.suspectWeapon >= 0 || g_cfg.suspectWeapon2 >= 0) LogOnce("aiweapon", "AI weapon override applied (suspects): %d/%d", wpn, wpn2);
+    }
+    LogV(1, "char_start: name '%s' skin '%s' type %d health %d weapon %d/%d at %.0f %.0f %.0f",
+         nm && Readable(nm, 1) ? nm : "?", sk && Readable(sk, 1) ? sk : "?", ty, hp, wpn, wpn2,
+         *(float*)(ent + 0x1c), *(float*)(ent + 0x20), *(float*)(ent + 0x24));
+}
+static void PatchCharStartLog() {
+    static const uint8_t expect[5] = {0xb8, 0xac, 0x14, 0x00, 0x00};   // mov eax,0x14ac
+    uint8_t* at = (uint8_t*)SWAT_FN_CHAR_START_SPAWN;
+    if (!Bytes((uintptr_t)at, (const char*)expect, 5)) { Log("charspawn: entry not recognised - spawn log skipped"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("charspawn: code cave allocation failed"); return; }
+    uint8_t code[64];
+    int n = 0;
+    code[n++] = 0x51;                                                       // push ecx
+    code[n++] = 0x52;                                                       // push edx
+    code[n++] = 0xff; code[n++] = 0x74; code[n++] = 0x24; code[n++] = 0x0c;  // push [esp+0xc] = the entity arg
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QolCharStartLog - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x04;                   // add esp,4 (arg)
+    code[n++] = 0x5a;                                                       // pop edx
+    code[n++] = 0x59;                                                       // pop ecx
+    code[n++] = 0xb8; code[n++] = 0xac; code[n++] = 0x14; code[n++] = 0x00; code[n++] = 0x00;   // mov eax,0x14ac (replicated)
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 5) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[5] = {0xe9, 0, 0, 0, 0};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch(SWAT_FN_CHAR_START_SPAWN, (const char*)expect, patch, 5)) { Log("charspawn: entry patch failed"); return; }
+    Log("charspawn: char_start spawn log installed");
+}
+// Mission-wide count modes sample matching char_start records across all TargetName
+// groups, without bias toward groups processed first. Selected records are spawned
+// once at PROCESS_606D60's epilogue; vanilla spawning is skipped while collecting.
+struct CharStartCandidatePool { uint8_t* entries[50]; int seen; int stored; };
+static CharStartCandidatePool g_suspectCharStartPool;
+static CharStartCandidatePool g_civilianCharStartPool;
+static bool g_charStartCountResetInstalled;
+static bool g_charStartCountFinishInstalled;
+static uint32_t g_charStartRng;
+
+static uint32_t CharStartRandom() {
+    uint32_t x = g_charStartRng ? g_charStartRng : 0x9e3779b9u;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    g_charStartRng = x;
+    return x;
+}
+static void CharStartCandidateAdd(CharStartCandidatePool* pool, uint8_t* ent, int cap) {
+    int ordinal = pool->seen++;
+    if (cap <= 0) return;
+    if (ordinal < cap) {
+        pool->entries[ordinal] = ent;
+        pool->stored++;
+        return;
+    }
+    uint32_t replacement = CharStartRandom() % (uint32_t)pool->seen;
+    if (replacement < (uint32_t)cap) pool->entries[replacement] = ent;
+}
+
+extern "C" void __cdecl QolCharStartCountReset() {
+    memset(&g_suspectCharStartPool, 0, sizeof(g_suspectCharStartPool));
+    memset(&g_civilianCharStartPool, 0, sizeof(g_civilianCharStartPool));
+    g_charStartRng = GetTickCount() ^ (uint32_t)(uintptr_t)PROCESS_606D60 ^ (GetCurrentProcessId() << 16);
+    if (!g_charStartRng) g_charStartRng = 0x9e3779b9u;
+}
+
+extern "C" __attribute__((force_align_arg_pointer)) int __cdecl QolCharPick(int idx, int maxIdx, uint32_t* frame) {
+    int count = maxIdx + 1;
+    int chosen = idx;
+    if (g_cfg.charStartPick == -2) chosen = maxIdx;
+    else if (g_cfg.charStartPick >= 0) chosen = g_cfg.charStartPick;
+    if (chosen < 0) chosen = 0;
+    if (chosen > maxIdx) chosen = maxIdx;
+    LogV(1, "char_start pick: %d candidates, chose %d%s", count, chosen, (chosen != idx) ? " (override)" : "");
+
+    uint8_t* ent = (uint8_t*)frame[0x15 + chosen];   // [esp+0x54 + chosen*4]
+    int ty = -1;
+    if (ent && Readable(ent, 0x100)) {
+        ty = *(uint8_t*)(ent + 0x5c);
+    }
+    int configured = ty == 3 ? g_cfg.suspectCount : (ty == 4 || ty == 2 ? g_cfg.civilianCount : -1);
+    if (configured >= 0) {
+        if (!g_charStartCountResetInstalled || !g_charStartCountFinishInstalled) {
+            LogOnce("charcount_hook_unavailable", "char_start count limits disabled: mission reset/finalize hook unavailable");
+            return chosen;
+        }
+        CharStartCandidatePool* pool = ty == 3 ? &g_suspectCharStartPool : &g_civilianCharStartPool;
+        int cap = configured > 50 ? 50 : configured;
+        for (int i = 0; i <= maxIdx; i++) {
+            uint8_t* candidate = (uint8_t*)frame[0x15 + i];
+            if (!candidate || !Readable(candidate, 0x100) || *(uint8_t*)(candidate + 0x5c) != ty) continue;
+            CharStartCandidateAdd(pool, candidate, cap);
+        }
+        LogV(1, "char_start count: collected type %d group (%d entries; %d total candidates)", ty, count, pool->seen);
+        return -1;
+    }
+    return chosen;
+}
+static void PatchCharStartCountReset() {
+    // PROCESS_606D60 is entered once for the mission char_start pass. Preserve its
+    // SEH registration pushes after zeroing the two mission counters.
+    static const uint8_t expect[7] = {0x6a, 0xff, 0x68, 0xec, 0xa2, 0x65, 0x00};
+    uint8_t* at = (uint8_t*)PROCESS_606D60;
+    if (!Bytes((uintptr_t)at, (const char*)expect, sizeof(expect))) {
+        Log("charcount: PROCESS_606D60 entry not recognised - mission count limits skipped");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("charcount: reset cave allocation failed"); return; }
+    uint8_t code[64]; int n = 0;
+    code[n++] = 0x60; // pushad
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QolCharStartCountReset - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x61; // popad
+    memcpy(code + n, expect, sizeof(expect)); n += sizeof(expect);
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + sizeof(expect)) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[7] = {0xe9, 0, 0, 0, 0, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch((uintptr_t)at, (const char*)expect, patch, sizeof(patch))) { Log("charcount: reset entry patch failed"); return; }
+    g_charStartCountResetInstalled = true;
+    Log("charcount: mission char_start counters reset at PROCESS_606D60 entry");
+}
+extern "C" __attribute__((force_align_arg_pointer)) void __cdecl QolCharStartCountFinish(void* mission, int* counter) {
+    typedef void (__thiscall * SpawnFn)(void* mission, void* ent, int* counter);
+    SpawnFn spawn = (SpawnFn)SWAT_FN_CHAR_START_SPAWN;
+    if (g_cfg.suspectCount >= 0) {
+        int count = g_suspectCharStartPool.stored;
+        for (int i = 0; i < count; i++) {
+            spawn(mission, g_suspectCharStartPool.entries[i], counter);
+            ++*counter;   // the original caller increments after spawn's own update
+        }
+        Log("char_start count: suspects requested %d, candidates %d, spawned %d",
+            g_cfg.suspectCount, g_suspectCharStartPool.seen, count);
+    }
+    if (g_cfg.civilianCount >= 0) {
+        int count = g_civilianCharStartPool.stored;
+        for (int i = 0; i < count; i++) {
+            spawn(mission, g_civilianCharStartPool.entries[i], counter);
+            ++*counter;   // the original caller increments after spawn's own update
+        }
+        Log("char_start count: civilians requested %d, candidates %d, spawned %d",
+            g_cfg.civilianCount, g_civilianCharStartPool.seen, count);
+    }
+}
+static void PatchCharStartCountFinish() {
+    static const uint8_t expect[6] = {0x81, 0xc4, 0xe4, 0x0f, 0x00, 0x00};
+    uint8_t* at = (uint8_t*)SWAT_FN_CHAR_START_PROCESS_FINISH;
+    if (!Bytes((uintptr_t)at, (const char*)expect, sizeof(expect))) {
+        Log("charcount: PROCESS_606D60 epilogue not recognised - mission count spawning skipped");
+        return;
+    }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("charcount: finalize cave allocation failed"); return; }
+    uint8_t code[64]; int n = 0;
+    code[n++] = 0x60; // pushad; original esp F is now esp+0x20
+    code[n++] = 0x8d; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x24; // lea edx,[esp+0x24] = F+4 (counter)
+    code[n++] = 0x52; // push counter (arg 2)
+    code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x24; // mov edx,[esp+0x24] = F (mission)
+    code[n++] = 0x52; // push mission (arg 1)
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QolCharStartCountFinish - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x08; // add esp,8 (helper args)
+    code[n++] = 0x61; // popad
+    memcpy(code + n, expect, sizeof(expect)); n += sizeof(expect);
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + sizeof(expect)) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[6] = {0xe9, 0, 0, 0, 0, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));
+    if (!Patch((uintptr_t)at, (const char*)expect, patch, sizeof(patch))) { Log("charcount: finalize entry patch failed"); return; }
+    g_charStartCountFinishInstalled = true;
+    Log("charcount: mission-wide candidate selection installed");
+}
+static void PatchCharPick() {
+    static const uint8_t expect[8] = {0x8b, 0x54, 0x84, 0x54, 0x8b, 0x4c, 0x24, 0x1c};   // mov edx,[esp+eax*4+0x54]; mov ecx,[esp+0x1c]
+    uint8_t* at = (uint8_t*)SWAT_FN_CHAR_START_PICK;
+    if (!Bytes((uintptr_t)at, (const char*)expect, 8)) { Log("charpick: pick site not recognised - count/pick override skipped"); return; }
+    uint8_t* cave = (uint8_t*)VirtualAlloc(nullptr, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!cave) { Log("charpick: code cave allocation failed"); return; }
+    uint8_t code[128];
+    int n = 0;
+    code[n++] = 0x51;                                                       // push ecx (save)
+    code[n++] = 0x52;                                                       // push edx (save)
+    code[n++] = 0x50;                                                       // push eax (save idx)
+    code[n++] = 0x53;                                                       // push ebx (save maxIdx)
+    code[n++] = 0x8d; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x10; // lea edx,[esp+0x10] = original esp S
+    code[n++] = 0x52;                                                       // push edx (arg3: frame)
+    code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x04; // mov edx,[esp+4] = saved maxIdx (ebx)
+    code[n++] = 0x52;                                                       // push edx (arg2: maxIdx)
+    code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x24; code[n++] = 0x0c; // mov edx,[esp+0x0c] = saved idx (eax)
+    code[n++] = 0x52;                                                       // push edx (arg1: idx)
+    code[n++] = 0xe8; *(int32_t*)(code + n) = (int32_t)((uintptr_t)&QolCharPick - (uintptr_t)(cave + n + 4)); n += 4;
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x0c;                   // add esp,12 (args)
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x08;                   // add esp,8 (discard saved maxIdx, saved idx)
+    code[n++] = 0x5a;                                                       // pop edx (restore)
+    code[n++] = 0x59;                                                       // pop ecx (restore)
+    code[n++] = 0x85; code[n++] = 0xc0;                                     // test eax,eax (-1 means suppress this group's spawn)
+    code[n++] = 0x79; code[n++] = 0x08;                                     // jns normal path
+    code[n++] = 0x83; code[n++] = 0xc4; code[n++] = 0x0c;                   // discard all 3 RAND_RANGE args; no spawn remains to clean the third
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 0x11) - (uintptr_t)(cave + n + 4)); n += 4; // resume at the original group-loop increment
+    // eax = chosen index (possibly overridden)
+    code[n++] = 0x8b; code[n++] = 0x54; code[n++] = 0x84; code[n++] = 0x54;   // mov edx,[esp+eax*4+0x54] (replicated)
+    code[n++] = 0x8b; code[n++] = 0x4c; code[n++] = 0x24; code[n++] = 0x1c;   // mov ecx,[esp+0x1c] (replicated)
+    code[n++] = 0xe9; *(int32_t*)(code + n) = (int32_t)((uintptr_t)(at + 8) - (uintptr_t)(cave + n + 4)); n += 4;
+    memcpy(cave, code, n);
+    FlushInstructionCache(GetCurrentProcess(), cave, n);
+    uint8_t patch[8] = {0xe9, 0, 0, 0, 0, 0x90, 0x90, 0x90};
+    *(int32_t*)(patch + 1) = (int32_t)((uintptr_t)cave - (uintptr_t)(at + 5));   // E9 rel32 is relative to at+5 (the NOPs after it are padding, not part of the jmp)
+    if (!Patch(SWAT_FN_CHAR_START_PICK, (const char*)expect, patch, 8)) { Log("charpick: pick patch failed"); return; }
+    Log("charpick: char_start variant pick/count hook installed");
+}
 // One entry hook at the bullet-hit handler (SWAT_FN_BULLET_HIT_HANDLER) serving both the
 // blood-wall splatter (QoLBloodHit) and the ragdoll bullet push (RagOnHit):
 //   plain entry + both on  -> merged cave (copies args to a frame, calls
@@ -1803,6 +2033,10 @@ void GameFixInstall() {
     if (g_cfg.debug) PatchSceneName();   // mission scene name for qol_cells
     PatchHitHooks();   // blood-wall + ragdoll bullet push (merged; gates inside)
     PatchDecalLog();   // bullet-path DECAL_SPAWN correction for the ShootDistance replacement
+    PatchCharStartCountReset(); // reset mission-wide suspect/civilian char_start counters
+    PatchCharStartCountFinish(); // spawn the mission-wide selections at the epilogue
+    PatchCharStartLog();   // char_start spawn inventory (Skin/Type/TargetName)
+    PatchCharPick();       // random variant pick inside the char_start spawn loop
     if (g_cfg.misc) {
         PatchTextureLimit();
         PatchDrawDistance();

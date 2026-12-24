@@ -6161,8 +6161,10 @@ static const TraceSymEntry kTraceSyms[] = {
     {0x606c80, "EH_CTOR_65A288_606C80"},
     {0x606cf0, "EH_CTOR_65A2A8_606CF0"},
     {0x606d60, "PROCESS_606D60"},
+    {0x606f17, "CHAR_START_PICK"},
+    {0x607001, "CHAR_START_PROCESS_FINISH"},
     {0x607010, "PROCESS_HUGE_607010"},
-    {0x607bd0, "PROCESS_607BD0"},
+    {0x607bd0, "CHAR_START_SPAWN"},
     {0x608140, "CTOR_608140"},
     {0x608330, "DELETE_DTOR_608350_608330"},
     {0x608350, "SET_VPTRS_65E6CC_608350"},
@@ -6908,4 +6910,4 @@ static const TraceSymEntry kTraceSyms[] = {
     {0x659400, "WRAP_EM_FREE_00659400"},
     {0x65bb8c, "SEH_BULLET_HIT"},
 };
-static const int kTraceSymCount = 6902;
+static const int kTraceSymCount = 6904;

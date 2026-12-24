@@ -149,6 +149,8 @@ struct Body {
     V3 snap[kMaxPts]; float snapTime; int stillCount;   // resting test: compare with a quarter second ago
     float jointBudget[kMaxPts];   // per step: how far joint-limit corrections may still move each point
     int probeT;                   // round-robin index for the inside-solid probe
+    DWORD probeLast[kMaxPts];      // per-point cooldown for the probe
+    int ptParent[kMaxPts];        // capsule collision: the point this one is joined to (-1 = none)
     float finWorst; int finPt;   // [RAGDBG] worst final-pass point move this body (log at rest)
     V3 startPelvis; float startHips;
     float spineLen;               // pelvis-to-chest distance at the start (the torso cannot come apart)
@@ -199,7 +201,7 @@ bool Trace(Body* b, const V3& from, const V3& to, V3* hit, V3* normal) {
     res[4] = 1e8f;
     float f[3] = {from.x, from.y, from.z}, t[3] = {to.x, to.y, to.z};
     typedef void(__cdecl * Fn)(float*, float*, float*, void*, int, int);
-    ((Fn)g_fnTrace)(res, f, t, b->chr, 0x21009a, 1);
+    ((Fn)g_fnTrace)(res, f, t, b->chr, g_rc.traceMask, 1);
     if (!(res[4] < 1e8f)) return false;
     uint8_t* ent = *(uint8_t**)&res[10];
     if (ent && Readable(ent, 0x40) && Readable(*(void**)ent, 8) && IsChar(ent)) return false;
@@ -380,6 +382,12 @@ bool Prepare(Body* b) {
     }
     b->kneeMax = kKneeMax; b->elbowMax = kElbowMax; b->ankleCone = kAnkleCone;
     b->wristCone = kWristCone; b->neckCone = kNeckCone;
+    // capsule collision: each point's segment partner (limb chain, spine, head, extras)
+    for (int i = 0; i < b->np; i++) b->ptParent[i] = -1;
+    for (auto& c : kChains) for (int k = 1; k < 4; k++) b->ptParent[c.pt[k]] = c.pt[k - 1];
+    b->ptParent[P_SPINE1] = P_PELVIS; b->ptParent[P_CHEST] = P_SPINE1; b->ptParent[P_NECK] = P_CHEST;
+    b->ptParent[P_HEAD] = P_NECK; b->ptParent[P_HTOP] = P_HEAD; b->ptParent[P_HSIDE] = P_HEAD;
+    for (int k = 0; k < b->nAtt; k++) b->ptParent[b->attPoint[k]] = b->attParent[k];
     BuildRigid(b);
     if (!g_loggedSkeleton) { g_loggedSkeleton = true; Log("skeleton: %d bones, %d points, %d extra attachments", nb, b->np, b->nAtt); }
     return true;
@@ -671,7 +679,7 @@ void ShapeMatch(Body* b, Cluster& c) {
     // never turn by more than a little per pass: a squashed shape can otherwise fit "flipped over"
     Q dq = Mul(q, Conj(c.q));
     float dang = 2 * Atan2(Sqrt(dq.x * dq.x + dq.y * dq.y + dq.z * dq.z), dq.w < 0 ? -dq.w : dq.w);
-    if (b->settleActivated && dang > 0.5f) { q = c.q; dang = 0; }   // reject implausible re-fits: a >29 deg jump in one pass is the degenerate-shape artifact (chest squashed/rolled), not real motion
+    if (dang > 0.5f) { q = c.q; dang = 0; }   // reject implausible re-fits: a >29 deg jump in one pass is the degenerate-shape artifact (chest squashed/rolled), not real motion
     if (dang > 0.1f) q = Normalize(Mul(Partial(dq, 0.1f / dang), c.q));
     if (b->settleActivated) {
         // Settled final poses must not roll over: the near-planar torso/head clusters can
@@ -682,6 +690,14 @@ void ShapeMatch(Body* b, Cluster& c) {
         float tot = 2 * Atan2(qs, qw > 1 ? 1 : qw);
         const float kMaxSettleTilt = 0.10f;   // ~6 deg from the captured orientation: the capture is already the final rest pose, and small clusters (head is ~7 units) turn a lot per unit of point drift
         if (tot > kMaxSettleTilt) q = Normalize(Partial(q, kMaxSettleTilt / tot));
+    }
+    if (g_rc.angularDamp > 0) {
+        // Angular damping (the reference ragdoll runs Bullet's ~0.45): keep only part of
+        // this pass's rotation, so spinning limbs bleed energy instead of rotating forever.
+        float keep = 1.f - g_rc.angularDamp / 100.f;
+        Q d = Mul(q, Conj(c.q));
+        if (d.w < 0) d = Q(-d.w, -d.x, -d.y, -d.z);
+        q = Normalize(Mul(Partial(d, keep), c.q));
     }
     c.q = q; c.com = com;
     for (int i = 0; i < c.n; i++) b->p[c.idx[i]] = com + Rot(q, c.rest[i]);
@@ -1095,6 +1111,7 @@ void ApplyHit(Body* b, const Hit& h) {
 }
 
 inline bool Collides(int i);   // defined below at FindContacts
+static void RelaxCapture(Body* b);   // defined below at PushOutOfSolids
 
 bool Activate(Body* b, bool byHit) {
     if (byHit) b->settleActivated = false;   // reactivated by a fresh hit: full depenetration applies again
@@ -1127,6 +1144,7 @@ bool Activate(Body* b, bool byHit) {
             V3 v = (b->p[i] - b->lastP[i]) * (float)(1.0 / (now - b->lastT));
             float s = Len(v);
             b->v[i] = s > 150 ? v * (150 / s) : v;
+            b->v[i] = b->v[i] * g_rc.captureVelocity;   // keep a fraction of the animation's momentum (1 = old behaviour)
         }
         b->invM[i] = 1.0f / b->mass[i];
     }
@@ -1136,7 +1154,10 @@ bool Activate(Body* b, bool byHit) {
         b->state = S_LYING; b->tLying = GetTickCount();
         return true;
     }
-    if (!b->settleActivated) FixStartPenetration(b);   // settled final poses are authored ground contact - leave them be
+    // (The old chest-trace depenetration teleported points 15-30 units along trace normals,
+    // which the bone constraints then fought - the dominant capture-time twitch source in
+    // testing. The gentle pull-toward-pelvis loop below plus the capped per-step probe
+    // covers embedded points without teleporting.)
     for (int i = 0; i < b->np; i++) b->p0[i] = b->p[i];
     for (int ci = 0; ci < 4; ci++)
         for (int k = 0; k < 3; k++) b->segLen[ci][k] = Len(b->p[kChains[ci].pt[k + 1]] - b->p[kChains[ci].pt[k]]);
@@ -1231,6 +1252,7 @@ bool Activate(Body* b, bool byHit) {
     }
     Lengths(b);
     for (int i = 0; i < b->np; i++) b->contact[i] = false;
+    if (!b->settleActivated) RelaxCapture(b);   // settle captures are authored ground contact; others extract embedded points before simulating
     b->simTime = 0; b->stillTime = 0; b->stillCount = 0; b->snapTime = 0; b->finWorst = 0; b->finPt = -1;
     for (int i = 0; i < b->np; i++) b->snap[i] = b->p[i];
     b->startPelvis = b->p[P_PELVIS]; b->startHips = hips;
@@ -1278,6 +1300,25 @@ void FindContacts(Body* b, const V3* old) {
             // a point already closer than its radius is eased out, not thrown out
             b->planeD[i] = cur < full ? Fmin(full, cur + 0.25f) : full;
         }
+        // Capsule-style collision: the bone between this point and its parent is a
+        // capsule, not two spheres - trace the segment too, so a thin limb cannot pass
+        // through a wall between its joints (the hand/forearm straddling an edge case).
+        if (g_rc.capsuleCollide && !b->contact[i]) {
+            int par = b->ptParent[i];
+            if (par >= 0 && par < b->np) {
+                V3 ax = b->p[i] - b->p[par];
+                float al = Len(ax);
+                if (al > 2.f) {
+                    V3 aend = b->p[i] + ax * (b->worldR[i] / al);
+                    V3 hit2, n2;
+                    if (Trace(b, b->p[par], aend, &hit2, &n2) && Len(hit2 - b->p[par]) > 1.f) {
+                        float full = Dot(n2, hit2) + b->worldR[i], cur = Dot(n2, b->p[i]);
+                        b->contact[i] = true; b->planeN[i] = n2; b->planeFull[i] = full;
+                        b->planeD[i] = cur < full ? Fmin(full, cur + 0.25f) : full;
+                    }
+                }
+            }
+        }
     }
 }
 void KeepOut(Body* b) {
@@ -1294,17 +1335,18 @@ void KeepOut(Body* b) {
 // embedded and the exit distance is known. Push along the exit that leads back towards
 // where the point came from (never deeper through the world), shortest first. One point
 // per step (round robin), skipped for resting bodies, keeps the trace cost bounded.
-static void PushOutOfSolids(Body* b, const V3* old) {
-    if (b->np <= 0 || b->state == S_REST || b->settleActivated) return;   // settled final poses: probing only re-fights the bone constraints (visible jitter)
-    int i = b->probeT++ % b->np;
-    if (b->contact[i]) return;   // the normal trace path already manages it
+// Exit distance for a point embedded in geometry: probes from 40 units out in six axis
+// directions; a hit whose face has the point behind it gives the exit distance along that
+// face's normal. Prefers exits that lead back toward `back` (where the point came from, or
+// the body centre); returns 0 when nothing plausible was found.
+static float ProbeExit(Body* b, const V3& p, const V3& back, V3* nOut, bool allowAny) {
     static const V3 dirs[6] = {V3(1, 0, 0), V3(-1, 0, 0), V3(0, 1, 0), V3(0, -1, 0), V3(0, 0, 1), V3(0, 0, -1)};
-    V3 back = Norm(old[i] - b->p[i]);
     float best = 1e9f, bestAny = 1e9f; V3 bestN, bestAnyN;
     for (const V3& d : dirs) {
         V3 hit, n;
-        if (!Trace(b, b->p[i] + d * 40.f, b->p[i], &hit, &n)) continue;
-        float side = Dot(b->p[i] - hit, n);
+        if (!Trace(b, p + d * 40.f, p, &hit, &n)) continue;
+        if (Len(hit - (p + d * 40.f)) < 0.5f) continue;   // the probe itself starts inside solid: no reliable face
+        float side = Dot(p - hit, n);
         if (side >= -0.5f) continue;   // the point is on the free side of that face
         float exit = -side;
         if (n.y < -0.7f) {
@@ -1313,29 +1355,66 @@ static void PushOutOfSolids(Body* b, const V3* old) {
             // rests on, and would shove it through the floor). Long vertical probe: raised
             // points (chest/shoulders of a lying body) still have the floor within 48 below.
             V3 sh, sn;
-            if (Trace(b, b->p[i] + V3(0, 48.f, 0), b->p[i] - V3(0, 48.f, 0), &sh, &sn)) continue;
+            if (Trace(b, p + V3(0, 48.f, 0), p - V3(0, 48.f, 0), &sh, &sn)) continue;
         }
         if (exit < bestAny) { bestAny = exit; bestAnyN = n; }
         if (Dot(n, back) < 0.2f && exit > 4.f) continue;   // would push deeper into the world
         if (exit < best) { best = exit; bestN = n; }
     }
     if (best > 1e8f) {
-        // Nothing pushes back toward where the point came from. Only fall back to the
-        // any-exit candidate when the point actually travelled (embedded-at-speed case);
-        // a near-still point is resting, not embedded - pushing it (e.g. down through
-        // its own floor on a from-below probe) only causes twitching.
-        if (Len(old[i] - b->p[i]) < 0.5f) return;
+        // Nothing pushes back toward `back`. Only fall back to the any-exit candidate when
+        // allowed (a moving/embedding point); for a near-still point the any-exit candidate
+        // is usually the underside of its own support.
+        if (!allowAny) return 0;
         best = bestAny; bestN = bestAnyN;
     }
-    if (best < 1e8f && best < 30.f) {
-        // Cap the extraction per call: a full exit+radius jump teleports the point past
-        // its bone constraints, which yank it back next step - a tug-of-war cycle that
-        // reads as twitching. Gradual pulls let the constraints follow.
-        float push = best + b->worldR[i];
-        if (push > 4.f) push = 4.f;
-        b->p[i] += bestN * push;
-        static int logged;
-        if (best > 8.f && logged < 20) { logged++; Log("[RAGDBG] depenetration pushed pt %d %.0f units along %.1f %.1f %.1f", i, best, bestN.x, bestN.y, bestN.z); }
+    if (best > 1e8f) return 0;
+    *nOut = bestN;
+    return best;
+}
+static void PushOutOfSolids(Body* b, const V3* old) {
+    if (b->np <= 0 || b->state == S_REST || b->settleActivated) return;   // settled final poses: probing only re-fights the bone constraints (visible jitter)
+    int i = b->probeT++ % b->np;
+    if (b->contact[i]) return;   // the normal trace path already manages it
+    DWORD now = GetTickCount();
+    if (now - b->probeLast[i] < 500) return;   // one nudge per point per half second: repeated pushes keep a wedged point climbing
+    b->probeLast[i] = now;
+    V3 n;
+    bool allowAny = Len(old[i] - b->p[i]) >= 0.5f;   // a near-still point is resting, not embedded-at-speed
+    float best = ProbeExit(b, b->p[i], Norm(old[i] - b->p[i]), &n, allowAny);
+    if (best <= 0.01f || best >= 12.f) return;   // no exit, or one implausibly far for a local wall (point radii are <=5): the probe found distant geometry, not the surface the point is stuck in
+    // Cap the extraction per call: a full exit+radius jump teleports the point past
+    // its bone constraints, which yank it back next step - a tug-of-war cycle that
+    // reads as twitching. Gradual pulls let the constraints follow.
+    float push = best + b->worldR[i];
+    if (push > 4.f) push = 4.f;
+    b->p[i] += n * push;
+    static int logged;
+    if (best > 8.f && logged < 20) { logged++; Log("[RAGDBG] depenetration pushed pt %d %.0f units along %.1f %.1f %.1f", i, best, n.x, n.y, n.z); }
+}
+
+// Pre-simulation depenetration at capture: every embedded point gets a small exit push,
+// then the bone lengths are re-applied, repeated a few rounds so extraction and constraints
+// converge together (the old one-shot chest trace did the opposite: teleport, then fight).
+// back = toward the body's centre (a point belongs near the rest of the body).
+static void RelaxCapture(Body* b) {
+    for (int round = 0; round < 5; round++) {
+        bool any = false;
+        for (int i = 0; i < b->np; i++) {
+            if (!Collides(i)) continue;
+            V3 toC = b->p[P_PELVIS] - b->p[i];
+            if (Len(toC) < 2.f) continue;
+            V3 n;
+            float best = ProbeExit(b, b->p[i], Norm(toC), &n, true);
+            if (best > 0.01f && best < 30.f) {
+                float push = best + b->worldR[i];
+                if (push > 3.f) push = 3.f;
+                b->p[i] += n * push;
+                any = true;
+            }
+        }
+        Lengths(b);
+        if (!any) break;
     }
 }
 
@@ -1834,6 +1913,11 @@ void WritePose(Body* b) {
             if (dq.w < 0) dq = Q(-dq.w, -dq.x, -dq.y, -dq.z);
             float ang = 2 * Acos(dq.w > 1 ? 1 : dq.w);
             if (ang > kMaxBoneStep) b->qBone[k] = Normalize(Mul(Partial(dq, kMaxBoneStep / ang), b->prevBone[k]));
+            // hysteresis: ease toward the new orientation so alternating corrections (the
+            // rapid hand flapping) average out instead of flipping every update
+            Q d2 = Mul(b->qBone[k], Conj(b->prevBone[k]));
+            if (d2.w < 0) d2 = Q(-d2.w, -d2.x, -d2.y, -d2.z);
+            b->qBone[k] = Normalize(Mul(Partial(d2, 0.6f), b->prevBone[k]));
         }
     }
     Xf w[64];
@@ -2197,16 +2281,24 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
         DWORD elapsed = tick - b->t0;
         DWORD delayMs = (DWORD)(g_rc.delay * 1000);
         bool settled = b->stillSince && (tick - b->stillSince >= 100);   // ~100 ms of near-still pose: death anim finished (time-based: skin updates are not uniform rate)
+        bool hybrid = g_rc.settleCapture >= 2;
+        // Hybrid: hand over at an explicit "halfway" time (HybridDelay), not merely when the
+        // fall has slowed - the start of a death animation is slow too, so a slowdown test
+        // triggers far too early. Still requires the fall to be witnessed.
+        bool halfway = elapsed >= (DWORD)Fmax((float)delayMs, g_rc.hybridDelay * 1000.f);
+        bool ready = hybrid ? (halfway && b->witnessedFall) : settled;
         bool due;
-        if (g_rc.settleCapture) due = (elapsed >= delayMs && settled) || elapsed >= delayMs + 4000;
+        if (g_rc.settleCapture) due = (elapsed >= delayMs && ready) || elapsed >= delayMs + 4000;
         else due = elapsed >= delayMs;
         if (due) {
-            bool capDue = !settled;   // the animation never went still: hand over the current pose without its velocity (a mid-fall capture with animation velocity is what launches bodies)
-            if (g_rc.settleCapture && settled) b->settleActivated = true;
-            if (g_rc.settleCapture && settled && b->witnessedFall)
-                Log("'%s': death pose settled after %.2f s (drop %.0f) - ragdoll from final pose", b->name, elapsed / 1000.f, b->waitP0.y - b->waitMinY);
+            bool capDue = !ready;
+            if (g_rc.settleCapture == 1 && settled) b->settleActivated = true;
+            if (g_rc.settleCapture && ready && b->witnessedFall) {
+                if (hybrid) Log("'%s': hybrid takeover after %.2f s (drop %.0f) - ragdoll from mid-animation pose without launch", b->name, elapsed / 1000.f, b->waitP0.y - b->waitMinY);
+                else Log("'%s': death pose settled after %.2f s (drop %.0f) - ragdoll from final pose", b->name, elapsed / 1000.f, b->waitP0.y - b->waitMinY);
+            }
             else if (g_rc.settleCapture) Log("'%s': death pose never settled (%.2f s) - ragdoll from the current pose without velocity", b->name, elapsed / 1000.f);
-            if (capDue) b->lastValid = false;   // Activate then starts with zero velocities
+            if (capDue || hybrid) b->lastValid = false;   // start with zero velocities (mid-animation capture carries no momentum)
             if (!Activate(b, false)) { b->state = S_OFF; return 1; }
             TakeHits(b, b->state == S_SIM);
             if (b->state == S_SIM) { WritePose(b); *(int*)(skin + 0xb4) = 0; }

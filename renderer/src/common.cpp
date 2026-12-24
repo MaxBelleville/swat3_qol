@@ -302,6 +302,26 @@ void ConfigLoad() {
     c.forcePoint = IniIntL("Debug", "ForcePointFilter", c.forcePoint, "Display");
     c.aiSuspectTime = IniIntL("Gameplay.AI", "SuspectTime", c.aiSuspectTime, "Gameplay");
     c.aiOfficerTime = IniIntL("Gameplay.AI", "OfficerTime", c.aiOfficerTime, "Gameplay");
+    c.aiViewRange = IniIntL("Gameplay.AI", "ViewRange", c.aiViewRange, "Gameplay");
+    c.aiReactShort = IniIntL("Gameplay.AI", "ReactionShort", c.aiReactShort, "Gameplay");
+    c.aiReactMed = IniIntL("Gameplay.AI", "ReactionMed", c.aiReactMed, "Gameplay");
+    if (c.aiViewRange < 0) c.aiViewRange = 0; if (c.aiViewRange > 20000) c.aiViewRange = 20000;
+    if (c.aiReactShort < 0) c.aiReactShort = 0; if (c.aiReactShort > 20000) c.aiReactShort = 20000;
+    if (c.aiReactMed < 0) c.aiReactMed = 0; if (c.aiReactMed > 20000) c.aiReactMed = 20000;
+    c.aiSoundUnits = IniIntL("Gameplay.AI", "SoundDecayUnits", c.aiSoundUnits, "Gameplay");
+    c.aiSoundDecay = IniIntL("Gameplay.AI", "SoundDecayPerSecond", c.aiSoundDecay, "Gameplay");
+    c.aiRememberSound = IniIntL("Gameplay.AI", "RememberSound", c.aiRememberSound, "Gameplay");
+    c.aiFlashThreat = IniIntL("Gameplay.AI", "FlashbangThreat", c.aiFlashThreat, "Gameplay");
+    c.aiYellThreat = IniIntL("Gameplay.AI", "YellThreat", c.aiYellThreat, "Gameplay");
+    c.suspectWeapon = IniIntL("Gameplay.AISpawn", "SuspectWeapon", c.suspectWeapon, "Gameplay.AIWeapons", "SuspectWeapon", "Gameplay", "SuspectWeapon");
+    c.suspectWeapon2 = IniIntL("Gameplay.AISpawn", "SuspectWeapon2", c.suspectWeapon2, "Gameplay.AIWeapons", "SuspectWeapon2", "Gameplay", "SuspectWeapon2");
+    if (c.suspectWeapon < -1) c.suspectWeapon = -1; if (c.suspectWeapon > 255) c.suspectWeapon = 255;
+    if (c.suspectWeapon2 < -1) c.suspectWeapon2 = -1; if (c.suspectWeapon2 > 255) c.suspectWeapon2 = 255;
+    c.charStartPick = IniIntL("Gameplay.AISpawn", "CharStartPick", c.charStartPick, "Gameplay.AIWeapons", "CharStartPick", "Gameplay", "CharStartPick");
+    c.suspectCount = IniIntL("Gameplay.AISpawn", "SuspectCount", c.suspectCount, "Gameplay");
+    c.civilianCount = IniIntL("Gameplay.AISpawn", "CivilianCount", c.civilianCount, "Gameplay");
+    if (c.suspectCount < -1) c.suspectCount = -1; if (c.suspectCount > 50) c.suspectCount = 50;
+    if (c.civilianCount < -1) c.civilianCount = -1; if (c.civilianCount > 50) c.civilianCount = 50;
     {   // TextureMode preset (applied over the filter knobs above)
         char tb[32];
         IniStrL("PostEffects", "TextureMode", "custom", tb, sizeof(tb), "Display");

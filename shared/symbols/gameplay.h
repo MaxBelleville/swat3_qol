@@ -109,6 +109,9 @@ static const uintptr_t HIT_TEST_5712D0 = 0x5712d0;  // float* fn (1984)
 static const uintptr_t SWAT_FN_SKELETON_FK = 0x573bb0;  // skeleton FK: 100-entry temp matrix stack (0x30 each), parent-chain stack with NO bounds clamp (overflow risk), writes bone+0x18 world matrices
 static const uintptr_t SWAT_FN_SKIN_UPDATE = 0x5744c0;  // skin update: FK, per-bone vertex transform (bone index UNCHECKED, stride 0x94), group blend (6-byte influences, normalized by weight sum), surface blit
 static const uintptr_t SWAT_FN_ACTOR_SET_EVENT_STATE_5E2D50 = 0x5e2d50;  // event dispatch, state byte, and timer
+static const uintptr_t SWAT_FN_CHAR_START_SPAWN = 0x607bd0;  // char_start entity -> Char (resolves Skin/template, called by PROCESS_606D60 after the random variant pick)
+static const uintptr_t SWAT_FN_CHAR_START_PICK = 0x606f17;   // after RAND_RANGE in PROCESS_606D60: mov edx,[esp+eax*4+0x54]; mov ecx,[esp+0x1c] (eax = chosen, ebx = max index)
+static const uintptr_t SWAT_FN_CHAR_START_PROCESS_FINISH = 0x607001; // PROCESS_606D60 epilogue before stack cleanup; finalize mission-wide spawn counts
 static const uintptr_t SWAT_FN_CHAR_SECURE = 0x5e5580;  // secure/restrain a character (quick restrain)
 static const uintptr_t EVAC_DONE_5E56B0 = 0x5e56b0;
 static const uintptr_t SWAT_FN_BULLET_HIT_HANDLER = 0x61cbb0;

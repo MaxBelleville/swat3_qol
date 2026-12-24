@@ -585,3 +585,42 @@ vtable entries (5706C0, 571A20, 572600, 4468A0, 572020, 5720A0, 572100,
 406DE0, 572690/6A0/6B0/660) and 56E580 in an ASI trace run; whichever entry
 fires per frame during rendering is the plug-in point if dynamic lights are
 wanted later.
+
+## Entity classes in the .scn (2026-12-23)
+
+Entity key/value strings are stored as [keylen u16][vallen u16][key][value]
+(lengths include the NUL). missionl.scn contains: func_solidref 284,
+char_start 195, infodecal 97, waypointnode 62, light 34, spriteent 30,
+func_portal 28, Rat 16, cell 13, light_spot 8, target 8, Door 6, actor 5,
+Trigger 5, swt_start 5, light_ambient 2, fan 2, soundent 2, plus
+worldspawn, Trigger_Switch and gun.
+
+- `swt_start`: officer spawn slots - only `angle`, `Position` (slot index)
+  and `origin`. The officers themselves come from the roster
+  (officers.dat), which is why they never appear in char_start.
+- `char_start`: mission-placed actors (suspects, civilians/hostages).
+  Fields: TargetName, Skin, Type, Health, Weapon2, origin, StartingMode.
+  Parsed runtime struct (read by PROCESS_607BD0 at 0x607BD0): +0x44 Skin
+  string ptr, +0x5C Type byte (3 = suspect, 4 = civilian/hostage observed;
+  matches the runtime tables keying suspects on kind 3 and civilians on
+  kinds 2/4), +0xEC Health byte, +0x1C/+0x20/+0x24 origin floats; the name
+  comes from SUBOBJ_NAME_PTR (0x434750). QoL logs these per spawn
+  (`char_start: name '...' skin '...' type N health H at x y z`).
+- `PROCESS_606D60` (mission setup) seeds the RNG from the mission seed,
+  groups duplicate TargetName entries and picks one at random per group,
+  then calls PROCESS_607BD0(entity) to create the Char.
+- Population caps: 50 suspects (mission+0x151A0, stride 0x5E8, counter
+  +0x278F0) and 50 hostages/civilians (mission+0x48C4, stride 0x54C,
+  counter +0x1519C), both `cmp al, 0x32` with matching fixed arrays.
+- `SWAT_FN_CHAR_START_SPAWN` is `__thiscall(mission, ent, int* counter)`
+  with `ret 8`: `ecx=mission`, `[esp+4]=ent`, `[esp+8]=counter`. Its success
+  path increments `*counter`; the original caller increments it again after
+  the call returns.
+- At `SWAT_FN_CHAR_START_PICK`, three `RAND_RANGE` args remain. The normal
+  path cleans two before pushing `ent`; spawn's `ret 8` cleans the rest.
+  Suppression must therefore discard all 12 bytes before resuming at the
+  caller's post-spawn increment.
+- At `SWAT_FN_CHAR_START_PROCESS_FINISH`, `[esp]` holds the mission pointer
+  and `[esp+4]` holds the counter address. The count finalize cave passes
+  both to its helper, which reproduces the original spawn call and counter
+  update for each deferred selection.

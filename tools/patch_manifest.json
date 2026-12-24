@@ -289,6 +289,34 @@
    "expect": "81ecfc000000"
   },
   {
+   "name": "charstart.spawn_entry",
+   "symbol": "SWAT_FN_CHAR_START_SPAWN",
+   "address": "0x607bd0",
+   "length": 5,
+   "expect": "b8ac140000"
+  },
+  {
+   "name": "charcount.reset_entry",
+   "symbol": "PROCESS_606D60",
+   "address": "0x606d60",
+   "length": 7,
+   "expect": "6aff68eca26500"
+  },
+  {
+   "name": "charcount.finish_epilogue",
+   "symbol": "SWAT_FN_CHAR_START_PROCESS_FINISH",
+   "address": "0x607001",
+   "length": 6,
+   "expect": "81c4e40f0000"
+  },
+  {
+   "name": "charpick.pick_site",
+   "symbol": "SWAT_FN_CHAR_START_PICK",
+   "address": "0x606f17",
+   "length": 8,
+   "expect": "8b5484548b4c241c"
+  },
+  {
    "name": "gamefix.lm32_entry",
    "symbol": "SWAT_SITE_LM32_PATCH1",
    "address": "0x57fcd1",

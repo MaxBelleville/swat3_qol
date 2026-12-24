@@ -28,6 +28,15 @@ static const uintptr_t SWAT_G_NO_P2P = 0x6c0dd8;  // -nop2p / qol_nop2p flag
 static const uintptr_t SWAT_G_ENGINE = 0x6c0ddc;  // engine object ptr (Enhanced aliases: g_wheelGame, g_rmApp, g_joinApp, g_ofcCoverChoiceGame)
 static const uintptr_t SWAT_G_SPLASH_HWND = 0x6c0de8;  // splash dialog HWND global
 static const uintptr_t SWAT_G_WON_UNRELIABLE = 0x6c9260;  // -wonunreliable / qol_wonunreliable flag
+// AI tuning globals filled by SWAT_FN_BIG_4E7BC0 from the config table (stored as value*2/3)
+static const uintptr_t SWAT_G_AI_MAX_VIEW_RANGE = 0x6a76ec;  // MaxViewRange (game default 1000)
+static const uintptr_t SWAT_G_AI_REACT_SHORT = 0x6a7718;     // SuspectReactionRange_Short (250)
+static const uintptr_t SWAT_G_AI_REACT_MED = 0x6a771c;       // SuspectReactionRange_Med (750)
+static const uintptr_t SWAT_G_AI_THREAT_FLASHBANG = 0x6a7756; // Flashbang stimulus threat (150)
+static const uintptr_t SWAT_G_AI_THREAT_YELL = 0x6a775a;      // YellAtSuspect stimulus threat (45)
+static const uintptr_t SWAT_G_AI_SOUND_UNITS = 0x6a7764;      // UnitsPerSoundDecay (75)
+static const uintptr_t SWAT_G_AI_SOUND_DECAY = 0x6a7768;      // DecayPerSecond (5)
+static const uintptr_t SWAT_G_AI_REMEMBER_SOUND = 0x6a776a;   // RememberSound (-100)
 static const uintptr_t SWAT_G_EDIT_PROMPTS = 0x6ca380;  // -editprompts flag
 static const uintptr_t SWAT_G_ENGINE_HEAD_DATA = 0x6cad10;  // static engine-head struct the ptr above points at (fallback base in qol/gamefix)
 static const uintptr_t SWAT_G_DD_DRIVER_GUID = 0x6cae18;  // driver GUID buffer (BSS, enumeration-filled)

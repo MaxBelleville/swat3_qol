@@ -25,6 +25,11 @@ struct RagConfig {
     int twistClamp = 1;         // clamp the axial twist of the drawn bones
     int rigidJoints = 0;       // v2 solver: rigid bone bodies with swing/twist joint limits
     int settleCapture = 1;     // capture the settled final death pose instead of a fixed-delay mid-fall pose
+    float captureVelocity = 0.5f;   // share of the animation's velocity kept at capture (settle=0 path; 1 = old behaviour)
+    float hybridDelay = 1.2f;   // settle=2: seconds of death animation before the mid-fall handover (the "halfway" point)
+    int traceMask = 0x21009a;   // world-trace contents mask for ragdoll collision (hex in the ini; the bullet mask by default)
+    int capsuleCollide = 1;    // trace bone segments (point -> parent point) too, so a limb cannot pass through geometry between its joints
+    int angularDamp = 0;       // percent per pass of shape-match rotation to keep (0 = off; like Bullet's angular damping)
 };
 extern RagConfig g_rc;
 extern char g_dir[MAX_PATH];

@@ -109,6 +109,19 @@ struct Config {
     int fogScale = 100;         // [PostEffects] FogScale percent: 100 = the game's fog, 0 = none, >100 = denser
     int aiSuspectTime = 0;      // [Gameplay.AI] SuspectTime: override AISuspectTime (engine+0x680) at mission entry, 0 = leave
     int aiOfficerTime = 0;      // [Gameplay.AI] OfficerTime: override AIOfficerTime (engine+0x67C) at mission entry, 0 = leave
+    int aiViewRange = 0;       // [Gameplay.AI] ViewRange: AI MaxViewRange in world units (game 1000), 0 = leave
+    int aiReactShort = 0;      // [Gameplay.AI] ReactionShort: near reaction range (game 250), 0 = leave
+    int aiReactMed = 0;        // [Gameplay.AI] ReactionMed: medium reaction range (game 750), 0 = leave
+    int aiSoundUnits = 0;     // SoundDecayUnits: world units per sound decay step (game 75), 0 = leave
+    int aiSoundDecay = 0;     // SoundDecayPerSecond: decay per second (game 5), 0 = leave
+    int aiRememberSound = 0;  // RememberSound: how long AI remembers a sound (game -100), 0 = leave
+    int aiFlashThreat = 0;    // FlashbangThreat: stimulus threat of a flashbang (game 150), 0 = leave
+    int aiYellThreat = 0;     // YellThreat: threat of yelling at a suspect (game 45), 0 = leave
+    int suspectWeapon = -1;   // [Gameplay.AISpawn] SuspectWeapon: primary weapon index for spawned suspects (-1 = keep the variant's)
+    int suspectWeapon2 = -1;  // SuspectWeapon2: secondary weapon index (-1 = keep)
+    int charStartPick = -1;   // CharStartPick: variant pick for duplicate char_start groups (-1 = mission random, 0 = first, -2 = last, N = index clamped)
+    int suspectCount = -1;    // SuspectCount: mission-wide suspect char_start groups (-1 = mission default, 0 = none, N = at most N)
+    int civilianCount = -1;   // CivilianCount: mission-wide civilian/hostage char_start groups (-1 = mission default, 0 = none, N = at most N)
     int forcePoint = 0;         // [Debug] ForcePointFilter: nearest sampling, no aniso (sampling A/B test)
     // [PostEffects] TextureMode preset applied over the filter knobs: retro = point + mips,
     // classic = plain filtering, smooth = aniso-16 + trilinear, custom = the knobs as-is.

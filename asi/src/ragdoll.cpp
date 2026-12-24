@@ -101,6 +101,12 @@ void RagdollInit() {
     g_rc.twistClamp = GetPrivateProfileIntA("Ragdoll", "TwistClamp", 1, path);
     g_rc.rigidJoints = GetPrivateProfileIntA("Ragdoll", "RigidJoints", 0, path);
     g_rc.settleCapture = GetPrivateProfileIntA("Ragdoll", "SettleCapture", 1, path);
+    g_rc.captureVelocity = IniFloat(path, "CaptureVelocity", "0.5", 0, 1);
+    g_rc.hybridDelay = IniFloat(path, "HybridDelay", "1.2", 0, 10);
+    { char tb[32]; GetPrivateProfileStringA("Ragdoll", "TraceMask", "21009a", tb, sizeof(tb), path); g_rc.traceMask = (int)strtoul(tb, nullptr, 16); }
+    g_rc.capsuleCollide = GetPrivateProfileIntA("Ragdoll", "CapsuleCollision", 1, path);
+    g_rc.angularDamp = GetPrivateProfileIntA("Ragdoll", "AngularDamping", 0, path);
+    if (g_rc.angularDamp < 0) g_rc.angularDamp = 0; if (g_rc.angularDamp > 90) g_rc.angularDamp = 90;
     Log("ragdoll: %s (ASI build)", RAGDOLL_VERSION);
     if (!g_rc.enabled) { Log("ragdoll: disabled in swat3ragdoll.ini"); return; }
 
@@ -124,7 +130,7 @@ void RagdollInit() {
     g_ragActive = true;
     Log("ragdoll: hook installed: delay %.2f s, gravity %.2f, friction %.2f, stumble %.1f%s", g_rc.delay, g_rc.gravity, g_rc.friction, g_rc.stumble,
         g_rc.includeDowned ? ", downed characters too" : "");
-    Log("ragdoll: stages extraBones=%d sampledLimits=%d twistClamp=%d finalLimits=%d interBody=%d rigidJoints=%d settleCapture=%d", g_rc.extraBones, g_rc.sampledLimits, g_rc.twistClamp, g_rc.finalLimits, g_rc.interBody, g_rc.rigidJoints, g_rc.settleCapture);
+    Log("ragdoll: stages extraBones=%d sampledLimits=%d twistClamp=%d finalLimits=%d interBody=%d rigidJoints=%d settleCapture=%d captureVelocity=%.2f", g_rc.extraBones, g_rc.sampledLimits, g_rc.twistClamp, g_rc.finalLimits, g_rc.interBody, g_rc.rigidJoints, g_rc.settleCapture, g_rc.captureVelocity);
     if (g_rc.bulletPush <= 0) Log("ragdoll: bullet push off (BulletPush=0) - bodies will not react to being shot");
     // (the bullet-hit hook itself is installed by PatchHitHooks in gamefix.cpp)
 }

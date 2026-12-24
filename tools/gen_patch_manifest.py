@@ -61,6 +61,10 @@ SITES = [
     ("hit.handler_entry", "SWAT_FN_BULLET_HIT_HANDLER", 7),
     ("hit.decal_spawn_check", "SWAT_FN_DECAL_SPAWN", 4),
     ("gamefix.scene_name", "SWAT_FN_OPEN_SCENE", 6),
+    ("charstart.spawn_entry", "SWAT_FN_CHAR_START_SPAWN", 5),
+    ("charcount.reset_entry", "PROCESS_606D60", 7),
+    ("charcount.finish_epilogue", "SWAT_FN_CHAR_START_PROCESS_FINISH", 6),
+    ("charpick.pick_site", "SWAT_FN_CHAR_START_PICK", 8),
     ("gamefix.lm32_entry", "SWAT_SITE_LM32_PATCH1", 5),
     ("gamefix.lm32_dst_lea", "SWAT_SITE_LM32_DST_LEA", 8),
     # texture32 converter detours
@@ -99,6 +103,9 @@ SITES = [
     ("movie.timeformat_push", "SWAT_SITE_MOVIE_TIMEFORMAT_PUSH", 1),
     ("movie.timeformat_call", "SWAT_SITE_MOVIE_TIMEFORMAT_CALL", 5),
     ("movie.dx_error_ret", "SWAT_SITE_DX_ERROR_RET", 1),
+    # teamyield checks
+    ("teamyield.formation_layout", "PROCESS_BIG_511710", 5),
+    ("teamyield.arrival_gate", "PROCESS_512230", 5),
 ]
 
 def va_to_off(b, va):

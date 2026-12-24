@@ -1613,6 +1613,32 @@ static void QolArgsFrame() {
         // fields it parses into (config struct = eng+0x534; suspect +0x14C, officer +0x148).
         if (g_cfg.aiSuspectTime > 0 && eng && Readable(eng, 0x684)) *(int*)(eng + 0x680) = g_cfg.aiSuspectTime <= 20 ? g_cfg.aiSuspectTime : 20;
         if (g_cfg.aiOfficerTime > 0 && eng && Readable(eng, 0x680)) *(int*)(eng + 0x67c) = g_cfg.aiOfficerTime <= 20 ? g_cfg.aiOfficerTime : 20;
+        {   // AI awareness radii ([Gameplay.AI]): the startup init (SWAT_FN_BIG_4E7BC0) stores
+            // config-table values scaled by 2/3 into globals - override them the same way.
+            uintptr_t at[3] = {SWAT_G_AI_MAX_VIEW_RANGE, SWAT_G_AI_REACT_SHORT, SWAT_G_AI_REACT_MED};
+            int val[3] = {g_cfg.aiViewRange, g_cfg.aiReactShort, g_cfg.aiReactMed};
+            bool any = false;
+            for (int i = 0; i < 3; i++)
+                if (val[i] > 0 && Readable((void*)at[i], 4)) { *(int*)at[i] = (int)(val[i] * (2.f / 3.f)); any = true; }
+            if (any) Log("AI ranges: view %d near %d medium %d (world units, 0 = game default)", g_cfg.aiViewRange, g_cfg.aiReactShort, g_cfg.aiReactMed);
+        }
+        {   // AI hearing/stimulus weights ([Gameplay.AI]): same startup block, 16-bit threat words
+            struct { uintptr_t at; int v; bool word; } ai[] = {
+                {SWAT_G_AI_SOUND_UNITS, g_cfg.aiSoundUnits, false},
+                {SWAT_G_AI_SOUND_DECAY, g_cfg.aiSoundDecay, true},
+                {SWAT_G_AI_REMEMBER_SOUND, g_cfg.aiRememberSound, true},
+                {SWAT_G_AI_THREAT_FLASHBANG, g_cfg.aiFlashThreat, true},
+                {SWAT_G_AI_THREAT_YELL, g_cfg.aiYellThreat, true},
+            };
+            bool any = false;
+            for (auto& e : ai) {
+                if (e.v == 0 || !Readable((void*)e.at, 4)) continue;
+                if (e.word) *(uint16_t*)e.at = (uint16_t)e.v; else *(int*)e.at = (int)(e.v * (2.f / 3.f));
+                any = true;
+            }
+            if (any) Log("AI stimulus: sound units %d decay %d remember %d flashbang %d yell %d (0 = game default)",
+                         g_cfg.aiSoundUnits, g_cfg.aiSoundDecay, g_cfg.aiRememberSound, g_cfg.aiFlashThreat, g_cfg.aiYellThreat);
+        }
         if (g_cfg.argSeedSet) {   // -seed: reseed the engine RNG (its srand wrapper); the native switch seeds at ctor end instead
             typedef void(__cdecl * SrandFn)(unsigned);
             ((SrandFn)SWAT_FN_SRAND)(g_cfg.argSeed);
