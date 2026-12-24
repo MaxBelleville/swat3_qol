@@ -6,6 +6,7 @@
 #include "hooks.h"
 #include "pad.h"
 #include "shell.h"
+#include "options.h"
 #include "enhanced.h"
 #include "trace.h"
 #include <stdio.h>
@@ -1592,6 +1593,7 @@ static void OnPresent() {
     if (hud && g_cfg.overlays) tags::Draw();
     if (g_cfg.overlays) { ctx::FrameEnd(hud); nativeui::Frame(); cells::Frame(); }
     if (hud && g_cfg.gameplay) qc::Update();
+    menu::Frame();
     shell::DrawFocus();
 }
 
@@ -1748,6 +1750,7 @@ void QolInstall() {
     if (g_cfg.gameplay) qc::Init();
     if (g_cfg.gameplay) InstallYieldCoverHook();
     pad::Init();
+    menu::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;
     cb.freezeCursor = FreezeCursor;

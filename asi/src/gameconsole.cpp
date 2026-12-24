@@ -12,6 +12,7 @@
 #include "symbols.h"
 #include "gameconsole.h"
 #include "gamefix.h"
+#include "options.h"
 #include "qol.h"
 #include "trace.h"
 #include <stdio.h>
@@ -129,6 +130,7 @@ static int __fastcall ConExecuteHook(void* self, void*, const char* line) {
         tok[n] = 0;
         if (!_stricmp(tok, "qol_teamyield") || !_stricmp(tok, "screenshot") || !_stricmp(tok, "popprompts"))
             Log("console: exec '%s'", line);   // item 5 prototype: clicks reaching execute?
+        if (menu::HandleLine(p)) return 1;    // options.cpp pages ("swopt ...")
         if (!InMission())
             for (auto m : kMissionOnly)
                 if (!_stricmp(tok, m)) {
