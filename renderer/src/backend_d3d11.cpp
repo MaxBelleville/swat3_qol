@@ -1633,10 +1633,31 @@ static void RunPass(ID3D11PixelShader* ps, ID3D11RenderTargetView* rtv, ID3D11Sh
     g_cbValid = false;
 }
 
+// Waits until the next frame is due
+static void LimitFrames() {
+    static LARGE_INTEGER freq, next;
+    if (g_cfg.fpsLimit <= 0) { next.QuadPart = 0; return; }
+    if (!freq.QuadPart) {
+        QueryPerformanceFrequency(&freq);
+        typedef UINT(WINAPI * PeriodFn)(UINT);
+        HMODULE mm = LoadLibraryA("winmm.dll");                 // 1 ms sleeps
+        if (PeriodFn f = mm ? (PeriodFn)GetProcAddress(mm, "timeBeginPeriod") : nullptr) f(1);
+    }
+    LARGE_INTEGER now; QueryPerformanceCounter(&now);
+    LONGLONG step = freq.QuadPart / g_cfg.fpsLimit;
+    if (!next.QuadPart || now.QuadPart - next.QuadPart > step) next = now;
+    while (now.QuadPart < next.QuadPart) {
+        if ((next.QuadPart - now.QuadPart) * 1000 / freq.QuadPart >= 2) Sleep(1); else YieldProcessor();
+        QueryPerformanceCounter(&now);
+    }
+    next.QuadPart += step;
+}
+
 void Present() {
     FlushDrawTrace();
     void (*cb)() = g_presentCb;
     if (cb) cb();                              // outside the lock: callbacks call back into us
+    LimitFrames();
     LOCKED;
     if (!g_ready || !g_bbRTV) return;
     Resolve();

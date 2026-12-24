@@ -17,6 +17,8 @@ bool HooksMouseLook();                     // the game is steering the view with
 void HooksMoveCursor(double dx, double dy);   // move the pointer, in game pixels
 void HooksSetCursor(int x, int y);         // put the pointer here, in game pixels
 bool HooksCursor(int* x, int* y);          // where it is, in game pixels
+void HooksPointerSeen();                   // remember where the pointer is, for HooksPointerMoved
+bool HooksPointerMoved();                  // has the (real) mouse been moved since?
 void HooksMouseButton(bool down);          // left button at the pointer
 void HooksKey(int vk, bool down);          // as if typed
 bool HooksFocused();

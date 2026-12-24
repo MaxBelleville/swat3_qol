@@ -134,6 +134,7 @@ bool PortalAdjacent(int a, int b);       // true if a == b or a portal links cel
 namespace qc {
 void Init();
 void Update();                           // per frame: find who can be restrained, draw the prompt
+bool Interact(bool down);                // the interact key; true = used for restraining
 bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);
 }
 

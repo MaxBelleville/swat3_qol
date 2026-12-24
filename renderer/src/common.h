@@ -23,6 +23,7 @@ struct Config {
     int outputW = 0, outputH = 0;          // 0 = monitor size
     int windowW = 1280, windowH = 720;
     int vsync = 1;
+    int fpsLimit = 0;                      // frames per second, 0 = no limit (renderer Present)
     int msaa = 0;
     int anisotropy = 8;
     int renderScale = 150;                 // percent of output-fit size to render at: < 100 upscales (spatial filter), > 100 supersamples and downsamples (150 = shipped default; costs ~nothing on a 1999 game)
@@ -170,6 +171,8 @@ void ConfigLoad();
 void ConfigParseChords();   // lazy [Chords] resolution (first keydown; fopen in DllMain crashed)
 int IniInt(const char* sec, const char* key, int def);
 void IniStr(const char* sec, const char* key, const char* def, char* out, int n);
+void IniWrite(const char* sec, const char* key, const char* value);   // one line of swat3d11.ini, rest untouched
+void IniWriteInt(const char* sec, const char* key, int value);
 int ExeVariantTier();   // running swat.exe's menu variant by marker byte at file offset 721: 800/1366/1920, 0 = original/no-menu, -1 = unreadable
 // Ini readers with legacy-section fallback (settings were reorganized into category
 // sections; old ini files with the previous section names keep working). A null

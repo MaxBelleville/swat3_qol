@@ -1701,6 +1701,7 @@ static bool FreezeCursor() { return ctx::Active(); }
 static void MouseDelta(int dx, int dy) { ctx::OnMouseDelta(dx, dy); }
 static bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* r) {
     *r = 0;
+    if (m == WM_KEYDOWN && wp != VK_ESCAPE) pad::OtherInput();
     if (g_cfg.overlays && ctx::OnMessage(h, m, wp, lp)) return true;
     if (g_cfg.gameplay && qc::OnMessage(h, m, wp, lp)) return true;
     return false;

@@ -68,6 +68,42 @@ static double g_anchorX, g_anchorY;      // game coordinates of the last SetCurs
 static POINT g_anchorReal;               // where that put the real cursor (client pixels)
 static double g_carryX, g_carryY;        // fraction carried into the current anchor
 static double g_fracX, g_fracY;          // fraction of the last reading
+static double g_anchorScale, g_anchorOffX, g_anchorOffY;   // mapping in force when the anchor was set
+// The game puts the pointer somewhere while it changes the display mode (Options from a mission and
+// back). That spot is in the old mode's pixels: measuring from it in the new mode is wrong.
+static bool AnchorValid() {
+    if (!g_haveAnchor) return false;
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    return scale == g_anchorScale && offX == g_anchorOffX && offY == g_anchorOffY;
+}
+static LPARAM PointerParam();
+// The pointer in window (client) pixels. The test rig has one of its own that behaves the same, so
+// tests run through the same code as the real mouse without touching it.
+static POINT g_rigPos = {640, 360};
+static bool RealGet(POINT* p) {
+    if (g_rig) { *p = g_rigPos; return true; }
+    if (!r_GetCursorPos(p)) return false;
+    r_ScreenToClient(g_hwnd, p);
+    return true;
+}
+static POINT g_placed;                           // where the game or we last put the pointer
+static BOOL RealSetRaw(POINT p) {
+    if (g_rig) {
+        int w = 0, h = 0; if (g_qolApi) g_qolApi->getOutputSize(&w, &h);
+        g_rigPos.x = p.x < 0 ? 0 : w && p.x >= w ? w - 1 : p.x;
+        g_rigPos.y = p.y < 0 ? 0 : h && p.y >= h ? h - 1 : p.y;
+        PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, PointerParam());
+        return TRUE;
+    }
+    r_ClientToScreen(g_hwnd, &p);
+    return r_SetCursorPos(p.x, p.y);
+}
+static BOOL RealSet(POINT p) { BOOL ok = RealSetRaw(p); RealGet(&g_placed); return ok; }
+void HooksPointerSeen() { RealGet(&g_placed); }
+bool HooksPointerMoved() {                         // by hand
+    POINT p;
+    return RealGet(&p) && (abs(p.x - g_placed.x) > 2 || abs(p.y - g_placed.y) > 2);
+}
 
 static void RealToGame(int rx, int ry, double* gx, double* gy) {
     double scale, offX, offY; ApiMapping(scale, offX, offY);
@@ -78,9 +114,9 @@ static void RealToGame(int rx, int ry, double* gx, double* gy) {
 static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     if (!p) return FALSE;
     if (!Mapped()) return r_GetCursorPos(p);
+    if (g_onCursorPoll) g_onCursorPoll();   // controller poll: once per turn of the game's main loop
     POINT r;
-    if (!r_GetCursorPos(&r)) return FALSE;
-    r_ScreenToClient(g_hwnd, &r);
+    if (!RealGet(&r)) return FALSE;
     // Console open: the game's own console element owns the mouse (it polls absolute
     // client coords and warps as it likes - see its element code at SWAT_SITE_LOOK_CURSOR_CALL1). Bypass
     // the anchor transform and escape handling entirely, or selection fights the
@@ -164,13 +200,11 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
         g_fracX = g_fracY = 0;
         return TRUE;
     }
-    if (g_cb.freezeCursor && g_cb.freezeCursor() && g_haveAnchor) {   // a popup menu owns the mouse
+    if (g_cb.freezeCursor && g_cb.freezeCursor() && AnchorValid()) {   // a popup menu owns the mouse
         int dx = r.x - g_anchorReal.x, dy = r.y - g_anchorReal.y;
         if (dx || dy) {                                // the movement scrolls the menu; the cursor goes back
             if (g_cb.mouseDelta) g_cb.mouseDelta(dx, dy);
-            POINT s = g_anchorReal;
-            r_ClientToScreen(g_hwnd, &s);
-            r_SetCursorPos(s.x, s.y);
+            RealSet(g_anchorReal);
         }
         p->x = (LONG)floor(g_anchorX); p->y = (LONG)floor(g_anchorY);
         g_fracX = g_fracY = 0;
@@ -183,7 +217,7 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     // large delta (pitch is clamped by the game; yaw wraps) and the game's warp
     // recovers - same as the original borderless/exclusive behaviour.
     double gx, gy;
-    if (g_haveAnchor) {
+    if (AnchorValid()) {
         double scale, offX, offY; ApiMapping(scale, offX, offY); (void)offX; (void)offY;
         gx = g_anchorX + (r.x - g_anchorReal.x) / scale + g_carryX + g_lookX;
         gy = g_anchorY + (r.y - g_anchorReal.y) / scale + g_carryY + g_lookY;
@@ -207,12 +241,11 @@ static BOOL WINAPI h_SetCursorPos(int x, int y) {
     g_anchorX = x; g_anchorY = y;
     g_anchorReal = r;
     g_haveAnchor = true;
+    g_anchorScale = scale; g_anchorOffX = offX; g_anchorOffY = offY;
     g_lookX = g_lookY = 0;                 // used up
     g_lookTick = GetTickCount();
     if (g_cb.freezeCursor && g_cb.freezeCursor()) return TRUE;      // leave the real cursor where the menu is
-    POINT s = r;
-    r_ClientToScreen(g_hwnd, &s);
-    return r_SetCursorPos(s.x, s.y);
+    return RealSet(r);
 }
 
 static BOOL WINAPI h_ScreenToClient(HWND h, LPPOINT p) { return Mapped() && h == g_hwnd ? TRUE : r_ScreenToClient(h, p); }
@@ -1155,6 +1188,7 @@ void HooksPollKeybinds() {
 }
 
 static LRESULT CALLBACK HookProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+    if (g_rig && ((m == WM_ACTIVATEAPP && !wp) || (m == WM_ACTIVATE && LOWORD(wp) == WA_INACTIVE) || m == WM_KILLFOCUS)) return 0;
     bool hookQol = g_cfg.gameFixes && (g_cfg.gameplay || g_cfg.overlays || g_cfg.debug);
     if (!hookQol) {
         // Vanilla mode: QoL intercepts nothing, but the wrapper's own coordinate
@@ -1538,59 +1572,43 @@ HWND HooksWindow() { return g_hwnd; }
 LRESULT HooksCallOriginal(HWND h, UINT m, WPARAM wp, LPARAM lp) { return CallWindowProcA(g_oldProc, h, m, wp, lp); }
 
 // ---- controller / extra mouse look --------------------------------------------------------------
-bool HooksMouseLook() { return g_haveAnchor && GetTickCount() - g_lookTick < 200; }
+bool HooksMouseLook() { return AnchorValid() && GetTickCount() - g_lookTick < 200; }
 bool HooksFocused() { return g_rig || GetForegroundWindow() == g_hwnd; }
-
-static double g_rigX = 400, g_rigY = 300;
-
-static LPARAM CursorParam() {
-    POINT p;
-    if (g_rig) { double scale, offX, offY; ApiMapping(scale, offX, offY); p.x = (LONG)(offX + (g_rigX + 0.5) * scale); p.y = (LONG)(offY + (g_rigY + 0.5) * scale); }
-    else { r_GetCursorPos(&p); r_ScreenToClient(g_hwnd, &p); }
-    return MAKELPARAM(p.x, p.y);
-}
 
 void HooksMoveCursor(double dx, double dy) {
     int w, h; ApiVirtualMode(w, h);
-    if (g_rig) {
-        g_rigX += dx; g_rigY += dy;
-        if (g_rigX < 0) g_rigX = 0; if (g_rigY < 0) g_rigY = 0; if (g_rigX > w - 1) g_rigX = w - 1; if (g_rigY > h - 1) g_rigY = h - 1;
-        PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, CursorParam());
-        return;
-    }
-    static double fx, fy;
+    static double fx, fy;                          // less than one pixel: carried over
     double scale, offX, offY; ApiMapping(scale, offX, offY);
     fx += dx * scale; fy += dy * scale;
     int ix = (int)fx, iy = (int)fy;
     if (!ix && !iy) return;
     fx -= ix; fy -= iy;
     POINT p;
-    if (!r_GetCursorPos(&p)) return;
-    r_ScreenToClient(g_hwnd, &p);
-    double x = p.x + ix, y = p.y + iy;
+    if (!RealGet(&p)) return;
+    double x = p.x + ix, y = p.y + iy;             // stay on the picture
     double x1 = offX + w * scale - 1, y1 = offY + h * scale - 1;
     if (x < offX) x = offX; if (y < offY) y = offY; if (x > x1) x = x1; if (y > y1) y = y1;
     p.x = (LONG)x; p.y = (LONG)y;
-    r_ClientToScreen(g_hwnd, &p);
-    r_SetCursorPos(p.x, p.y);
+    RealSetRaw(p);
 }
 void HooksSetCursor(int x, int y) {
-    if (g_rig) { g_rigX = x; g_rigY = y; PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, CursorParam()); return; }
     double scale, offX, offY; ApiMapping(scale, offX, offY);
     POINT p = {(LONG)floor(offX + (x + 0.5) * scale), (LONG)floor(offY + (y + 0.5) * scale)};
-    r_ClientToScreen(g_hwnd, &p);
-    r_SetCursorPos(p.x, p.y);
+    RealSet(p);
 }
 bool HooksCursor(int* x, int* y) {
-    if (g_rig) { *x = (int)g_rigX; *y = (int)g_rigY; return true; }
     POINT p;
-    if (!r_GetCursorPos(&p)) return false;
-    r_ScreenToClient(g_hwnd, &p);
+    if (!RealGet(&p)) return false;
     double scale, offX, offY; ApiMapping(scale, offX, offY);
     *x = (int)floor((p.x - offX) / scale); *y = (int)floor((p.y - offY) / scale);
     return true;
 }
-void HooksMouseButton(bool down) { PostMessageA(g_hwnd, down ? WM_LBUTTONDOWN : WM_LBUTTONUP, down ? MK_LBUTTON : 0, CursorParam()); }
+static LPARAM PointerParam() {                     // the pointer in window pixels, as Windows sends it
+    POINT p = {};
+    RealGet(&p);
+    return MAKELPARAM(p.x, p.y);
+}
+void HooksMouseButton(bool down) { PostMessageA(g_hwnd, down ? WM_LBUTTONDOWN : WM_LBUTTONUP, down ? MK_LBUTTON : 0, PointerParam()); }
 void HooksKey(int vk, bool down) {
     LPARAM lp = 1 | (LPARAM)(MapVirtualKeyA(vk, 0) << 16);
     PostMessageA(g_hwnd, down ? WM_KEYDOWN : WM_KEYUP, vk, down ? lp : lp | (LPARAM)0xC0000000);

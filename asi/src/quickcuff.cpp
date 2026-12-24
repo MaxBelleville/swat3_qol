@@ -4,6 +4,7 @@
 // Anywhere else the interact key works as normal.
 #include "symbols.h"
 #include "qol.h"
+#include "pad.h"
 #include "handcuff_icon.h"   // extracted ui_Hcuff_redical_dim.bmp (Swatdata.res), premultiplied
 #include <stdio.h>
 #include <math.h>
@@ -125,11 +126,15 @@ void Update() {
     int x, y; VirtToOut(vw / 2.0, vh / 2.0 + vh / 9.0, &x, &y);
     int fh = oh / 36; if (fh < 14) fh = 14;
     int S = fh * 8 / 5; if (S < 28) S = 28;   // grayed cuffs icon, then "[key] Restrain" to its right (no overlap)
-    int textW = (int)(0.62f * fh * (int)strlen(g_prompt));
+    char padPrompt[64];
+    const char* padBtn = pad::InUse() ? pad::LabelFor("usegeneric") : nullptr;
+    const char* prompt = g_prompt;
+    if (padBtn) { _snprintf(padPrompt, sizeof(padPrompt), "[%s]  Restrain", padBtn); padPrompt[sizeof(padPrompt) - 1] = 0; prompt = padPrompt; }
+    int textW = (int)(0.62f * fh * (int)strlen(prompt));
     int totalW = S + fh / 2 + textW;
     int iconX = x - totalW / 2;
     OverlayImage(CuffIcon(S), S, S, iconX, y - S / 2);
-    OverlayText(g_prompt, 0xffffff, fh, iconX + S + fh / 2 + textW / 2, y, 1);
+    OverlayText(prompt, 0xffffff, fh, iconX + S + fh / 2 + textW / 2, y, 1);
 }
 
 static void Restrain(uint8_t* t) {
@@ -150,6 +155,14 @@ static int InteractWant() {   // plain key, or the proxy key HookProc synthesize
     for (int i = 0; i < g_cfg.chordCount; i++)
         if (g_cfg.chords[i].proxyVk && !_stricmp(g_cfg.chords[i].action, "usegeneric")) return g_cfg.chords[i].proxyVk;
     return 0;
+}
+
+bool Interact(bool down) {                 // the same from the controller
+    if (!g_on || !down || !g_cand || ctx::Active()) return false;
+    uint8_t* t = g_cand;
+    g_cand = nullptr;
+    Restrain(t);
+    return true;
 }
 
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {

@@ -157,6 +157,13 @@ int IniIntL(const char* sec, const char* key, int def, const char* legSec1, cons
     return atoi(buf);
 }
 
+// Changes one line of the settings file; everything else in it, comments included, stays.
+// Windows adds a missing line at the end of its section.
+void IniWrite(const char* sec, const char* key, const char* value) {
+    if (!WritePrivateProfileStringA(sec, key, value, g_iniPath)) LogOnce("iniwrite", "could not save settings to %s (error %lu)", g_iniPath, GetLastError());
+}
+void IniWriteInt(const char* sec, const char* key, int value) { char b[16]; _snprintf(b, sizeof(b), "%d", value); b[15] = 0; IniWrite(sec, key, b); }
+
 // Which menu variant the running swat.exe is, by the marker byte at file offset 721
 // (the Last Resort launcher identifies its per-resolution exes the same way):
 // 1=800x600, 2=1366x768, 3=1920x1080 hacked exes; 15=no-hacked-menu exe; 0=plain original.
@@ -186,6 +193,8 @@ void ConfigLoad() {
     c.windowW = IniInt("Display", "WindowWidth", c.windowW);
     c.windowH = IniInt("Display", "WindowHeight", c.windowH);
     c.vsync = IniInt("Display", "VSync", c.vsync);
+    c.fpsLimit = IniInt("Display", "FrameLimit", c.fpsLimit);
+    if (c.fpsLimit) { if (c.fpsLimit < 20) c.fpsLimit = 20; if (c.fpsLimit > 1000) c.fpsLimit = 1000; }
     c.msaa = IniIntL("PostEffects", "MSAA", c.msaa, "Display");
     c.anisotropy = IniIntL("PostEffects", "Anisotropy", c.anisotropy, "Display");
     c.renderScale = IniIntL("PostEffects", "RenderScale", c.renderScale, "Display");

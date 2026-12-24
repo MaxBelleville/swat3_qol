@@ -417,6 +417,17 @@ static void Move(int d) {
     g_accum = 0; g_dirty = true;
 }
 
+static void PickTeam(int t) {
+    g_team = t;
+    g_toastTick = GetTickCount();
+    if (g_open) {
+        SpeechMute(250); Press(0x35);
+        g_sel = 0; g_accum = 0; g_teamMode = false; g_frames = 0;
+        g_step = g_qol.openAtTeam ? 3 : 0;
+        g_dirty = true;
+    }
+}
+
 bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
     if (!InGame() && !g_native) {
         if (g_open) { g_open = false; g_teamMode = false; g_step = 0; g_native = false; Hide(); }
@@ -435,31 +446,12 @@ bool OnMessage(HWND, UINT m, WPARAM wp, LPARAM lp) {
         else if (k == g_qol.elementKey) t = 0;
         else if (k == g_qol.redKey) t = 1;
         else if (k == g_qol.blueKey) t = 2;
-        if (t >= 0) {
-            g_team = t;
-            g_toastTick = GetTickCount();
-            if (g_open) {
-                SpeechMute(250); Press(0x35);
-                g_sel = 0; g_accum = 0; g_teamMode = false; g_frames = 0;
-                g_step = g_qol.openAtTeam ? 3 : 0;
-                g_dirty = true;
-            }
-            return true;
-        }
+        if (t >= 0) { PickTeam(t); return true; }
     }
     if (k < 0 && (-k == g_qol.cycleKey || -k == g_qol.elementKey || -k == g_qol.redKey || -k == g_qol.blueKey)) return true;
     // the menu key
     if (g_qol.menuKey && (k == g_qol.menuKey || k == -g_qol.menuKey)) {
-        if (k > 0 && !rep) {
-            if (g_open) Close(true);
-            else {
-                SpeechMute(250); Press(0x35);
-                g_open = true; g_sel = 0; g_accum = 0; g_reports.clear(); g_teamMode = false; g_frames = 0;
-                g_step = g_qol.contextReports ? 1 : (g_qol.openAtTeam ? 3 : 0);
-                g_dirty = true;
-                LogV(2, "context menu opened");
-            }
-        }
+        if (k > 0 && !rep) MenuKey();
         return true;
     }
     if (!g_open) return false;
@@ -504,15 +496,8 @@ void MenuKey() {
     }
 }
 void CycleTeam() {
-    if (!g_qol.cycleKey) return;
-    g_team = (g_team + 1) % 3;
-    g_toastTick = GetTickCount();
-    if (g_open) {
-        SpeechMute(250); Press(0x35);
-        g_sel = 0; g_accum = 0; g_teamMode = false; g_frames = 0;
-        g_step = g_qol.openAtTeam ? 3 : 0;
-        g_dirty = true;
-    }
+    if (!InGame() && !g_native) return;
+    PickTeam((g_team + 1) % 3);
 }
 void Nav(int d) { if (g_open) Move(d); }
 void Accept() { if (g_open) Choose(); }
