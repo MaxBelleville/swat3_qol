@@ -70,20 +70,50 @@ triangle groups are qsorted by first-triangle
 ## Skeleton parse: SWAT_FN_GSM_SKELETON_PARSE (shared GSM/GSA)
 
 Reads skeleton count, then per skeleton: id short, name len+name
-into 0x82-byte records at holder+0x94 (name inline, truncated).
-Then bone count, and per bone (0x94-byte records at holder+0x50 —
-the stride SWAT_FN_SKIN_UPDATE also uses): id short, name
-len+name (stack buffer 332 chars, truncated copy), link short,
-position (3 floats), quaternion (4 floats). Matrices are composed
-with SWAT_FN_MATRIX_FROM_POS_QUAT: a local matrix at record+0x48
-and copies at +0x6c (bind) / +0x78; root bones (link −1) get zeroed
-parent fields at +0x88 instead of the parent's bind copy. Exact
-bone field offsets beyond stride and the matrix slots are muddy in
-the decompile (register/stack aliasing) — spec-level layout is in
-the furrycat doc. Ends by setting holder+0x88 = 1 and calling
-SWAT_FN_RESOURCE_MARK_OPEN (state=1). The holder ctor
+into 0x82-byte records at holder+0x94 (name[0x80] inline at +0x00,
+NUL forced at +0x7f, id short at +0x80). Then bone count, and per
+bone: id short (read, not stored — record order is the id), name
+len+name (copied with a 0x14-byte bound), link short, position
+(3 floats), quaternion (4 floats).
+
+Verified bone record, 0x94 bytes (assembly-level, cross-checked
+against SWAT_FN_SKELETON_FK and the ASI ragdoll's reads — all agree):
+
+| offset | field |
+|---|---|
+| +0x00 | name, 20 bytes (0x14), NUL-terminated within |
+| +0x14 | parent/link int16 (−1 = root) |
+| +0x18 | world matrix 3×4 (12 floats, 0x30 bytes) — written by FK each frame |
+| +0x48 | local matrix 3×4: rotation rows +0x48/+0x54/+0x60, translation +0x6c/+0x70/+0x74 |
+| +0x78 | bind quaternion x,y,z,w (4 floats) |
+| +0x88 | bind position xyz (3 floats) — copied into the local translation |
+
+Loader init per bone: identity at +0x48 (FUN_00562a40), compose
+rotation from the bind quat with SWAT_FN_MATRIX_FROM_POS_QUAT
+(standard quat→matrix, translation zeroed), store quat at +0x78,
+then set translation from the file position (stored at +0x88;
+zeroed for roots, whose bind position is only meaningful via the
+holder root matrix). FK walks the same records: it peeks the
+*next* bone's link at record+0xa8 (= next record +0x14) to drive
+its matrix stack, multiplies parent world × local (+0x48) into
+world (+0x18), and applies the holder root matrix at +0x58.
+Holder fields: bones +0x50, bone count +0x54, root matrix +0x58
+(0x30 bytes), ready flag +0x88 (set 1 by the parse), file manager
++0x90, skeletons +0x94, a shorts array at +0x98 with count +0x9c
+(FK initializes it to 0xfffe entries at the end of its pass).
+Ends with SWAT_FN_RESOURCE_MARK_OPEN (state=1). The holder ctor
 (SWAT_FN_SKELETON_RESOURCE_CTOR, vtable SWAT_VT_SKELETON_RESOURCE)
 can also clone name+bones from an existing holder.
+
+Ragdoll cross-check (asi/src/rag.cpp): it reads exactly name
+(+0x00, 20 bytes), parent (+0x14), world (+0x18), local (+0x48,
+translation +0x6c), bones/count/root at holder +0x50/+0x54/+0x58 —
+all verified correct against the loader above. New usable datum:
+the bind quat (+0x78) and bind position (+0x88) are a rest pose
+that FK/animation does not overwrite, unlike the +0x48 local
+matrix (recomposed per frame from animation). Rest-relative
+joint angles could be derived from bind data instead of the
+activation pose — a possible ragdoll improvement, not implemented.
 
 ## Materials and grips
 
@@ -99,11 +129,17 @@ shininess / shine-strength) follow the spec order. Field-level
 attribution beyond +0x20/+0x24/+0x2c/+0x30 is approximate —
 the decompile's stack aliasing is heavy here.
 
-`SWAT_FN_GSM_GRIP_PARSE`: name len+name (buffer at object+0xc,
-0x54-byte objects), 12 floats (0x30 bytes: 3×4 matrix + position)
-stored verbatim, bone id short last. Grips and grippers use the
-identical parser; grip↔gripper matching is by name at runtime
-(not traced this session).
+`SWAT_FN_GSM_GRIP_PARSE` (assembly-verified layout, 0x54-byte
+objects): +0x00 twelve floats verbatim from the file (3×4 matrix:
+9 rotation + 3 position), +0x30 name[0x20] (file length loaded
+unchecked — a name over 31 chars overwrites into the bone id;
+loader trusts the file), +0x50 bone id int16. Name length itself
+is not stored. Grips and grippers use the identical parser;
+grip↔gripper matching is by name at runtime (not traced this
+session). Ragdoll note: nothing in the ragdoll needs grip data —
+weapon-in-hand follows the hand bones through the game's own
+attach/FK, which is why grip layout was only recorded here for
+future format work.
 
 ## GSA loader: SWAT_FN_GSA_LOAD
 
@@ -168,8 +204,8 @@ consumption not traced). Any short read → 0x80004005.
 - The v4.2 header block at animation+0x44/+0x48: event name table?
 - Event playback path: FUN_0055a3b0 registration and where
   `sound=`/`itemsound=`/footstep events fire during playback.
-- Exact bone-record field map (name/link/pos/quat offsets within
-  the 0x94 stride) and grip object field offsets within 0x54.
+- Material field attribution beyond +0x20/+0x24/+0x2c/+0x30
+  (decompile stack aliasing; spec order is the guide).
 - Multi-skeleton files: parser loops, but consumers use the first
   holder's bone count — anything ever ship with >1 skeleton?
 - Upstream callers of both loaders (dispatched indirectly;
