@@ -17,6 +17,8 @@ Features:
 import re
 import sys
 import os
+import zipfile
+import tempfile
 from tkinter import (
     Tk, Canvas, Frame, Label, Entry, Button, OptionMenu, StringVar,
     Text, Scrollbar, messagebox, filedialog, ttk
@@ -386,13 +388,41 @@ class MenuEditor:
 
     def open_file(self):
         path = filedialog.askopenfilename(
-            title="Open MENU.DAT",
-            filetypes=[("MENU.DAT", "MENU.DAT"), ("DAT files", "*.dat"), ("All files", "*.*")]
+            title="Open MENU.DAT or .res archive",
+            filetypes=[("MENU.DAT", "MENU.DAT"), ("Res archives", "*.res"), ("DAT files", "*.dat"), ("All files", "*.*")]
         )
-        if path:
+        if not path:
+            return
+        if path.lower().endswith(".res"):
+            self.open_from_res(path)
+        else:
             self.load_file(path)
 
+    def open_from_res(self, res_path):
+        try:
+            z = zipfile.ZipFile(res_path)
+            # Find MENU.DAT inside
+            menu_entries = [n for n in z.namelist() if n.upper().endswith("MENU.DAT")]
+            if not menu_entries:
+                messagebox.showerror("Error", "No MENU.DAT found in .res archive")
+                return
+            entry = menu_entries[0]
+            data = z.read(entry)
+            # Write to temp file
+            tmp = os.path.join(tempfile.gettempdir(), "MENU.DAT")
+            with open(tmp, "wb") as f:
+                f.write(data)
+            self._res_path = res_path
+            self._res_entry = entry
+            self.load_file(tmp)
+            self.status.config(text=f"Loaded MENU.DAT from {res_path} ({entry})")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to open .res: {e}")
+
     def save_file(self):
+        if hasattr(self, "_res_path") and self._res_path:
+            self.save_to_res()
+            return
         if not self.menu_path:
             self.save_as()
             return
@@ -401,6 +431,34 @@ class MenuEditor:
             self.status.config(text=f"Saved: {self.menu_path}")
         except Exception as e:
             messagebox.showerror("Error", f"Failed to save: {e}")
+
+    def save_to_res(self):
+        try:
+            # Write to temp file first
+            tmp = os.path.join(tempfile.gettempdir(), "MENU.DAT")
+            write_menu_dat(self.menu, None, tmp)
+            # Read the updated data
+            with open(tmp, "rb") as f:
+                new_data = f.read()
+            # Rewrite the .res archive with updated MENU.DAT
+            res_path = self._res_path
+            entry = self._res_entry
+            z = zipfile.ZipFile(res_path, "r")
+            items = [(n, z.read(n)) for n in z.namelist()]
+            z.close()
+            # Update the entry
+            items = [(n, new_data if n == entry else d) for n, d in items]
+            # Write new zip
+            new_res = res_path + ".tmp"
+            zout = zipfile.ZipFile(new_res, "w", zipfile.ZIP_DEFLATED)
+            for n, d in items:
+                zout.writestr(n, d)
+            zout.close()
+            # Replace original
+            os.replace(new_res, res_path)
+            self.status.config(text=f"Saved MENU.DAT to {res_path}")
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to save to .res: {e}")
 
     def save_as(self):
         path = filedialog.asksaveasfilename(
