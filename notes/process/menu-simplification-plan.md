@@ -89,18 +89,13 @@ Eliminate the need for tier-specific `.dat` files (m1nu/m2nu/m3nu.dat) by either
 
 **Estimated effort:** 3-4 sessions
 
-### Phase 5: Main menu native screen
-**Target:** `SCREEN_MAIN_UPDATE` (0x48CE20)
+### Phase 5: Main menu native screen — COMPLETE
 
-**Tasks:**
-1. Decompile SCREEN_MAIN_UPDATE
-2. Identify button layout, navigation, and artwork references
-3. Determine if main menu can be replaced with a `.con` prompt
-4. If not, document the native layout so it can be replicated/scaled
+**Finding:** `SCREEN_MAIN_UPDATE` (0x48CE20) is actually a 3D scene renderer, not the 2D menu layout code. The main menu button layout comes from MENU.DAT (MainMenu section), not hardcoded in the exe.
 
-**Tools:** REA, trace logging
+**Conclusion:** Phase 5 is effectively unnecessary for basic menu customization. The main menu is already data-driven through MENU.DAT. The only hardcoded parts are screen management (stack, resolution, .con parsing) which don't need modification for menu editing.
 
-**Estimated effort:** 2-3 sessions
+**Documented in:** `notes/re/ui/main-menu-native-screen.md`
 
 ## Recommended Starting Point
 
