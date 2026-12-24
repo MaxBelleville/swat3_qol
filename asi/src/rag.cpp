@@ -455,8 +455,7 @@ static void BuildRigid(Body* b) {
         j.child = k;
         j.kind = 0;
         j.tag = 0;
-        Q bq;
-        j.restRel = BindLocalQ(b, bone, &bq) ? bq : QFromBasis(ReadXf(BoneRec(b, bone) + 0x48));   // bind rest (RigidStart recomputes world-relative)
+        j.restRel = QFromBasis(ReadXf(BoneRec(b, bone) + 0x48));
         float cone = 60 * kDeg, twist = 30 * kDeg;
         for (int ci = 0; ci < 4; ci++) {
             const Chain& c = kChains[ci];
@@ -475,43 +474,24 @@ static void BuildRigid(Body* b) {
     }
 }
 
-// Rest-relative joint state: orientations of every bone body from the activation pose, but
-// the rest-relative rotations and twist axes from the bind pose (BindLocalQ composed up the
-// parent chain), so the limits stay centred on the true rest pose even when the character
-// dies mid-animation. Joints whose bind data is unusable keep the activation-pose rest.
+// Rest-relative joint state from the activation pose: orientations of every bone body,
+// the joint axes (in each parent's frame) and the rest-relative rotations.
 static void RigidStart(Body* b) {
-    bool firstStart = !b->rigidStarted;
     for (int k = 0; k < b->nRigid; k++) {
         const Xf& w = b->world0[b->rigid[k].bone];
         b->rigid[k].q = QFromBasis(w);
         b->rigid[k].pos = w.t;
     }
-    Q bindQ[64];
-    bool bindOk[64];
-    Q rootQ = QFromBasis(RootB(b));
-    for (int i = 0; i < b->nb; i++) {
-        Q lq;
-        bindOk[i] = BindLocalQ(b, i, &lq);
-        bindQ[i] = !bindOk[i] ? Q() : (b->parent[i] < 0 ? Mul(rootQ, lq) : Mul(bindQ[b->parent[i]], lq));
-    }
-    int nBind = 0, nFallback = 0;
     for (int j = 0; j < b->nJoints; j++) {
         RigidJoint& rj = b->joints[j];
-        int pb = b->rigid[rj.parent].bone, cb = b->rigid[rj.child].bone;
-        if (bindOk[pb] && bindOk[cb]) {
-            rj.restRel = Mul(Conj(bindQ[pb]), bindQ[cb]);
-            // the joint's twist axis is the child bone's own long axis (the limb direction),
-            // not the vector between the two body origins
-            rj.axis = Norm(Rot(Conj(bindQ[pb]), Rot(bindQ[cb], V3(1, 0, 0))), V3(1, 0, 0));
-            nBind++;
-        } else {
-            rj.restRel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
-            V3 ax = Norm(b->world0[cb].r[0],
-                         Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
-            rj.axis = Rot(Conj(b->rigid[rj.parent].q), ax);
-            nFallback++;
-        }
-        V3 f = b->front0;   // the swing ellipse is aligned with the body: front vs side
+        rj.restRel = Mul(Conj(b->rigid[rj.parent].q), b->rigid[rj.child].q);
+        // the joint's twist axis is the child bone's own long axis (the limb direction),
+        // not the vector between the two body origins
+        V3 ax = Norm(b->world0[b->rigid[rj.child].bone].r[0],
+                     Norm(b->rigid[rj.child].pos - b->rigid[rj.parent].pos, V3(1, 0, 0)));
+        rj.axis = Rot(Conj(b->rigid[rj.parent].q), ax);
+        // the swing ellipse is aligned with the body: front vs side
+        V3 f = Rot(Conj(b->rigid[rj.parent].q), b->front0);
         rj.e1 = Norm(f - rj.axis * Dot(f, rj.axis), Norm(Cross(rj.axis, V3(0, 1, 0))));
     }
     b->rigidStarted = true;
