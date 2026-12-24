@@ -437,6 +437,7 @@ static void BuildRigid(Body* b) {
     for (int i = 0; i < 64; i++) b->rigidOf[i] = -1;
     for (int i = 0; i < b->nb && b->nRigid < kMaxRigid; i++) {
         if (b->bonePt[i] < 0) continue;          // only bones the point model simulates
+        if (b->role[i] == 5) continue;           // extra bones (clavicles, ponytails) follow their parent; no rigid joint needed
         BoneBody& bb = b->rigid[b->nRigid];
         bb.bone = i;
         float L = BoneLen(b, i);
