@@ -1,3 +1,8 @@
+SWAT 3 Direct3D 11 renderer 0.19.1
+==================================
+Fixed: after Options from the pause menu, the pointer was in the wrong place in the pause menu and
+its buttons could not be clicked.
+
 SWAT 3 Direct3D 11 renderer 0.19.0
 ==================================
 New:

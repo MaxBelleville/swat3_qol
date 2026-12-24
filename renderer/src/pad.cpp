@@ -145,13 +145,12 @@ static Mode g_mode;
 
 // ---- menus: from option to option --------------------------------------------------------------
 static bool g_stickPointer;                  // ... moved there with the right stick
-static int g_setX = -1, g_setY = -1;         // where we last put the pointer
 static DWORD g_menuNext, g_quiet;            // key repeat; no jumping while a click changes the screen
 static int g_menuDx, g_menuDy;
 static struct { int phase, x, y; DWORD t; } g_tap;       // a click we make ourselves: move, press, release
 static struct { int x, y; DWORD t; } g_focus;
 
-static void PutOn(int x, int y) { g_setX = x; g_setY = y; HooksSetCursor(x, y); }
+static void PutOn(int x, int y) { HooksSetCursor(x, y); }
 static void Tap(int x, int y) { g_tap = {1, x, y, GetTickCount()}; PutOn(x, y); }
 void FocusAt(int x, int y) { g_focus = {x, y, GetTickCount()}; if (!g_focus.t) g_focus.t = 1; }
 bool HidePointer() { return g_pad.on && g_mode == M_MENU && !g_pointer && Connected() && shell::Targets().size() > 0; }
@@ -160,7 +159,7 @@ static void MenuPoll(const bool* now_, const bool* pressed, const bool* released
     DWORD t = GetTickCount();
     int w, h; be::GetVirtualMode(&w, &h);
     int cx = 0, cy = 0; HooksCursor(&cx, &cy);
-    if (!g_pointer && (abs(cx - g_setX) > 2 || abs(cy - g_setY) > 2)) { g_pointer = true; g_stickPointer = false; }       // the mouse was moved
+    if (!g_pointer && HooksPointerMoved()) { g_pointer = true; g_stickPointer = false; }       // the mouse was moved
     if (g_tap.phase) {                                                // our own click under way
         if (g_tap.phase == 1 && t - g_tap.t >= 25) { HooksMouseButton(true); g_tap.phase = 2; g_tap.t = t; }
         else if (g_tap.phase == 2 && t - g_tap.t >= 35) { HooksMouseButton(false); g_tap.phase = 3; g_tap.t = t; }
@@ -247,7 +246,7 @@ static void Poll() {
         if (g_tap.phase == 2) HooksMouseButton(false);
         g_tap.phase = 0;
         g_mode = mode;
-        if (mode == M_MENU) { g_pointer = !InUse(); g_stickPointer = false; }
+        if (mode == M_MENU) { g_pointer = !InUse(); g_stickPointer = false; HooksPointerSeen(); }
         g_navNext = 0;
     }
     float mx = s.lx, my = s.ly, lx = s.rx, ly = s.ry;
