@@ -4,6 +4,7 @@
 #include "qol.h"
 #include "gunsmoke_icon.h"   // extracted gunsmoke0-8.tga frames (Swatdata.res), premultiplied
 #include "hooks.h"
+#include "pad.h"
 #include "enhanced.h"
 #include "trace.h"
 #include <stdio.h>
@@ -1693,6 +1694,7 @@ void QolBeginSceneFrame() {
     QolFlashlightFrame();
     QolTeamYieldFrame();
     HooksPollKeybinds();
+    pad::Poll();
 }
 
 static bool FreezeCursor() { return ctx::Active(); }
@@ -1742,6 +1744,7 @@ void QolInstall() {
     if (g_cfg.overlays) ctx::Init();
     if (g_cfg.gameplay) qc::Init();
     if (g_cfg.gameplay) InstallYieldCoverHook();
+    pad::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);
     HookCallbacks cb;
     cb.freezeCursor = FreezeCursor;

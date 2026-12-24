@@ -33,6 +33,11 @@ static MessageBoxAFn r_MessageBoxA = MessageBoxA;
 static MessageBoxWFn r_MessageBoxW = MessageBoxW;
 static HookCallbacks g_cb;
 
+double g_lookX, g_lookY;
+void (*g_onCursorPoll)();
+bool g_rig;
+static DWORD g_lookTick;
+
 // Renderer API helpers (phase 2: backend lives in ddraw.dll now).
 static bool ApiReady() { return g_qolApi && g_qolApi->ready(); }
 static void ApiMapping(double& scale, double& offX, double& offY) {
@@ -180,8 +185,8 @@ static BOOL WINAPI h_GetCursorPos(LPPOINT p) {
     double gx, gy;
     if (g_haveAnchor) {
         double scale, offX, offY; ApiMapping(scale, offX, offY); (void)offX; (void)offY;
-        gx = g_anchorX + (r.x - g_anchorReal.x) / scale + g_carryX;
-        gy = g_anchorY + (r.y - g_anchorReal.y) / scale + g_carryY;
+        gx = g_anchorX + (r.x - g_anchorReal.x) / scale + g_carryX + g_lookX;
+        gy = g_anchorY + (r.y - g_anchorReal.y) / scale + g_carryY + g_lookY;
     } else RealToGame(r.x, r.y, &gx, &gy);
     double fx = floor(gx), fy = floor(gy);
     g_fracX = gx - fx; g_fracY = gy - fy;
@@ -202,6 +207,8 @@ static BOOL WINAPI h_SetCursorPos(int x, int y) {
     g_anchorX = x; g_anchorY = y;
     g_anchorReal = r;
     g_haveAnchor = true;
+    g_lookX = g_lookY = 0;                 // used up
+    g_lookTick = GetTickCount();
     if (g_cb.freezeCursor && g_cb.freezeCursor()) return TRUE;      // leave the real cursor where the menu is
     POINT s = r;
     r_ClientToScreen(g_hwnd, &s);
@@ -1529,3 +1536,62 @@ void HooksInstall(HWND hwnd) {
 void HooksSetCallbacks(const HookCallbacks& cb) { g_cb = cb; }
 HWND HooksWindow() { return g_hwnd; }
 LRESULT HooksCallOriginal(HWND h, UINT m, WPARAM wp, LPARAM lp) { return CallWindowProcA(g_oldProc, h, m, wp, lp); }
+
+// ---- controller / extra mouse look --------------------------------------------------------------
+bool HooksMouseLook() { return g_haveAnchor && GetTickCount() - g_lookTick < 200; }
+bool HooksFocused() { return g_rig || GetForegroundWindow() == g_hwnd; }
+
+static double g_rigX = 400, g_rigY = 300;
+
+static LPARAM CursorParam() {
+    POINT p;
+    if (g_rig) { double scale, offX, offY; ApiMapping(scale, offX, offY); p.x = (LONG)(offX + (g_rigX + 0.5) * scale); p.y = (LONG)(offY + (g_rigY + 0.5) * scale); }
+    else { r_GetCursorPos(&p); r_ScreenToClient(g_hwnd, &p); }
+    return MAKELPARAM(p.x, p.y);
+}
+
+void HooksMoveCursor(double dx, double dy) {
+    int w, h; ApiVirtualMode(w, h);
+    if (g_rig) {
+        g_rigX += dx; g_rigY += dy;
+        if (g_rigX < 0) g_rigX = 0; if (g_rigY < 0) g_rigY = 0; if (g_rigX > w - 1) g_rigX = w - 1; if (g_rigY > h - 1) g_rigY = h - 1;
+        PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, CursorParam());
+        return;
+    }
+    static double fx, fy;
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    fx += dx * scale; fy += dy * scale;
+    int ix = (int)fx, iy = (int)fy;
+    if (!ix && !iy) return;
+    fx -= ix; fy -= iy;
+    POINT p;
+    if (!r_GetCursorPos(&p)) return;
+    r_ScreenToClient(g_hwnd, &p);
+    double x = p.x + ix, y = p.y + iy;
+    double x1 = offX + w * scale - 1, y1 = offY + h * scale - 1;
+    if (x < offX) x = offX; if (y < offY) y = offY; if (x > x1) x = x1; if (y > y1) y = y1;
+    p.x = (LONG)x; p.y = (LONG)y;
+    r_ClientToScreen(g_hwnd, &p);
+    r_SetCursorPos(p.x, p.y);
+}
+void HooksSetCursor(int x, int y) {
+    if (g_rig) { g_rigX = x; g_rigY = y; PostMessageA(g_hwnd, WM_MOUSEMOVE, 0, CursorParam()); return; }
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    POINT p = {(LONG)floor(offX + (x + 0.5) * scale), (LONG)floor(offY + (y + 0.5) * scale)};
+    r_ClientToScreen(g_hwnd, &p);
+    r_SetCursorPos(p.x, p.y);
+}
+bool HooksCursor(int* x, int* y) {
+    if (g_rig) { *x = (int)g_rigX; *y = (int)g_rigY; return true; }
+    POINT p;
+    if (!r_GetCursorPos(&p)) return false;
+    r_ScreenToClient(g_hwnd, &p);
+    double scale, offX, offY; ApiMapping(scale, offX, offY);
+    *x = (int)floor((p.x - offX) / scale); *y = (int)floor((p.y - offY) / scale);
+    return true;
+}
+void HooksMouseButton(bool down) { PostMessageA(g_hwnd, down ? WM_LBUTTONDOWN : WM_LBUTTONUP, down ? MK_LBUTTON : 0, CursorParam()); }
+void HooksKey(int vk, bool down) {
+    LPARAM lp = 1 | (LPARAM)(MapVirtualKeyA(vk, 0) << 16);
+    PostMessageA(g_hwnd, down ? WM_KEYDOWN : WM_KEYUP, vk, down ? lp : lp | (LPARAM)0xC0000000);
+}

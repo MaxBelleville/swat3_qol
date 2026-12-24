@@ -2244,12 +2244,27 @@ extern "C" int __cdecl RagOnSkin(uint8_t* skin) {
     if (tick - g_lastScan >= 100) { g_lastScan = tick; Scan(); }
     if (tick != g_lastInterTick) { g_lastInterTick = tick; InterBodyCollide(); }
     uint8_t* skel = *(uint8_t**)(skin + 0x78);
-    if (!skel) {
+    if (!skel || !Readable(skel, 0xa0)) {
 #ifndef RAG_HARNESS
-        Log("[DEBUG-rag] null skeleton: caller %08x", (unsigned)g_ragCaller);
+        Log("[DEBUG-rag] %s skeleton: caller %08x", skel ? "unreadable" : "null", (unsigned)g_ragCaller);
 #endif
-        return 0;   // teardown call: the original body would deref the null skeleton
+        return 0;
     }
+#ifndef RAG_HARNESS
+    // The part loader (0x5744xx) calls SKIN_UPDATE on half-built part objects whose
+    // skeleton pointer may be non-null but whose model/mesh fields are still zero.
+    // The original body dereferences skin+0x80 (model) and skin+0x7c/+0x70 (vertex
+    // buffer / mesh) unconditionally, so a missing field is a wild jump. Skip those.
+    {
+        uint8_t* model = *(uint8_t**)(skin + 0x80);
+        if (!model || !Readable(model, 0x70) ||
+            !*(uint8_t**)(skin + 0x7c) || !*(uint8_t**)(skin + 0x70)) {
+            static int logged2;
+            if (logged2 < 5) { logged2++; Log("[DEBUG-rag] half-built part (model=%p mesh=%p skel=%p): caller %08x - skipping", (void*)model, *(void**)(skin + 0x70), (void*)skel, (unsigned)g_ragCaller); }
+            return 0;
+        }
+    }
+#endif
 #ifndef RAG_HARNESS
     if (getenv("RAG_DUMP_SKEL")) DumpSkeleton(skel, "skin");
 #endif

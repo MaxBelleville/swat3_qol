@@ -37,6 +37,7 @@ struct WheelGame {
 static WheelGame* WheelGamePtr() { return *(WheelGame**)(uintptr_t)SWAT_G_ENGINE; }
 
 static int s_doorsEnabled = -1;
+static int s_doorSpeed = -1;
 static int s_pending;
 static DWORD s_lastWheel;
 
@@ -46,6 +47,15 @@ static bool DoorsEnabled() {
         Log("doors: incremental wheel %s ([Gameplay.Doors] Incremental)", s_doorsEnabled ? "on" : "off");
     }
     return s_doorsEnabled != 0;
+}
+static float DoorSpeed() {
+    if (s_doorSpeed < 0) {
+        s_doorSpeed = IniIntL("Gameplay.Doors", "Speed", 100);
+        if (s_doorSpeed < 10) s_doorSpeed = 10;
+        if (s_doorSpeed > 500) s_doorSpeed = 500;
+        Log("doors: incremental speed %d%% ([Gameplay.Doors] Speed)", s_doorSpeed);
+    }
+    return s_doorSpeed / 100.0f;
 }
 static bool CanScroll(WheelGame* game) {
     return game && game->client && !game->paused &&
@@ -304,7 +314,7 @@ static void __thiscall DoorsTick(void* selfPtr, float dt) {
         self->Physics(dt);
         return;
     }
-    float travel = self->speed * dt * 0.4f;
+    float travel = self->speed * dt * 0.4f * DoorSpeed();
     float next = self->angle;
     bool moving = next != target;
     if (next < target) {

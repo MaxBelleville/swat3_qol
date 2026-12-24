@@ -59,6 +59,11 @@ bool OnMessage(HWND h, UINT m, WPARAM wp, LPARAM lp);   // true = swallow
 void OnMouseDelta(int dx, int dy);       // real mouse movement while the menu has the mouse
 bool Active();                           // menu open (owns the mouse)
 bool InGame();
+void MenuKey();                          // open / close, as the menu key does
+void CycleTeam();                        // switch team
+void Nav(int d);                         // the highlighted line up (-1) / down (1)
+void Accept();                           // choose the highlighted line
+void Cancel();                           // close / back
 // Native-screen bridge: when a native .con command menu is on screen, the same game-menu
 // state drives it; mouse is left to the native screen, keys stay on the existing logic.
 bool NativeActive();

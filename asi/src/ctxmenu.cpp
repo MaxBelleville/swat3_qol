@@ -490,4 +490,32 @@ void Init() {
         KeyName(g_qol.redKey, d, 32), KeyName(g_qol.blueKey, e, 32), g_qol.openAtTeam ? "at the selected team" : "at the top level");
 }
 
+// ---- controller-facing menu actions -------------------------------------------------------
+void MenuKey() {
+    if (!g_qol.menuKey) return;
+    if (g_open) { Close(true); }
+    else {
+        if (!InGame() && !g_native) return;
+        SpeechMute(250); Press(0x35);
+        g_open = true; g_sel = 0; g_accum = 0; g_reports.clear(); g_teamMode = false; g_frames = 0;
+        g_step = g_qol.contextReports ? 1 : (g_qol.openAtTeam ? 3 : 0);
+        g_dirty = true;
+        LogV(2, "context menu opened");
+    }
+}
+void CycleTeam() {
+    if (!g_qol.cycleKey) return;
+    g_team = (g_team + 1) % 3;
+    g_toastTick = GetTickCount();
+    if (g_open) {
+        SpeechMute(250); Press(0x35);
+        g_sel = 0; g_accum = 0; g_teamMode = false; g_frames = 0;
+        g_step = g_qol.openAtTeam ? 3 : 0;
+        g_dirty = true;
+    }
+}
+void Nav(int d) { if (g_open) Move(d); }
+void Accept() { if (g_open) Choose(); }
+void Cancel() { if (g_open) Close(true); }
+
 }  // namespace ctx
