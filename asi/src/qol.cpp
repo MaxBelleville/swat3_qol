@@ -7,6 +7,7 @@
 #include "pad.h"
 #include "shell.h"
 #include "options.h"
+#include "testrig.h"
 #include "enhanced.h"
 #include "trace.h"
 #include <stdio.h>
@@ -1679,6 +1680,7 @@ void HooksPollKeybinds();   // hooks.cpp
 // Registered with the renderer by plugin.cpp (replaces the frontend's
 // per-frame calls + be::SetPresentCallback registration in QolInstall).
 void QolPresentFrame() {
+    rig::Frame();
     static bool s_enhancedDeferred;
     if (!s_enhancedDeferred) { s_enhancedDeferred = true; EnhancedInstallDeferred(); }
     if (g_qolInstalled) OnPresent();
@@ -1749,6 +1751,7 @@ void QolInstall() {
     if (g_cfg.overlays) ctx::Init();
     if (g_cfg.gameplay) qc::Init();
     if (g_cfg.gameplay) InstallYieldCoverHook();
+    rig::Init();
     pad::Init();
     menu::Init();
     Log("nametags: %s (max distance %d, text size %d)", q.tagsOn ? "on" : "off", q.tagsMaxDist, q.tagsTextSize);

@@ -1,12 +1,13 @@
 // Controller support. The game only knows mouse and keyboard, so the controller is turned into what
 // it understands: in a mission the right stick becomes mouse movement and buttons become the game's
-// own commands (the same "btn +fire" its key bindings use); in menus the sticks move the pointer
-// (full option-to-option menu navigation arrives with shell.cpp).
+// own commands (the same "btn +fire" its key bindings use); in menus the sticks jump from option
+// to option (shell.cpp) and the right stick still moves the pointer.
 // XInput controllers (Xbox and compatible). PlayStation controllers work through Steam Input or DS4Windows.
 #include "pad.h"
 #include "qol.h"
 #include "hooks.h"
 #include "shell.h"
+#include "testrig.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -57,9 +58,8 @@ static int g_index = -1;
 static DWORD g_nextLook;                     // when to look for a controller again
 static DWORD g_lastPad, g_lastOther;
 
-struct PadState { uint16_t buttons; float lx, ly, rx, ry, lt, rt; };
-
-static bool ReadPad(PadState* s) {
+static bool ReadPad(rig::Pad* s) {
+    if (rig::g_padState.on) { *s = rig::g_padState; return true; }   // test rig: scripted controller
     if (!g_get) return false;
     XState x = {};
     if (g_index < 0) {                       // asking about missing controllers is slow: not every frame
@@ -75,7 +75,7 @@ static bool ReadPad(PadState* s) {
     s->lt = x.pad.lt / 255.f; s->rt = x.pad.rt / 255.f;
     return true;
 }
-bool Connected() { return g_index >= 0; }
+bool Connected() { return g_index >= 0 || rig::g_padState.on; }
 void OtherInput() { g_lastOther = GetTickCount(); }
 bool InUse() { return g_pad.on && g_lastPad && (int)(g_lastPad - g_lastOther) >= 0 && Connected(); }
 
@@ -236,7 +236,7 @@ static void Poll() {
     last = now;
     if (dt > 0.1) dt = 0.1;
 
-    PadState s = {};
+    rig::Pad s = {};
     bool ok = g_pad.on && HooksFocused() && ReadPad(&s);
     Mode mode = !ok ? M_OFF : ctx::Active() ? M_ORDERS : HooksMouseLook() && ctx::InGame() ? M_GAME : M_MENU;
     static const uint16_t bits[B_COUNT] = {0x1000, 0x2000, 0x4000, 0x8000, 0x100, 0x200, 0, 0, 1, 2, 4, 8, 0x40, 0x80, 0x20, 0x10};
