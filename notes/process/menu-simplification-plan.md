@@ -1,0 +1,122 @@
+# Menu Simplification Plan
+
+## Goal
+Eliminate the need for tier-specific `.dat` files (m1nu/m2nu/m3nu.dat) by either:
+1. Making menus `.con`-driven (text-based, resolution-independent), or
+2. Using a single master `.dat` with runtime coordinate scaling, or
+3. A hybrid: `.con` for new/custom screens, scaled `.dat` for stock screens.
+
+## Current State
+
+### How menus work today
+- **Main menu** (`SCREEN_MAIN_UPDATE` 0x48CE20, `ENSURE_MENU_SCREEN` 0x4081A0): native/hardcoded
+- **Screen stack** (`SCREEN_STACK_OP` 0x406720, `SCREEN_POP` 0x4068F0): native
+- **Options/LAN/WON screens**: `.con`-driven via `prompt` (0x424AB0) → `BIG_527140` (0x527140, the .con interpreter)
+- **Menu layout data**: `.dat` files (m1nu/m2nu/m3nu.dat) — binary, 986 screens, absolute coordinates
+- **Menu strings**: `MenuStrings.dat` (text layout database)
+- **Resolution selection**: exe variant swaps (marker byte at offset 721) + tier-specific `.res` mount + `.dat` name globals at 0x695560/0x696468
+
+### What's documented
+- `.con` interpreter: `notes/re/ui/menu-systems.md` (keyword chain, widget records, screen stack)
+- Menu `.dat` reference: `notes/re/renderer/renderer-re-notes.md` (line 78, 986 screens)
+- Menu resolution globals: `notes/re/catalog/game-facts.md` (lines 418-440)
+- `.con` inventory: `notes/re/ui/menu-con-inventory.md`
+- UI widget base: `notes/re/ui/ui-widget-base-and-property-records.md`
+
+### What's NOT documented (gaps)
+1. **`.dat` binary format** — no spec for screen records, coordinate encoding, or widget references
+2. **Screen loading pipeline** — how `ENSURE_MENU_SCREEN` / `SCREEN_STACK_OP` consume `.dat` data
+3. **Menu coordinate transform** — how 800×600 base coordinates become 1920×1080 on screen
+4. **Widget record format** — `promptctrl` widget records (PARSE_WIDGET_PROPERTY_RECORD_535CC0)
+5. **Main menu native screen** — `SCREEN_MAIN_UPDATE` internals, button layout, navigation
+6. **Resolution scaling** — whether the engine scales or uses tier-specific layouts
+
+## Reverse Engineering Plan
+
+### Phase 1: `.dat` format (highest value)
+**Target:** `m1nu.dat` / `m2nu.dat` / `m3nu.dat` (from `Swatdata.res` or loose files)
+
+**Tasks:**
+1. Extract `.dat` files from `Swatdata.res` (ZIP member: `SWATDATA/Data/Global/MENU.DAT` or `m1nu.dat`)
+2. Hex-dump and identify header structure (magic, version, screen count, offsets)
+3. Identify screen record format (ID, coordinates, widget references, art names)
+4. Compare m1nu/m2nu/m3nu to find which fields differ (coordinates only? art names too?)
+5. Document format in `notes/re/ui/menu-dat-format.md`
+
+**Tools:** REA (binary analysis), hex editor, Python (struct parsing)
+
+**Estimated effort:** 2-3 sessions
+
+### Phase 2: Screen loading pipeline
+**Target:** `ENSURE_MENU_SCREEN` (0x4081A0), `SCREEN_STACK_OP` (0x406720)
+
+**Tasks:**
+1. Decompile both functions with REA
+2. Identify how `.dat` records are read (file I/O, parsing, caching)
+3. Find the screen lookup table (screen ID → record offset)
+4. Identify the coordinate transform path (raw .dat coords → screen pixels)
+5. Document in `notes/re/ui/menu-screen-loading.md`
+
+**Tools:** REA (decompile + assembly), trace logging
+
+**Estimated effort:** 2-3 sessions
+
+### Phase 3: `.con` interpreter deep-dive
+**Target:** `BIG_527140` (0x527140, 3,935 bytes), `PROCESS_526A50` (0x526A50, 1,314 bytes)
+
+**Tasks:**
+1. Full decompile of BIG_527140 (keyword chain, widget record parsing)
+2. Identify all supported keywords and their argument formats
+3. Identify how widget records reference screen positions
+4. Test extending `.con` to cover main menu screens
+5. Document in `notes/re/ui/con-interpreter-spec.md`
+
+**Tools:** REA, qolmenu.con experimentation
+
+**Estimated effort:** 2-3 sessions
+
+### Phase 4: Resolution scaling proof-of-concept
+**Target:** Hook `ENSURE_MENU_SCREEN` or the `.dat` loader
+
+**Tasks:**
+1. Find the point where `.dat` coordinates are consumed (screen pixel positions)
+2. Hook it to scale coordinates from a master resolution (e.g., 1920×1080) to target
+3. Test with m3nu.dat at 800×600 and 1366×768
+4. Handle art asset name resolution (tier-specific BMP names)
+5. Implement in ASI as a config option (`MenuScale=1`)
+
+**Tools:** ASI code, REA for hook points
+
+**Estimated effort:** 3-4 sessions
+
+### Phase 5: Main menu native screen
+**Target:** `SCREEN_MAIN_UPDATE` (0x48CE20)
+
+**Tasks:**
+1. Decompile SCREEN_MAIN_UPDATE
+2. Identify button layout, navigation, and artwork references
+3. Determine if main menu can be replaced with a `.con` prompt
+4. If not, document the native layout so it can be replicated/scaled
+
+**Tools:** REA, trace logging
+
+**Estimated effort:** 2-3 sessions
+
+## Recommended Starting Point
+
+**Phase 1 (`.dat` format)** is the highest-value first step because:
+- It's a pure data format — no code hooks needed initially
+- Understanding it unlocks both Option B (scaling) and Option D (generation)
+- The `.dat` files are available in `Swatdata.res` (ZIP-extractable)
+- It's the blocker for everything else
+
+## Files to create
+- `notes/re/ui/menu-dat-format.md` — `.dat` binary spec
+- `notes/re/ui/menu-screen-loading.md` — screen loading pipeline
+- `notes/re/ui/con-interpreter-spec.md` — full `.con` keyword reference
+- `shared/symbols/menu.h` — menu system symbols (functions, globals, structs)
+
+## Quick wins already available
+- `.con` files work today for custom screens (qolmenu.con pattern)
+- The community has documented which `.con` files are dead vs. live
+- Resolution scaling at the exe level already works (tier-specific exes)
