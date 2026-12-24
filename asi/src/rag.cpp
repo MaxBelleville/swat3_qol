@@ -1424,7 +1424,7 @@ static void PushOutOfSolids(Body* b, const V3* old) {
     // its bone constraints, which yank it back next step - a tug-of-war cycle that
     // reads as twitching. Gradual pulls let the constraints follow.
     float push = best + b->worldR[i];
-    if (push > 4.f) push = 4.f;
+    if (push > 3.f) push = 3.f;   // reduced from 4 to 3: less aggressive depenetration reduces drift
     b->p[i] += n * push;
     static int logged;
     if (best > 8.f && logged < 20) { logged++; Log("[RAGDBG] depenetration pushed pt %d %.0f units along %.1f %.1f %.1f", i, best, n.x, n.y, n.z); }
@@ -1787,7 +1787,7 @@ static void CollideSegPoints(Body* S, Body* P) {   // segments of S against poin
             float wseg = (1 - t) * wa0 + t * wa1;
             float wsum = wp + wseg;
             if (wsum <= 0) continue;
-            float pen = rawPen * 0.6f;
+            float pen = rawPen * 0.4f;   // reduced from 0.6 to 0.4
             V3 n = d * (1.0f / l);
             P->p[j] += n * (pen * wp / wsum);
             S->p[sg[0]] -= n * (pen * (1 - t) * wa0 / wsum);
@@ -1806,7 +1806,7 @@ static void InterBodyCollide() {
         if (b->state == S_SIM || b->state == S_REST) bs[nb++] = b;
     }
     if (nb < 2) return;
-    for (int it = 0; it < 3; it++) {
+    for (int it = 0; it < 2; it++) {   // reduced from 3 to 2 iterations: less cumulative drift
         for (int i = 0; i < nb; i++) coms[i] = CentreOfMass(bs[i]);
         for (int a = 0; a < nb; a++) for (int c = a + 1; c < nb; c++) {
             V3 dc = coms[a] - coms[c];
@@ -1825,7 +1825,7 @@ static void InterBodyCollide() {
                     if (l2 >= r * r || l2 < 1e-8f) continue;
                     float l = Sqrt(l2);
                     float rawPen = r - l;
-                    float corr = rawPen * 0.6f / (l * wsum);
+                    float corr = rawPen * 0.4f / (l * wsum);   // reduced from 0.6 to 0.4: gentler inter-body collision reduces drift
                     A->p[i] += d * (corr * wi);
                     B->p[j] -= d * (corr * wj);
                     if (rawPen > 8) { WakeBody(A); WakeBody(B); }
