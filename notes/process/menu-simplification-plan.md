@@ -120,3 +120,30 @@ Eliminate the need for tier-specific `.dat` files (m1nu/m2nu/m3nu.dat) by either
 - `.con` files work today for custom screens (qolmenu.con pattern)
 - The community has documented which `.con` files are dead vs. live
 - Resolution scaling at the exe level already works (tier-specific exes)
+- **MENU.DAT is already text-based** — no binary format to crack (Phase 1 complete)
+
+## Phase 1 Results (COMPLETE)
+
+### Discovery: MENU.DAT is text, not binary
+`MENU.DAT` (`SWATDATA/Data/Global/MENU.DAT`, 1.49 MB) is a hierarchical text format with 24 screens. Format documented in `notes/re/ui/menu-dat-format.md`.
+
+### No m1nu/m2nu/m3nu.dat files exist
+The exe references these names but falls back to `menu.dat`. The "tier-specific .dat" problem doesn't actually exist — there's one MENU.DAT with 800×600 base coordinates, scaled by the engine.
+
+### .con interpreter (BIG_527140)
+Large keyword-dispatch function (3,935 bytes). Parses .con strings via SSCANF into up to 12 fields, dispatches by screen type name (EPrompt, LANLobby, WONLoginStatus, etc.). Each type creates a widget container with specific dimensions. Uses 800×600 base coordinates (local_604 rect).
+
+### Coordinate scaling
+Menu resolution globals at 0x6c0d68/0x6c0d6c (800×600 default, varies by exe variant). Set via `(*in_ECX + 0x84)(DAT_006c0d68, DAT_006c0d6c, 0, 0)` in ENSURE_MENU_SCREEN. The engine scales 800×600 base coords to this resolution.
+
+### Updated effort estimates
+- Phase 2 (screen loading): REDUCED — coordinate scaling already understood (800×600 → menu resolution)
+- Phase 3 (.con interpreter): Still valuable but less critical — .con already works
+- Phase 4 (runtime scaling): MAY NOT BE NEEDED — engine already scales
+- Phase 5 (main menu native): Still needed for main menu modification
+
+### Practical path forward
+1. **Edit MENU.DAT directly** — it's already text, coordinates are 800×600
+2. **Use .con files** for new screens (qolmenu.con pattern)
+3. **Tier-specific artwork** via .res mounting (already works)
+4. **Main menu** is the only hardcoded part (SCREEN_MAIN_UPDATE 0x48CE20) — needs Phase 5 if modification desired
